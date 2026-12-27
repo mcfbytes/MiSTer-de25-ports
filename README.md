@@ -1,0 +1,120 @@
+# MiSTer cores for the DE25-Nano
+
+Ports of [MiSTer](https://github.com/MiSTer-devel) cores to the **Terasic DE25-Nano** (Agilex 5). They run with the
+[DE25-Nano image of Buildroot_MiSTer](https://github.com/mcfbytes/Buildroot_MiSTer); they do not run on a DE10-Nano.
+
+**Everything here is early test software.** The table says what was tried on the board. "Starts" means that the core shows
+the right picture or runs a game or program; its sound, controls and saves may still have faults. Please report faults
+[here](../../issues), not to the authors of the original cores.
+
+The work is that of the original cores' authors. This repository only adds what the other board needs.
+
+## Install
+
+Take the newest release of a core and copy its **two** files, `.rbf` and `.json`, into the folder in the table. Keep their
+names: the `.json` names the `.rbf`. Games, system ROMs and BIOS files are not included; they go where the original core wants them.
+
+## Cores
+
+### Consoles and handhelds
+
+| core | folder on the card | tried on the board | original | port |
+|---|---|---|---|---|
+| [3DO](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-3do-20261225) | `_Console` | starts | [3DO](https://github.com/MiSTer-devel/3DO_MiSTer/tree/2cf05834f4ad5eb1cea52d7c01157295c383d5ff) | [notes](cores/3DO/files/de25/NOTES.md) |
+| [Entex Adventure Vision](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-adventurevision-20261225) | `_Console` | starts | [AdventureVision](https://github.com/MiSTer-devel/AdventureVision_MiSTer/tree/aaae2791a633dc87b86f350f8137c9b81c00d80d) | [notes](cores/AdventureVision/files/de25/NOTES.md) |
+| [Atari 7800](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-atari7800-20261225) | `_Console` | starts, sound, controls | [Atari7800](https://github.com/MiSTer-devel/Atari7800_MiSTer/tree/7bd1fde6a0c17afcbff4c6a22536432bd16d7a29) | [notes](cores/Atari7800/files/de25/NOTES.md) |
+| [AY-3-8500 (Pong on a chip)](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ay-3-8500-20261225) | `_Console` | starts | [AY-3-8500](https://github.com/MiSTer-devel/AY-3-8500-MiSTer/tree/258823577868d6b039cd2d2f226cc08898ac5f5a) | [notes](cores/AY-3-8500/files/de25/NOTES.md) |
+| [Philips CD-i](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-cdi-20261225) | `_Console` | starts | [CDi](https://github.com/MiSTer-devel/CDi_MiSTer/tree/5f4cc9efa64591e2410844391f9fa2ffba645ca5) | [notes](cores/CDi/files/de25/NOTES.md) |
+| [Fairchild Channel F](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-channelf-20261225) | `_Console` | starts | [ChannelF](https://github.com/MiSTer-devel/ChannelF_MiSTer/tree/173e094ccc1864124e97bccfd54361ac44513dde) | [notes](cores/ChannelF/files/de25/NOTES.md) |
+| [ColecoVision, SG-1000](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-colecovision-20261225) | `_Console` | starts | [ColecoVision](https://github.com/MiSTer-devel/ColecoVision_MiSTer/tree/af4d36f3440a2b77f75944ad931f8f58622d12a6) | [notes](cores/ColecoVision/files/de25/NOTES.md) |
+| [VTech CreatiVision](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-creativision-20261225) | `_Console` | starts | [CreatiVision](https://github.com/MiSTer-devel/CreatiVision_MiSTer/tree/6d1b2ff52892873702de39c9ab0d01e8373fdb99) | [notes](cores/CreatiVision/files/de25/NOTES.md) |
+| [Game & Watch](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gameandwatch-20261225) | `_Console` | starts, controls | [GameAndWatch](https://github.com/MiSTer-devel/GameAndWatch_MiSTer/tree/482e2a15e6de62fc5c77d7fd05f5d1069d60b1d0) | [notes](cores/GameAndWatch/files/de25/NOTES.md) |
+| [Game Boy, Game Boy Color](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gameboy-20261225) | `_Console` | starts, sound, controls | [Gameboy](https://github.com/MiSTer-devel/Gameboy_MiSTer/tree/f6796f3a021db61f804c3151678941ce4d74a3b9) | [notes](cores/Gameboy/files/de25/NOTES.md) |
+| [Intellivision](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-intv-20261225) | `_Console` | starts | [Intv](https://github.com/MiSTer-devel/Intv_MiSTer/tree/808bbcb4acf30950b7c33144571be2fc95a3498c) | [notes](cores/Intv/files/de25/NOTES.md) |
+| [Mega Drive / Genesis, Master System](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-megadrive-20261226) | `_Console` | starts, sound, controls | [MegaDrive](https://github.com/MiSTer-devel/MegaDrive_MiSTer/tree/c6efd166c6fb960d82eafba8de8451b73ecaab40) | [notes](cores/MegaDrive/files/de25/NOTES.md) |
+| [Neo Geo](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-neogeo-20261225) | `_Console` | starts, sound | [NeoGeo](https://github.com/MiSTer-devel/NeoGeo_MiSTer/tree/ffaab14cd6cc8683bcf88b710cb7d52934f0ec68) | [notes](cores/NeoGeo/files/de25/NOTES.md) |
+| [Magnavox Odyssey 2 / Videopac](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-odyssey2-20261225) | `_Console` | starts | [Odyssey2](https://github.com/MiSTer-devel/Odyssey2_MiSTer/tree/3ea6a6119e7d55e3c485f77e51c7d083ec2e1f7e) | [notes](cores/Odyssey2/files/de25/NOTES.md) |
+| [Pokémon Mini](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pokemonmini-20261225) | `_Console` | starts | [PokemonMini](https://github.com/MiSTer-devel/PokemonMini_MiSTer/tree/4c0baf3008f33b192a548d20a5d2995384020685) | [notes](cores/PokemonMini/files/de25/NOTES.md) |
+| [RCA Studio II](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-studioii-20261225) | `_Console` | starts | [StudioII](https://github.com/MiSTer-devel/StudioII_MiSTer/tree/767d914c027ea83201ae9ac7aec03b9aec0fac6c) | [notes](cores/StudioII/files/de25/NOTES.md) |
+| [Epoch Super Cassette Vision](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-supercassettevision-20261225) | `_Console` | starts, controls | [SuperCassetteVision](https://github.com/MiSTer-devel/SuperCassetteVision_MiSTer/tree/16e5bf752cac87baceeb39bc9cd3264f4f9be93e) | [notes](cores/SuperCassetteVision/files/de25/NOTES.md) |
+| [Watara Supervision](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-supervision-20261225) | `_Console` | starts | [SuperVision](https://github.com/MiSTer-devel/SuperVision_MiSTer/tree/1f02b7b6250ba5f9571f61552f46b3ec5e692cbf) | [notes](cores/SuperVision/files/de25/NOTES.md) |
+| [TurboGrafx-16 / PC Engine](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-turbografx16-20261226) | `_Console` | starts, sound, controls | [TurboGrafx16](https://github.com/MiSTer-devel/TurboGrafx16_MiSTer/tree/604c8c720826a8114d42942a3836eafb3d6675c9) | [notes](cores/TurboGrafx16/files/de25/NOTES.md) |
+| [Interton VC 4000](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-vc4000-20261225) | `_Console` | starts | [VC4000](https://github.com/MiSTer-devel/VC4000_MiSTer/tree/2d12fc027a99b080af09668695fd0e32df7e071e) | [notes](cores/VC4000/files/de25/NOTES.md) |
+| [Virtual Boy](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-virtualboy-20261225) | `_Console` | starts | [VirtualBoy](https://github.com/MiSTer-devel/VirtualBoy_MiSTer/tree/d0baa2f59d1ace195796f3b4f9993c6ebb6cdb4e) | [notes](cores/VirtualBoy/files/de25/NOTES.md) |
+| [WonderSwan, WonderSwan Color](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-wonderswan-20261225) | `_Console` | starts | [WonderSwan](https://github.com/MiSTer-devel/WonderSwan_MiSTer/tree/c964245dcc99e430c38bbdc39de6db840a691f75) | [notes](cores/WonderSwan/files/de25/NOTES.md) |
+
+### Computers
+
+| core | folder on the card | tried on the board | original | port |
+|---|---|---|---|---|
+| [Acorn Atom](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-acornatom-20261225) | `_Computer` | starts | [AcornAtom](https://github.com/MiSTer-devel/AcornAtom_MiSTer/tree/83e204883a92d4662e9b86c8c0fae59cadf14813) | [notes](cores/AcornAtom/files/de25/NOTES.md) |
+| [Altair 8800](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-altair8800-20261225) | `_Computer` | starts | [Altair8800](https://github.com/MiSTer-devel/Altair8800_Mister/tree/a142e9f74b73094c13adca8b9b7d476a3f18d449) | [notes](cores/Altair8800/files/de25/NOTES.md) |
+| [Amstrad CPC 6128](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-amstrad-20261225) | `_Computer` | starts | [Amstrad](https://github.com/MiSTer-devel/Amstrad_MiSTer/tree/6c2c39b6607fc870f5b60ca893c40fb9c873c81f) | [notes](cores/Amstrad/files/de25/NOTES.md) |
+| [Amstrad PCW](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-amstrad-pcw-20261225) | `_Computer` | starts | [Amstrad-PCW](https://github.com/MiSTer-devel/Amstrad-PCW_MiSTer/tree/08fe13ce46042edd062eb550862436cc7641dcee) | [notes](cores/Amstrad-PCW/files/de25/NOTES.md) |
+| [Apple I](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-apple-i-20261225) | `_Computer` | starts | [Apple-I](https://github.com/MiSTer-devel/Apple-I_MiSTer/tree/56159e3bbbb6b450853edf18cdf55ea019daab4a) | [notes](cores/Apple-I/files/de25/NOTES.md) |
+| [Apple IIe](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-apple-ii-20261225) | `_Computer` | starts | [Apple-II](https://github.com/MiSTer-devel/Apple-II_MiSTer/tree/ffc248a0bfa032696de3b4d315e77bc7881b4a42) | [notes](cores/Apple-II/files/de25/NOTES.md) |
+| [Apple IIgs](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-apple-iigs-20261226) | `_Computer` | starts | [Apple-IIgs](https://github.com/MiSTer-devel/Apple-IIgs_MiSTer/tree/7adecdeaabd8bf00598bd8007f01fa2cc3bfbc63) | [notes](cores/Apple-IIgs/files/de25/NOTES.md) |
+| [Mattel Aquarius](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-aquarius-20261225) | `_Computer` | starts | [Aquarius](https://github.com/MiSTer-devel/Aquarius_MISTer/tree/78a8a44488a8b9b9e8715d591e57a9355c981361) | [notes](cores/Aquarius/files/de25/NOTES.md) |
+| [Acorn Archimedes](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-archie-20261225) | `_Computer` | starts | [Archie](https://github.com/MiSTer-devel/Archie_MiSTer/tree/f12623a9f2dbb080fdf5f0302ad715b375633c92) | [notes](cores/Archie/files/de25/NOTES.md) |
+| [Atari ST/STe](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-atarist-20261225) | `_Computer` | starts | [AtariST](https://github.com/MiSTer-devel/AtariST_MiSTer/tree/9c66425f55d17262993d668399c63c56efc8f18d) | [notes](cores/AtariST/files/de25/NOTES.md) |
+| [BK0011M](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-bk0011m-20261225) | `_Computer` | starts | [BK0011M](https://github.com/MiSTer-devel/BK0011M_MiSTer/tree/dbb4ffd35dfc7305e4bdf35b90ec194f8a1e7694) | [notes](cores/BK0011M/files/de25/NOTES.md) |
+| [Commodore 128](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-c128-20261225) | `_Computer` | starts | [C128](https://github.com/MiSTer-devel/C128_MiSTer/tree/cbc0aa4913f7390aec1a21e9493bd60449896094) | [notes](cores/C128/files/de25/NOTES.md) |
+| [Commodore 16 and Plus/4](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-c16-20261225) | `_Computer` | starts | [C16](https://github.com/MiSTer-devel/C16_MiSTer/tree/0f48b996c286347ff4ecf96bcde66348d40f22a3) | [notes](cores/C16/files/de25/NOTES.md) |
+| [Commodore 64](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-c64-20261225) | `_Computer` | starts | [C64](https://github.com/MiSTer-devel/C64_MiSTer/tree/ba3d7934d4e1720af0115244e34425f0e2e8f4b5) | [notes](cores/C64/files/de25/NOTES.md) |
+| [TRS-80 Color Computer 2, Dragon 32](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-coco2-20261225) | `_Computer` | starts | [CoCo2](https://github.com/MiSTer-devel/CoCo2_MiSTer/tree/976a83bb4ff5329a96a31a8d47a277bcd9851c4c) | [notes](cores/CoCo2/files/de25/NOTES.md) |
+| [TRS-80 Color Computer 3](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-coco3-20261225) | `_Computer` | starts | [CoCo3](https://github.com/MiSTer-devel/CoCo3_MiSTer/tree/8b8cf72d1fb4de1d05345de8d5b92ec2d500fcd2) | [notes](cores/CoCo3/files/de25/NOTES.md) |
+| [Coleco Adam](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-colecoadam-20261225) | `_Computer` | starts | [ColecoAdam](https://github.com/MiSTer-devel/ColecoAdam_MiSTer/tree/a674b351430840bc16ea51525945ac5dd0eb68d7) | [notes](cores/ColecoAdam/files/de25/NOTES.md) |
+| [Enterprise 64/128](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-enterprise-20261225) | `_Computer` | starts | [Enterprise](https://github.com/MiSTer-devel/Enterprise_MiSTer/tree/86ed4fd6ac659cad58ce4d1c40042d02db98fa64) | [notes](cores/Enterprise/files/de25/NOTES.md) |
+| [Fujitsu FM-7](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-fm-7-20261225) | `_Computer` | starts | [FM-7](https://github.com/MiSTer-devel/FM-7_MiSTer/tree/edf37e26673854c47e7ace5ce76052c04d1c1dec) | [notes](cores/FM-7/files/de25/NOTES.md) |
+| [Jupiter Ace](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-jupiter-20261225) | `_Computer` | starts | [Jupiter](https://github.com/MiSTer-devel/Jupiter_MiSTer/tree/7873bdae683ae2956da068556ccf7a11c6dfb575) | [notes](cores/Jupiter/files/de25/NOTES.md) |
+| [VTech Laser 310](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-laser310-20261225) | `_Computer` | starts | [Laser310](https://github.com/MiSTer-devel/Laser310_MiSTer/tree/333acf25f43ddd8d1aa1a7041468032e5813250a) | [notes](cores/Laser310/files/de25/NOTES.md) |
+| [Macintosh LC](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-maclc-20261225) | `_Computer` | starts | [MacLC](https://github.com/MiSTer-devel/MacLC_MiSTer/tree/0b6db885a8554ba060aeb6a415fd2f8760387682) | [notes](cores/MacLC/files/de25/NOTES.md) |
+| [Macintosh Plus](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-macplus-20261225) | `_Computer` | starts | [MacPlus](https://github.com/MiSTer-devel/MacPlus_MiSTer/tree/abfd64a1029b88f97963000666010ce6b04b186f) | [notes](cores/MacPlus/files/de25/NOTES.md) |
+| [MSX](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-msx-20261225) | `_Computer` | starts | [MSX](https://github.com/MiSTer-devel/MSX_MiSTer/tree/0aac8a51d36db9fb8ea3cf8cafa68131946982bb) | [notes](cores/MSX/files/de25/NOTES.md) |
+| [Oric-1, Oric Atmos](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-oric-20261225) | `_Computer` | starts | [Oric](https://github.com/MiSTer-devel/Oric_MiSTer/tree/c4cf449821b8a3bf2e3538739248ae29d30b8733) | [notes](cores/Oric/files/de25/NOTES.md) |
+| [NEC PC-8801 mkII SR](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pc88-20261225) | `_Computer` | starts | [PC88](https://github.com/MiSTer-devel/PC88_MiSTer/tree/44d2f531037015aaf1802ac0214e326e57207724) | [notes](cores/PC88/files/de25/NOTES.md) |
+| [IBM PCjr](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pcjr-20261225) | `_Computer` | starts | [PCjr](https://github.com/MiSTer-devel/PCjr_MiSTer/tree/0c3e124bd36ae9b013036eadec0bb84bc2f5a377) | [notes](cores/PCjr/files/de25/NOTES.md) |
+| [IBM PC/XT](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pcxt-20261225) | `_Computer` | starts | [PCXT](https://github.com/MiSTer-devel/PCXT_MiSTer/tree/bd02ffabf1f45bf4a19efbfd482f86188229c67d) | [notes](cores/PCXT/files/de25/NOTES.md) |
+| [IBM PC/XT with EGA](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pcxt-ega-20261225) | `_Computer` | starts | [PCXT-EGA](https://github.com/MiSTer-devel/PCXT-EGA_MiSTer/tree/c6b4dc8107bade3f41d94599720bd82706331c4e) | [notes](cores/PCXT-EGA/files/de25/NOTES.md) |
+| [DEC PDP-1](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pdp1-20261225) | `_Computer` | starts | [PDP1](https://github.com/MiSTer-devel/PDP1_MiSTer/tree/b8059feb429dd4a3b87c538e677b8caadef4c99b) | [notes](cores/PDP1/files/de25/NOTES.md) |
+| [Commodore PET 2001](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pet2001-20261225) | `_Computer` | starts | [PET2001](https://github.com/MiSTer-devel/PET2001_MiSTer/tree/cc95c2975649c2b878c5d46e50c48d01dc7a97f7) | [notes](cores/PET2001/files/de25/NOTES.md) |
+| [Sinclair QL](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ql-20261225) | `_Computer` | starts | [QL](https://github.com/MiSTer-devel/QL_MiSTer/tree/1844a2a9d9eaaa50c5dd34a3520cb07c5e27dfd6) | [notes](cores/QL/files/de25/NOTES.md) |
+| [Sharp MZ](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-sharpmz-20261225) | `_Computer` | starts | [SharpMZ](https://github.com/MiSTer-devel/SharpMZ_MiSTer/tree/67d5d92fdb9e1ed3b973e94c17d598b6dce7adb7) | [notes](cores/SharpMZ/files/de25/NOTES.md) |
+| [Spectravideo SVI-328](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-svi328-20261225) | `_Computer` | starts | [SVI328](https://github.com/MiSTer-devel/SVI328_MiSTer/tree/b61a72fdc0b9b99f26e11f6bfa85fb1b7a5b46e3) | [notes](cores/SVI328/files/de25/NOTES.md) |
+| [Tandy 1000](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-tandy1000-20261225) | `_Computer` | starts | [Tandy1000](https://github.com/MiSTer-devel/Tandy1000_MiSTer/tree/f160597ba465a2c35c0e1115a2e21bb41401be90) | [notes](cores/Tandy1000/files/de25/NOTES.md) |
+| [TI-99/4A](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ti-99-4a-20261225) | `_Computer` | starts | [TI-99_4A](https://github.com/MiSTer-devel/TI-99_4A_MiSTer/tree/b25e6f40c48671580ca09eb54502f10496136bec) | [notes](cores/TI-99_4A/files/de25/NOTES.md) |
+| [TRS-80 Model I](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-trs-80-20261225) | `_Computer` | starts | [TRS-80](https://github.com/MiSTer-devel/TRS-80_MiSTer/tree/bec5f720fabb0c930d8173a27779f4582c649b4e) | [notes](cores/TRS-80/files/de25/NOTES.md) |
+| [ZX Evolution TS-Conf](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-tsconf-20261225) | `_Computer` | starts | [TSConf](https://github.com/MiSTer-devel/TSConf_MiSTer/tree/a625a30910bea31baaa3511d74ceec070547e8eb) | [notes](cores/TSConf/files/de25/NOTES.md) |
+| [Commodore VIC-20](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-vic20-20261225) | `_Computer` | starts | [VIC20](https://github.com/MiSTer-devel/VIC20_MiSTer/tree/4386b362bf2ee31f5de432dc01f3302aa7fd502e) | [notes](cores/VIC20/files/de25/NOTES.md) |
+| [Sharp X68000](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-x68000-20261225) | `_Computer` | starts | [X68000](https://github.com/MiSTer-devel/X68000_MiSTer/tree/4ed1454d6ae6e04249e46a5cfe269399f307c9cc) | [notes](cores/X68000/files/de25/NOTES.md) |
+| [Sinclair ZX80/ZX81](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zx81-20261225) | `_Computer` | starts | [ZX81](https://github.com/MiSTer-devel/ZX81_MiSTer/tree/9b24af6d924f9032ddd4a7dee9cd52ba97d41bd2) | [notes](cores/ZX81/files/de25/NOTES.md) |
+| [ZX Spectrum Next](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zxnext-20261225) | `_Computer` | starts | [ZXNext](https://github.com/MiSTer-devel/ZXNext_MISTer/tree/7daebd1983ec4d04f4d22541d2f52d92badbbe5f) | [notes](cores/ZXNext/files/de25/NOTES.md) |
+
+NES, SNES, N64, PlayStation, Amiga and the memory test have their own repositories:
+[NES](https://github.com/mcfbytes/NES_MiSTer/releases), [SNES](https://github.com/mcfbytes/SNES_MiSTer/releases),
+[N64](https://github.com/mcfbytes/N64_MiSTer/releases), [PSX](https://github.com/mcfbytes/PSX_MiSTer/releases),
+[Minimig](https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases), [MemTest](https://github.com/mcfbytes/MemTest_MiSTer/releases).
+
+## What is in this repository
+
+No copy of the cores, only the difference. `cores/<Core>` holds
+
+- `port.json`: the exact commit of the original core and of the
+  [DE25 framework](https://github.com/mcfbytes/Template_MiSTer/tree/de25-framework), and the Git tree that must come out,
+- `patches/`: one patch for each original file that changed,
+- `files/`: the new files. `files/de25/NOTES.md` explains the port,
+- `derived.json` in some cores: memory contents that the tool makes from the original project's own files.
+
+```sh
+./port compose C64 /path/to/new/folder    # the complete source of a core (needs Python 3 and Git)
+./port check                              # compose all of them and compare
+```
+
+A composed core is built with `de25/tools/build.sh` and Quartus Prime Pro 26.3 (your own licence); `docs/DE25.md` in the composed
+folder describes it. Each release also carries the composed source as an archive.
+
+## Licences
+
+Each core keeps the licence of its original project; most are GPL-2.0-or-later or GPL-3.0. The new files are GPL-3.0-or-later
+unless they say otherwise ([COPYING.GPL3](COPYING.GPL3)). Some original files allow **non-commercial use only**, among them files in
+Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / Genesis, Master System, MSX, Commodore PET 2001, TRS-80 Model I, Sinclair ZX80/ZX81: do not sell these cores or devices with them.

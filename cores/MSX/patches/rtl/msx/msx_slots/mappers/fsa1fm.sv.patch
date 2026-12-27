@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/fsa1fm.sv b/rtl/msx/msx_slots/mappers/fsa1fm.sv
+index 6327dc34c7399e905f55aba0907e9889a2efb054..de8718c3d17a95d8cc13a6836a78bad19a828977 100644
+--- a/rtl/msx/msx_slots/mappers/fsa1fm.sv
++++ b/rtl/msx/msx_slots/mappers/fsa1fm.sv
+@@ -25,6 +25,9 @@
+ //   6000-7FEF  write: bank of region 2, 0, 3, 1, 4, -, 5, - by address bits 12:10
+ //   7FF9       write: control; bit 2 makes 7FF0-7FF7 read the bank registers (6, 7 read 0)
+ //   bank 80h-8Fh: SRAM when bit 2 is set, else empty; other values ROM bank (7 bits)
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_fsa1fm (
+     cpu_bus_if.device_mp     cpu_bus,
+     input  MSX::block_info_t block_info,

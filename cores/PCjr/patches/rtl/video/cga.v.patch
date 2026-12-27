@@ -1,0 +1,34 @@
+diff --git a/rtl/video/cga.v b/rtl/video/cga.v
+index 4aca0ed41874069c51c123ef0677c355d514b137..6f85ffd3f3dd5987a0798465742a57907da9c755 100644
+--- a/rtl/video/cga.v
++++ b/rtl/video/cga.v
+@@ -31,6 +31,9 @@ module cga(
+ 
+     // Video outputs
+     output hsync,
++`ifdef MISTER_DE25
++    output hsync_next,    // what hsync becomes on the next clk edge
++`endif
+     output hblank,
+     output dbl_hsync,
+     output vsync,
+@@ -359,6 +362,9 @@ module cga(
+         .CLOCK(clk),
+ 		  .CLKEN(crtc_clk), 
+ 		  // .nCLKEN(),
++`ifdef MISTER_DE25
++		  .nCLKEN(1'b0),
++`endif
+ 		  .nRESET(1'b1),
+ 		  .CRTC_TYPE(1'b1),
+ 		  
+@@ -375,6 +381,9 @@ module cga(
+ 		  
+ 		  .VSYNC(vsync_l),
+ 		  .HSYNC(hsync_int),
++`ifdef MISTER_DE25
++		  .HSYNC_next(hsync_next),
++`endif
+ 		  .DE(display_enable),
+ 		  // .FIELD(),
+ 		  .CURSOR(cursor),

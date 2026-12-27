@@ -1,0 +1,37 @@
+diff --git a/rtl/video/composite_decoder.sv b/rtl/video/composite_decoder.sv
+index 149f013e9d500258c938abb32af139c8155faf63..283e8bcb3a2108086703df0752679fdf25c1fb67 100644
+--- a/rtl/video/composite_decoder.sv
++++ b/rtl/video/composite_decoder.sv
+@@ -222,7 +222,11 @@ wire  [HCNT_W-1:0] comb_rd = (comb_ahead >= {1'b0, line_len}) ?
+ 
+ // Line buffer (previous line) for the comb: inferred M10K (the project's
+ // dpram has a different interface); A writes c16, B registered-reads at hcnt+1.
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *) logic [15:0] linebuf_mem [0:1023];
++`else
+ logic [15:0] linebuf_mem [0:1023] /* synthesis ramstyle = "M10K" */;
++`endif
+ always_ff @(posedge clk) begin
+ 	if (ce) linebuf_mem[hcnt_d] <= $unsigned(c16);   // port A write (wren_a=ce)
+ 	linebuf_rd <= linebuf_mem[comb_rd];              // port B read (ungated, registered)
+@@ -254,6 +258,10 @@ logic signed [15:0] c16_d1, c16_d2;
+ wire signed [15:0] c_del  = $signed(nd[HALFC-1]);
+ wire signed [16:0] v_sum  = c16 + prev;
+ /* verilator lint_off UNUSEDSIGNAL */
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++logic [4:0] alpha;
++`endif
+ wire signed [22:0] cs_blend = $signed(c16) * $signed({1'b0, 5'd16 - alpha})
+                             + $signed(v_sum[16:1]) * $signed({1'b0, alpha});
+ /* verilator lint_on UNUSEDSIGNAL */
+@@ -266,7 +274,9 @@ wire signed [16:0] n_dif  = cs  - cs_del;                  // notch chroma
+ 
+ logic [SPC-1:0][15:0] dbuf;
+ logic [15:0] dacc;
++`ifndef MISTER_DE25
+ logic [4:0] alpha;
++`endif
+ wire signed [16:0] v_err = v_sum[16:1] - n_sum[16:1];
+ wire [15:0] v_abs = v_err[16] ? 16'(-v_err) : v_err[15:0];
+ wire [15:0] d_old = dbuf[SPC-1];

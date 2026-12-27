@@ -1,0 +1,326 @@
+diff --git a/CDi.sv b/CDi.sv
+index b645c5dd820192704e3d734125703c1823ec274c..f5eee3bebcffc5315093846357ab5f2f9ff6dd09 100644
+--- a/CDi.sv
++++ b/CDi.sv
+@@ -1,4 +1,7 @@
+ `timescale 1 ns / 1 ns
++`ifdef MISTER_DE25
++import cdi_types::*;    // de25/rtl/cdi_types.sv
++`endif
+ 
+ //============================================================================
+ //
+@@ -19,6 +22,9 @@
+ //============================================================================
+ 
+ module emu (
++`ifdef MISTER_DE25
++    `include "sys/emu_ports.vh"
++`else
+     //Master input clock
+     input CLK_50M,
+ 
+@@ -182,6 +188,7 @@ module emu (
+     output [6:0] USER_OUT,
+ 
+     input OSD_STATUS
++`endif
+ );
+ 
+     ///////// Default values for ports not used in this core /////////
+@@ -194,10 +201,12 @@ module emu (
+     assign ADC_BUS = 'Z;
+     assign {UART_RTS, UART_DTR} = 0;
+     assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifndef MISTER_DE25  // there the SDRAM pins have one driver, rtl/sdram.sv
+ `ifdef VERILATOR
+     assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
+ `else
+     assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ `endif
+ 
+     assign VGA_SL = 0;
+@@ -218,7 +227,11 @@ module emu (
+ 
+     `include "build_id.v"
+     localparam CONF_STR = {
++`ifdef MISTER_DE25
++        "CD-i;", `SYS_LW_CAPS "UART115200;",
++`else
+         "CD-i;UART115200;",
++`endif
+         "-;",
+         "S0,CUECHD,Load CD;",
+         "-;",
+@@ -237,7 +250,9 @@ module emu (
+         "P3,Peripherals;",
+         "P3-;",
+         "P3O[15],Ports,P1 Front + UART Back,P1 Back + P2 Front;",
++`ifndef MISTER_DE25  // no user port
+         "P3O[23:22],SNAC,Disabled,Only Ir RC5,Front Split Port,Back Port;",
++`endif
+         "P3O[5],Overclock input device,No,Yes;",
+         "P3O[21:19],Pointer Speed,22ER9021 N,22ER9021 II,RV 8701,22ER9021 I;",
+         "P3O[45],Analog Input,Relative,Absolute;",
+@@ -296,7 +311,12 @@ module emu (
+     wire [ 24:0] ioctl_addr  /*verilator public_flat_rw*/;
+     wire [ 15:0] ioctl_dout  /*verilator public_flat_rw*/;
+     wire [ 15:0] ioctl_index  /*verilator public_flat_rw*/;
++`ifdef MISTER_DE25
++    // Upstream never waits: a ROM word that arrives during a refresh and a write is lost (de25/NOTES.md, "Links")
++    wire         ioctl_wait;
++`else
+     wire         ioctl_wait  /*verilator public_flat_rw*/ = 0;
++`endif
+ 
+     wire         clk_sys  /*verilator public_flat_rw*/;
+     wire         clk_audio  /*verilator public_flat_rw*/;
+@@ -388,7 +408,11 @@ module emu (
+     wire debug_disable_vcd_clock = status[17];
+     wire debug_activate_vcd_filter = !status[18];
+     wire [2:0] pointing_dev_speed = status[21:19];
++`ifdef MISTER_DE25
++    wire [1:0] snac_mode = 0;
++`else
+     wire [1:0] snac_mode = status[23:22];
++`endif
+     wire snac_enable_split_port = snac_mode == 2;
+     wire snac_enable_infrared = snac_mode != 0;
+     wire [2:0] config_audio_mixing = status[26:24];
+@@ -401,11 +425,48 @@ module emu (
+     wire [1:0] vcrop_en = status[43:42];
+     wire config_crop_st = status[41];
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit         cditop_reset = 1;
++    wire HBlank;
++    wire VBlank;
++    wire VSync;
++    wire [21:0] gamma_bus;
++    wire video_de;
++    wire forced_rts_flag;
++    bit cd_img_mounted = 0;
++    wire tray_is_closed;
++`endif
++
+     always_ff @(posedge clk_sys) begin
+         // only change during resets
+         if (cditop_reset) config_disable_vmpeg <= status[13];
+     end
+ 
++`ifdef MISTER_DE25
++    // The CD's slot (0) goes over the OCRAM mailbox while the host has bound it, over the serial link otherwise
++    wire         cd_spi_req;
++    wire         cd_spi_ack;
++    wire         cd_hps_wr;
++    wire [ 15:0] cd_hps_dout;
++
++    lw_blk_mux cd_blk_mux (
++        .HPS_BUS  (HPS_BUS),
++        .reset    (cditop_reset),
++        .core_req (cd_hps_req && cd_img_mounted),
++        .core_lba (cd_hps_lba),
++        .core_ack (cd_hps_ack),
++        .core_wr  (cd_hps_wr),
++        .core_addr(),
++        .core_data(cd_hps_dout),
++        .hps_req  (cd_spi_req),
++        .hps_ack  (cd_spi_ack),
++        .hps_wr   (sd_buff_wr),
++        .hps_addr ({6'd0, sd_buff_addr}),
++        .hps_data (sd_buff_dout)
++    );
++`endif
++
+     hps_io #(
+         .CONF_STR(CONF_STR),
+         .WIDE(1),
+@@ -435,9 +496,17 @@ module emu (
+ 
+         .sd_lba('{cd_hps_lba, 0}),
+         .sd_blk_cnt('{0, 0}),
++`ifdef MISTER_DE25
++        .sd_rd({nvram_hps_rd, cd_spi_req}),
++`else
+         .sd_rd({nvram_hps_rd, cd_hps_req && cd_img_mounted}),
++`endif
+         .sd_wr({nvram_hps_wr, 1'b0}),
++`ifdef MISTER_DE25
++        .sd_ack({nvram_hps_ack, cd_spi_ack}),
++`else
+         .sd_ack({nvram_hps_ack, cd_hps_ack}),
++`endif
+         .sd_buff_addr(sd_buff_addr),
+         .sd_buff_dout(sd_buff_dout),
+         .sd_buff_din('{0, nvram_hps_din}),
+@@ -485,7 +554,33 @@ module emu (
+ 
+     ///////////////////////   CLOCKS   ///////////////////////////////
+ 
+-`ifndef VERILATOR
++`ifdef MISTER_DE25
++    // 30, 6.615384 and 86 MHz as on the DE10, and SDRAM_CLK (de25/core_mhz)
++    wire clk_sdram;
++    wire clock_locked;
++
++    pll pll (
++        .refclk(CLK_50M),
++        .rst(1'b0),
++        .outclk_0(clk_sys),
++        .outclk_1(clk_audio),
++        .outclk_2(clk_mpeg),
++        .outclk_3(clk_sdram),
++        .locked(clock_locked)
++    );
++
++    // The SDRAM gets no command until the PLL has locked and 273 us more have passed
++    bit [ 1:0] sdram_lock = 0;
++    bit [13:0] sdram_wait_cnt = 0;
++    wire       sdram_init = !sdram_wait_cnt[13];
++
++    always_ff @(posedge clk_sys) begin
++        sdram_lock <= {sdram_lock[0], clock_locked};
++        if (!sdram_lock[1]) sdram_wait_cnt <= 0;
++        else if (sdram_init) sdram_wait_cnt <= sdram_wait_cnt + 1'd1;
++    end
++`elsif VERILATOR
++`else
+     pll pll (
+         .refclk(CLK_50M),
+         .rst(0),
+@@ -514,7 +609,9 @@ module emu (
+     bit         prepare_sdram_refresh;
+     bit         prepare_sdram_rd;
+ 
++`ifndef MISTER_DE25
+     bit         cditop_reset = 1;
++`endif
+ 
+     // 1MB of RAM to zero, 512k 16 bit words
+     // The highest bit 20 is only used for detection that the process was finished
+@@ -637,6 +734,11 @@ module emu (
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    // Combinational: the download lane looks at it one clock after the word. Index 1 (the slave's ROM) needs no wait.
++    assign ioctl_wait = ioctl_sdram_wr_latch || ioctl_maincpu_rom_wr || ioctl_vmpega_worm_wr;
++`endif
++
+     bit ioctl_download_q = 0;
+     bit ioctl_wr_overflow = 0;
+ 
+@@ -683,7 +785,12 @@ module emu (
+     /* verilator tracing_off */
+     sdram sdram (
+         .*,
++`ifdef MISTER_DE25
++        .init(sdram_init),
++        .clk_out(clk_sdram),
++`else
+         .init(0),  //~clock_locked),
++`endif
+         .clk(clk_sys),
+ 
+         .addr(prepare_sdram ? prepare_sdram_addr : sdram_addr),
+@@ -812,13 +919,19 @@ module emu (
+ `endif
+ 
+ 
++`ifndef MISTER_DE25
+     wire HBlank;
++`endif
+     wire HSync;
++`ifndef MISTER_DE25
+     wire VBlank;
+     wire VSync;
++`endif
+     wire ce_pix;
++`ifndef MISTER_DE25
+     wire [21:0] gamma_bus;
+     wire video_de;
++`endif
+     wire video_f1;
+     wire [7:0] video_r  /*verilator public_flat_rd*/;
+     wire [7:0] video_g  /*verilator public_flat_rd*/;
+@@ -876,10 +989,18 @@ module emu (
+         .cd_hps_req(cd_hps_req),
+         .cd_hps_lba(cd_hps_lba),
+         .cd_hps_ack(cd_hps_ack),
++`ifdef MISTER_DE25
++        .cd_hps_data_valid(cd_hps_wr && cd_hps_ack),
++`else
+         .cd_hps_data_valid(sd_buff_wr && cd_hps_ack),
++`endif
+         // MiSTer uses little endian on linux. Swap over to big endian
+         // to actually fit the way the 68k wants it
++`ifdef MISTER_DE25
++        .cd_hps_data({cd_hps_dout[7:0], cd_hps_dout[15:8]}),
++`else
+         .cd_hps_data({sd_buff_dout[7:0], sd_buff_dout[15:8]}),
++`endif
+ 
+         // Interface to CDi
+         .cd_data_valid(cd_data_valid),
+@@ -895,7 +1016,9 @@ module emu (
+     /* verilator tracing_on */
+ 
+     wire forced_snac_rts;
++`ifndef MISTER_DE25
+     wire forced_rts_flag;
++`endif
+ 
+     // Comments represent the USB 3.0 signal name
+     // together with the split port name
+@@ -970,6 +1093,27 @@ module emu (
+ 
+     ddr_if ddr_host ();
+ 
++`ifdef MISTER_DE25
++    // The MPEG decoder's memory is the fabric-side LPDDR4, which the host never touches; DDRAM is not used
++    assign DDRAM2_CLK = clk_mpeg;
++    assign DDRAM2_ADDR = ddr_host.addr;
++    assign DDRAM2_BE = ddr_host.byteenable;
++    assign DDRAM2_WE = ddr_host.write;
++    assign DDRAM2_RD = ddr_host.read;
++    assign DDRAM2_DIN = ddr_host.wdata;
++    assign DDRAM2_BURSTCNT = ddr_host.burstcnt;
++    assign ddr_host.rdata = DDRAM2_DOUT;
++    assign ddr_host.rdata_ready = DDRAM2_DOUT_READY;
++    assign ddr_host.busy = DDRAM2_BUSY;
++
++    assign DDRAM_CLK = clk_sys;
++    assign DDRAM_ADDR = 0;
++    assign DDRAM_BE = 0;
++    assign DDRAM_WE = 0;
++    assign DDRAM_RD = 0;
++    assign DDRAM_DIN = 0;
++    assign DDRAM_BURSTCNT = 0;
++`else
+     assign DDRAM_CLK = clk_mpeg;
+     assign DDRAM_ADDR = ddr_host.addr;
+     assign DDRAM_BE = ddr_host.byteenable;
+@@ -980,6 +1124,7 @@ module emu (
+     assign ddr_host.rdata = DDRAM_DOUT;
+     assign ddr_host.rdata_ready = DDRAM_DOUT_READY;
+     assign ddr_host.busy = DDRAM_BUSY;
++`endif
+ 
+     rgb888_s cdi_video_out;
+     assign {video_r, video_g, video_b} = {cdi_video_out.r, cdi_video_out.g, cdi_video_out.b};
+@@ -1137,9 +1282,13 @@ module emu (
+     bit nvram_img_mounted = 0;
+ 
+     // Is set, if CD image is mounted and usable
++`ifndef MISTER_DE25
+     bit cd_img_mounted = 0;
++`endif
+ 
++`ifndef MISTER_DE25
+     wire tray_is_closed;
++`endif
+ 
+     // Used to detect changes of OSD_STATUS
+     bit OSD_STATUS_q;

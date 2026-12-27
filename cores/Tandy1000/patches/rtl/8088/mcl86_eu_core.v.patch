@@ -1,0 +1,26 @@
+diff --git a/rtl/8088/mcl86_eu_core.v b/rtl/8088/mcl86_eu_core.v
+index 0d256f2a7c4c212c04af289e308570f24927b587..fb4e4496a02ea8001be6ebd2954764188808b68f 100644
+--- a/rtl/8088/mcl86_eu_core.v
++++ b/rtl/8088/mcl86_eu_core.v
+@@ -278,6 +278,11 @@ assign system_signals[3]    = BIU_NMI_CAUGHT;
+ assign system_signals[2]    = eu_parity;      
+ assign system_signals[1]    = intr_asserted;      
+ assign system_signals[0]    = eu_add_carry;   
++`ifdef MISTER_DE25
++// no driver upstream, read as 0; Quartus Prime Pro reports them (16788)
++assign system_signals[15:14] = 2'b00;
++assign system_signals[10]    = 1'b0;
++`endif
+ 
+ 
+ assign eu_prefix_repnz      = eu_flags[15];
+@@ -292,6 +297,9 @@ assign eu_flag_s            = eu_flags[7];
+ assign eu_flag_z            = eu_flags[6];
+ assign eu_tf_debounce       = eu_flags[5];
+ assign eu_flag_a            = eu_flags[4];
++`ifdef MISTER_DE25
++wire eu_nmi_pending, eu_flag_temp, new_instruction;    // implicit nets upstream
++`endif
+ assign eu_nmi_pending       = eu_flags[3];
+ assign eu_flag_p            = eu_flags[2];
+ assign eu_flag_temp         = eu_flags[1];

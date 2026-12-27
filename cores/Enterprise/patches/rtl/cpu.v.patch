@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu.v b/rtl/cpu.v
+index 660886acbdf44270ac198fefd8564e4b9a3657aa..e527ab13b661b793bb244d3468b00876467cb2bc 100644
+--- a/rtl/cpu.v
++++ b/rtl/cpu.v
+@@ -56,6 +56,9 @@ T80pa Cpu
+ 	.DO     (q      ),
+ 	.REG    (       ),
+ 	.OUT0   (1'b0   ),
++`ifdef MISTER_DE25
++	.R800_mode(1'b0 ),                     // the VHDL's default, said here: not every tool takes it from there
++`endif
+     .DIRSet (1'b0   ),
+     .DIR    (212'd0 )
+ );

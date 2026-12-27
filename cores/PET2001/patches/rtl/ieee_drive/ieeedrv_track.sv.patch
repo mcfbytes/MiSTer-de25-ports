@@ -1,0 +1,66 @@
+diff --git a/rtl/ieee_drive/ieeedrv_track.sv b/rtl/ieee_drive/ieeedrv_track.sv
+index 696a7cf1521faa2733bf125da1db397152a5b45d..64fa3fe017fa2ca028de8de67db577af8941098c 100644
+--- a/rtl/ieee_drive/ieeedrv_track.sv
++++ b/rtl/ieee_drive/ieeedrv_track.sv
+@@ -29,18 +29,31 @@ module ieeedrv_track #(
+ 	input             drv_sel,
+ 	input             drv_hd,
+ 
++`ifdef MISTER_DE25
++	output reg        drv_act,
++`else
+ 	output            drv_act,
++`endif
+ 	output            drv_changing,
+ 
++`ifdef MISTER_DE25
++	output reg [31:0] sd_lba[SUBDRV],
++	output reg  [5:0] sd_blk_cnt[SUBDRV],
++`else
+ 	output     [31:0] sd_lba[SUBDRV],
+ 	output      [5:0] sd_blk_cnt[SUBDRV],
++`endif
+ 	output reg [NS:0] sd_rd,
+ 	output reg [NS:0] sd_wr,
+ 	input      [NS:0] sd_ack,
+ 
+ 	input      [NS:0] save_track,
+ 	input       [7:0] track[SUBDRV],
++`ifdef MISTER_DE25
++	output reg  [7:0] ltrack,
++`else
+ 	output      [7:0] ltrack,
++`endif
+ 
+ 	output reg [NS:0] busy
+ );
+@@ -55,7 +68,11 @@ ieeedrv_sync #(1)      sel_sync     (clk_sys, drv_sel && SUBDRV>1, drv_sel_s);
+ ieeedrv_sync #(1)      save_sync    (clk_sys, ^save_track,         save_track_s);
+ ieeedrv_sync #(1)      reset_sync   (clk_sys, reset,               reset_s);
+ 
++`ifdef MISTER_DE25
++localparam logic [12:0] START_SECTOR[2][155] = '{
++`else
+ wire [12:0] START_SECTOR[2][155] = '{
++`endif
+ 	'{   0,  29,  58,  87, 116, 145, 174, 203, 232, 261, 290, 319, 348, 377, 406, 435, // 0-15
+ 	   464, 493, 522, 551, 580, 609, 638, 667, 696, 725, 754, 783, 812, 841, 870, 899, // 16-31
+ 	   928, 957, 986,1015,1044,1073,1102,1131,1158,1185,1212,1239,1266,1293,1320,1347, // 32-47
+@@ -115,11 +132,17 @@ always @(posedge clk_sys) begin
+ 	sd_wr[drv] <= 1;
+ 
+ 
++`ifdef MISTER_DE25
++reg old_save_track = 0;
++reg resetting = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [NS:0] old_mounted, update;
+ 	reg        old_ack;
++`ifndef MISTER_DE25
+ 	reg        old_save_track = 0;
+ 	reg        resetting = 0;
++`endif
+ 
+ 	old_mounted <= mounted_s;
+ 	for (integer cd=0; cd<SUBDRV; cd=cd+1)

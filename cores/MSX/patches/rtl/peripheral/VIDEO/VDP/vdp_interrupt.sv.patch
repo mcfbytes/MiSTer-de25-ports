@@ -1,0 +1,14 @@
+diff --git a/rtl/peripheral/VIDEO/VDP/vdp_interrupt.sv b/rtl/peripheral/VIDEO/VDP/vdp_interrupt.sv
+index 2745c6165b86502bc0038ec72f029d168fc6971e..4b48ed13245af83099e5b73b4a7074973b920d06 100644
+--- a/rtl/peripheral/VIDEO/VDP/vdp_interrupt.sv
++++ b/rtl/peripheral/VIDEO/VDP/vdp_interrupt.sv
+@@ -56,6 +56,9 @@
+ //  POSSIBILITY OF SUCH DAMAGE.
+ //
+ 
++`ifdef MISTER_DE25
++import VDP_PACKAGE::*;
++`endif
+ module VDP_INTERRUPT (
+     input  logic          RESET,
+     input  logic          CLK21M,

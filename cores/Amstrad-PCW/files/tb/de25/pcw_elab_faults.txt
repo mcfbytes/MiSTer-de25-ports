@@ -1,0 +1,9 @@
+no_declaration|IMPLICIT.*locked|/^wire locked;/d
+undriven|yosys.*emu.*sd_lba.*no driver|/^assign sd_lba\[1\]=sd_lba_0;/d
+two_assigns|yosys.*conflicting.*LED_DISK|s/^assign LED_POWER = 0;/&  assign LED_DISK = ioctl_wr;/
+wrong_pin|PINNOTFOUND.*outclk_9|s/\.outclk_1 (clk_sdram)/.outclk_9 (clk_sdram)/
+used_early|slang PCW.*'LED' used before its declaration|0,/^wire        LED;/{/^wire        LED;/d}; s/^wire        freeze_sync;/wire LED;\n&/
+narrow|WIDTH.*sd_lba|s/^wire \[31:0\] sd_lba_0;/wire [30:0] sd_lba_0;/
+empty_input|PINCONNECTEMPTY.*'hq2x'|s/\.hq2x(scale==3'b001)/.hq2x()/
+open_input|PINMISSING.*'rst' \(input\)|/^	\.rst      (1'b0),/d
+cut_vector|WIDTHTRUNC.*3 bits|s/^assign VGA_SL = sl\[1:0\];/assign VGA_SL = sl;/

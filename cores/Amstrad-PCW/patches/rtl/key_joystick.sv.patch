@@ -1,0 +1,26 @@
+diff --git a/rtl/key_joystick.sv b/rtl/key_joystick.sv
+index 721e63091aab133d31e075b96d12b02333571a22..eb5802fff1aa38ca2c9aa5269d5bbe676293fc26 100644
+--- a/rtl/key_joystick.sv
++++ b/rtl/key_joystick.sv
+@@ -124,6 +124,9 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++wire shift_any;
++`endif
+ assign shiftstate = capslock | shift_any;
+ 
+ logic [255:0] kdn   = '0;       // plain scancodes
+@@ -145,7 +148,11 @@ end
+ wire [255:0] kany = kdn | kdn_e;    // the old per key code ignored the E0 prefix here
+ 
+ // Either shift, or F2, F4, F6 and F8, which the PCW has as shifted F1, F3, F5 and F7
++`ifdef MISTER_DE25
++assign shift_any = kdn[8'h12] | kdn[8'h59] | kdn[8'h06] | kdn[8'h0c] | kdn[8'h0b] | kdn[8'h0a];
++`else
+ wire shift_any = kdn[8'h12] | kdn[8'h59] | kdn[8'h06] | kdn[8'h0c] | kdn[8'h0b] | kdn[8'h0a];
++`endif
+ 
+ // 3FFC
+ wire [7:0] row12 = {2'b00,

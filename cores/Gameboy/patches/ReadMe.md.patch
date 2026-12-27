@@ -1,0 +1,18 @@
+diff --git a/ReadMe.md b/ReadMe.md
+index 73d0e0a19c2fe9c3e2e351fa8140a6008b637942..a8b875804f76009342411ddd3cb28aad8fd60633 100644
+--- a/ReadMe.md
++++ b/ReadMe.md
+@@ -54,3 +54,13 @@ Gamepad:
+ - <kbd>SAVESTATEBUTTON</kbd>+<kbd>LEFT</kbd>/<kbd>RIGHT</kbd> prev/next savestate slot
+ - <kbd>SAVESTATEBUTTON</kbd>+<kbd>START</kbd>+<kbd>DOWN</kbd> saves to the selected slot
+ - <kbd>SAVESTATEBUTTON</kbd>+<kbd>START</kbd>+<kbd>UP</kbd> loads from the selected slot
++
++## DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported, not built, not run on a board.** The DE10-Nano core is unchanged.
++
++* Quartus Prime Pro 26.3 project: `Gameboy_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, risks and the board test plan: `de25/NOTES.md`.
++* The board has no user port, so there is no link cable, and no analog video. The options "Link Port" and "Analog width" are not in the menu. All other features and options are kept.
++* Same clocks as on the DE10-Nano, 0.05 ppm slow, from fixed PLLs.
++* Fast forward is a little slower in GBC games that run at double speed, at each write to cartridge RAM. Loading a savestate, and each rewind step, stops the game a few milliseconds longer (an estimate). Nothing else differs in speed.
++* The 2-player build (Gameboy2P) is not ported yet; `de25/NOTES.md` says what it needs.
++* Checks that need no Quartus: `tb/de25/gb_*.sh`.

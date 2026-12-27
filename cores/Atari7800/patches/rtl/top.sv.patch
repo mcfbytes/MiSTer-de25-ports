@@ -1,0 +1,211 @@
+diff --git a/rtl/top.sv b/rtl/top.sv
+index 822f4112ce4ae8310fb27765e1d594d4a87a26b4..436a112e80696a974ee4f366826b7965e9cc38e8 100644
+--- a/rtl/top.sv
++++ b/rtl/top.sv
+@@ -1,6 +1,9 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2019-2026 Jamie Blanks
+ 
++`ifdef MISTER_DE25
++import a78_banks_pkg::*;
++`endif
+ module Atari7800 #(
+ 	// Firmware images for the Souper BupChip profile. Quartus reads the .mif
+ 	// when it builds; $readmemh reads the .hex in simulation. Both come from
+@@ -51,6 +54,17 @@ module Atari7800 #(
+ 
+ 	input  logic [7:0]  cart_xm,
+ 	output logic        cart_read,
++`ifdef MISTER_DE25
++	output logic        cart_ref_slot,      // no cartridge read for two clk_sys: the SDRAM may refresh
++	output logic        cart_quiet,         // the 6507 waits for the ARM, its fetch done: it asks for nothing new
++	output logic        ln_en,              // ROM lines for the 2600's ARM, from the SDRAM
++	output logic        ln_req,
++	output logic [19:2] ln_addr,
++	output logic  [5:0] ln_ord,
++	input  logic        ln_tog,
++	input  logic [31:0] ln_w0,
++	input  logic [31:0] ln_w1,
++`endif
+ 	input  logic [7:0]  cart_out, bios_out,
+ 	output logic [15:0] AB,
+ 	output logic [24:0] cart_addr_out,
+@@ -190,6 +204,10 @@ module Atari7800 #(
+ 	logic [7:0]     open_bus;
+ 	wire            cart_read_flag, ext_audio_cart;
+ 	// Souper's player is an external source too, so it must halve the mix.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire souper_profile;
++`endif
+ 	wire            ext_audio = ext_audio_cart || souper_profile;
+ 	logic [24:0]    cart_2600_addr_out, cart_7800_addr_out;
+ 	logic [7:0]     cart_2600_DB_out, cart_7800_DB_out;
+@@ -274,6 +292,10 @@ module Atari7800 #(
+ 	// the 6507 is reading last frame's results. The CPU waits on RDY, which
+ 	// only holds read cycles, and the call is always requested by a write, so
+ 	// the cycle that stalls is the following instruction fetch.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic        arm_call_busy, arm_dma_busy;
++`endif
+ 	assign arm_call_stall = tia_en &&
+ 		(arm_call_busy || (!mapper_init_busy && arm_dma_busy));
+ 
+@@ -300,10 +322,24 @@ module Atari7800 #(
+ 		!arm_call_stall;
+ 	assign cpu_halt_n = (ctrl_writes == 2'd2) ? halt_n : 1'b1;
+ 	assign cart_read = tia_en ? (pause ? ~|pause_clock : read_2600) : ((pause ? pause_clock[0] : (cart_read_flag & mclk1)));
++`ifdef MISTER_DE25
++	// 7800: a MARIA tick with no cartridge read. 2600: one clk_sys after each phase 2, when the read is done and the address
++	// cannot move for a while; also while WSYNC or the ARM holds the 6507. The Supercharger reads by itself all the time.
++	logic pclk0_q = 1'b0;
++	always @(posedge clk_sys) pclk0_q <= pclk0;
++	initial cart_quiet = 1'b0;
++	always @(posedge clk_sys) cart_quiet <= arm_call_stall & stall_cycle_taken & ~pause;
++	assign cart_ref_slot = ~pause & (tia_en ? pclk0_q & ((|mapper ? mapper : force_bs) != BANKAR) : mclk1 & ~cart_read_flag);
++`endif
+ 	assign cart_addr_out = tia_en ? cart_2600_addr_out : cart_7800_addr_out;
+ 	assign cart_DB_out = tia_en ? cart_2600_DB_out : cart_7800_DB_out;
+ 	assign cart_DB_oe = tia_en ? cart_2600_DB_oe : cart_7800_DB_oe;
+ 	assign cpu_ce = pclk1;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic maria_vblank, maria_vblank_ex, maria_vsync, maria_hblank, maria_hsync;
++	logic tia_vblank, tia_vsync, tia_hblank, tia_blank_n;
++`endif
+ 	assign VBlank_orig = maria_en ? maria_vblank : tia_vblank;
+ 
+ 	// The data bus is a wire with capacitance: nothing pulls it anywhere, so it
+@@ -404,7 +440,9 @@ module Atari7800 #(
+ 	);
+ 
+ 	// MARIA
++`ifndef MISTER_DE25
+ 	logic maria_vblank, maria_vblank_ex, maria_vsync, maria_hblank, maria_hsync;
++`endif
+ 
+ 	logic [3:0] maria_luma, maria_chroma;
+ 
+@@ -445,7 +483,9 @@ module Atari7800 #(
+ 		.hblank         (maria_hblank)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	logic tia_vblank, tia_vsync, tia_hblank, tia_blank_n;
++`endif
+ 	logic [3:0] tia_chroma;
+ 	logic [2:0] tia_luma;
+ 	logic tia_pix_ce;
+@@ -601,6 +641,10 @@ module Atari7800 #(
+ 	// the quietest -24. Doubling brings it back level with TIA once ext_audio
+ 	// halves the sum. Saturate rather than wrap - doubling overflows exactly
+ 	// when the top two bits disagree, and a wrapped sample is a click.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic [15:0] bupchip_audio_l, bupchip_audio_r;
++`endif
+ 	wire [15:0] bup_gain_l = (bupchip_audio_l[15] ^ bupchip_audio_l[14]) ?
+ 		(bupchip_audio_l[15] ? 16'h8000 : 16'h7FFF) : {bupchip_audio_l[14:0], 1'b0};
+ 	wire [15:0] bup_gain_r = (bupchip_audio_r[15] ^ bupchip_audio_r[14]) ?
+@@ -752,7 +796,9 @@ module Atari7800 #(
+ 	logic  [5:0] arm_state_index;
+ 	logic [31:0] arm_state_wdata, arm_state_rdata;
+ 
++`ifndef MISTER_DE25
+ 	logic        arm_call_busy, arm_dma_busy;
++`endif
+ 	logic        arm_ram_en, arm_ram_write;
+ 	logic [14:0] arm_ram_addr;
+ 	logic [31:0] arm_ram_wdata, arm_ram_rdata;
+@@ -760,6 +806,10 @@ module Atari7800 #(
+ 	logic        arm_ram_accepted;
+ 
+ `ifndef NO_ARM_MAPPER
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic        bup_hold, bup_load_wait;
++`endif
+ 	arm_host arm_host (
+ 		.clk_arm,
+ 		.reset_arm       (arm_reset || (souper_profile && bup_hold)),
+@@ -808,6 +858,14 @@ module Atari7800 #(
+ 	// One DDR3 port, one bridge. Both consumers live inside the core, so the
+ 	// arbitration belongs here rather than in the MiSTer wrapper. Channel 2 is
+ 	// idle until the BupChip profile claims it.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic [28:0] bup_ddr_addr;
++	logic [63:0] bup_ddr_din, bup_ddr_dout;
++	logic  [7:0] bup_ddr_be, bup_ddr_len;
++	logic        bup_ddr_req, bup_ddr_rnw, bup_ddr_ack, bup_ddr_rvalid;
++	logic        bup_ddr_timeout;
++`endif
+ 	ddram ddr_bridge (
+ 		.clk              (clk_arm),
+ 		.reset            (arm_reset),
+@@ -882,7 +940,9 @@ module Atari7800 #(
+ 	logic [31:0] arm2600_mem_rdata;
+ 	logic        bup_mem_ready, bup_mem_abort;
+ 	logic [31:0] bup_mem_rdata;
++`ifndef MISTER_DE25
+ 	logic        bup_hold, bup_load_wait;
++`endif
+ 	logic        cart2600_load_wait;
+ 	// Either consumer may stall the download; the loader honours the union.
+ 	assign mapper_load_wait = cart2600_load_wait || bup_load_wait;
+@@ -897,16 +957,32 @@ module Atari7800 #(
+ 	wire       bup_cmd_valid_eff = bup_cmd_valid;
+ 	wire [7:0] bup_cmd_data_eff  = bup_cmd_data;
+ `endif
++`ifndef MISTER_DE25
+ 	logic [15:0] bupchip_audio_l, bupchip_audio_r;
++`endif
++`ifndef MISTER_DE25
+ 	logic [28:0] bup_ddr_addr;
++`endif
++`ifndef MISTER_DE25
+ 	logic [63:0] bup_ddr_din, bup_ddr_dout;
++`endif
++`ifndef MISTER_DE25
+ 	logic  [7:0] bup_ddr_be, bup_ddr_len;
++`endif
++`ifndef MISTER_DE25
+ 	logic        bup_ddr_req, bup_ddr_rnw, bup_ddr_ack, bup_ddr_rvalid;
++`endif
++`ifndef MISTER_DE25
+ 	logic        bup_ddr_timeout;
++`endif
+ 
+ 	// Bit 12 is the Souper mapper. tia_mode means a 2600 image, which has no
+ 	// A78 header and therefore no Souper flag to trust.
++`ifdef MISTER_DE25
++	assign souper_profile = cart_flags[12] && !tia_mode;
++`else
+ 	wire souper_profile = cart_flags[12] && !tia_mode;
++`endif
+ 
+ 	assign arm2600_mem_req = souper_profile ? 1'b0 : arm_mem_req;
+ 	// An OR, not a profile mux: each adapter answers all-zero unless it is the
+@@ -1095,6 +1171,9 @@ module Atari7800 #(
+ 		.state_rdata    (arm_state_rdata),
+ 		.state_ready    (arm_state_ready),
+ 		.state_commit   (arm_state_commit),
++`ifdef MISTER_DE25
++		.ln_en, .ln_req, .ln_addr, .ln_ord, .ln_tog, .ln_w0, .ln_w1,
++`endif
+ 		.arm_call_busy,
+ 		.arm_dma_busy,
+ 		.fa2_nvram_request,
+@@ -1190,7 +1269,11 @@ module cpu_phase_controller
+ 		endcase
+ 	end
+ 
++`ifdef MISTER_DE25
++	always @(posedge clk_sys) begin
++`else
+ 	always_ff @(posedge clk_sys) begin
++`endif
+ 		if (phi1) begin
+ 			last_phase2 <= 1'b0;
+ 			phase_valid <= 1'b1;

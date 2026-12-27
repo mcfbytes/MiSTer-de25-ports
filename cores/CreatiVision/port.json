@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/CreatiVision_MiSTer",
+  "commit": "6d1b2ff52892873702de39c9ab0d01e8373fdb99"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "bfc5b3a75feb400907afe545e158f12a73138d0f"
+}

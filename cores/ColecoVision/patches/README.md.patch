@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index e376ff7d39f5b56ff0ae55385eacd49b888ba270..f00b4a537b7aaaafdc68157e619c3ced5b475551 100644
+--- a/README.md
++++ b/README.md
+@@ -19,6 +19,14 @@ Size" option below controls this.
+ * Copy the *.rbf file to the /_Console directory of the system SD card.
+ * Place ROMs into the /games/Coleco folder.
+ 
++## DE25-Nano
++Status: **ported, built once with timing met, not run on a board.** The project is `ColecoVision_DE25`; the DE10-Nano build and its text are unchanged.
++
++- Everything the DE10-Nano build offers, at the same speed, except what the board or the framework does not offer: analog video, direct video, S/PDIF and ALSA. Savestate files are the same on both boards.
++- The core is elaborated in the whole design, and its SDRAM controller and VHDL copies are simulated. Open: the first Quartus Prime Pro build; and the SDRAM clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Supported Filetypes
+ * `.col` / `.bin` / `.rom` files for the Coleco system
+ * `.sg` files for the SG-1000 system

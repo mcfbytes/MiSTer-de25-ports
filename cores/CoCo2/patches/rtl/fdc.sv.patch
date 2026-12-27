@@ -1,0 +1,157 @@
+diff --git a/rtl/fdc.sv b/rtl/fdc.sv
+index d32a111906727c5efc696b77c4289ff9c7c6ef22..21cc153bed1334295ec962e46d0696169b79b2b3 100644
+--- a/rtl/fdc.sv
++++ b/rtl/fdc.sv
+@@ -78,8 +78,13 @@ module fdc(
+ 
+ 	output		[31:0] 	sd_lba[4],
+ 	output		[5:0]	sd_blk_cnt[4],	// number of blocks-1, total size ((sd_blk_cnt+1)*(1<<(BLKSZ+7))) must be <= 16384!
++`ifdef MISTER_DE25
++	output		[3:0]	sd_rd,
++	output		[3:0]	sd_wr,
++`else
+ 	output reg	[3:0]	sd_rd,
+ 	output reg  [3:0]	sd_wr,
++`endif
+ 	input       [3:0]	sd_ack,
+ 
+ // 	SD byte level access. Signals for 2-PORT altsyncram.
+@@ -90,11 +95,22 @@ module fdc(
+ 	
+ );
+ 
++`ifdef MISTER_DE25
++// Registers here, nets on the DE10: Quartus Prime Pro refuses a net assigned in an always block (Error 13386).
++reg		[7:0]	DRIVE_SEL_EXT;
++reg				MOTOR;
++reg				WRT_PREC;
++reg				DENSITY;
++wire			HALT_EN;
++wire	[7:0]	DATA_1793;
++wire			selected_INTRQ;
++`else
+ wire	[7:0]	DRIVE_SEL_EXT;
+ wire			MOTOR;
+ wire			WRT_PREC;
+ wire			DENSITY;
+ wire			HALT_EN;
++`endif
+ 
+ 
+ // Generate a 8.333 Mhz enable for the fdc... and control writes 
+@@ -102,7 +118,11 @@ wire			HALT_EN;
+ 
+ wire ena_8Mhz ; 
+ wire [6:0] fdc_clk_dvd ;
++`ifdef MISTER_DE25
++reg [5:0]	div_8mhz;
++`else
+ wire [5:0]	div_8mhz;
++`endif
+ 
+ // yet another poorly documented difference between Dragon and CoCo2 : clock of the disk controller is 8Mhz for Coco and 1.5Mhz for Dragon
+ assign fdc_clk_dvd = (dragon ) ? 6'd38 : 6'd6 ;
+@@ -140,7 +160,13 @@ reg		[2:0]	drive_index;
+ // select.  'drive_index' identifies which controller is addressd.
+ 
+ 
++`ifdef MISTER_DE25
++// $ff40 is written on CLK, in the clock in which FF40_CLK is high. Upstream clocks these registers with FF40_CLK's fall,
++// which follows the same edge of CLK (de25/NOTES.md, "The FDC's $FF40").
++always @(posedge CLK or negedge RESET_N)
++`else
+ always @(negedge FF40_CLK or negedge RESET_N)
++`endif
+ begin
+ 	if(!RESET_N)
+ 	begin
+@@ -151,7 +177,11 @@ begin
+ 		drive_index <= 3'b000; 
+ 	end else
+ 	begin
++`ifdef MISTER_DE25
++		if (FF40_CLK && FF40_ENA)
++`else
+ 		if (FF40_ENA)
++`endif
+ 		begin
+ 			if (dragon) 
+ 			begin
+@@ -198,6 +228,20 @@ begin
+ end
+ 
+ // $ff40 control register [part 2]
++`ifdef MISTER_DE25
++// INTRQ clears the bit at once, as upstream's asynchronous clear does: masked here, cleared at the next edge.
++reg halt_en_q;
++always @(posedge CLK or negedge RESET_N)
++begin
++	if(!RESET_N)
++		halt_en_q <= 1'b0;
++	else if (selected_INTRQ)
++		halt_en_q <= 1'b0;
++	else if (FF40_CLK && FF40_ENA)
++		halt_en_q <= DATA_IN[7];					// Normal Halt enable, 0=Disabled 1=Enabled
++end
++assign HALT_EN = halt_en_q & ~selected_INTRQ;
++`else
+ always @(negedge FF40_CLK or negedge HALT_EN_RST)
+ begin
+ 	if(!HALT_EN_RST)
+@@ -212,6 +256,7 @@ begin
+ 		end
+ 	end
+ end
++`endif
+ 
+ 
+ // Control signals for the wd1793
+@@ -219,14 +264,26 @@ end
+ wire 			INTRQ[4];
+ wire			DRQ[4];
+ wire			selected_DRQ;
++`ifndef MISTER_DE25
+ wire			selected_INTRQ;
++`endif
+ 
++`ifdef MISTER_DE25
++reg				WR[4];
++`else
+ wire			WR[4];
++`endif
+ wire			RD[4];
++`ifdef MISTER_DE25
++reg				RD_E[4];
++`else
+ wire			RD_E[4];
++`endif
+ //wire			CE;
++`ifndef MISTER_DE25
+ wire			HALT_EN_RST;
+ wire	[7:0]	DATA_1793;
++`endif
+ wire	[7:0]	dout[4];
+ reg				read;
+ reg				write;
+@@ -382,7 +439,9 @@ assign	selected_DRQ	=	(drive_index == 3'd0)	?	DRQ[0]:
+ 
+ assign	HALT	=	HALT_EN & ~selected_DRQ;
+ 
++`ifndef MISTER_DE25
+ assign	HALT_EN_RST = RESET_N & ~selected_INTRQ; // From controller schematic
++`endif
+ 
+ // Data bus selection
+ assign	DATA_1793 	=		(drive_index == 3'd0)	?	dout[0]:
+@@ -401,7 +460,11 @@ reg       drive_wp[4];
+ reg       [3:0] drive_ready  = 4'B0;
+ reg       [3:0] double_sided = 4'B0;
+ 
++`ifdef MISTER_DE25
++reg [3:0] img_mounted_d ;
++`else
+ wire [3:0] img_mounted_d ;
++`endif
+ 
+ // As drives are mounted in MISTer this logic saves the write protect and generates ready for
+ // changing drives to the wd1793.

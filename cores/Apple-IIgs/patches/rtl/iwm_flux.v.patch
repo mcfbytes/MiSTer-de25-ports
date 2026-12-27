@@ -1,0 +1,90 @@
+diff --git a/rtl/iwm_flux.v b/rtl/iwm_flux.v
+index 9ceac27ef55d61e2ea0c50aa49f99fb0e2575c8c..bfc916eab412243b1dc73f1dd5d7ad5659674c9c 100644
+--- a/rtl/iwm_flux.v
++++ b/rtl/iwm_flux.v
+@@ -129,6 +129,18 @@ module iwm_flux (
+     output wire [2:0]  DEBUG_STATE,     // State machine state (for debug)
+     output wire        DEBUG_BYTE_VALID // Pulse when byte completes (new_byte signal)
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++localparam S_IDLE           = 3'd0;
++localparam SW_WINDOW_END    = 3'd5;
++localparam SW_UNDERRUN      = 3'd6;
++reg [2:0]  rw_state;
++reg [5:0]  window_counter;
++wire sr525_readload;
++wire flux_edge;
++wire sync525_hold_mode;
++reg [7:0] data_out_mux;
++`endif
+ 
+     //=========================================================================
+     // IWM Data Registers
+@@ -248,16 +260,20 @@ module iwm_flux (
+     // State Machine (from MAME)
+     //=========================================================================
+ 
++`ifndef MISTER_DE25
+     localparam S_IDLE           = 3'd0;
++`endif
+     localparam SR_WINDOW_EDGE_0 = 3'd1;  // Reading: waiting for flux transition
+     localparam SR_WINDOW_EDGE_1 = 3'd2;  // Reading: flux detected, wait half window
+     localparam SW_WINDOW_LOAD   = 3'd3;  // Writing: load shift register
+     localparam SW_WINDOW_MIDDLE = 3'd4;  // Writing: check MSB
++`ifndef MISTER_DE25
+     localparam SW_WINDOW_END    = 3'd5;  // Writing: end window
+     localparam SW_UNDERRUN      = 3'd6;  // Writing: underrun error
+ 
+     reg [2:0]  rw_state;
+     reg [5:0]  window_counter; // Countdown for window timing
++`endif
+     reg [9:0]  full_window_frac;
+     reg [9:0]  half_window_frac;
+     // Sync-run resync: align once per long 0x96 sync run to avoid drift.
+@@ -330,7 +346,11 @@ module iwm_flux (
+     // Modelled after OpenEmulator's abbreviated sequencer (as used by
+     // GSSquared, which boots every image in the WOZ test set on IIgs).
+     reg         sr525_seq_armed;     // QA-hold sub-state: pulse seen while holding
++`ifdef MISTER_DE25
++    assign sr525_readload = SW_Q6 && !SW_Q7;
++`else
+     wire        sr525_readload = SW_Q6 && !SW_Q7;
++`endif
+ 
+     task automatic load_sr525_timer(input [6:0] pll_extra);
+         reg [9:0] tmp;
+@@ -421,7 +441,11 @@ module iwm_flux (
+     reg        prev_sm_active;  // For debug: track state machine activation
+ `endif
+     reg        flux_seen;       // Latched at 14M when flux edge detected, cleared after decode
++`ifdef MISTER_DE25
++    assign flux_edge = FLUX_TRANSITION && !prev_flux;
++`else
+     wire       flux_edge = FLUX_TRANSITION && !prev_flux;
++`endif
+     // Treat a 1-cycle FLUX_TRANSITION pulse as visible to the state machine in the same
+     // 14MHz tick; relying on `flux_seen` alone delays visibility by one tick (NBA),
+     // which can miss edges that land on window boundaries.
+@@ -472,7 +496,11 @@ module iwm_flux (
+     // SmartPort mode bypasses this gate to match firmware expectations.
+     // 5.25" sync (non-latch) reads present the live shift register and never
+     // clear on read; 3.5"/latch/async paths keep the read-consumes-it model.
++`ifdef MISTER_DE25
++    assign sync525_hold_mode = sr525_active && !latch_mode;
++`else
+     wire       sync525_hold_mode = sr525_active && !latch_mode;
++`endif
+     wire       data_ready = m_data[7] && (smartport_mode_local ||
+                                           (sync525_hold_mode ? m_rsh[7]
+                                                              : !m_data_read));
+@@ -2277,7 +2305,9 @@ module iwm_flux (
+     wire       motor_data_ok = IS_35_INCH ? (MOTOR_SPINNING && DISK_READY)
+                                           : (MOTOR_SPINNING && DISK_READY && MOTOR_ACTIVE);
+     wire [7:0] idle_data_reg = IS_35_INCH ? 8'h00 : 8'hFF;
++`ifndef MISTER_DE25
+     reg [7:0] data_out_mux;
++`endif
+     always @(*) begin
+         case ({immediate_q7, immediate_q6})
+             // SmartPort: when device is sending a response, override data register

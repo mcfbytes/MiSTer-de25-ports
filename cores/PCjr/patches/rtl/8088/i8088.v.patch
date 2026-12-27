@@ -1,0 +1,25 @@
+diff --git a/rtl/8088/i8088.v b/rtl/8088/i8088.v
+index c5f0d78864b80aa651a692d4b5dcc55b0083ce0f..a144fe64abd958a6517234e523ef4ddd446ed2ed 100644
+--- a/rtl/8088/i8088.v
++++ b/rtl/8088/i8088.v
+@@ -30,6 +30,10 @@ module i8088
+ //------------------------------------------------------------------------
+ 
+ assign dout = ad_out[7:0];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire t_biu_done;
++`endif
+ assign biu_done = t_biu_done;
+ 
+ // Internal Signals
+@@ -37,7 +41,9 @@ assign biu_done = t_biu_done;
+ wire t_eu_prefix_lock;
+ wire t_eu_flag_i;
+ wire t_pfq_empty;
++`ifndef MISTER_DE25
+ wire t_biu_done;
++`endif
+ wire t_biu_clk_counter_zero;
+ wire t_biu_ad_oe;
+ wire t_biu_nmi_caught;

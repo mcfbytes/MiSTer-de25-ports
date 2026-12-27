@@ -1,0 +1,99 @@
+diff --git a/rtl/adb.sv b/rtl/adb.sv
+index 9066579a9fd6c6524685830cc84d79654f7f094f..0c20be5c6550e4c99b1db9047d4467a258147a48 100644
+--- a/rtl/adb.sv
++++ b/rtl/adb.sv
+@@ -36,6 +36,10 @@ wire  [3:0] addr = adb_din[7:4];
+ reg         sendResponse;
+ wire        pollHasData;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg  [7:0] adbReg;
++`endif
+ always @(posedge clk) begin
+ 	if (reset) begin
+ 		respCnt <= 0;
+@@ -117,6 +121,13 @@ always @(posedge clk) begin
+ end
+ 
+ // Device handlers
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg  [15:0] kbdReg3;
++reg  [15:0] mouseReg3;
++reg   [1:0] mouseValid;
++reg   [1:0] keyboardValid;
++`endif
+ wire  [3:0] addrKeyboard = kbdReg3[11:8];
+ wire  [3:0] addrMouse = mouseReg3[11:8];
+ 
+@@ -138,6 +149,10 @@ wire   serviceRequest = mouseInt | keyboardInt;
+ wire   emptyInput = cmd_r == 4'hC && respCnt == 1 &&
+                     ((addr_r == addrMouse && mouseValid != 1) ||
+                      (addr_r == addrKeyboard && keyboardValid == 0));
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg        adbValid;
++`endif
+ wire   irq = (cmd_r[3:2] == 2'b11 && respCnt == 2) ? serviceRequest : (!adbValid || emptyInput);
+ assign _int = ~(irq && (st == 2'b01 || st == 2'b10));
+ assign pollHasData = mouseInt | keyboardInt |
+@@ -145,9 +160,13 @@ assign pollHasData = mouseInt | keyboardInt |
+                      (addr_r == addrKeyboard && (keyboardValid == 1 || keyboardValid == 2));
+ 
+ // Mouse handler
++`ifndef MISTER_DE25
+ reg  [15:0] mouseReg3;
++`endif
+ reg   [6:0] X,Y;
++`ifndef MISTER_DE25
+ reg   [1:0] mouseValid;
++`endif
+ 
+ reg mstb;
+ always @(posedge clk) if (clk_en) mstb <= ps2_mouse[24];
+@@ -228,13 +247,22 @@ always @(posedge clk) begin
+ end
+ 
+ // Keyboard handler
++`ifndef MISTER_DE25
+ reg   [1:0] keyboardValid;
++`endif
+ reg  [15:0] kbdReg0;
+ reg  [15:0] kbdReg2;
++`ifndef MISTER_DE25
+ reg  [15:0] kbdReg3;
++`endif
+ reg   [7:0] kbdFifo[8];
+ reg   [2:0] kbdFifoRd, kbdFifoWr;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg       keyStrobe;
++reg [7:0] keyData;
++`endif
+ always @(posedge clk) begin
+ 	if (reset || cmd_r == 0) begin
+ 		kbdReg0 <= 16'hFFFF;
+@@ -335,8 +363,10 @@ end
+ // 11-8  Device address
+ // 7-0   Device Handler ID
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] adbReg;
+ reg        adbValid;
++`endif
+ reg [15:0] talkReg;
+ 
+ always @(*) begin
+@@ -388,8 +418,10 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg       keyStrobe;
+ reg [7:0] keyData;
++`endif
+ wire      press = ps2_key[9];
+ wire      capslock_key = (ps2_key[8:0] == 'h58);
+ 

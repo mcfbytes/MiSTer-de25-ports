@@ -1,0 +1,27 @@
+diff --git a/rtl/rtc.sv b/rtl/rtc.sv
+index 4a37d5ea71868c64f47566047bed95881b65bbf0..8cb2b11037e2d0ebade98f0a2c01cbf02ad8fff4 100644
+--- a/rtl/rtc.sv
++++ b/rtl/rtc.sv
+@@ -16,6 +16,9 @@ reg reg_reset;
+ reg [23:0] timer;
+ reg [14:0] prescale;
+ 
++`ifdef MISTER_DE25
++reg rt_reset = 0;
++`endif
+ reg write_latch;
+ always_ff @ (negedge clk)
+ begin
+@@ -67,8 +70,12 @@ begin
+     endcase
+ end
+ 
++`ifdef MISTER_DE25
++always_ff @ (posedge clk) // clk_rt_ce is one clk wide here
++`else
+ reg rt_reset = 0;
+ always_ff @ (posedge clk_rt)
++`endif
+ begin
+     if(reset | reg_reset)
+     begin

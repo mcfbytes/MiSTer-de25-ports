@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index 27068b2484de02172ce7909bfb3316920546b04f..1df3430b5fca4819f814bd274a1453b12c21078a 100644
+--- a/README.md
++++ b/README.md
+@@ -25,6 +25,18 @@ Based on FPGA64 by Peter Wendrich with heavy later modifications by different pe
+ - Drive OSD showing mount status, read/write activity and current track
+ - Complete C1530 Datasette implementation with on screen Counter and shortcuts keys
+ 
++## DE25-Nano
++Status: **ported, elaborated and simulated in parts, built, starts on a board.** The project is `C64_DE25`; the DE10-Nano build's core text is unchanged.
++
++- The C64, its 1541 and 1581 drives, cartridges, tape images, REU, GeoRAM, SIDs, OPL2 and turbo modes are those of the DE10-Nano build, in PAL and
++  NTSC, switched from the OSD as there.
++- One audible difference, on purpose: in NTSC the OPL2 plays at its nominal pitch here. The DE10-Nano build plays it 3.8 % sharp there.
++- Not on this board, and not in its OSD: external IEC devices, external RS232 and SNAC joysticks, as there is no user port. There is no
++  analog video either.
++- RS232 through the HPS needs a kernel and a Main with the serial lane (`docs/DE25-UART.md`). Tape input uses the board's ADC (`docs/DE25-ADC.md`).
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Installation
+ Copy the *.rbf to the root of the SD card. Copy disks/carts to C64 folder.
+ 

@@ -1,0 +1,24 @@
+diff --git a/rtl/woz/disk_ii_rom.v b/rtl/woz/disk_ii_rom.v
+index b82db1983c4851a27da7f10d179cad58f66b363c..172d50f0daba94855a46abc142b76c131995a2ab 100644
+--- a/rtl/woz/disk_ii_rom.v
++++ b/rtl/woz/disk_ii_rom.v
+@@ -2,6 +2,9 @@
+ // Generated from disk_ii_rom.vhd; same registered read timing.
+ module disk_ii_rom (
+     input  wire       clk,
++`ifdef MISTER_DE25
++    input  wire       CE,      // clock enable (de25/NOTES.md)
++`endif
+     input  wire [7:0] addr,
+     output reg  [7:0] dout
+ );
+@@ -264,5 +267,9 @@ module disk_ii_rom (
+         rom[254] = 8'h00;
+         rom[255] = 8'h00;
+     end
++`ifdef MISTER_DE25
++    always @(posedge clk) if (CE) dout <= rom[addr];
++`else
+     always @(posedge clk) dout <= rom[addr];
++`endif
+ endmodule

@@ -1,0 +1,268 @@
+diff --git a/rtl/3DO/MADAM_SE.sv b/rtl/3DO/MADAM_SE.sv
+index 6462cbf9c891813ea314cb16895645f8e2700419..f89862bbd48fb1c6edadff6e7fc260271eb0aa2f 100644
+--- a/rtl/3DO/MADAM_SE.sv
++++ b/rtl/3DO/MADAM_SE.sv
+@@ -1,6 +1,8 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 
+ import P3DO_PKG::*;
+ 
+@@ -80,6 +82,47 @@ module MADAM_SE
+ 	output reg [ 7: 0] DBG_REGIS_A_Y_CNT
+ `endif
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	wire         LAST_PIP;
++	bit  [ 4: 0] PIP_WA;
++	wire         BURST_LAST;
++	typedef enum bit [2:0] {
++		CS_IDLE,
++		CS_START,
++		CS_INIT,
++		CS_DATA_READ,
++		CS_NEXT_LINE,
++		CS_END
++	} CtrlState_t;
++	CtrlState_t CSA_ST,CSB_ST;
++	bit          SPR_FIFO_A_HALF;
++	bit          SPR_FIFO_B_HALF;
++	bit          XY_FIFO_A_WRREQ;
++	bit          LF_A_RUN,LF_B_RUN;
++	bit          LF_A_REQ,LF_B_REQ;
++	typedef enum bit [4:0] {
++		CRN_IDLE,
++		CRN_ROW_INIT0,CRN_ROW_INIT1,CRN_ROW_INIT2,CRN_ROW_INIT3,CRN_ROW_INIT4,CRN_ROW_INIT5,CRN_ROW_INIT6,CRN_ROW_INIT7,CRN_ROW_INIT8,CRN_ROW_INIT9,CRN_ROW_INIT10,
++		CRN_PRECALC,CRN_CALC,
++		CRN_REGIS,
++		CRN_OUT,
++		CRN_REGIS_DONE,
++		CRN_END
++	} CornerState_t;
++	CornerState_t CRNA_ST,CRNB_ST;
++	MathCtl_t    REGIS_A_CTL,REGIS_B_CTL;
++	bit          SUB_H,SUB_V;
++	bit  [11: 0] MATH_A_Y;
++	bit  [11: 0] MATH_A_XL,MATH_A_XR;
++	bit  [11: 0] MATH_B_Y;
++	bit  [11: 0] MATH_B_XL,MATH_B_XR;
++	bit          XY_A_REQ,XY_B_REQ;
++	bit          IPN_A_RMODE,IPN_B_RMODE;
++	bit          XY_FIFO_A_FULL,XY_FIFO_A_EMPTY;
++	bit  [23: 1] DST_ADDR_A,DST_ADDR_B;
++	bit          DST_LAST_A,DST_LAST_B,DST_SUSPEND;
++`endif
+ 
+ 	bit          SPRPRQ,SPREND,SPRPAUS,SPRON;
+ 	SCoBCtl_t    SCOBCTL;
+@@ -678,9 +721,15 @@ module MADAM_SE
+ `endif
+ 		end
+ 	end 
++`ifndef MISTER_DE25
+ 	wire         LAST_PIP = (PIP_LOAD_CNT == 4'h3 && SCOB_PRE0.BPP <= 3'd2) || (PIP_LOAD_CNT == 4'h7 && SCOB_PRE0.BPP == 3'd3) || (PIP_LOAD_CNT == 4'hF && SCOB_PRE0.BPP >= 3'd4);
++`else
++	assign LAST_PIP = (PIP_LOAD_CNT == 4'h3 && SCOB_PRE0.BPP <= 3'd2) || (PIP_LOAD_CNT == 4'h7 && SCOB_PRE0.BPP == 3'd3) || (PIP_LOAD_CNT == 4'hF && SCOB_PRE0.BPP >= 3'd4);
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	bit  [ 4: 0] PIP_WA;
++`endif
+ 	wire [15: 0] PIP_DIN = !PIP_WA[0] ? MDTI[31:16] : LOAD_BUF;
+ 	wire         PIP_WE = PIP_FETCH || PLUT_WRITE || PIP_WA[0];
+ 	bit  [ 4: 0] PIP_A_RA;
+@@ -732,12 +781,17 @@ module MADAM_SE
+ 			end
+ 		end
+ 	end 
++`ifndef MISTER_DE25
+ 	wire         BURST_LAST = (BURST_CNT == 2'd3);
++`else
++	assign BURST_LAST = (BURST_CNT == 2'd3);
++`endif
+ 	
+ 	//Control
+ 	bit          SYNC_FIFO_RDREQ;
+ 	
+ 	
++`ifndef MISTER_DE25
+ 	typedef enum bit [2:0] {
+ 		CS_IDLE,
+ 		CS_START,
+@@ -747,6 +801,7 @@ module MADAM_SE
+ 		CS_END
+ 	} CtrlState_t;
+ 	CtrlState_t CSA_ST,CSB_ST;
++`endif
+ 	
+ 	bit          CORNER_SEL;
+ 	
+@@ -885,7 +940,9 @@ module MADAM_SE
+ 	wire         SPR_FIFO_A_RES = (BUS_STATE_FF == SPR_INIT1 && !BUS_PB && (!ENGINE_B || LRFORM)) || SPRITE_END;
+ 	wire         SPR_FIFO_A_RDREQ = UNPACKER_A_LOAD_NEXT;
+ 	bit  [15: 0] SPR_FIFO_A_OUT;
++`ifndef MISTER_DE25
+ 	bit          SPR_FIFO_A_HALF;
++`endif
+ 	bit          SPR_FIFO_A_EMPTY;
+ 	MADAM_SPRYTE_DATA_FIFO SPR_FIFO_A 
+ 	(
+@@ -907,7 +964,9 @@ module MADAM_SE
+ 	wire         SPR_FIFO_B_RES = (BUS_STATE_FF == SPR_INIT1 && !BUS_PB && (ENGINE_B || LRFORM)) || SPRITE_END;
+ 	wire         SPR_FIFO_B_RDREQ = UNPACKER_B_LOAD_NEXT;
+ 	bit  [15: 0] SPR_FIFO_B_OUT;
++`ifndef MISTER_DE25
+ 	bit          SPR_FIFO_B_HALF;
++`endif
+ 	bit          SPR_FIFO_B_EMPTY;
+ 	MADAM_SPRYTE_DATA_FIFO SPR_FIFO_B 
+ 	(
+@@ -1192,15 +1251,22 @@ module MADAM_SE
+ 	
+ 	//Points mapping path
+ 	bit          PFIFO_A_YXX_EN;
++`ifndef MISTER_DE25
+ 	bit          XY_FIFO_A_WRREQ;
++`endif
+ 	bit          XY_FIFO_A_LESSHALF;
+ 	
+ 	YX_t         LF_A_XY,LF_B_XY;
+ 	bit          LF_A_LAST,LF_B_LAST;
++`ifndef MISTER_DE25
+ 	bit          LF_A_RUN,LF_B_RUN;
++`endif
+ 	bit          LF_DOLO;
++`ifndef MISTER_DE25
+ 	bit          LF_A_REQ,LF_B_REQ;
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	typedef enum bit [4:0] {
+ 		CRN_IDLE,
+ 		CRN_ROW_INIT0,CRN_ROW_INIT1,CRN_ROW_INIT2,CRN_ROW_INIT3,CRN_ROW_INIT4,CRN_ROW_INIT5,CRN_ROW_INIT6,CRN_ROW_INIT7,CRN_ROW_INIT8,CRN_ROW_INIT9,CRN_ROW_INIT10,
+@@ -1211,6 +1277,7 @@ module MADAM_SE
+ 		CRN_END
+ 	} CornerState_t;
+ 	CornerState_t CRNA_ST,CRNB_ST;
++`endif
+ 	
+ 	MathStat_t   MATH_A_STAT,MATH_B_STAT;
+ 	MathCtl_t    MATH_A_CTL,MATH_B_CTL;
+@@ -1219,7 +1286,11 @@ module MADAM_SE
+ 	bit  [11: 0] Y_A,Y_B,REGIS_A_Y,REGIS_B_Y;
+ 	bit          CLIPX_A,CLIPY_A,CLIPX_B,CLIPY_B;
+ 	
++`ifdef MISTER_DE25
++	logic        REGIS_A_START,REGIS_A_TERMINATE;
++`else
+ 	wire         REGIS_A_START,REGIS_A_TERMINATE;
++`endif
+ 	always_comb begin		
+ 		Y_A = REGIS_A_OUT ? REGIS_A_Y : MATH_A_Y;
+ 				
+@@ -1249,7 +1320,11 @@ module MADAM_SE
+ 		.DONE(REGIS_A_DONE)
+ 	);
+ 	
++`ifdef MISTER_DE25
++	logic        REGIS_B_START,REGIS_B_TERMINATE;
++`else
+ 	wire         REGIS_B_START,REGIS_B_TERMINATE;
++`endif
+ 	always_comb begin		
+ 		Y_B = REGIS_B_OUT ? REGIS_B_Y : MATH_B_Y;
+ 				
+@@ -1581,7 +1656,9 @@ module MADAM_SE
+ 	
+ 	wire         MUNKEE_A_LF_REQ = (CRNA_ST == CRN_CALC && (MATH_A_STAT.MF || SCOB_FLAG.MARIA) && UNPACKER_A_READY && (CRNB_ST == CRN_CALC || !LRFORM));
+ 	wire         MUNKEE_B_LF_REQ = (CRNB_ST == CRN_CALC && (MATH_B_STAT.MF || SCOB_FLAG.MARIA) && UNPACKER_B_READY && (CRNA_ST == CRN_CALC || !LRFORM));
++`ifndef MISTER_DE25
+ 	MathCtl_t    REGIS_A_CTL,REGIS_B_CTL;
++`endif
+ 	always_comb begin
+ 		MATH_A_CTL = '0;
+ 		case (CRNA_ST)
+@@ -1732,7 +1809,9 @@ module MADAM_SE
+ 		endcase
+ 	end
+ 	
++`ifndef MISTER_DE25
+ 	bit          SUB_H,SUB_V;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+ 			{SUB_H,SUB_V} <= '0;
+@@ -1995,8 +2074,10 @@ module MADAM_SE
+ 	
+ 		
+ 	bit  [15: 0] MATH_A_XA,MATH_A_YA;
++`ifndef MISTER_DE25
+ 	bit  [11: 0] MATH_A_Y;
+ 	bit  [11: 0] MATH_A_XL,MATH_A_XR;
++`endif
+ 	MADAM_MATH_PLATFORM MATH_A 
+ 	(
+ 		.CLK(CLK),
+@@ -2024,8 +2105,10 @@ module MADAM_SE
+ 	);
+ 	
+ 	bit  [15: 0] MATH_B_XA,MATH_B_YA;
++`ifndef MISTER_DE25
+ 	bit  [11: 0] MATH_B_Y;
+ 	bit  [11: 0] MATH_B_XL,MATH_B_XR;
++`endif
+ 	MADAM_MATH_PLATFORM MATH_B 
+ 	(
+ 		.CLK(CLK),
+@@ -2054,8 +2137,10 @@ module MADAM_SE
+ 	assign {XA,YA} = !CRN_ROW_INIT_SEL ? {MATH_A_XA,MATH_A_YA} : {MATH_B_XA,MATH_B_YA};
+ 	
+ 	YX_t         XY_A,XY_B;
++`ifndef MISTER_DE25
+ 	bit          XY_A_REQ,XY_B_REQ;
+ 	bit          IPN_A_RMODE,IPN_B_RMODE;
++`endif
+ 
+ 	assign XY_A = LF_A_XY;
+ 	assign XY_B =  LF_B_XY;
+@@ -2086,7 +2171,9 @@ module MADAM_SE
+ 	bit          XY_FIFO_A_DOLO;
+ 	bit          XY_FIFO_A_DRAW;
+ 	bit          XY_FIFO_CORNER;
++`ifndef MISTER_DE25
+ 	bit          XY_FIFO_A_FULL,XY_FIFO_A_EMPTY;
++`endif
+ 	assign XY_FIFO_A_WRREQ = XY_A_REQ | XY_B_REQ | XY_A_REQ_LATCH | XY_B_REQ_LATCH;
+ 	MADAM_SYNC_FIFO #(26) XY_FIFO_A 
+ 	(
+@@ -2161,10 +2248,14 @@ module MADAM_SE
+ 	assign SYNC_FIFO_RDREQ = SYNC_FIFO_READ && !DST_LAST_A && !DST_SUSPEND;
+ 	
+ 	bit          DRAW_A_FF,DRAW_B_FF;
++`ifndef MISTER_DE25
+ 	bit  [23: 1] DST_ADDR_A,DST_ADDR_B;
++`endif
+ 	bit          DST_WRITE_A,DST_WRITE_B;
+ 	bit          DST_READ;
++`ifndef MISTER_DE25
+ 	bit          DST_LAST_A,DST_LAST_B,DST_SUSPEND;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin	
+ 		bit  [ 3: 0] G1,G2;
+ 		bit  [23: 2] BASE;
+@@ -2994,7 +3085,11 @@ module MADAM_PPMP (
+ 	
+ 	input IPN_t       IPN,
+ 	input     [15: 0] CFBD,
++`ifdef MISTER_DE25
++	output logic [15: 0] PEN
++`else
+ 	output    [15: 0] PEN
++`endif
+ );
+ 
+ 	PPMPCx_t  PPMPC;

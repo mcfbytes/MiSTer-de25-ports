@@ -1,0 +1,17 @@
+diff --git a/rtl/csw_in.sv b/rtl/csw_in.sv
+index 762d4046961d48d35adba2a4dbf36719d936c847..e0dceb39e1223638fe8964bc094b0369646719e5 100644
+--- a/rtl/csw_in.sv
++++ b/rtl/csw_in.sv
+@@ -69,7 +69,12 @@ wire [24:0] z_addr;
+ wire  [7:0] z_data;
+ wire [14:0] z_ra;
+ reg   [7:0] z_q;
++`ifdef MISTER_DE25
++// block RAM; no byte is read in the clock that writes it (gunzip.sv, "a distance of 1")
++(* ramstyle = "M20K, no_rw_check" *) reg   [7:0] win [0:32767];
++`else
+ reg   [7:0] win [0:32767];
++`endif
+ always @(posedge clk) begin
+ 	if (z_wr) win[z_addr[14:0]] <= z_data;
+ 	z_q <= win[z_ra];

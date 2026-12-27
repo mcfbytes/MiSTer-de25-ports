@@ -1,0 +1,34 @@
+diff --git a/rtl/ym2149.sv b/rtl/ym2149.sv
+index 1e1d0cba71697820a5029ff13881614efacdfc80..257ff5302071b90233323180ca928dcc65fd835b 100644
+--- a/rtl/ym2149.sv
++++ b/rtl/ym2149.sv
+@@ -64,12 +64,19 @@ module ym2149
+ 	output [7:0] IOB_out
+ );
+ 
++`ifdef MISTER_DE25
++// above their first use (Quartus Prime Pro: Warnings 16746, 16788)
++reg [7:0] ymreg[16];
++reg [7:0] dout;
++`endif
+ assign ACTIVE  = ~ymreg[7][5:0];
+ assign IOA_out = ymreg[14];
+ assign IOB_out = ymreg[15];
+ 
+ reg [7:0] addr;
++`ifndef MISTER_DE25
+ reg [7:0] ymreg[16];
++`endif
+ 
+ // Write to PSG
+ reg env_reset;
+@@ -93,7 +100,9 @@ end
+ 
+ // Read from PSG
+ assign DO = dout;
++`ifndef MISTER_DE25
+ reg [7:0] dout;
++`endif
+ always_comb begin
+ 	dout = 8'hFF;
+ 	if(~BDIR & BC & !addr[7:4]) begin

@@ -1,0 +1,21 @@
+diff --git a/.gitignore b/.gitignore
+index 018bd05757f0f4ff6f9da9925591187f58311398..ec9e0716713a9292ca7af856c2b786ccda460c38 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -64,3 +64,16 @@ verilator/sdram_tb/obj_trace/
+ verilator/captures*/
+ __pycache__/
+ verilator/recordings/
++
++# the DE25-Nano framework's documents: docs/ above is upstream's local folder
++!docs/
++docs/*
++!docs/*.md
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/tools/__pycache__/
++/tb/out/

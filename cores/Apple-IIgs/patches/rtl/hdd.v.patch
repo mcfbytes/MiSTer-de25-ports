@@ -1,0 +1,108 @@
+diff --git a/rtl/hdd.v b/rtl/hdd.v
+index 1d1eeb7670a77937eb6f1497961703c080a2fa5e..f4f67f755458c56a7c0508e83c401e65bfe5d542 100644
+--- a/rtl/hdd.v
++++ b/rtl/hdd.v
+@@ -67,6 +67,36 @@ module hdd(
+     input             ram_we,
+     input      [3:0]  sd_ack
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire [1:0] prodos_unit;
++wire [2:0] sp_num_devices;
++localparam [3:0]
++    ST_IDLE        = 4'd0,
++    ST_RD_ACK      = 4'd1,
++    ST_RD_HPS      = 4'd2,
++    ST_RD_A2       = 4'd3,
++    ST_WR_PRE      = 4'd4,
++    ST_WR_A2       = 4'd5,
++    ST_WR_ACK      = 4'd6,
++    ST_WR_HPS      = 4'd7,
++    ST_SP_HDR_PRE  = 4'd8,
++    ST_SP_HDR      = 4'd9,
++    ST_SP_PARM_PRE = 4'd10,
++    ST_SP_PARM     = 4'd11,
++    ST_SP_EXEC     = 4'd12,
++    ST_SP_RESP     = 4'd13,
++    ST_APM_ACK     = 4'd14,
++    ST_APM_EVAL    = 4'd15;
++reg [3:0]  dma_state;
++reg [1:0]  dma_unit;
++reg [4:0]  sp_idx;
++reg [4:0]  sp_resp_len;
++reg [7:0]  sp_unit;
++reg [7:0]  sp_code;
++wire [5:0] sp_cmd_base;
++wire [1:0] sp_u;
++`endif
+ 
+     wire [7:0] sector_dout;
+     wire [7:0] rom_dout;
+@@ -217,7 +247,11 @@ module hdd(
+     // Direct/ProDOS unit selection:
+     // - Standard ProDOS unit byte ($70 / $F0 / $00 / $80): bit 2 is 0 -> bit 7 selects unit 0..1
+     // - Explicit 4-unit direct mode: bit 2 = 1 ($04..$07) -> bits [1:0] select unit 0..3
++`ifdef MISTER_DE25
++    assign prodos_unit = reg_unit[2] ? reg_unit[1:0] : {1'b0, reg_unit[7]};
++`else
+     wire [1:0] prodos_unit = reg_unit[2] ? reg_unit[1:0] : {1'b0, reg_unit[7]};
++`endif
+     wire       current_unit_mounted = hdd_mounted[prodos_unit];
+     wire       current_unit_protect = hdd_protect[prodos_unit];
+     wire       any_unit_mounted     = |hdd_mounted;
+@@ -252,6 +286,12 @@ module hdd(
+ 
+     // Highest mounted SmartPort unit (1..4, or 0 if none). Allows sparse mounts
+     // (e.g. Unit 2 mounted while Unit 1 is offline) to enumerate cleanly in GS/OS.
++`ifdef MISTER_DE25
++    assign sp_num_devices = hdd_mounted[3] ? 3'd4 :
++                                hdd_mounted[2] ? 3'd3 :
++                                hdd_mounted[1] ? 3'd2 :
++                                hdd_mounted[0] ? 3'd1 : 3'd0;
++`else
+     wire [2:0] sp_num_devices = hdd_mounted[3] ? 3'd4 :
+                                 hdd_mounted[2] ? 3'd3 :
+                                 hdd_mounted[1] ? 3'd2 :
+@@ -279,29 +319,41 @@ module hdd(
+ 
+     reg [3:0]  dma_state;
+     reg [1:0]  dma_unit;
++`endif
+     reg [8:0]  a2_ram_addr;
+ 
+     // SmartPort engine registers
+     reg        sp_mode_active;
+     reg [7:0]  sp_dma_bank;
+     reg [15:0] sp_dma_addr;
++`ifndef MISTER_DE25
+     reg [4:0]  sp_idx;
+     reg [4:0]  sp_resp_len;
++`endif
+     reg [7:0]  sp_cmd;
+     reg [15:0] sp_parm_ptr;
+     reg [7:0]  sp_parm_bank;
++`ifndef MISTER_DE25
+     reg [7:0]  sp_unit;
++`endif
+     reg [15:0] sp_buf_ptr;
+     reg [7:0]  sp_buf_bank;
++`ifndef MISTER_DE25
+     reg [7:0]  sp_code;
++`endif
+     reg [7:0]  sp_ret_l;
+     reg [7:0]  sp_ret_h;
+     reg [15:0] sp_cnt;
+     reg [7:0]  sp_err;
+ 
+     wire       sp_ext      = sp_cmd[6];
++`ifdef MISTER_DE25
++    assign sp_cmd_base = sp_cmd[5:0];
++    assign sp_u        = sp_unit[1:0] - 2'd1;
++`else
+     wire [5:0] sp_cmd_base = sp_cmd[5:0];
+     wire [1:0] sp_u        = sp_unit[1:0] - 2'd1;
++`endif
+ 
+     wire [7:0] sp_expected_pcount = (sp_cmd_base == 6'd3 || sp_cmd_base == 6'd5) ? 8'h01 : 8'h03;
+     wire [4:0] sp_parm_last = (sp_cmd_base == 6'd3 || sp_cmd_base == 6'd5) ? 5'd1 :

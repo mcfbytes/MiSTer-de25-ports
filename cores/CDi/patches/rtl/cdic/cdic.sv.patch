@@ -1,0 +1,91 @@
+diff --git a/rtl/cdic/cdic.sv b/rtl/cdic/cdic.sv
+index 5f4e45e33efc84527048f98c269115a21558ba1c..cb9e71298734b59cf00af9c8a7c36d96d319b239 100644
+--- a/rtl/cdic/cdic.sv
++++ b/rtl/cdic/cdic.sv
+@@ -49,6 +49,9 @@ module cdic (
+     output bit fail_not_enough_words,
+     output bit fail_too_much_data
+ );
++`ifdef MISTER_DE25
++    assign done_out = 1'b0;    // no driver on the DE10, where it is 0
++`endif
+ 
+     // Register set according to MAME and
+     // https://github.com/cdifan/cdichips/blob/master/ims66490cdic.md
+@@ -141,6 +144,15 @@ module cdic (
+     // CDIC memory write caused by DMA Access
+     wire mem_dma_we = (dtc && ack && !write_strobe);
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit read_raw;
++    wire access;
++    bit [14:0] sector_word_index = 0;
++    bit [12:0] cd_data_target_adr = 0;
++    bit use_sector_data = 0;
++`endif
++
+     // CDIC memory write caused by normal CPU instructions
+     wire mem_cpu_we = (address[13:1] <= 13'h1E3F && access && write_strobe && bus_ack);
+ 
+@@ -185,7 +197,9 @@ module cdic (
+     bit header_mode2;
+     bit read_mode2;
+     bit read_cdda;
++`ifndef MISTER_DE25
+     bit read_raw;
++`endif
+ 
+     bit [15:0] header_timecode1;  // For inserting the timecode after reception
+     bit [15:0] header_timecode2;  // For inserting the timecode after reception
+@@ -267,7 +281,11 @@ module cdic (
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    assign access = cs && (uds || lds);
++`else
+     wire access = cs && (uds || lds);
++`endif
+ 
+     struct packed {
+         bit [3:0] mins_upper_digit;
+@@ -312,10 +330,14 @@ module cdic (
+     localparam bit [14:0] kWordsPerSector = kCdSectorSize / 2 + kWordsPerSubcodeRWFrame + kWordsPerSubcodeQFrame;
+ 
+     // Index of word in CD sector. Useful for selecting specific words
++`ifndef MISTER_DE25
+     bit [14:0] sector_word_index = 0;
++`endif
+ 
+     // Current write address for RAM to store CD data
++`ifndef MISTER_DE25
+     bit [12:0] cd_data_target_adr = 0;
++`endif
+ 
+     // CD is spinning and we are reading data
+     // HPS will be advised to give data as long as this is set
+@@ -323,7 +345,9 @@ module cdic (
+ 
+     // Reset if MODE2 filters decided to skip the current sector
+     // Set on every start of a sector
++`ifndef MISTER_DE25
+     bit use_sector_data = 0;
++`endif
+ 
+ `ifdef VERILATOR
+     always_ff @(posedge clk) begin
+@@ -968,6 +992,7 @@ endmodule
+ // According to
+ // https://www.intel.com/content/www/us/en/docs/programmable/683082/22-1/true-dual-port-synchronous-ram.html
+ // to ensure that this is indeed a True Dual-Port RAM with Single Clock
++`ifndef MISTER_DE25  // de25/rtl/cdi_ram_a5.sv has it there
+ module cdic_dual_port_memory (
+     input clk,
+     input [15:0] data_a,
+@@ -998,4 +1023,5 @@ module cdic_dual_port_memory (
+         q_b <= ram[addr_b];
+     end
+ endmodule
++`endif
+ 

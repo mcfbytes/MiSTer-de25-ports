@@ -1,0 +1,205 @@
+diff --git a/rtl/video_side_by_side.sv b/rtl/video_side_by_side.sv
+index aebf6208cd7162d7e29aa63ce7031aaa6848ef60..107b7ac8d97934a5937a8550650823f61eccfac2 100644
+--- a/rtl/video_side_by_side.sv
++++ b/rtl/video_side_by_side.sv
+@@ -34,9 +34,21 @@ module video_side_by_side #(
+    input ddr_ready
+ );
+ 
++`ifdef MISTER_DE25
++// the reset comes from no one's clock
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
++reg [1:0] rst_vic = 3, rst_vdc = 3, rst_vid = 3;
++always @(posedge clk_vic)   rst_vic <= {rst_vic[0], reset};
++always @(posedge clk_vdc)   rst_vdc <= {rst_vdc[0], reset};
++always @(posedge clk_video) rst_vid <= {rst_vid[0], reset};
++`endif
+ wire sh, sv, bh, bv;
+ video_sync vic_sync (
++`ifdef MISTER_DE25
++   .reset(rst_vic[1]), .clk32(clk_vic), .pause(1'b0),
++`else
+    .reset(reset), .clk32(clk_vic), .pause(1'b0),
++`endif
+    .hshift_r60(12'd15), .hshift_l60(12'd56),
+    .hshift_r50(12'd59), .hshift_l50(12'd30),
+    .hsync(vic_hs), .vsync(vic_vs),
+@@ -44,7 +56,11 @@ video_sync vic_sync (
+    .ilace(), .field(), .valid(), .ce()
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [23:0] vic_line[0:1023];
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [23:0] vic_line[0:1023];
++`endif
+ reg [1:0] vic_phase = 0;
+ reg [8:0] vic_x = 0;
+ reg vic_bank = 0, complete_bank = 0, complete_blank = 1, complete_vs = 0;
+@@ -66,7 +82,11 @@ always @(posedge clk_vic) begin
+       complete_vs <= sv;
+       vic_bank <= !vic_bank;
+    end
++`ifdef MISTER_DE25
++   if (rst_vic[1]) begin
++`else
+    if (reset) begin
++`endif
+       vic_bank <= 0;
+       complete_blank <= 1;
+       complete_vs <= 0;
+@@ -90,7 +110,11 @@ reg frame_toggle = 0, frame_bad = 0;
+ 
+ always @(posedge clk_vdc) begin
+    fifo_wr <= 0;
++`ifdef MISTER_DE25
++   if (rst_vdc[1]) begin
++`else
+    if (reset) begin
++`endif
+       wx <= 0;
+       wy <= 0;
+       old_h <= 0;
+@@ -136,6 +160,13 @@ always @(posedge clk_vdc) begin
+    end
+ end
+ 
++`ifdef MISTER_DE25
++c128_fifo #(.W(80), .A(8)) pixels (
++   .aclr(rst_vdc[1]), .wrclk(clk_vdc), .wrreq(fifo_wr), .data(fifo_data),
++   .wrfull(fifo_full), .rdclk(clk_video), .rdreq(fifo_rd),
++   .q(fifo_q), .rdempty(fifo_empty)
++);
++`else
+ dcfifo #(
+    .lpm_width(80), .lpm_numwords(256), .lpm_widthu(8),
+    .lpm_showahead("ON"), .overflow_checking("ON"),
+@@ -146,6 +177,7 @@ dcfifo #(
+    .wrfull(fifo_full), .rdclk(clk_video), .rdreq(fifo_rd),
+    .q(fifo_q), .rdempty(fifo_empty)
+ );
++`endif
+ 
+ // Metadata stays constant for a field. The toggle is synchronized first;
+ // geometry is then applied only at the VIC frame boundary.
+@@ -161,7 +193,11 @@ always @(posedge clk_video) begin
+       pending_width <= frame_width;
+       pending_height <= frame_height;
+    end
++`ifdef MISTER_DE25
++   if (rst_vid[1]) begin
++`else
+    if (reset) begin
++`endif
+       pending_width <= 0;
+       pending_height <= 0;
+    end
+@@ -205,7 +241,17 @@ assign rgb = use_vic ? vic_out : use_vdc ? vdc_rgb : 24'd0;
+ // Fetch a whole VDC line early in horizontal blanking. DDR writes run
+ // between these bursts. If a read misses its deadline, blank that line;
+ // memory backpressure must never change the video counters.
++`ifdef MISTER_DE25
++// Two lines: the next one is fetched while one is shown, a whole line earlier than on the DE10, for this board's
++// slower DDR. bank_line names the output line that each half holds; a half that does not hold line_y shows black.
++(* ramstyle = "M20K, no_rw_check" *) reg [63:0] vdc_line[0:127];
++reg  [1:0] bank_ok = 0;
++reg  [9:0] bank_line[0:1];
++reg  [9:0] want_line = 0, want_y = 0, fetch_line = 0;
++wire [9:0] next_line = line_blank ? 10'd0 : line_y + 1'd1;
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [63:0] vdc_line[0:63];
++`endif
+ reg fetch_pending = 0, line_ready = 0;
+ reg [9:0] fetch_y = 0;
+ reg [5:0] returned = 0;
+@@ -230,6 +276,9 @@ always @(posedge clk_video) begin
+    since_hs <= since_hs + 1'd1;
+    ticks <= ticks == period - 1'd1 ? 13'd0 : ticks + 1'd1;
+    ce <= ticks[0];
++`ifdef MISTER_DE25
++   line_ready <= bank_ok[line_y[0]] && bank_line[line_y[0]] == line_y;
++`endif
+    if (line_start) begin
+       if (since_hs >= 3900 && since_hs <= 4200) begin
+          period <= vic_period;
+@@ -260,22 +309,46 @@ always @(posedge clk_video) begin
+ 
+    // Allow for the PAL/NTSC change in video_sync's horizontal sync offset
+    // before fetching the row. 1792 clocks remain before the VDC panel.
++`ifdef MISTER_DE25
++   // Here for the next line: 5824 clocks (92 us) in PAL. In the blank lines line 0 is fetched again on each.
++   if (ticks == 256 && next_line >= top && next_line < top + view_height) begin
++      fetch_pending <= 1;
++      want_line <= next_line;
++      want_y <= shrink_y ? ((next_line - top) << 1) : (next_line - top);
++   end
++`else
+    if (ticks == 256 && !line_blank && line_y >= top && line_y < top + view_height) begin
+       fetch_pending <= 1;
+    end
++`endif
+    case (dma)
+       IDLE: if (fetch_pending) begin
+          fetch_pending <= 0;
++`ifdef MISTER_DE25
++         fetch_y <= want_y;
++         fetch_line <= want_line;
++         bank_ok[want_line[0]] <= 0;
++`else
+          fetch_y <= source_y;
++`endif
+          returned <= 0;
+          dma <= READ_REQUEST;
+       end else if (!fifo_empty) dma <= WRITE;
+       READ_REQUEST: if (!ddr_busy) dma <= READ_DATA;
+       READ_DATA: if (ddr_ready) begin
++`ifdef MISTER_DE25
++         vdc_line[{fetch_line[0], returned}] <= ddr_dout;
++`else
+          vdc_line[returned] <= ddr_dout;
++`endif
+          returned <= returned + 1'd1;
+          if (&returned) begin
++`ifdef MISTER_DE25
++            bank_ok[fetch_line[0]] <= 1;
++            bank_line[fetch_line[0]] <= fetch_line;
++`else
+             line_ready <= 1;
++`endif
+             dma <= IDLE;
+          end
+       end
+@@ -284,7 +357,11 @@ always @(posedge clk_video) begin
+ 
+    // Synchronous RAM read, followed by pixel selection on the other phase.
+    vic_q <= vic_line[{read_bank, vic_read_x}];
++`ifdef MISTER_DE25
++   vdc_q <= vdc_line[{line_y[0], source_x[9:4]}];
++`else
+    vdc_q <= vdc_line[source_x[9:4]];
++`endif
+    nibble <= source_x[3:0];
+    if (ticks[0]) begin
+       vic_out <= vic_q;
+@@ -300,7 +377,11 @@ always @(posedge clk_video) begin
+       end
+       hb <= x < 256 || x >= 1792;
+    end
++`ifdef MISTER_DE25
++   if (rst_vid[1]) begin
++`else
+    if (reset) begin
++`endif
+       ticks <= 0;
+       line_y <= 0;
+       line_blank <= 1;
+@@ -308,6 +389,9 @@ always @(posedge clk_video) begin
+       view_height <= 0;
+       fetch_pending <= 0;
+       line_ready <= 0;
++`ifdef MISTER_DE25
++      bank_ok <= 0;
++`endif
+       dma <= IDLE;
+    end
+ end

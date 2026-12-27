@@ -1,0 +1,32 @@
+diff --git a/rtl/psg.v b/rtl/psg.v
+index cac9146b5f92a45cf9aa3444439096a93d5cd814..96810ec75ccb9c76b7726810f0dc9da66d93af53 100644
+--- a/rtl/psg.v
++++ b/rtl/psg.v
+@@ -212,6 +212,10 @@ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) e_ff_p <= 1'b0;
+ 	else if(gce) if(stb) begin e_ff_p <= 1'b0; if(e_count_ge) if(!e_ff) e_ff_p <= 1'b1; end
+ 
++`ifdef MISTER_DE25
++reg v_hold;
++reg[3:0] sc;
++`endif
+ reg v_continue;
+ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) v_continue <= 1'b1;
+@@ -222,12 +226,16 @@ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) v_attack <= 1'b0;
+ 	else if(gce) if(stb) if(e_ff_p) if(&sc && e_alternate && !v_hold) v_attack <= ~v_attack;
+ 
++`ifndef MISTER_DE25
+ reg v_hold;
++`endif
+ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) v_hold <= 1'b0;
+ 	else if(gce) if(stb) if(e_ff_p) if(&sc) v_hold <= e_hold;
+ 
++`ifndef MISTER_DE25
+ reg[3:0] sc;
++`endif
+ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) sc <= 1'd0;
+ 	else if(gce) if(stb) if(e_ff_p) if((&sc && !e_hold) || (!(&sc) && !v_hold)) sc <= sc+1'd1;

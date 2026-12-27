@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Altair8800_Mister",
+  "commit": "a142e9f74b73094c13adca8b9b7d476a3f18d449"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "90c8153c4f9e8a94cb7f77070fb1c190c7af11c9"
+}

@@ -1,0 +1,52 @@
+diff --git a/rtl/lcd.v b/rtl/lcd.v
+index 31ec28c84880ec4212a3df6a91122ed78e6fbe57..6e9af094978f9552476e1d79ab8d0214212304d7 100644
+--- a/rtl/lcd.v
++++ b/rtl/lcd.v
+@@ -55,6 +55,10 @@ module lcd
+ 	output     [7:0] b,
+ 	output           h_end
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++wire [1:0] pixel;
++`endif
+ 
+ reg [14:0] vbuffer_inptr;
+ reg vbuffer_in_bank;
+@@ -285,7 +289,11 @@ always@(posedge clk_vid) begin
+ 	else if (ce_pix) pixel_out <= prev_pixel_reg;
+ end
+ 
++`ifdef MISTER_DE25
++assign pixel = (pixel_out[1:0] ^ {inv,inv}); //invert gb only
++`else
+ wire [1:0] pixel = (pixel_out[1:0] ^ {inv,inv}); //invert gb only
++`endif
+ 
+ wire  [4:0] r5 = pixel_out[4:0];
+ wire  [4:0] g5 = pixel_out[9:5];
+@@ -350,7 +358,11 @@ end
+ wire [23:0] color_lut_dout;
+ 
+ // Color 3D LUT
++`ifdef MISTER_DE25
++gb_a5_color_lut lcd_color_lut (
++`else
+ dpram #(15,24, "lcd_color_lut.mif") lcd_color_lut (
++`endif
+ 	.clock_a (clk_vid),
+ 	.address_a ( { r5, g5, b5 } ),
+ 	.q_a (color_lut_dout),
+@@ -358,8 +370,12 @@ dpram #(15,24, "lcd_color_lut.mif") lcd_color_lut (
+ 	.clock_b (clk_sys),
+ 	.address_b (color_lut_wr_addr),
+ 	.data_b (color_lut_data),
++`ifdef MISTER_DE25
++	.wren_b (color_lut_wr)
++`else
+ 	.wren_b (color_lut_wr),
+ 	.q_b ()
++`endif
+ );
+ 
+ reg [7:0] r_tmp, g_tmp, b_tmp;

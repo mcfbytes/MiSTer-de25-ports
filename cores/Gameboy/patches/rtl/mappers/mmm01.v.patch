@@ -1,0 +1,55 @@
+diff --git a/rtl/mappers/mmm01.v b/rtl/mappers/mmm01.v
+index 460a321e0d79a4039193dcfb00a0070d4f2d725a..076b96294e8ed3b0518f01ae97fc3b0abe101f47 100644
+--- a/rtl/mappers/mmm01.v
++++ b/rtl/mappers/mmm01.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module mmm01 (
+ 	input         enable,
+ 
+@@ -6,7 +7,7 @@ module mmm01 (
+ 
+ 	input         savestate_load,
+ 	input [63:0]  savestate_data,
+-	inout [63:0]  savestate_back_b,
++	`MAPPER_INOUT [63:0]  savestate_back_b,
+ 
+ 	input         has_ram,
+ 	input  [3:0]  ram_mask,
+@@ -21,12 +22,12 @@ module mmm01 (
+ 	input  [7:0]  cart_di,
+ 
+ 	input  [7:0]  cram_di,
+-	inout  [7:0]  cram_do_b,
+-	inout [16:0]  cram_addr_b,
++	`MAPPER_INOUT  [7:0]  cram_do_b,
++	`MAPPER_INOUT [16:0]  cram_addr_b,
+ 
+-	inout [22:0]  mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT [22:0]  mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -36,12 +37,12 @@ wire [16:0] cram_addr;
+ wire has_battery;
+ wire [63:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 64'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(64'hZ);
+ 
+ // --------------------- CPU register interface ------------------
+ // https://wiki.tauwasser.eu/view/MMM01

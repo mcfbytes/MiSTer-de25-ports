@@ -1,0 +1,383 @@
+diff --git a/rtl/arm_mapper_memory.sv b/rtl/arm_mapper_memory.sv
+index 75d6f8cef0dcb5c536ddad627223bbf03fd348a0..e3a189c6824fd2d81bc0d59ba2a241a0ddab8fc5 100644
+--- a/rtl/arm_mapper_memory.sv
++++ b/rtl/arm_mapper_memory.sv
+@@ -27,6 +27,15 @@ module arm_mapper_memory
+ 	input  logic        ddr_timeout,
+ 	input  logic        reset_arm,
+ 	input  logic        mapper_reset,
++`ifdef MISTER_DE25
++	input  logic        rom_store_en,	// clk_sys: a mapper with an ARM is selected
++	output logic        ln_req,		// ROM lines from the SDRAM (de25/rtl/sdram_a5.sv)
++	output logic [19:2] ln_addr,
++	output logic  [5:0] ln_ord,
++	input  logic        ln_tog,
++	input  logic [31:0] ln_w0,
++	input  logic [31:0] ln_w1,
++`endif
+ 	output logic        shadow_ready,
+ 	input  logic [15:0] mapper_ram_size,
+ 	input  logic        dma_request,
+@@ -393,8 +402,26 @@ module arm_mapper_memory
+ 	logic [28:0] fill_ddr_addr;
+ 	logic  [1:0] fill_beat;
+ 	logic [255:0] fill_line;
++`ifdef MISTER_DE25
++	// The ROM lines come out of de25/rtl/arm_rom_store.sv, which goes to the SDRAM for what it does not hold
++	wire  [255:0] fill_done_data;
++	wire          fill_done;
++	logic         store_req, store_req_dma, store_ready, store_dma_done, store_next, store_early, store_early_dma;
++	logic  [63:0] store_dma_data;
++	logic         store_rd, store_wr, store_word_we;
++	logic   [2:0] store_word_no;
++	logic   [7:0] store_got;
++	logic  [14:0] store_addr;
++	logic  [31:0] store_wdata, store_word;
++	// A miss is answered from its first word on, while the rest of the line comes in
++	logic         fill_active;		// up to and with fill_done
++	logic         fetch_live;		// the line coming in is the held fetch line
++	logic   [7:0] fetch_have;		// the held fetch line's words that are here
++	logic         lookup_ok;		// the cache RAMs were read at req_addr
++`else
+ 	logic [255:0] fill_done_data;
+ 	logic fill_done;
++`endif
+ 	logic [28:0] dma_ddr_addr;
+ 	logic [63:0] dma_read_data;
+ 	logic [28:0] sample_ddr_addr;
+@@ -441,8 +468,14 @@ module arm_mapper_memory
+ 	// Left in M10K: forcing ramstyle "logic" would spend about 2700 registers
+ 	// on a design already at 85% ALMs, and buys only the pass-through mux.
+ 	// Named explicitly so a heuristic change cannot flip it silently.
++`ifdef MISTER_DE25
++	// Read in the cycle of the compare, which an MLAB does and an M20K does not
++	(* ramstyle = "MLAB" *) logic [20:0] ic_tag [0:63];
++	(* ramstyle = "MLAB" *) logic [20:0] dc_tag [0:63];
++`else
+ 	logic [20:0] ic_tag [0:63] /* synthesis ramstyle = "M10K" */;
+ 	logic [20:0] dc_tag [0:63] /* synthesis ramstyle = "M10K" */;
++`endif
+ 	logic [63:0] ic_valid;
+ 	logic [63:0] dc_valid;
+ 	logic [5:0] fill_index;
+@@ -591,9 +624,17 @@ module arm_mapper_memory
+ 	// line_select set, tag missed - every term of mem_ready is false by those
+ 	// same conditions, so the core never samples what changed.
+ 	wire line_select  = dec_ok && dec_rom && !mem_write && mem_fetch;
++`ifdef MISTER_DE25
++	wire line_match   = line_select &&
++		fetch_line_valid && fetch_line_tag == mem_addr[31:5];
++	wire hit_line     = line_match && fetch_have[mem_addr[4:2]];
++	// a fetch whose word is still on its way stands until it is here
++	wire rom_lookup   = dec_ok && dec_rom && !mem_write && !line_match;
++`else
+ 	wire hit_line     = line_select &&
+ 		fetch_line_valid && fetch_line_tag == mem_addr[31:5];
+ 	wire rom_lookup   = dec_ok && dec_rom && !mem_write && !hit_line;
++`endif
+ 	// The RAM port sits one ARM edge in five out to stay clear of the mapper
+ 	// port, so a request landing on that edge is simply retried by the state
+ 	// machine rather than answered here.
+@@ -609,13 +650,23 @@ module arm_mapper_memory
+ 		mem_addr == 32'hE0008008 ? timer_count : 32'b0;
+ 
+ 	// Answers driven straight out of a state that already holds the data.
++`ifdef MISTER_DE25
++	wire fill_match = fill_active && req_fetch == fill_fetch && req_addr[31:5] == {fill_tag, fill_index};
++	wire cache_hit_now = bus_state == BUS_CACHE_CHECK && lookup_ok &&
++`else
+ 	wire cache_hit_now = bus_state == BUS_CACHE_CHECK &&
++`endif
+ 		((req_fetch && ic_valid[req_addr[10:5]] &&
+ 			ic_tag[req_addr[10:5]] == req_addr[31:11]) ||
+ 		(!req_fetch && dc_valid[req_addr[10:5]] &&
+ 			dc_tag[req_addr[10:5]] == req_addr[31:11]));
++`ifdef MISTER_DE25
++	wire fill_hit_now = (bus_state == BUS_CACHE_WAIT || (bus_state == BUS_CACHE_CHECK && fill_match)) &&
++		store_got[req_addr[4:2]];
++`else
+ 	wire fill_hit_now = bus_state == BUS_CACHE_WAIT &&
+ 		(fill_done || fill_answer_held);
++`endif
+ 	wire ram_wr_now   = bus_state == BUS_RAM_ISSUE && req_write &&
+ 		ram_accepted && !dma_ram_en;
+ 	wire ram_rd_now   = bus_state == BUS_RAM_WAIT;
+@@ -628,12 +679,101 @@ module arm_mapper_memory
+ 		({32{line_select}}   & line_word(fetch_line_data, mem_addr[4:2])) |
+ 		({32{hit_mmio}}      & mmio_rdata) |
+ 		({32{cache_hit_now}} & line_word(selected_cache_data, req_addr[4:2])) |
++`ifdef MISTER_DE25
++		({32{fill_hit_now}}  & line_word(fill_done_data, req_addr[4:2])) |
++`else
+ 		({32{fill_hit_now}}  & line_word(fill_done_data, fill_word_index)) |
++`endif
+ 		({32{ram_rd_now}}    & ram_rdata);
+ 	assign return_fetch = hit_sentinel;
+ 
+ 	// A RAM access drives the port in the cycle it is decoded; the state
+ 	// machine only takes over when that first attempt was not accepted.
++`ifdef MISTER_DE25
++	// The store takes the port last: the ARM is waiting for it whenever it reads, and its writes can wait.
++	wire arm_ram_use = dma_ram_en || ram_phase || bus_state == BUS_RAM_ISSUE;
++	assign ram_en = arm_ram_use || store_rd || store_wr;
++	assign ram_write = dma_ram_en || (ram_phase ? mem_write : bus_state == BUS_RAM_ISSUE ? req_write : store_wr);
++	assign ram_addr = dma_ram_en ? dma_active_dest[16:2] :
++		(ram_phase ? mem_addr[16:2] : bus_state == BUS_RAM_ISSUE ? req_addr[16:2] : store_addr);
++	assign ram_wdata = dma_ram_en ? {4{dma_write_byte}} :
++		(ram_phase ? mem_wdata : bus_state == BUS_RAM_ISSUE ? req_wdata : store_wdata);
++	assign ram_wstrb = dma_ram_en ? (4'b0001 << dma_active_dest[1:0]) :
++		(ram_phase ? mem_wstrb : bus_state == BUS_RAM_ISSUE ? req_wstrb : 4'hF);
++
++	logic store_en_s1, store_en_s2, mapper_reset_d;
++	always @(posedge clk_arm) begin
++		store_en_s1 <= rom_store_en;
++		store_en_s2 <= store_en_s1;
++		mapper_reset_d <= mapper_reset;
++	end
++
++	// a cache's miss as BUS_CACHE_CHECK finds it, or the mapper DMA's next word
++	wire tag_hit = req_fetch ? ic_valid[req_addr[10:5]] && ic_tag[req_addr[10:5]] == req_addr[31:11] :
++		dc_valid[req_addr[10:5]] && dc_tag[req_addr[10:5]] == req_addr[31:11];
++	wire store_dma_turn = store_early ? store_early_dma : dma_state == DMA_COPY_COMMAND;	// the DMA first, as on the DE10
++	wire store_for_arm = bus_state == BUS_CACHE_CHECK && !tag_hit && !fill_match && !mapper_reset && !store_dma_turn;
++	assign store_next = store_for_arm || (dma_state == DMA_COPY_COMMAND && bus_state == BUS_IDLE && !mem_req);
++	assign store_req_dma = !store_for_arm;
++	assign store_req = store_ready && (store_for_arm || dma_state == DMA_COPY_COMMAND);
++
++	wire [19:2] store_line = store_for_arm ? req_addr[19:2] : dma_active_source[19:2];
++	// A loop down a table wants the same words of each line: the second and third word read of the last line, as distances
++	// from the first, come second and third of the next one
++	logic [19:5] data_line;
++	logic  [2:0] data_first = 3'd0, data_2nd = 3'd0, data_3rd = 3'd0;	// 0: none yet
++	wire   [2:0] data_off = req_addr[4:2] - data_first;
++	wire   [5:0] data_ord = {data_3rd != 3'd0 ? data_3rd : data_2nd == 3'd1 ? 3'd2 : data_2nd == 3'd0 ? 3'd2 : 3'd1,
++		data_2nd != 3'd0 ? data_2nd : 3'd1};
++	always @(posedge clk_arm) if (bus_state == BUS_CACHE_CHECK && !req_fetch) begin
++		if (store_for_arm && store_ready) begin
++			data_line <= req_addr[19:5];
++			data_first <= req_addr[4:2];
++			data_2nd <= 3'd0;
++			data_3rd <= 3'd0;
++		end else if (req_addr[19:5] == data_line && data_off != 3'd0) begin
++			if (data_2nd == 3'd0) data_2nd <= data_off;
++			else if (data_3rd == 3'd0 && data_off != data_2nd) data_3rd <= data_off;
++		end
++	end
++
++	wire store_run = store_en_s2 && shadow_ready;
++	arm_rom_store rom_store (
++		.clk          (clk_arm),
++		.reset        (reset_arm),
++		.run          (store_run),
++		.refill       (mapper_reset && !mapper_reset_d),
++		.rom_size     (rom_size[20:0]),
++		.keep         (bus_state == BUS_CACHE_WAIT),
++		.yield        (dma_state != DMA_IDLE),
++		.req          (store_req),
++		.req_dma      (store_req_dma),
++		.req_addr     (store_line),
++		.req_ord      (store_for_arm && !req_fetch ? data_ord : 6'o21),
++		.ready        (store_ready),
++		.peek         (bus_state == BUS_IDLE && mem_req ? mem_addr[16:5] :
++			dma_state == DMA_IDLE && !store_for_arm ? dma_source_payload[16:5] : store_line[16:5]),
++		.next_req     (store_next),
++		.early        (store_early),
++		.early_dma    (store_early_dma),
++		.line_done    (fill_done),
++		.dma_done     (store_dma_done),
++		.line         (fill_done_data),
++		.got          (store_got),
++		.word_we      (store_word_we),
++		.word_no      (store_word_no),
++		.word         (store_word),
++		.dma_data     (store_dma_data),
++		.ln_req, .ln_addr, .ln_ord, .ln_tog, .ln_w0, .ln_w1,
++		.ram_rd       (store_rd),
++		.ram_wr       (store_wr),
++		.ram_addr     (store_addr),
++		.ram_wdata    (store_wdata),
++		.ram_accepted (ram_accepted && !arm_ram_use),
++		.ram_rdata    (ram_rdata),
++		.filled       ()
++	);
++`else
+ 	assign ram_en = dma_ram_en || ram_phase || bus_state == BUS_RAM_ISSUE;
+ 	assign ram_write = dma_ram_en || (ram_phase ? mem_write : req_write);
+ 	assign ram_addr = dma_ram_en ? dma_active_dest[16:2] :
+@@ -642,6 +782,7 @@ module arm_mapper_memory
+ 		(ram_phase ? mem_wdata : req_wdata);
+ 	assign ram_wstrb = dma_ram_en ? (4'b0001 << dma_active_dest[1:0]) :
+ 		(ram_phase ? mem_wstrb : req_wstrb);
++`endif
+ 
+ 	always @(posedge clk_arm) begin : arm_memory
+ 		logic [255:0] next_fill_line;
+@@ -665,8 +806,15 @@ module arm_mapper_memory
+ 			fill_ddr_addr <= '0;
+ 			fill_beat <= '0;
+ 			fill_line <= '0;
++`ifdef MISTER_DE25
++			fill_active <= 1'b0;
++			fetch_live <= 1'b0;
++			fetch_have <= '0;
++			lookup_ok <= 1'b0;
++`else
+ 			fill_done_data <= '0;
+ 			fill_done <= 1'b0;
++`endif
+ 			dma_ddr_addr <= '0;
+ 			dma_read_data <= '0;
+ 			dma_sync1 <= 1'b0;
+@@ -724,7 +872,9 @@ module arm_mapper_memory
+ 			dma_sync2 <= dma_sync1;
+ 			sample_sync1 <= sample_toggle;
+ 			sample_sync2 <= sample_sync1;
++`ifndef MISTER_DE25
+ 			fill_done <= 1'b0;
++`endif
+ 
+ 			// Draconian budgets a frame against T1TC, so a timer that ran on
+ 			// through a pause would come back a whole pause ahead of the
+@@ -775,11 +925,13 @@ module arm_mapper_memory
+ 					rom_size <= (end_size_payload > ROM_MAX_BYTES) ?
+ 						ROM_MAX_BYTES : end_size_payload;
+ 					shadow_ready <= 1'b1;
++`ifndef MISTER_DE25
+ 					end else if (dma_state == DMA_COPY_COMMAND) begin
+ 						dma_ddr_addr <= SHADOW_BASE_WORD +
+ 							{7'b0, dma_active_source[24:3]};
+ 						ddr_state <= DDR_DMA_COMMAND;
+ 						dma_state <= DMA_COPY_WAIT;
++`endif
+ 					end else if (sample_state == SAMPLE_COMMAND) begin
+ 						sample_ddr_addr <= SHADOW_BASE_WORD +
+ 							{7'b0, sample_active_addr[24:3]};
+@@ -810,8 +962,10 @@ module arm_mapper_memory
+ 						next_fill_line = put_beat(fill_line, fill_beat, ddr_dout);
+ 						fill_line <= next_fill_line;
+ 						if (fill_beat == 2'd3) begin
++`ifndef MISTER_DE25
+ 							fill_done_data <= next_fill_line;
+ 							fill_done <= 1'b1;
++`endif
+ 							ddr_state <= DDR_IDLE;
+ 						end else begin
+ 							fill_beat <= fill_beat + 2'd1;
+@@ -885,13 +1039,29 @@ module arm_mapper_memory
+ 							dma_remaining <= dma_remaining - 18'd1;
+ 							if (!dma_active_fill) begin
+ 								dma_active_source <= dma_active_source + 25'd1;
++`ifdef MISTER_DE25
++								if (dma_active_source[1:0] == 2'd3)	// the store gives it a word at a time
++`else
+ 								if (dma_active_source[2:0] == 3'd7)
++`endif
+ 									dma_state <= DMA_COPY_COMMAND;
+ 							end
+ 						end
+ 					end
+ 				end
+ 
++`ifdef MISTER_DE25
++				DMA_COPY_COMMAND: if ((store_req && store_req_dma) || !store_run)
++					dma_state <= DMA_COPY_WAIT;
++
++				DMA_COPY_WAIT: if (store_dma_done) begin
++					dma_read_data <= store_dma_data;
++					dma_state <= DMA_RAM_WRITE;
++				end else if (mapper_reset && !mapper_reset_d) begin
++					dma_state <= DMA_COPY_COMMAND;	// the store began again
++				end
++
++`endif
+ 				default: ;
+ 			endcase
+ 
+@@ -924,7 +1094,22 @@ module arm_mapper_memory
+ 				default: ;
+ 			endcase
+ 
++`ifdef MISTER_DE25
++			lookup_ok <= !fill_done;
++			if (store_word_we && fetch_live) begin
++				fetch_line_data[store_word_no*32 +: 32] <= store_word;
++				fetch_have[store_word_no] <= 1'b1;
++			end
++			if (fill_done || mapper_reset) begin
++				fill_active <= 1'b0;
++				fetch_live <= 1'b0;
++			end
++			// a line the store had in hand comes with no words: the fetch finds it in the cache
++			if (fill_done && fetch_live && !(&fetch_have)) fetch_line_valid <= 1'b0;
++			if (fill_done && fill_active) begin
++`else
+ 			if (fill_done) begin
++`endif
+ 				if (fill_fetch) begin
+ 					ic_tag[fill_index] <= fill_tag;
+ 					ic_valid[fill_index] <= 1'b1;
+@@ -972,25 +1157,56 @@ module arm_mapper_memory
+ 						if (cache_hit_now) begin
+ 							if (req_fetch) begin
+ 								fetch_line_data <= selected_cache_data;
++`ifdef MISTER_DE25
++								fetch_have <= '1;
++								fetch_live <= 1'b0;
++`endif
+ 								fetch_line_tag <= req_addr[31:5];
+ 								fetch_line_valid <= 1'b1;
+ 							end
+ 							if (mem_ce)
+ 								bus_state <= BUS_IDLE;
++`ifdef MISTER_DE25
++						end else if (fill_hit_now && mem_ce) begin
++							bus_state <= BUS_IDLE;
++						end else if (fill_match && !fill_done) begin
++							bus_state <= BUS_CACHE_WAIT;
++						end else if (store_for_arm && store_ready) begin
++`else
+ 						end else if (ddr_state == DDR_IDLE &&
+ 							dma_state != DMA_COPY_COMMAND &&
+ 							sample_state != SAMPLE_COMMAND) begin
++`endif
+ 							fill_index <= req_addr[10:5];
+ 							fill_tag <= req_addr[31:11];
+ 							fill_fetch <= req_fetch;
+ 							fill_word_index <= req_addr[4:2];
++`ifndef MISTER_DE25
+ 							fill_ddr_addr <= SHADOW_BASE_WORD + {7'b0, req_addr[24:5], 2'b00};
+ 							ddr_state <= DDR_ROM_COMMAND;
++`endif
++`ifdef MISTER_DE25
++							fill_active <= 1'b1;
++							// a fetch waits for its word in BUS_IDLE, on the held line
++							if (req_fetch) begin
++								fetch_line_tag <= req_addr[31:5];
++								fetch_line_valid <= 1'b1;
++								fetch_have <= '0;
++								fetch_live <= 1'b1;
++								bus_state <= BUS_IDLE;
++							end else begin
++								bus_state <= BUS_CACHE_WAIT;
++							end
++`else
+ 							bus_state <= BUS_CACHE_WAIT;
++`endif
+ 						end
+ 					end
+ 
+ 					BUS_CACHE_WAIT: begin
++`ifdef MISTER_DE25
++						if (fill_hit_now && mem_ce) bus_state <= BUS_IDLE;
++`else
+ 						if (fill_done) begin
+ 							fill_answer_held <= 1'b1;
+ 							if (req_fetch) begin
+@@ -1003,6 +1219,7 @@ module arm_mapper_memory
+ 							fill_answer_held <= 1'b0;
+ 							bus_state <= BUS_IDLE;
+ 						end
++`endif
+ 					end
+ 
+ 					BUS_RAM_ISSUE: begin

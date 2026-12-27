@@ -1,0 +1,69 @@
+diff --git a/rtl/swim.v b/rtl/swim.v
+index 7bab77f68ccce50e18383a2bf75a0c629a24ca6a..73e54841d3c5d92e9d905cc0e863cfc0ac1e7601 100644
+--- a/rtl/swim.v
++++ b/rtl/swim.v
+@@ -165,6 +165,12 @@ module swim
+ 	// path (floppy.v) — the SDRAM-starvation witness.
+ 	output [23:0] dbg_mfm_stall
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire ism_pop_req;
++wire ism_cpu_push;
++wire ism_gen_push;
++`endif
+ 
+ 	wire [7:0] dataInLo = dataIn[7:0];
+ 	reg [7:0] dataOutLo;
+@@ -711,6 +717,15 @@ module swim
+ 	// That latched error is not cosmetic - Handshake b5 is "error pending"
+ 	// and the ROM's per-field verdict is one handshake sample tested as
+ 	// `d5 & 0x22`, so a perfectly read field is rejected until it clears.
++`ifdef MISTER_DE25
++	assign ism_pop_req = acc_end && ism_mode && acc_rw_l && ism_mode_reg[3] &&
++	                    (acc_addr_l[2:0] == 3'h0 || acc_addr_l[2:0] == 3'h1);
++	assign ism_cpu_push = acc_end && ism_mode && !acc_rw_l &&
++	                    (acc_addr_l[2:0] == 3'h0 || acc_addr_l[2:0] == 3'h1 ||
++	                     acc_addr_l[2:0] == 3'h2);
++	assign ism_gen_push = ism_read_active && mfm_stb_sel &&
++	                    (mfm_synced || mfm_mark_sel);
++`else
+ 	wire ism_pop_req  = acc_end && ism_mode && acc_rw_l && ism_mode_reg[3] &&
+ 	                    (acc_addr_l[2:0] == 3'h0 || acc_addr_l[2:0] == 3'h1);
+ 	wire ism_cpu_push = acc_end && ism_mode && !acc_rw_l &&
+@@ -718,6 +733,7 @@ module swim
+ 	                     acc_addr_l[2:0] == 3'h2);
+ 	wire ism_gen_push = ism_read_active && mfm_stb_sel &&
+ 	                    (mfm_synced || mfm_mark_sel);
++`endif
+ 	wire [15:0] ism_gen_word = {mfm_sector_sel, mfm_crc0_sel, 1'b0, mfm_mark_sel, mfm_byte_sel};
+ 	// staging flow control: push on delivery (unless full), drain into the
+ 	// 2-entry FIFO on quiet cycles (CPU FIFO events only fire at acc_end)
+@@ -875,6 +891,19 @@ module swim
+ 		end
+ 		else begin
+ 			// IWM mode reads (original logic)
++`ifdef MISTER_DE25
++			// one kind of assignment in the block, as above (Quartus Prime Pro); reasons for the values: the text below
++			case ({q7Next,q6Next})
++				2'b00:
++					dataOutLo = (diskEnableExt | diskEnableInt) ? readDataLatch : 8'hFF;
++				2'b01:
++					dataOutLo = { (selectExternalDriveNext ? senseExt : senseInt), 1'b0, diskEnableExt | diskEnableInt, iwmMode };
++				2'b10:
++					dataOutLo = { _iwmBusy, _writeUnderrun, 6'b000000 };
++				2'b11:
++					dataOutLo = 0;
++			endcase
++`else
+ 			case ({q7Next,q6Next})
+ 				2'b00: // data-in register: MAME iwm dispatch is `active ? data : FF`
+ 				       // — an idle controller floats the data bus high. (Was
+@@ -889,6 +918,7 @@ module swim
+ 				2'b11: // IWM mode register (write-only) or write data register
+ 					dataOutLo <= 0;
+ 			endcase
++`endif
+ 		end
+ 	end
+ 

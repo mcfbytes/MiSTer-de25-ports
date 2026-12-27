@@ -1,0 +1,140 @@
+diff --git a/rtl/vmpeg/fmv/macroblock_worker.sv b/rtl/vmpeg/fmv/macroblock_worker.sv
+index 049e768dcec0b182bb63e743a6c5a9f902c98d13..2fd095f22c2c714360fba7ba3056f54bd6be6487 100644
+--- a/rtl/vmpeg/fmv/macroblock_worker.sv
++++ b/rtl/vmpeg/fmv/macroblock_worker.sv
+@@ -15,7 +15,9 @@ module macroblock_worker (
+ );
+     parameter bit [3:0] unit_index = 0;
+ 
++`ifndef MISTER_DE25
+     assign ddrif.byteenable = 8'hff;
++`endif
+ 
+     wire [31:0] memory_out_i2;
+     wire [31:0] memory_out_d2;
+@@ -23,6 +25,17 @@ module macroblock_worker (
+     wire [31:0] shared12_out_2;
+     bit  [31:0] soft_state2  /*verilator public_flat_rd*/ = 0;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    wire [31:0] imem_cmd_payload_address_2;
++    wire        dmem_cmd_valid_2;
++    bit         dmem_cmd_ready_2;
++    wire        dmem_cmd_payload_write_2;
++    wire [31:0] dmem_cmd_payload_address_2;
++    wire [31:0] dmem_cmd_payload_data_2;
++    wire [ 3:0] dmem_cmd_payload_mask_2;
++`endif
++
+     worker_firmware_memory core2mem (
+         .clk(clk_mpeg),
+         .addr2(imem_cmd_payload_address_2[11:2]),
+@@ -56,25 +69,41 @@ module macroblock_worker (
+     wire        imem_cmd_valid_2;
+     bit         imem_cmd_ready_2;
+     wire [ 0:0] imem_cmd_payload_id_2;
++`ifndef MISTER_DE25
+     wire [31:0] imem_cmd_payload_address_2;
++`endif
+     bit         imem_rsp_valid_2;
+     bit  [ 0:0] imem_rsp_payload_id_2;
++`ifdef MISTER_DE25
++    wire        imem_rsp_payload_error_2 = 1'b0;
++`else
+     bit         imem_rsp_payload_error_2;
++`endif
+     bit  [31:0] imem_rsp_payload_word_2;
++`ifndef MISTER_DE25
+     wire        dmem_cmd_valid_2;
+     bit         dmem_cmd_ready_2;
++`endif
+     wire [ 0:0] dmem_cmd_payload_id_2;
++`ifndef MISTER_DE25
+     wire        dmem_cmd_payload_write_2;
+     wire [31:0] dmem_cmd_payload_address_2;
+     wire [31:0] dmem_cmd_payload_data_2;
++`endif
+     wire [ 1:0] dmem_cmd_payload_size_2;
++`ifndef MISTER_DE25
+     wire [ 3:0] dmem_cmd_payload_mask_2;
++`endif
+     wire        dmem_cmd_payload_io_2;
+     wire        dmem_cmd_payload_fromHart_2;
+     wire [15:0] dmem_cmd_payload_uopId_2;
+     bit         dmem_rsp_valid_2;
+     bit  [ 0:0] dmem_rsp_payload_id_2;
++`ifdef MISTER_DE25
++    wire        dmem_rsp_payload_error_2 = 1'b0;
++`else
+     bit         dmem_rsp_payload_error_2;
++`endif
+     bit  [31:0] dmem_rsp_payload_data_2;
+ 
+     /*verilator tracing_off*/
+@@ -111,6 +140,57 @@ module macroblock_worker (
+     );
+     /*verilator tracing_on*/
+ 
++`ifdef MISTER_DE25
++    // The picture memory's reads and writes are in de25/rtl/cdi_row_cache.sv; the rest answers after one clock as below
++    wire        row_cmd = dmem_cmd_valid_2 && dmem_cmd_payload_address_2[31:28] == 4'd5;
++    wire        row_ready;
++    wire        row_rsp;
++    wire [31:0] row_data;
++    bit         rsp_q = 0;
++    bit  [ 3:0] region_q;
++
++    cdi_row_cache rows (
++        .clk(clk_mpeg),
++        .reset(reset_dsp_enabled_clk_mpeg),
++        .valid(row_cmd),
++        .ready(row_ready),
++        .write(dmem_cmd_payload_write_2),
++        .address(dmem_cmd_payload_address_2[27:0]),
++        .data(dmem_cmd_payload_data_2),
++        .mask(dmem_cmd_payload_mask_2),
++        .rsp(row_rsp),
++        .rdata(row_data),
++        .invalidate(dmem_cmd_valid_2 && row_ready && dmem_cmd_payload_address_2[31:28] == 4'd1 &&
++                dmem_cmd_payload_address_2[15:0] == 16'h1110),
++        .ddr(ddrif)
++    );
++
++    always_comb begin
++        imem_cmd_ready_2 = 1;
++        imem_rsp_payload_word_2 = memory_out_i2;
++
++        dmem_cmd_ready_2 = row_ready;
++        dmem_rsp_valid_2 = rsp_q || row_rsp;
++
++        case (region_q)
++            4'd5: dmem_rsp_payload_data_2 = row_data;
++            4'd4: dmem_rsp_payload_data_2 = shared12_out_2;
++            4'd1: dmem_rsp_payload_data_2 = 32'h00004218;  // Magic Number for Core 2
++            default: dmem_rsp_payload_data_2 = memory_out_d2;
++        endcase
++    end
++
++    always_ff @(posedge clk_mpeg) begin
++        imem_rsp_valid_2 <= imem_cmd_valid_2;
++        if (imem_cmd_valid_2) imem_rsp_payload_id_2 <= imem_cmd_payload_id_2;
++
++        rsp_q <= dmem_cmd_valid_2 && row_ready && !(row_cmd && !dmem_cmd_payload_write_2);
++        if (dmem_cmd_valid_2 && row_ready) begin
++            region_q <= dmem_cmd_payload_address_2[31:28];
++            dmem_rsp_payload_id_2 <= dmem_cmd_payload_id_2;
++        end
++    end
++`else
+     bit cache_miss_2;
+     bit [2:0] cache_hit_adr_2;
+     wire [63:0] cache_2_out;
+@@ -343,6 +423,7 @@ module macroblock_worker (
+ 
+     end
+ 
++`endif
+ endmodule
+ 
+ // Quartus Prime Verilog Template

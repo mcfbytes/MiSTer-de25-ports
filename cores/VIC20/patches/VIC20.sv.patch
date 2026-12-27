@@ -1,0 +1,650 @@
+diff --git a/VIC20.sv b/VIC20.sv
+index b2005a12de104932800afb69b00ad24c6289e7cd..0e0d73d24ddfae7f98f9e92e6eb888252270e1b5 100644
+--- a/VIC20.sv
++++ b/VIC20.sv
+@@ -24,6 +24,51 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use, and registers with an initial value outside their always block (Quartus Prime Pro)
++wire        clk_sys, clk_sdram, pll_locked;
++wire [63:0] status;
++wire        ioctl_download;
++wire  [7:0] ioctl_index;
++wire  [1:0] led_disk;
++wire        tape_led;
++reg         mc_nvram_dirty;
++reg         mc_loaded = 0;
++wire        mc_reset;
++reg         cart_reset = 0;
++wire        tap_loaded, tap_data_ready;
++wire  [7:0] tap_data;
++reg         tap_wr, tap_rd;
++reg  [24:0] tap_play_addr;
++wire        cass_motor, cass_run, cass_read, cass_sense, cass_aud, key_play;
++wire        tape_adc, tape_adc_act;
++reg         en1080p, wide;
++reg   [9:0] vcrop;
++wire        vcrop_en;
++wire        hs, vs, hblank, vblank, i_ce_pix;
++wire  [3:0] r,g,b;
++wire  [5:0] audio;
++wire        v20_iec_atn_o, v20_iec_data_o, v20_iec_clk_o;
++wire        c1541_iec_data_o, c1541_iec_clk_o;
++wire        ext_iec_clk, ext_iec_data;
++reg   [1:0] drive_mounted = 0;
++reg         ce_c1541;
++reg   [1:0] div = 0;            // v20_en
++reg         old_download = 0;   // LOADING
++reg   [3:0] state = 0;
++int         sum = 0;            // ce_c1541
++reg         tap_cycle = 0;      // the tape reader
++// the change of the TV mode, the SDRAM's start-up and the Megacart download (de25/NOTES.md)
++wire        quiesce, sdram_parked, sdram_ready;
++reg   [1:0] lock_s = 0, quiesce_r = 0;
++reg         tv_reset = 1;
++reg         ddr_idle = 0;
++wire        sdram_stop;
++reg   [4:0] mc_cnt = 0;
++wire        quiesce_s = quiesce_r[1];
++wire        mc_wait   = (mc_cnt != 0);
++`endif
++
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+  
+@@ -47,7 +92,11 @@ assign HDMI_BOB_DEINT = 0;
+ 
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"VIC20;", `SYS_LW_CAPS ";",
++`else
+ 	"VIC20;;",
++`endif
+ 	"S1,D64G64,Mount #8;",
+ 	"S2,D64G64,Mount #9;",
+ 	"-;",
+@@ -75,7 +124,9 @@ parameter CONF_STR = {
+ 	"H4O9,ExtRAM $6000(8KB),Off,On;",
+ 	"H4OA,ExtRAM $A000(8KB),Off,On;",
+ 	"H4-;",
++`ifndef MISTER_DE25
+ 	"OL,External IEC,Disabled,Enabled;",
++`endif
+ 	"OB,Cart is writable,No,Yes;", 
+ 	"-;",
+ 	"OF,Kernal,Loadable,Standard;",
+@@ -83,9 +134,11 @@ parameter CONF_STR = {
+ 	"-;",
+ 	"OU,Swap paddles,No,Yes;",
+ 	"-;",
++`ifndef MISTER_DE25
+ 	"O[32],SNAC Joystick,Off,On;",
+ 	"O[34:33],SNAC Autofire,Off,Slow,Fast;",
+ 	"-;",
++`endif
+ 	"R0,Reset;",
+ 	"RR,Reset & Detach Cartridge;",
+ 	"J,Fire,Paddle Fire|P;",
+@@ -105,6 +158,32 @@ wire load_mc  = (ioctl_index[4:0] == 2);
+ 
+ wire pal = ~status[14];
+ 
++`ifdef MISTER_DE25
++// two fixed PLLs and a clean switch in place of the DE10's retune; the memories rest while the clocks change
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.refclk_ntsc(PLL_REFCLK),
++	.rst_ntsc(PLL_REFRST),
++	.ntsc(status[14]),
++	.parked(sdram_parked),
++	.ddr_idle(ddr_idle),
++	.quiesce(quiesce),
++	.outclk_0(clk_sys),
++	.outclk_1(CLK_VIDEO),
++	.outclk_2(clk_sdram),
++	.locked(pll_locked),
++	.status()
++);
++
++always @(posedge clk_sys) begin
++	lock_s    <= {lock_s[0], pll_locked};
++	quiesce_r <= {quiesce_r[0], quiesce};
++	tv_reset  <= ~lock_s[1] | ~sdram_ready;
++	ddr_idle  <= quiesce_s & tap_data_ready & ~(tap_wr | tap_rd | tap_cycle | DDRAM_RD | DDRAM_WE);
++end
++`else
+ wire clk_sys;
+ wire pll_locked;
+ 
+@@ -173,10 +252,13 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
+ 
+ reg v20_en = 0;
+ always @(negedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [1:0] div = 0;
++`endif
+ 
+ 	div <= div + 1'd1;
+ 	v20_en <= !div;
+@@ -185,15 +267,19 @@ end
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire  [7:0] pd1,pd2;
+ wire [15:0] joya, joyb;
+ wire [10:0] ps2_key;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
+ wire  [7:0] ioctl_index;
++`endif
+ wire        ioctl_wr;
+ reg         ioctl_wait;
+ wire [24:0] ioctl_addr;
+@@ -235,7 +321,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3), .BLKSZ(1)) hps_io
+ 	.ioctl_addr(ioctl_addr),
+ 	.ioctl_dout(ioctl_dout),
+ 	.ioctl_file_ext(ioctl_file_ext),
++`ifdef MISTER_DE25
++	.ioctl_wait(ioctl_wait | mc_wait | ~sdram_ready | quiesce_s),
++`else
+ 	.ioctl_wait(ioctl_wait),
++`endif
+ 
+ 	.sd_lba(sd_lba),
+ 	.sd_blk_cnt(sd_blk_cnt),
+@@ -267,12 +357,16 @@ wire reset = sys_reset | cart_reset | mc_reset;
+ reg  [15:0] dl_addr;
+ reg   [7:0] dl_data;
+ reg         dl_wr;
++`ifndef MISTER_DE25
+ reg         cart_reset = 0;
++`endif
+ reg   [4:0] cart_blk = 0;
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg        old_download = 0;
+ 	reg  [3:0] state = 0;
++`endif
+ 	reg [15:0] addr;
+ 
+ 	dl_wr <= 0;
+@@ -349,7 +443,9 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg mc_loaded = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(status[27] | (ioctl_download & load_crt)) mc_loaded <= 0;
+ 	if(ioctl_download & load_mc) mc_loaded <= 1;
+@@ -358,7 +454,9 @@ end
+ wire        extmem_sel;
+ wire        p2_h;
+ 
++`ifndef MISTER_DE25
+ wire        mc_reset;
++`endif
+ wire [22:0] mc_addr;
+ wire        mc_wr_n;
+ wire        mc_nvram_sel;
+@@ -393,6 +491,35 @@ megacart mc
+ 	.mc_soft_reset(mc_reset)
+ );
+ 
++`ifdef MISTER_DE25
++// a downloaded byte holds the link for 16 clocks: 8 with we up, one slot start among them, and 8 for its write to end
++always @(posedge clk_sys) begin
++	if(ioctl_wr & load_mc) mc_cnt <= 5'd16;
++	else if(mc_wait) mc_cnt <= mc_cnt - 5'd1;
++end
++wire mc_dl = (ioctl_download & load_mc) | mc_wait;
++// at a change of TV mode the controller restarts only once it is parked, so a byte already taken is still written
++assign sdram_stop = ~lock_s[1] & (sdram_parked | ~quiesce_s);
++
++wire [7:0] sdram_out;
++sdram ram
++(
++	.*,
++	.clk(clk_sys),
++	.clk_sdram(clk_sdram),
++	.init(sdram_stop),
++	.quiesce(quiesce_s & ~mc_wait),
++	.parked(sdram_parked),
++	.ready(sdram_ready),
++	.clkref(mc_dl ? 1'b0 : p2_h),
++
++	.dout(sdram_out),
++	.din (mc_dl ? ioctl_dout   : vic_data),
++	.addr(mc_dl ? ioctl_addr   : {2'b00, mc_addr}),
++	.we  (mc_dl ? (mc_cnt > 8) : (~mc_nvram_sel & extmem_sel & ~mc_wr_n)),
++	.oe  (mc_dl ? 1'b0         : (~mc_nvram_sel & extmem_sel & mc_wr_n))
++);
++`else
+ reg ioctl_wr_d;
+ always @(posedge clk_sys) ioctl_wr_d <= ioctl_wr;
+ 
+@@ -410,8 +537,27 @@ sdram ram
+     .we  ((ioctl_download & load_mc) ? ioctl_wr_d : (~mc_nvram_sel & extmem_sel & ~mc_wr_n)),
+     .oe  ((ioctl_download & load_mc) ? 1'b0       : (~mc_nvram_sel & extmem_sel & mc_wr_n))
+ );
++`endif
+ 
+ wire [7:0] mc_nvram_out;
++`ifdef MISTER_DE25
++a5_tdp #(.ABITS(13), .BYTES(1)) mc_nvram
++(
++	.clock(clk_sys),
++
++	.address_a(vic_addr[12:0]),
++	.data_a(vic_data),
++	.wren_a(mc_nvram_sel & ~mc_wr_n),
++	.byteena_a(1'b1),
++	.q_a(mc_nvram_out),
++
++	.address_b(sd_buff_addr[12:0]),
++	.data_b(sd_buff_dout),
++	.wren_b(sd_buff_wr & sd_ack[0]),
++	.byteena_b(1'b1),
++	.q_b(sd_buff_din[0])
++);
++`else
+ gen_dpram #(13, 8) mc_nvram
+ (
+ 	.clock_a(clk_sys),
+@@ -426,11 +572,19 @@ gen_dpram #(13, 8) mc_nvram
+ 	.wren_b(sd_buff_wr & sd_ack[0]),
+ 	.q_b(sd_buff_din[0])
+ );
++`endif
+ 
+ assign sd_blk_cnt[0] = 31;
+ assign sd_lba[0] = 0;
+ 
++`ifdef MISTER_DE25
++reg        nv_rd = 0, nv_wr = 0;   // slot 0's requests; the drives' are dk_*
++wire [1:0] dk_rd, dk_wr;
++assign     sd_rd = {dk_rd, nv_rd};
++assign     sd_wr = {dk_wr, nv_wr};
++`else
+ reg mc_nvram_dirty;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_mounted;
+ 	reg old_status, old_flg;
+@@ -439,13 +593,25 @@ always @(posedge clk_sys) begin
+ 	if(mc_nvram_sel & ~mc_wr_n & mc_loaded) mc_nvram_dirty <= 1;
+ 	
+ 	old_mounted <= img_mounted[0];
++`ifdef MISTER_DE25
++	if(old_mounted & ~img_mounted[0]) nv_rd <= 1;
++`else
+ 	if(old_mounted & ~img_mounted[0]) sd_rd[0] <= 1;
++`endif
+ 	
+ 	old_flg <= status[28];
+ 	old_status <= OSD_STATUS;
++`ifdef MISTER_DE25
++	if(((~old_status & OSD_STATUS & status[29]) | (~old_flg & status[28])) & mc_nvram_dirty) nv_wr <= 1;
++`else
+ 	if(((~old_status & OSD_STATUS & status[29]) | (~old_flg & status[28])) & mc_nvram_dirty) sd_wr[0] <= 1;
++`endif
+ 	
++`ifdef MISTER_DE25
++	if(sd_ack[0]) {nv_rd, nv_wr} <= 0;
++`else
+ 	if(sd_ack[0]) {sd_rd[0], sd_wr[0]} <= 0;
++`endif
+ end
+ 
+ wire [7:0] mc_data = mc_nvram_sel ? mc_nvram_out : sdram_out;
+@@ -461,7 +627,11 @@ wire [15:0] joy = joya | joyb;
+ // DB9 Pin 4 Right  -> USER_IN[3]
+ // DB9 Pin 5 NC
+ // DB9 Pin 6 Fire   -> USER_IN[2]
++`ifdef MISTER_DE25
++wire        snac_en     = 1'b0;      // no connector on this board, and a saved setting may ask for it
++`else
+ wire        snac_en     = status[32];
++`endif
+ // snac_joy[4]=fire, [3]=up, [2]=down, [1]=left, [0]=right – active high
+ wire [4:0]  snac_joy    = {~USER_IN[2], ~USER_IN[1], ~USER_IN[0], ~USER_IN[5], ~USER_IN[3]};
+ 
+@@ -549,19 +719,23 @@ VIC20 VIC20
+ 	.conf_wr(dl_wr)
+ );
+ 
++`ifndef MISTER_DE25
+ wire v20_iec_atn_o;
+ wire v20_iec_data_o;
+ wire v20_iec_clk_o;
+ 
+ wire [5:0] audio;
++`endif
+ 
+ assign AUDIO_L = {1'b0,audio, 9'd0} + {cass_aud,10'd0};
+ assign AUDIO_R = AUDIO_L;
+ assign AUDIO_MIX = 0;
+ assign AUDIO_S = 0;
+ 
++`ifndef MISTER_DE25
+ wire hs, vs, hblank, vblank, i_ce_pix;
+ wire [3:0] r,g,b;
++`endif
+ 
+ wire [2:0] scale = status[4:2];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+@@ -611,13 +785,20 @@ video_cleaner video_cleaner
+ 	.VGA_VS(VSync),
+ 	.VGA_HS(HSync),
+ 
++`ifdef MISTER_DE25
++	.DE_in(1'b0),
++	.interlace(1'b0),
++	.f1(1'b0),
++`endif
+ 	// optional aligned blank
+ 	.HBlank_out(HBlank),
+ 	.VBlank_out(VBlank)
+ ); 
+ 
++`ifndef MISTER_DE25
+ reg [9:0] vcrop;
+ reg wide;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	vcrop <= 0;
+ 	wide <= 0;
+@@ -632,11 +813,17 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg en1080p;
++`endif
+ always @(posedge CLK_VIDEO) en1080p <= (HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080);
+ 
+ wire [1:0] ar = status[20:19];
++`ifdef MISTER_DE25
++assign vcrop_en = en1080p ? |status[24:23] : status[23];
++`else
+ wire vcrop_en = en1080p ? |status[24:23] : status[23];
++`endif
+ wire vga_de;
+ video_freak video_freak
+ (
+@@ -660,10 +847,12 @@ video_mixer #(256, 1, 1) mixer
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [1:0] led_disk;
+ 
+ wire c1541_iec_data_o;
+ wire c1541_iec_clk_o;
++`endif
+ 
+ c1541_multi #(.PARPORT(0)) c1541
+ (
+@@ -676,6 +865,13 @@ c1541_multi #(.PARPORT(0)) c1541
+ 	.img_size(img_size),
+ 
+ 	.gcr_mode(2'b11),
++`ifdef MISTER_DE25
++	.pause(1'b0),
++	.par_data_i(8'hFF),
++	.par_stb_i(1'b1),
++	.par_data_o(),
++	.par_stb_o(),
++`endif
+ 
+ 	.led(led_disk),
+ 
+@@ -689,45 +885,77 @@ c1541_multi #(.PARPORT(0)) c1541
+ 
+ 	.sd_lba(sd_lba[1:2]),
+ 	.sd_blk_cnt(sd_blk_cnt[1:2]),
++`ifdef MISTER_DE25
++	.sd_rd(dk_rd),
++	.sd_wr(dk_wr),
++`else
+ 	.sd_rd(sd_rd[2:1]),
+ 	.sd_wr(sd_wr[2:1]),
++`endif
+ 	.sd_ack(sd_ack[2:1]),
+ 	.sd_buff_addr(sd_buff_addr),
+ 	.sd_buff_dout(sd_buff_dout),
+ 	.sd_buff_din(sd_buff_din[1:2]),
+ 	.sd_buff_wr(sd_buff_wr),
+ 
++`ifdef MISTER_DE25
++	.rom_addr({1'b0, ioctl_addr[13:0]}),
++`else
+ 	.rom_addr(ioctl_addr[13:0]),
++`endif
+ 	.rom_data(ioctl_dout),
+ 	.rom_wr(ioctl_wr && (ioctl_addr[24:14] == 0) && load_rom),
+ 	.rom_std(rom_std)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [1:0] drive_mounted = 0;
++`endif
+ always @(posedge clk_sys) begin 
+ 	if(img_mounted[1]) drive_mounted[0] <= |img_size;
+ 	if(img_mounted[2]) drive_mounted[1] <= |img_size;
+ end
+ 
++`ifndef MISTER_DE25
+ reg ce_c1541;
++`endif
+ always @(negedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	int sum = 0;
++`endif
+ 	int msum;
+ 	
++`ifdef MISTER_DE25
++	msum <= pal ? 8867236 : 8181815;    // the DE10's three numbers divided by 4: the same enable, no bit stuck at 0
++`else
+ 	msum <= pal ? 35468944 : 32727260;
++`endif
+ 
+ 	ce_c1541 <= 0;
++`ifdef MISTER_DE25
++	sum = sum + 4000000;
++`else
+ 	sum = sum + 16000000;
++`endif
+ 	if(sum >= msum) begin
+ 		sum = sum - msum;
+ 		ce_c1541 <= 1;
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++wire ext_iec_en   = 1'b0;               // no connector on this board, and a saved setting may ask for it
++`else
+ wire ext_iec_en   = status[21];
++`endif
+ // Quando SNAC e' attivo, esclude i pin USER dall'IEC (mutualmente esclusivi)
++`ifdef MISTER_DE25
++assign ext_iec_clk  = USER_IN[2] | ~ext_iec_en | snac_en;
++assign ext_iec_data = USER_IN[4] | ~ext_iec_en | snac_en;
++`else
+ wire ext_iec_clk  = USER_IN[2] | ~ext_iec_en | snac_en;
+ wire ext_iec_data = USER_IN[4] | ~ext_iec_en | snac_en;
++`endif
+ 
+ assign USER_OUT[0] = 1;
+ assign USER_OUT[1] = 1;
+@@ -743,6 +971,9 @@ assign DDRAM_CLK = clk_sys;
+ ddram ddram
+ (
+ 	.*,
++`ifdef MISTER_DE25
++	.dout64(),
++`endif
+ 	.addr((ioctl_download & load_tap) ? ioctl_addr : tap_play_addr),
+ 	.dout(tap_data),
+ 	.din(ioctl_dout),
+@@ -751,7 +982,9 @@ ddram ddram
+ 	.ready(tap_data_ready)
+ );
+ 
++`ifndef MISTER_DE25
+ reg tap_wr;
++`endif
+ reg [1:0] tap_version;
+ always @(posedge clk_sys) begin
+ 	reg old_reset;
+@@ -770,22 +1003,44 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg        tap_rd;
++`endif
+ wire       tap_finish;
++`ifndef MISTER_DE25
+ reg [24:0] tap_play_addr;
++`endif
+ reg [24:0] tap_last_addr;
++`ifndef MISTER_DE25
+ wire [7:0] tap_data;
+ wire       tap_data_ready;
++`endif
++`ifdef MISTER_DE25
++// these drive asynchronous clears, so the comparison and the player's own error come from registers
++reg        tap_end = 0, tap_err = 0;
++always @(posedge clk_sys) begin
++	tap_end <= cass_run & ((tap_last_addr - tap_play_addr) < 80);
++	tap_err <= tap_finish;
++end
++wire       tap_reset = reset | (ioctl_download & load_tap) | status[18] | tap_end;
++`else
+ wire       tap_reset = reset | (ioctl_download & load_tap) | status[18] | tap_finish | (cass_run & ((tap_last_addr - tap_play_addr) < 80));
++`endif
+ reg        tap_wrreq;
+ wire       tap_wrfull;
++`ifdef MISTER_DE25
++assign     tap_loaded = (tap_play_addr < tap_last_addr);
++`else
+ wire       tap_loaded = (tap_play_addr < tap_last_addr);
+ wire       cass_sense;
+ wire       key_play;
++`endif
+ reg        tap_autoplay = 0;
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg tap_cycle = 0;
++`endif
+ 
+ 	if(tap_reset) begin
+ 		//C1530 module requires one more byte at the end due to fifo early check.
+@@ -809,7 +1064,11 @@ always @(posedge clk_sys) begin
+ 				end
+ 			end
+ 			else begin
++`ifdef MISTER_DE25
++				if(~tap_wrfull & tap_loaded & ~quiesce_s) begin
++`else
+ 				if(~tap_wrfull & tap_loaded) begin
++`endif
+ 					tap_rd <= 1;
+ 					tap_cycle <= 1;
+ 				end
+@@ -820,19 +1079,36 @@ end
+ 
+ reg [26:0] act_cnt;
+ always @(posedge clk_sys) act_cnt <= act_cnt + (cass_sense ? 4'd1 : 4'd8);
++`ifdef MISTER_DE25
++assign tape_led = tap_loaded && (act_cnt[26] ? ((cass_sense | ~cass_motor) && act_cnt[25:18] > act_cnt[7:0]) : act_cnt[25:18] <= act_cnt[7:0]);
++`else
+ wire tape_led = tap_loaded && (act_cnt[26] ? ((cass_sense | ~cass_motor) && act_cnt[25:18] > act_cnt[7:0]) : act_cnt[25:18] <= act_cnt[7:0]);
++`endif
+ 
++`ifdef MISTER_DE25
++assign cass_aud = cass_read & status[17] & ~cass_sense & ~cass_motor;
++`else
+ wire cass_motor;
+ wire cass_run;
+ wire cass_read;
+ wire cass_aud = cass_read & status[17] & ~cass_sense & ~cass_motor;
++`endif
+ 
+ c1530 c1530
+ (
+ 	.clk32(clk_sys),
++`ifdef MISTER_DE25
++	.restart_tape(tap_reset | tap_err),
++`else
+ 	.restart_tape(tap_reset),
++`endif
+ 	
++`ifdef MISTER_DE25
++	.wav_mode(1'b0),
++	.cass_write(1'b0),
++`else
+ 	.wav_mode(0),
++`endif
+ 	.tap_version(tap_version),
+ 
+ 	.host_tap_in(tap_data),
+@@ -845,9 +1121,32 @@ c1530 c1530
+ 	.cass_sense(cass_sense),
+ 	.cass_read(cass_read),
+ 	.cass_run(cass_run),
++`ifdef MISTER_DE25
++	.ear_input(1'b0)
++`else
+ 	.ear_input(0)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++`ifdef VIC20_TAPE_ADC
++ltc2308_tape #(.CLK_RATE(35468944)) ltc2308_tape
++(
++  .clk(clk_sys),
++  .reset(1'b0),
++  .adc_sync(),
++  .adc_data(),
++  .ADC_BUS(ADC_BUS),
++  .dout(tape_adc),
++  .active(tape_adc_act)
++);
++`else
++// without VIC20_TAPE_ADC the tape input is silent
++assign tape_adc     = 1'b0;
++assign tape_adc_act = 1'b0;
++assign ADC_BUS      = 'Z;
++`endif
++`else
+ wire tape_adc, tape_adc_act;
+ ltc2308_tape #(.CLK_RATE(35468944)) ltc2308_tape
+ (
+@@ -856,5 +1155,6 @@ ltc2308_tape #(.CLK_RATE(35468944)) ltc2308_tape
+   .dout(tape_adc),
+   .active(tape_adc_act)
+ );
++`endif
+ 
+ endmodule

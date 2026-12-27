@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 799715dcdc30ccbc0182fed5868633cd608dc74f..31d2d2b67eb689705b1d340f776624a712435e15 100644
+--- a/README.md
++++ b/README.md
+@@ -52,6 +52,16 @@ Some games use the [difficulty switches](https://atariage.com/forums/topic/23591
+ - Expansion ram of XM module is not fully implemented because I couldnt find anything that used it.
+ - BupChip music chip is not implemented because it runs on a modern microcontroller.
+ 
++## DE25-Nano
++Status: **ported, built once with timing met, not run on a board.** The project is `Atari7800_DE25`; the DE10-Nano build and its text are unchanged.
++
++- One image for the 7800 and the 2600, with every mapper, sound chip and controller the DE10-Nano build has, and exact NTSC clocks (PAL is 5.6 ppm low).
++- Not on this board, and hidden in its OSD: the user port (SNAC).
++- Loading a tape through the ADC uses the board's own ADC on header J5 (docs/DE25-ADC.md). It has not run on a board. Tape images from a file work the same way as on the DE10-Nano.
++- The ARM code of the 2600's DPC+, BUS and CDF cartridges runs from block RAM and SDRAM here. In simulation no call took longer than on the DE10-Nano, up to images of 512 KB; no real title has been tried.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## License
+ 
+ Project-authored code is licensed under the [MIT License](LICENSE). Files and

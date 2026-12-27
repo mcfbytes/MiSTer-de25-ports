@@ -1,0 +1,186 @@
+diff --git a/MSX.sv b/MSX.sv
+index 22c91bc54438d48d23c9fbd96225a57b346aa2f4..f6e2717b669dba2cb178cf18174c462eb55f5648 100644
+--- a/MSX.sv
++++ b/MSX.sv
+@@ -15,6 +15,9 @@
+ //  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ //
+ //============================================================================
++`ifdef MISTER_DE25
++import MSX_CONF_STR::*;
++`endif
+ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+@@ -38,6 +41,18 @@ localparam VDNUM = 4 + 2*MSX::N_FDC;      // SD card, 2 drives per FDC position,
+ 
+ /////////////////   CLOCKS   /////////////////
+ wire clk_core, clk_sdram, locked_sdram;
++`ifdef MISTER_DE25
++wire clk_sdram_pin;
++pll pll                    // de25/core_mhz; it runs through RESET, as in the other DE25 cores (the resets below still take RESET)
++(
++   .refclk(CLK_50M),
++   .rst(1'b0),
++   .outclk_0(clk_sdram),   // 85.909091 MHz = 4x clk_core
++   .outclk_1(clk_core),    // 21.477273 MHz, +0.13 ppm
++   .outclk_2(clk_sdram_pin), // clk_sdram 6747 ps late, for the chips
++   .locked(locked_sdram)
++);
++`else
+ pll pll
+ (
+    .refclk(CLK_50M),
+@@ -46,6 +61,7 @@ pll pll
+    .outclk_1(clk_core),    // 21.477270 MHz = MSX::CLK_CORE_HZ
+    .locked(locked_sdram)
+ );
++`endif
+ 
+ clock_bus_if clock_bus(clk_core, clk_sdram);
+ clock #(.sysCLK(MSX::CLK_CORE_HZ)) clock
+@@ -109,7 +125,16 @@ reset_sync rst_sync_sdram (.clk(clk_sdram), .arst(~locked_sdram),          .rst(
+ `include "build_id.v"
+ `define VOL_STEPS ",0dB,-3dB,-6dB,-9dB,-12dB,Off,+6dB,+3dB;"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++   "MSX;", `SYS_LW_CAPS
++`ifdef MSX_DE25_UART
++   "UART115200,MIDI;",
++`else
++   ";",
++`endif
++`else
+    "MSX;UART115200,MIDI;",
++`endif
+    "-;",
+    // load addresses = MSX::DDR3_* (package.sv)
+    "FC1,MSX,Load ROM PACK,30000000;",
+@@ -145,7 +170,13 @@ localparam CONF_STR = {
+    "hCO[26],Firmware switch,Off,On;",
+    "hCO[56:55],R800 speed,Real,T-states,10.7MHz;",
+    "H3-;",
++`ifdef MISTER_DE25
++`ifdef MSX_DE25_ADC
++   "H3O[40],Tape Input,File,ADC;",
++`endif
++`else
+    "H3O[40],Tape Input,File,ADC;",
++`endif
+    "H3O[42],Tape Monitor,On,Off;",
+    "HBF5,CAS,Cas File,31700000;",
+    "HBT9,Tape Rewind;",
+@@ -155,6 +186,22 @@ localparam CONF_STR = {
+    "hFO[86:84],Ren-Sha Turbo,Off,1,2,3,4,5,6,7;",
+    "H3O[90:87],Keyboard,Positional,US,UK,German,French,Spanish,Czech,Czech QWERTY,Japanese;",
+    "H3O[94:93],Kana layout,Machine,JIS,50on;",
++`ifdef MISTER_DE25
++`ifdef MSX_DE25_USER_PORT
++   "P2,MIDI;",
++   "P2O[44:43],User Port,MT32-pi,MIDI In/Out,Off;",
++   "hDP2-;",
++   "hDP2O[45],Use MT32-pi,Yes,No;",
++   "hDP2O[47:46],Show Info,No,Yes,LCD-On,LCD-Auto;",
++   "hDP2-;",
++   "hDP2-,Default Config:;",
++   "hDP2O[48],Synth,Munt,FluidSynth;",
++   "hDP2O[50:49],Munt ROM,MT-32 v1,MT-32 v2,CM-32L;",
++   "hDP2O[53:51],SoundFont,0,1,2,3,4,5,6,7;",
++   "hDP2-;",
++   "hDP2R[54],Reset Hanging Notes;",
++`endif
++`else
+    "P2,MIDI;",
+    "P2O[44:43],User Port,MT32-pi,MIDI In/Out,Off;",
+    "hDP2-;",
+@@ -167,6 +214,7 @@ localparam CONF_STR = {
+    "hDP2O[53:51],SoundFont,0,1,2,3,4,5,6,7;",
+    "hDP2-;",
+    "hDP2R[54],Reset Hanging Notes;",
++`endif
+    "P1,Video settings;",
+    "P1O[2:1],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+    "P1O[5:3],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -283,6 +331,9 @@ hps_io #(.CONF_STR(CONF_STR),.VDNUM(VDNUM)) hps_io
+ // HPS image slots: 0 virtual SD card, 1..2*N_FDC floppy drives, then the SRAM save images
+ block_device_if block_device_FDD[2*MSX::N_FDC]();
+ block_device_if block_device_SD();
++`ifdef MISTER_DE25
++assign block_device_SD.blk_cnt = 6'd0;       // one block a request; upstream drives it nowhere
++`endif
+ block_device_if block_device_NV[3]();
+ MSX::msx_config_t msx_config;
+ 
+@@ -333,6 +384,10 @@ wire             ddr3_rd, ddr3_we, ddr3_ready;
+ assign joy[0] = joy0[5:0];
+ assign joy[1] = joy1[5:0];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire   led_turbo, led_pause;
++`endif
+ msx_system msx_system
+ (
+    .clock_bus(clock_bus),
+@@ -398,7 +453,15 @@ midi_port midi_port
+    .clk(clock_bus.clk),
+    .reset(reset),
+    .CLK_AUDIO(CLK_AUDIO),
++`ifdef MISTER_DE25
++`ifdef MSX_DE25_USER_PORT
+    .port_mode(status[44:43]),
++`else
++   .port_mode(2'd2),               // off: this board has no user port
++`endif
++`else
++   .port_mode(status[44:43]),
++`endif
+    .mt32_disable(status[45]),
+    .mt32_info(status[47:46]),
+    .mt32_mode_req(status[48]),
+@@ -433,9 +496,15 @@ midi_port midi_port
+ wire sdclk;
+ wire sdmosi;
+ wire vsdmiso;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic vsd_sel = 0;
++`endif
+ wire sdmiso = vsd_sel ? vsdmiso : SD_MISO;
+ 
++`ifndef MISTER_DE25
+ logic vsd_sel = 0;
++`endif
+ // img_mounted is a level for the rest of the HPS transaction, img_size comes in an earlier
+ // one and stays stable: no edge detection needed (doc/top-level.md)
+ always_ff @(posedge clock_bus.clk) if(block_device_SD.img_mounted) vsd_sel <= |img_size;
+@@ -480,7 +549,9 @@ led_overlay led_overlay
+ );
+ 
+ // turbo R: R800 on the user LED; machine pause / turbo R pause LED on the disk LED (VHD / SD activity otherwise)
++`ifndef MISTER_DE25
+ wire   led_turbo, led_pause;
++`endif
+ assign LED_USER = (vsd_sel & sd_act) | led_turbo;
+ assign LED_DISK = {1'b1, (~vsd_sel & sd_act) | led_pause};
+ 
+@@ -624,6 +695,9 @@ ddram buffer
+ );
+ 
+ /////////////////   SDRAM   /////////////////
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk(.clk(clk_sdram_pin), .SDRAM_CLK(SDRAM_CLK));
++`endif
+ sdram sdram
+ (
+    .init(sdram_init),
+@@ -641,7 +715,9 @@ sdram sdram
+    .SDRAM_nRAS(SDRAM_nRAS),
+    .SDRAM_nCAS(SDRAM_nCAS),
+    .SDRAM_CKE(SDRAM_CKE),
++`ifndef MISTER_DE25
+    .SDRAM_CLK(SDRAM_CLK),
++`endif
+ 
+    .memory_bus_ch1(memory_bus_sdram_ch1),
+ 

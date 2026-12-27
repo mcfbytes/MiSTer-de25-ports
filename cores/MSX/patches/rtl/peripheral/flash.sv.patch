@@ -1,0 +1,16 @@
+diff --git a/rtl/peripheral/flash.sv b/rtl/peripheral/flash.sv
+index abc10fb6d71dc71d6fe871bd4398524b66d0c853..70bd40dcd133eebfdf9f754a26603750c8d123d5 100644
+--- a/rtl/peripheral/flash.sv
++++ b/rtl/peripheral/flash.sv
+@@ -99,7 +99,11 @@ module flash (
+     logic rd_q = 1'b0, rd_busy, rd_pend;
+     wire  rd = flash_bus.ce & ~flash_bus.we;
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge clk) begin
++`endif
+         logic       push, pop;
+         logic [2:0] left;
+         mode_t      m;

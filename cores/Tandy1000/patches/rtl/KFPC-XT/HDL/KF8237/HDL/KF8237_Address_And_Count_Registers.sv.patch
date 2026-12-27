@@ -1,0 +1,14 @@
+diff --git a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Address_And_Count_Registers.sv b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Address_And_Count_Registers.sv
+index f7315d4c0217a7003c5ba6eaae49e27edd600547..cbf381f90c0656d9dac0f28c3e8633560050530a 100644
+--- a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Address_And_Count_Registers.sv
++++ b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Address_And_Count_Registers.sv
+@@ -4,7 +4,9 @@
+ //
+ // Written by Kitune-san
+ //
++`ifndef MISTER_DE25    // de25/files_de25.qip lists the package once
+ `include "KF8237_Common_Package.svh"
++`endif
+ 
+ module KF8237_Address_And_Count_Registers (
+     // Bus

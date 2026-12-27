@@ -1,0 +1,200 @@
+diff --git a/rtl/video/UM6845R.v b/rtl/video/UM6845R.v
+index 3848e62a99dd437223cd6e3f5e3cb57099702890..bcb99a5466556c68f444f7a586268d12f2fa685b 100644
+--- a/rtl/video/UM6845R.v
++++ b/rtl/video/UM6845R.v
+@@ -38,6 +38,9 @@ module UM6845R
+ 	
+ 	output reg       VSYNC,
+ 	output reg       HSYNC,
++`ifdef MISTER_DE25
++	output           HSYNC_next,    // what HSYNC becomes on the next CLOCK edge
++`endif
+ 	output           DE,
+ 	output           FIELD,
+ 	output           CURSOR,
+@@ -67,28 +70,66 @@ parameter C_END = 0;
+ 
+ /* verilator lint_off WIDTH */
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [4:0] interlace;
++reg  field;
++`endif
+ assign FIELD = ~field & interlace[0];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [13:0] row_addr_r; // current pointer
++`endif
+ assign MA = row_addr_r;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [4:0] line;
++`endif
+ assign RA = line | (field & interlace[0]);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [3:0] R3_h_sync_width = H_SYNCWIDTH;
++`endif
+ assign hsync_width = R3_h_sync_width;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [1:0] R8_skew;
++wire [3:0] de;
++`endif
+ assign DE = de[R8_skew & ~{2{CRTC_TYPE}}];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg        hde;
++`endif
+ assign hblank = ~hde;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg vde, vde_r;
++`endif
+ assign vblank = ~vde;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire hcc_last;
++`endif
+ assign line_reset = hcc_last;
+ 
+ reg [7:0] R0_h_total = H_TOTAL;
+ reg [7:0] R1_h_displayed = H_DISP;
+ reg [7:0] R2_h_sync_pos = H_SYNCPOS;
+ reg [3:0] R3_v_sync_width;
++`ifndef MISTER_DE25
+ reg [3:0] R3_h_sync_width = H_SYNCWIDTH;
++`endif
+ reg [6:0] R4_v_total = V_TOTAL;
+ reg [4:0] R5_v_total_adj = V_TOTALADJ;
+ reg [6:0] R6_v_displayed = V_DISP;
+ reg [6:0] R7_v_sync_pos = V_SYNCPOS;
++`ifndef MISTER_DE25
+ reg [1:0] R8_skew;
++`endif
+ reg [1:0] R8_interlace = 2'd2;
+ reg [4:0] R9_v_max_line = V_MAXSCAN;
+ reg [1:0] R10_cursor_mode = 2'd0;
+@@ -150,15 +191,25 @@ always @(posedge CLOCK) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign interlace = &R8_interlace[1:0];
++`else
+ wire [4:0] interlace = &R8_interlace[1:0];
++`endif
+ 
+ reg        in_adj;
+ 
+ reg  [7:0] hcc;
++`ifdef MISTER_DE25
++assign hcc_last = (hcc == R0_h_total) && (CRTC_TYPE || R0_h_total);
++`else
+ wire       hcc_last  = (hcc == R0_h_total) && (CRTC_TYPE || R0_h_total); // always false if !R0_h_total on CRTC0
++`endif
+ wire [7:0] hcc_next  = hcc_last ? 8'h00 : hcc + 1'd1;
+ 
++`ifndef MISTER_DE25
+ reg  [4:0] line;
++`endif
+ wire [4:0] line_max  = (in_adj ? (|R5_v_total_adj ? R5_v_total_adj-1'd1 : 5'd0) : R9_v_max_line) & ~interlace;
+ reg        line_last_r;
+ wire       line_last = (line == line_max) || !line_max;
+@@ -168,6 +219,10 @@ wire       line_new  = hcc_last;
+ reg  [6:0] row;
+ reg        row_last_r;
+ wire       row_last  = (row == R4_v_total) || (!CRTC_TYPE && !R4_v_total);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire frame_adj;
++`endif
+ wire       row_frame_last = ((CRTC_TYPE ? row_last : row_last_r) | in_adj) & ~frame_adj;
+ wire [6:0] row_next  = row_frame_last ? 7'd0 : row + 1'd1;
+ wire       row_new   = line_new & (CRTC_TYPE ? line_last : line_last_r);
+@@ -175,11 +230,17 @@ wire       row_new   = line_new & (CRTC_TYPE ? line_last : line_last_r);
+ reg        frame_adj_r;
+ wire       frame_adj_CRTC0 = (hcc == 2) ? frame_adj_r & |R5_v_total_adj : frame_adj_r;
+ wire       frame_adj_CRTC1 = row_last && ~in_adj && R5_v_total_adj;
++`ifdef MISTER_DE25
++assign frame_adj = CRTC_TYPE ? frame_adj_CRTC1 : frame_adj_CRTC0;
++`else
+ wire       frame_adj = CRTC_TYPE ? frame_adj_CRTC1 : frame_adj_CRTC0;
++`endif
+ wire       frame_new = row_new & row_frame_last;
+ 
+ // counters
++`ifndef MISTER_DE25
+ reg  field;
++`endif
+ always @(posedge CLOCK) begin
+ 	if(~nRESET) begin
+ 		hcc    <= 0;
+@@ -218,7 +279,9 @@ wire row_addr_save = hcc == R1_h_displayed && (CRTC_TYPE ? line_last : line_last
+ 
+ // address
+ reg  [13:0] row_addr;   // saved pointer
++`ifndef MISTER_DE25
+ reg  [13:0] row_addr_r; // current pointer
++`endif
+ always @(posedge CLOCK) begin
+ 	if(CLKEN) begin
+ 		if(row_addr_save) row_addr <= row_addr_r; // save current pointer
+@@ -237,7 +300,9 @@ always @(posedge CLOCK) begin
+ end
+ 
+ // horizontal output
++`ifndef MISTER_DE25
+ reg        hde;
++`endif
+ reg  [3:0] hsc;
+ 
+ wire hsync_on = hcc == (R2_h_sync_pos - (crtc_2x ? 3 : 4)) && R3_h_sync_width != 0;
+@@ -301,7 +366,9 @@ end
+ 
+ reg vsync_raw;
+ // vertical output
++`ifndef MISTER_DE25
+ reg vde, vde_r;
++`endif
+ reg VSYNC_r;
+ always @(posedge CLOCK) vsync_raw <= VSYNC_r; // delay the same as HSYNC to not confuse the GA
+ always @(posedge CLOCK) begin
+@@ -365,13 +432,33 @@ always @(posedge CLOCK) begin
+ end
+ 
+ reg [8:0] vsync_delay_line;
++`ifdef MISTER_DE25
++// the clock edge on which HSYNC rises; VSYNC_r is what vsync_raw becomes on that edge
++wire hs_next = hsync_delay_line[(crtc_2x ? 60 : 120) - (crt_h_offset << (crtc_2x ? 2 : 3))];
++assign HSYNC_next = hs_next;
++always @(posedge CLOCK) if (hs_next & ~HSYNC) begin
++    vsync_delay_line <= {vsync_delay_line[7:0], VSYNC_r};
++    VSYNC <= vsync_delay_line[7 - crt_v_offset];
++end
++`else
+ always @(posedge HSYNC) begin
+     vsync_delay_line <= {vsync_delay_line[7:0], vsync_raw};
+     VSYNC <= vsync_delay_line[7 - crt_v_offset];
+ end
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [1:0] dde;
++`endif
++`ifdef MISTER_DE25
++assign de = {1'b0, dde[1:0], hde & vde & vde_r};
++`else
+ wire [3:0] de = {1'b0, dde[1:0], hde & vde & vde_r};
++`endif
++`ifndef MISTER_DE25
+ reg  [1:0] dde;
++`endif
+ always @(posedge CLOCK) if (CLKEN) dde <= {dde[0],de[0]};
+ 
+ // Cursor control

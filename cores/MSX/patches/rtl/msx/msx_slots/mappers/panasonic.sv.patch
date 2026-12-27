@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/panasonic.sv b/rtl/msx/msx_slots/mappers/panasonic.sv
+index d60181c624284827d365a8e858bf350db50e9f4b..d0104e3459e86f5d082cc9a65636506ecb5f741c 100644
+--- a/rtl/msx/msx_slots/mappers/panasonic.sv
++++ b/rtl/msx/msx_slots/mappers/panasonic.sv
+@@ -30,6 +30,9 @@
+ // Reset: control 0, every bank = ROM block 0.
+ // The main RAM (block with mapper PANASONIC_RAM) is reached through out.main_cs (msx_slots adds its
+ // base); the bank selects 8 KB block (bank - 180h) masked by the RAM size.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_panasonic (
+     cpu_bus_if.device_mp    cpu_bus,
+     output MSX::mapper_out_t out,           // Mapper output, merged in mappers.sv

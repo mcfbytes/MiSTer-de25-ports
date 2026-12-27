@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/ocm_ipl.sv b/rtl/msx/msx_slots/mappers/ocm_ipl.sv
+index f31f903d3c704d2bbdfa3d6ccdbb4facd1af2631..ea1c916f974a594caa17497bbee44c87709af8e1 100644
+--- a/rtl/msx/msx_slots/mappers/ocm_ipl.sv
++++ b/rtl/msx/msx_slots/mappers/ocm_ipl.sv
+@@ -19,6 +19,9 @@
+ // ROM contents: iplrom.vhd of MSX-old_MiSTer (https://github.com/MiSTer-devel/MSX-old_MiSTer), ESE Artists' factory / KdL.
+ // IPL ROM of OCM (slot 3-3): visible only before the OCM-BIOS is loaded, i.e. from
+ // reset until the first write to PPI port A8h (ipl_en from dev_ocm, OCM ff_ldbios_n).
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_ocm_ipl (
+     cpu_bus_if.device_mp    cpu_bus,
+     input  MSX::block_info_t block_info,

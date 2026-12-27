@@ -1,0 +1,25 @@
+diff --git a/rtl/viking.v b/rtl/viking.v
+index 7f9a66f9380aad7bc1f5d16ad69890781cf0fa60..f92b61e2eea038795f3a3cfb265087221e1a54c2 100644
+--- a/rtl/viking.v
++++ b/rtl/viking.v
+@@ -73,6 +73,10 @@ localparam [10:0] VLAST= V+VFP+VS+VBP-1'd1;
+ 
+ reg [63:0] line[32];
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg[10:0] h_cnt;   // 0..2047
++`endif
+ always @(posedge pclk) begin
+ 	reg [4:0] cnt;
+ 	reg [2:0] sync;
+@@ -101,7 +105,9 @@ end
+ 
+ 
+ // --------------- horizontal timing -------------
++`ifndef MISTER_DE25
+ reg[10:0] h_cnt;   // 0..2047
++`endif
+ always@(posedge pclk) begin
+ 	h_cnt <= h_cnt + 1'd1;
+ 	if(h_cnt==HLAST) h_cnt<=0;

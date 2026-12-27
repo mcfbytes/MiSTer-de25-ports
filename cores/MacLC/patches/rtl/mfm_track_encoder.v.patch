@@ -1,0 +1,30 @@
+diff --git a/rtl/mfm_track_encoder.v b/rtl/mfm_track_encoder.v
+index f9c82dc33e5dec1ef39fe3b045ca6fde9d7a6725..c1e8a624b1021f313d236b947615f6bcafc55df3 100644
+--- a/rtl/mfm_track_encoder.v
++++ b/rtl/mfm_track_encoder.v
+@@ -88,6 +88,11 @@ module mfm_track_encoder
+ 	// which is exactly the one-byte-shift bug UK101 hardened against, scaled up.
+ 	output      [4:0] osector
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg [4:0] sector;
++reg [8:0] src_offset;
++`endif
+ 
+ 	// ---- sector geometry ----------------------------------------------------
+ 	wire [7:0] track_side = {track, side};            // = track*2 + side
+@@ -163,9 +168,13 @@ module mfm_track_encoder
+ 	reg [9:0] cnt;          // byte index within the current state (max 511)
+ 	assign oneeds = (state == S_DATA);
+ 	assign oindex = (state == S_PRE_GAP);
++`ifndef MISTER_DE25
+ 	reg [4:0] sector;       // current sector index (0..spt_max)
++`endif
+ 	assign osector = sector + 5'd1;   // 1-based, as the ID field's R byte
++`ifndef MISTER_DE25
+ 	reg [8:0] src_offset;   // byte within the current sector's data (0..511)
++`endif
+ 	reg [15:0] crc;
+ 
+ 	// length-1 of the current state's byte run

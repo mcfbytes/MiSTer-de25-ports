@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/yamanooto.sv b/rtl/msx/msx_slots/mappers/yamanooto.sv
+index ea944ff53b2c5cbb6d36aa93b89a574dca7ae9c6..0bf8052621fca1dbb12eeb34c344ede470267712 100644
+--- a/rtl/msx/msx_slots/mappers/yamanooto.sv
++++ b/rtl/msx/msx_slots/mappers/yamanooto.sv
+@@ -24,6 +24,9 @@
+ //   7FFC FPGA register (ID read sequence)
+ // With WREN every write goes to the flash and nothing else. A register write takes effect for
+ // the rest of the same write (bank, flash).
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_yamanooto (
+     cpu_bus_if.device_mp     cpu_bus,
+     flash_bus_if.device_mp   flash_bus,

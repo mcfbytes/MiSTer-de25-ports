@@ -1,0 +1,24 @@
+diff --git a/rtl/cmt_rec.sv b/rtl/cmt_rec.sv
+index ca5812ee828b2dc8c12702e96369fedc1373f0a1..364763babf0ff711f01f5f82cf7ce07ca5ec7034 100644
+--- a/rtl/cmt_rec.sv
++++ b/rtl/cmt_rec.sv
+@@ -128,6 +128,9 @@ cmt_t88w #(.TICK_CLK(TICK_CLK), .PAY_MAX(PAY_MAX), .GAP_BYTES(GAP_BYTES)) u_t88w
+ 
+ // -- format detection, reusing cmt_fmt
+ // The detector sees only the recorder's own reads (the probe of block 0), not playback reads.
++`ifdef MISTER_DE25
++reg own_rec = 1'b0;
++`endif
+ wire is_t88;
+ wire probe_start;
+ // Rearmed on every probe read, not only on mount: if the single read after mount never
+@@ -170,7 +173,9 @@ cmt_wblk #(.FLUSH_CLK(FLUSH_CLK)) u_wblk (
+ // -- SD port owner, changed only between transfers
+ // Taken when the recorder has work, playback is not requesting and the previous ack has
+ // dropped; given back once the recorder is idle, under the same conditions.
++`ifndef MISTER_DE25
+ reg own_rec = 1'b0;
++`endif
+ always @(posedge clk) begin
+ 	if (!rst_n) own_rec <= 1'b0;
+ 	else if (!own_rec) begin

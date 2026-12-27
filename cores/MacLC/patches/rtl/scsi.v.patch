@@ -1,0 +1,1172 @@
+diff --git a/rtl/scsi.v b/rtl/scsi.v
+index d1c9e43892e75210f185c18263fd870b26dd3718..d85bce50c91d3c935ca263d1b6d9a13d70d2a400 100644
+--- a/rtl/scsi.v
++++ b/rtl/scsi.v
+@@ -94,6 +94,144 @@ output [31:0] dbg_cda4,     // JTAG CDA4: last play-class CDB {cdb1, cdb6, cdb7,
+ 	input         tb_ack,
+ 	output [15:0] tb_buff_din
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++parameter TB_ADDRW = 8;
++reg [2:0] phase;
++reg [7:0] odd_byte_r;
++reg store_low;
++wire tb_out_stalled;
++wire tb_get_abort;
++wire [7:0] cmd_dout;
++wire [15:0] cmd_dout_pair;
++wire [15:0] cmd_dout_pair_next;
++wire [7:0] request_sense_dout;
++wire [7:0] request_sense_dout_next;
++wire [7:0] request_sense_dout_next2;
++wire [7:0] request_sense_dout_next3;
++wire [31:0] data_cnt_next;
++wire [31:0] data_cnt_next2;
++wire [31:0] data_cnt_next3;
++wire [7:0] inquiry_dout;
++wire [7:0] inquiry_dout_next;
++wire [7:0] inquiry_dout_next2;
++wire [7:0] inquiry_dout_next3;
++reg mounted = 0;
++wire [7:0] read_capacity_dout;
++wire [7:0] read_capacity_dout_next;
++wire [7:0] read_capacity_dout_next2;
++wire [7:0] read_capacity_dout_next3;
++wire ca_io_active, ca_io_rd_w;
++wire [7:0] cd_toc_dout;
++wire [7:0] cd_toc_dout_next;
++wire [7:0] cd_toc_dout_next2;
++wire [7:0] cd_toc_dout_next3;
++wire [7:0] cd_subq_dout;
++wire [7:0] cd_subq_dout_next;
++wire [7:0] cd_subq_dout_next2;
++wire [7:0] cd_subq_dout_next3;
++wire [7:0] cd_subq43_dout;
++wire [7:0] cd_subq43_dout_next;
++wire [7:0] cd_subq43_dout_next2;
++wire [7:0] cd_subq43_dout_next3;
++wire [7:0] cd_toc43_dout;
++wire [7:0] cd_toc43_dout_next;
++wire [7:0] cd_toc43_dout_next2;
++wire [7:0] cd_toc43_dout_next3;
++wire [7:0] cd_toc2_dout;
++wire [7:0] cd_toc2_dout_next;
++wire [7:0] cd_toc2_dout_next2;
++wire [7:0] cd_toc2_dout_next3;
++wire [7:0] cd_astat_dout;
++wire [7:0] cd_astat_dout_next;
++wire [7:0] cd_astat_dout_next2;
++wire [7:0] cd_astat_dout_next3;
++wire [7:0] mode_sense_dout;
++wire [7:0] mode_sense_dout_next;
++wire [7:0] mode_sense_dout_next2;
++wire [7:0] mode_sense_dout_next3;
++wire [7:0] mode_sense_def_dout;
++wire [7:0] mode_sense_def_dout_next;
++wire [7:0] mode_sense_def_dout_next2;
++wire [7:0] mode_sense_def_dout_next3;
++reg [7:0] cmd [9:0];
++reg tb_rd_r, tb_wr_r;
++reg [31:0] tb_lba_r;
++reg tb_ready = 1'b0;
++wire [7:0] tb_serve;
++wire [15:0] tb_serve_pair;
++wire [15:0] tb_serve_pair_next;
++localparam [4:0] TB_MAXSEC = 1 << (TB_ADDRW - 8);
++wire [22:0] rd_blk_total;
++reg io_rd_d;
++reg stb_ack;
++reg buffer0_wr, buffer1_wr;
++reg [31:0] data_cnt;
++reg data_complete;
++wire cd_ms30;
++wire cd_ms0e;
++wire cd_ms2a;
++wire cd_ms31;
++wire [31:0] data_len;
++wire cmd6_cpl;
++wire cmd10_cpl;
++wire cmd12_cpl;
++wire cmd_read;
++wire cmd_read6;
++wire cmd_read10;
++wire cmd_write;
++wire cmd_write6;
++wire cmd_write10;
++wire cmd_inquiry;
++wire cmd_mode_select;
++wire cmd_mode_sense;
++wire cmd_read_capacity;
++wire cmd_request_sense;
++wire cmd_cd_toc;
++wire cmd_cd_subq;
++wire cmd_cd_astat;
++wire cmd_cd_actl;
++wire cmd_cd_toc43;
++wire cmd_cd_t43f2;
++wire cmd_cd_t43f1;
++wire cmd_cd_t43f0;
++wire cmd_cd_subq43;
++wire cmd_cd_hdr;
++wire [7:0] cd_hdr_dout;
++wire [7:0] cd_hdr_dout_next;
++wire [7:0] cd_hdr_dout_next2;
++wire [7:0] cd_hdr_dout_next3;
++wire cmd_tb_devinfo;
++wire cmd_tb_fs_in;
++wire cmd_tb_send_prep;
++wire cmd_tb_send_data;
++wire cmd_tb_send;
++wire cmd_tb_send_pay;
++wire [31:0] tb_send_len;
++wire [8:0] tb_tail_last;
++wire cmd_tb_debug;
++wire cmd_tb_debug_get;
++wire [31:0] tb_devinfo_len;
++wire [7:0] tb_devinfo_dout;
++wire [7:0] tb_devinfo_dout_next;
++wire [7:0] tb_devinfo_dout_next2;
++wire [7:0] tb_devinfo_dout_next3;
++wire [7:0] tb_debug_dout;
++wire [7:0] tb_debug_dout_next;
++wire [7:0] tb_debug_dout_next2;
++wire [7:0] tb_debug_dout_next3;
++wire cmd_cdc_in;
++wire cd_eject_pulse;
++reg [3:0] cd_sense_key = 4'd0;
++reg [7:0] cd_sense_asc = 8'd0;
++reg cd_prevent = 1'b0;
++reg [31:0] lba;
++reg [15:0] tlen;
++wire [20:0] lba6;
++wire [31:0] lba10;
++wire [8:0] tlen6;
++wire [15:0] tlen10;
++`endif
+ 
+ // SCSI device id
+ parameter [2:0] ID = 0;
+@@ -110,7 +248,9 @@ parameter CDCHANGER_ENABLE = 0;
+ // sector (file Toolbox + single-block default). The CD changer sets 11 (8
+ // sectors = 4 KB) so LIST CDS serves the full 100-entry list in one
+ // fetch-all-then-serve pass. docs/BLUESCSI_CD_CHANGER_CONTRACT.md §4, §10.
++`ifndef MISTER_DE25
+ parameter TB_ADDRW = 8;
++`endif
+ // Apple CD-ROM mode (docs/plan_scsi_cdrom.md; MAME nscsi_cdrom_apple_device is
+ // the byte-for-byte oracle). 0 = hard disk: every CDROM conditional below
+ // constant-folds away, leaving the wedge-hardened disk target bit-identical.
+@@ -157,7 +297,9 @@ localparam PHASE_DATA_IN     = 3'd3;
+ localparam PHASE_STATUS_OUT  = 3'd4;
+ localparam PHASE_MESSAGE_OUT = 3'd5;
+ localparam PHASE_TB          = 3'd6;  // BlueSCSI Toolbox HPS round-trip
++`ifndef MISTER_DE25
+ reg [2:0]  phase;
++`endif
+ 
+ // ------------ sector buffer IO controller read/write -----------------------
+ // the buffer itself. Holds RING_BLOCKS sectors for reads; writes use slots 0/1.
+@@ -269,9 +411,13 @@ wire [7:0] buffer1_dout_next2;
+ //   to the proven path; store_low is beat-locked at stb_ack so the wren-cycle
+ //   mux no longer samples the live dbg_dma_word (immune to a mid-train
+ //   re-latch by the next CPU access).
++`ifndef MISTER_DE25
+ reg [7:0] odd_byte_r;
++`endif
+ reg       wm_beat2;   // word pair half-done: next word-mode beat is beat B
++`ifndef MISTER_DE25
+ reg       store_low;  // this cycle's pending dpram write stores odd_byte_r
++`endif
+ always @(posedge clk) begin
+ 	if (rst) begin
+ 		odd_byte_r <= 8'h00;
+@@ -496,11 +642,15 @@ assign dbg_ring = { io_busy, rd_ahead_needed, rd_ahead_unfilled, rd_cur_unfilled
+ 	// the disk path -- and both are 0 whenever a transfer fits without streaming.
+ 	wire tb_stream_stall;
+ 	// 0xD4 SEND DATA inter-byte watchdog; zero outside that DataOut phase.
++`ifndef MISTER_DE25
+ 	wire tb_out_stalled;
++`endif
+ 	// GET fetch-retry budget exhausted mid-serve (tb_get_fault, TBS_STREAM):
+ 	// force the data phase closed and CHECK instead of serving a stale sector.
+ 	// Zero outside a Toolbox/CD-changer DataIn serve.
++`ifndef MISTER_DE25
+ 	wire tb_get_abort;
++`endif
+ 	// REQ assertion. Previously this was gated on !sel ("wait for the initiator
+ 	// to drop SEL before the first REQ"). But the reference implementations
+ 	// (Snow's NCR5380, MAME) assert REQ as soon as the target is selected and
+@@ -553,6 +703,56 @@ assign dout_pair_next = (phase == PHASE_STATUS_OUT)?{status, status}:
+ 	 16'h0000;
+ 
+ // de-multiplex different data sources
++`ifdef MISTER_DE25
++assign cmd_dout = cmd_read?(data_cnt[0] ? buffer1_dout : buffer0_dout):
++		cmd_inquiry?inquiry_dout:
++		cmd_read_capacity?read_capacity_dout:
++		cmd_mode_sense?mode_sense_dout:
++		cmd_request_sense?request_sense_dout:
++		cmd_cd_toc?cd_toc_dout:
++		(cmd_cd_t43f2 || cmd_cd_t43f1)?cd_toc2_dout:
++		cmd_cd_t43f0?cd_toc43_dout:
++		cmd_cd_subq?cd_subq_dout:
++		cmd_cd_subq43?cd_subq43_dout:
++		cmd_cd_astat?cd_astat_dout:
++		cmd_cd_hdr?cd_hdr_dout:
++		cmd_tb_devinfo?tb_devinfo_dout:
++		cmd_tb_debug?tb_debug_dout:
++		(cmd_tb_fs_in || cmd_cdc_in)?tb_serve:
++		8'h00;
++assign cmd_dout_pair = cmd_read?(data_cnt[0] ? {buffer1_dout, buffer0_dout_next} : {buffer0_dout, buffer1_dout}):
++		cmd_inquiry?{inquiry_dout, inquiry_dout_next}:
++		cmd_read_capacity?{read_capacity_dout, read_capacity_dout_next}:
++		cmd_mode_sense?{mode_sense_dout, mode_sense_dout_next}:
++		cmd_request_sense?{request_sense_dout, request_sense_dout_next}:
++		cmd_cd_toc?{cd_toc_dout, cd_toc_dout_next}:
++		(cmd_cd_t43f2 || cmd_cd_t43f1)?{cd_toc2_dout, cd_toc2_dout_next}:
++		cmd_cd_t43f0?{cd_toc43_dout, cd_toc43_dout_next}:
++		cmd_cd_subq?{cd_subq_dout, cd_subq_dout_next}:
++		cmd_cd_subq43?{cd_subq43_dout, cd_subq43_dout_next}:
++		cmd_cd_astat?{cd_astat_dout, cd_astat_dout_next}:
++		cmd_cd_hdr?{cd_hdr_dout, cd_hdr_dout_next}:
++		cmd_tb_devinfo?{tb_devinfo_dout, tb_devinfo_dout_next}:
++		cmd_tb_debug?{tb_debug_dout, tb_debug_dout_next}:
++		(cmd_tb_fs_in || cmd_cdc_in)?tb_serve_pair:
++		16'h0000;
++assign cmd_dout_pair_next = cmd_read?(data_cnt[0] ? {buffer1_dout_next, buffer0_dout_next2} : {buffer0_dout_next, buffer1_dout_next}):
++		cmd_inquiry?{inquiry_dout_next2, inquiry_dout_next3}:
++		cmd_read_capacity?{read_capacity_dout_next2, read_capacity_dout_next3}:
++		cmd_mode_sense?{mode_sense_dout_next2, mode_sense_dout_next3}:
++		cmd_request_sense?{request_sense_dout_next2, request_sense_dout_next3}:
++		cmd_cd_toc?{cd_toc_dout_next2, cd_toc_dout_next3}:
++		(cmd_cd_t43f2 || cmd_cd_t43f1)?{cd_toc2_dout_next2, cd_toc2_dout_next3}:
++		cmd_cd_t43f0?{cd_toc43_dout_next2, cd_toc43_dout_next3}:
++		cmd_cd_subq?{cd_subq_dout_next2, cd_subq_dout_next3}:
++		cmd_cd_subq43?{cd_subq43_dout_next2, cd_subq43_dout_next3}:
++		cmd_cd_astat?{cd_astat_dout_next2, cd_astat_dout_next3}:
++		cmd_cd_hdr?{cd_hdr_dout_next2, cd_hdr_dout_next3}:
++		cmd_tb_devinfo?{tb_devinfo_dout_next2, tb_devinfo_dout_next3}:
++		cmd_tb_debug?{tb_debug_dout_next2, tb_debug_dout_next3}:
++		(cmd_tb_fs_in || cmd_cdc_in)?tb_serve_pair_next:
++		16'h0000;
++`else
+ wire [7:0] cmd_dout =
+ 		cmd_read?(data_cnt[0] ? buffer1_dout : buffer0_dout):
+ 		cmd_inquiry?inquiry_dout:
+@@ -604,6 +804,7 @@ wire [15:0] cmd_dout_pair_next =
+ 		cmd_tb_debug?{tb_debug_dout_next2, tb_debug_dout_next3}:
+ 		(cmd_tb_fs_in || cmd_cdc_in)?tb_serve_pair_next:
+ 		16'h0000;
++`endif
+ 
+ // REQUEST SENSE response: minimal fixed-format sense, "NO SENSE".
+ //   byte 0 = 0x70 (current error, valid=0), byte 7 = 0x0a (add'l length 10),
+@@ -621,10 +822,17 @@ function [7:0] sense_byte;
+ 			8'h00;
+ 	end
+ endfunction
++`ifdef MISTER_DE25
++assign request_sense_dout = sense_byte(data_cnt);
++assign request_sense_dout_next = sense_byte(data_cnt_next);
++assign request_sense_dout_next2 = sense_byte(data_cnt_next2);
++assign request_sense_dout_next3 = sense_byte(data_cnt_next3);
++`else
+ wire [7:0] request_sense_dout       = sense_byte(data_cnt);
+ wire [7:0] request_sense_dout_next  = sense_byte(data_cnt_next);
+ wire [7:0] request_sense_dout_next2 = sense_byte(data_cnt_next2);
+ wire [7:0] request_sense_dout_next3 = sense_byte(data_cnt_next3);
++`endif
+ 
+ // INQUIRY vendor id (8 bytes, space-padded). The value is SCSI_VENDOR_STRING,
+ // defined in the included rtl/scsi_vendor.vh (committed default "MiSTer  "). A
+@@ -707,6 +915,15 @@ function [7:0] inquiry_byte;
+ 			8'h00;
+ 	end
+ endfunction
++`ifdef MISTER_DE25
++assign data_cnt_next = data_cnt + 32'd1;
++assign data_cnt_next2 = data_cnt + 32'd2;
++assign data_cnt_next3 = data_cnt + 32'd3;
++assign inquiry_dout = inquiry_byte(data_cnt);
++assign inquiry_dout_next = inquiry_byte(data_cnt_next);
++assign inquiry_dout_next2 = inquiry_byte(data_cnt_next2);
++assign inquiry_dout_next3 = inquiry_byte(data_cnt_next3);
++`else
+ wire [31:0] data_cnt_next = data_cnt + 32'd1;
+ wire [31:0] data_cnt_next2 = data_cnt + 32'd2;
+ wire [31:0] data_cnt_next3 = data_cnt + 32'd3;
+@@ -714,6 +931,7 @@ wire [7:0] inquiry_dout       = inquiry_byte(data_cnt);
+ wire [7:0] inquiry_dout_next  = inquiry_byte(data_cnt_next);
+ wire [7:0] inquiry_dout_next2 = inquiry_byte(data_cnt_next2);
+ wire [7:0] inquiry_dout_next3 = inquiry_byte(data_cnt_next3);
++`endif
+ 
+ // output of read capacity command
+ //wire [31:0] capacity = 32'd41056;   // 40960 + 96 blocks = 20MB
+@@ -721,7 +939,9 @@ wire [7:0] inquiry_dout_next3 = inquiry_byte(data_cnt_next3);
+ // Initialized: the CDROM target answers MODE SENSE before any image has ever
+ // been mounted (drive present, no disc), so the capacity bytes must not be X.
+ reg [31:0] capacity = 32'd0;
++`ifndef MISTER_DE25
+ reg        mounted = 0;
++`endif
+ always @(posedge clk) begin
+ 	if (img_mounted) begin
+ 		if (|img_blocks) begin
+@@ -742,6 +962,32 @@ always @(posedge clk) begin
+ 		mounted <= 0;
+ end
+ 
++`ifdef MISTER_DE25
++assign read_capacity_dout = (data_cnt == 32'd0 )?capacity[31:24]:
++		(data_cnt == 32'd1 )?capacity[23:16]:
++		(data_cnt == 32'd2 )?capacity[15:8]:
++		(data_cnt == 32'd3 )?capacity[7:0]:
++		(data_cnt == 32'd6 )?((CDROM != 0)?8'h08:8'd2): // block length 2048 (CD) / 512 (disk)
++		8'h00;
++assign read_capacity_dout_next = (data_cnt_next == 32'd0 )?capacity[31:24]:
++		(data_cnt_next == 32'd1 )?capacity[23:16]:
++		(data_cnt_next == 32'd2 )?capacity[15:8]:
++		(data_cnt_next == 32'd3 )?capacity[7:0]:
++		(data_cnt_next == 32'd6 )?((CDROM != 0)?8'h08:8'd2):
++		8'h00;
++assign read_capacity_dout_next2 = (data_cnt_next2 == 32'd0 )?capacity[31:24]:
++		(data_cnt_next2 == 32'd1 )?capacity[23:16]:
++		(data_cnt_next2 == 32'd2 )?capacity[15:8]:
++		(data_cnt_next2 == 32'd3 )?capacity[7:0]:
++		(data_cnt_next2 == 32'd6 )?((CDROM != 0)?8'h08:8'd2):
++		8'h00;
++assign read_capacity_dout_next3 = (data_cnt_next3 == 32'd0 )?capacity[31:24]:
++		(data_cnt_next3 == 32'd1 )?capacity[23:16]:
++		(data_cnt_next3 == 32'd2 )?capacity[15:8]:
++		(data_cnt_next3 == 32'd3 )?capacity[7:0]:
++		(data_cnt_next3 == 32'd6 )?((CDROM != 0)?8'h08:8'd2):
++		8'h00;
++`else
+ wire [7:0] read_capacity_dout =
+ 		(data_cnt == 32'd0 )?capacity[31:24]:
+ 		(data_cnt == 32'd1 )?capacity[23:16]:
+@@ -770,6 +1016,7 @@ wire [7:0] read_capacity_dout_next3 =
+ 		(data_cnt_next3 == 32'd3 )?capacity[7:0]:
+ 		(data_cnt_next3 == 32'd6 )?((CDROM != 0)?8'h08:8'd2):
+ 		8'h00;
++`endif
+ 
+ // =====================================================================
+ // CDROM response synthesis (folds away on disk targets).
+@@ -788,7 +1035,9 @@ function [7:0] cd_bcd2bin;
+ endfunction
+ 
+ // cd_audio interface wires (driven by the generate block near the io logic)
++`ifndef MISTER_DE25
+ wire        ca_io_active, ca_io_rd_w;
++`endif
+ wire [31:0] ca_io_lba;
+ wire  [7:0] ca_ast_code, ca_cur_ctrl, ca_cur_trk;
+ wire  [7:0] ca_abs_m, ca_abs_s, ca_abs_f, ca_rel_m, ca_rel_s, ca_rel_f;
+@@ -843,10 +1092,17 @@ wire [8:0] ca_toc_raw  = ca_toc_base + data_cnt[8:0];
+ wire [8:0] ca_toc_addr = (ca_toc_raw < 9'd404) ? ca_toc_raw
+                        : (9'd400 + {7'd0, ca_toc_raw[1:0]});
+ 
++`ifdef MISTER_DE25
++assign cd_toc_dout = ca_toc_ready ? ca_toc_q0 : 8'h00;
++assign cd_toc_dout_next = ca_toc_ready ? ca_toc_q1 : 8'h00;
++assign cd_toc_dout_next2 = ca_toc_ready ? ca_toc_q2 : 8'h00;
++assign cd_toc_dout_next3 = ca_toc_ready ? ca_toc_q3 : 8'h00;
++`else
+ wire [7:0] cd_toc_dout         = ca_toc_ready ? ca_toc_q0 : 8'h00;
+ wire [7:0] cd_toc_dout_next    = ca_toc_ready ? ca_toc_q1 : 8'h00;
+ wire [7:0] cd_toc_dout_next2   = ca_toc_ready ? ca_toc_q2 : 8'h00;
+ wire [7:0] cd_toc_dout_next3   = ca_toc_ready ? ca_toc_q3 : 8'h00;
++`endif
+ 
+ // READ Q SUBCODE (0xC2, 9 bytes): control, track BCD, index 01, relative
+ // M/S/F, absolute M/S/F — live registers from the engine.
+@@ -878,10 +1134,17 @@ function [7:0] cd_astat_byte;
+ 	end
+ endfunction
+ 
++`ifdef MISTER_DE25
++assign cd_subq_dout = cd_subq_byte(data_cnt);
++assign cd_subq_dout_next = cd_subq_byte(data_cnt_next);
++assign cd_subq_dout_next2 = cd_subq_byte(data_cnt_next2);
++assign cd_subq_dout_next3 = cd_subq_byte(data_cnt_next3);
++`else
+ wire [7:0] cd_subq_dout        = cd_subq_byte(data_cnt);
+ wire [7:0] cd_subq_dout_next   = cd_subq_byte(data_cnt_next);
+ wire [7:0] cd_subq_dout_next2  = cd_subq_byte(data_cnt_next2);
+ wire [7:0] cd_subq_dout_next3  = cd_subq_byte(data_cnt_next3);
++`endif
+ // standard 0x42 READ SUB-CHANNEL, format 1 (current position), MSF form,
+ // 16 bytes: {00, status, u16be len=12, 01, adr_ctrl, track, index=1,
+ // {0,M,S,F} abs, {0,M,S,F} rel} — binary values (Snow is the reference).
+@@ -921,10 +1184,17 @@ function [7:0] cd_subq43_byte;
+ 		                 (cnt == 32'd15) ? ca_rel_f : 8'h00);
+ 	end
+ endfunction
++`ifdef MISTER_DE25
++assign cd_subq43_dout = cd_subq43_byte(data_cnt);
++assign cd_subq43_dout_next = cd_subq43_byte(data_cnt_next);
++assign cd_subq43_dout_next2 = cd_subq43_byte(data_cnt_next2);
++assign cd_subq43_dout_next3 = cd_subq43_byte(data_cnt_next3);
++`else
+ wire [7:0] cd_subq43_dout       = cd_subq43_byte(data_cnt);
+ wire [7:0] cd_subq43_dout_next  = cd_subq43_byte(data_cnt_next);
+ wire [7:0] cd_subq43_dout_next2 = cd_subq43_byte(data_cnt_next2);
+ wire [7:0] cd_subq43_dout_next3 = cd_subq43_byte(data_cnt_next3);
++`endif
+ function [7:0] t43_hdr_fix;      // filtered length in bytes 0/1; ZERO past the
+ 	input [31:0] cnt;            // real payload (serving pads to the armed
+ 	input [7:0]  raw;            // allocation length — see the data_len note)
+@@ -934,10 +1204,17 @@ function [7:0] t43_hdr_fix;      // filtered length in bytes 0/1; ZERO past the
+ 		              (cnt == 32'd1) ? ca_t43_flen[7:0] : raw;
+ 	end
+ endfunction
++`ifdef MISTER_DE25
++assign cd_toc43_dout = ca_toc_ready ? t43_hdr_fix(data_cnt,       ca_t43_q0) : 8'h00;
++assign cd_toc43_dout_next = ca_toc_ready ? t43_hdr_fix(data_cnt_next,  ca_t43_q1) : 8'h00;
++assign cd_toc43_dout_next2 = ca_toc_ready ? t43_hdr_fix(data_cnt_next2, ca_t43_q2) : 8'h00;
++assign cd_toc43_dout_next3 = ca_toc_ready ? t43_hdr_fix(data_cnt_next3, ca_t43_q3) : 8'h00;
++`else
+ wire [7:0] cd_toc43_dout        = ca_toc_ready ? t43_hdr_fix(data_cnt,       ca_t43_q0) : 8'h00;
+ wire [7:0] cd_toc43_dout_next   = ca_toc_ready ? t43_hdr_fix(data_cnt_next,  ca_t43_q1) : 8'h00;
+ wire [7:0] cd_toc43_dout_next2  = ca_toc_ready ? t43_hdr_fix(data_cnt_next2, ca_t43_q2) : 8'h00;
+ wire [7:0] cd_toc43_dout_next3  = ca_toc_ready ? t43_hdr_fix(data_cnt_next3, ca_t43_q3) : 8'h00;
++`endif
+ 
+ // format-2 FULL TOC / format-1 SESSION INFO: pre-rendered T2 plane, linear
+ // addressing (the plane IS the response image; session page at [496..507]).
+@@ -957,6 +1234,16 @@ function [7:0] sess_fix;         // session-info page: 12 real bytes
+ 	input [7:0]  raw;
+ 	sess_fix = (cnt >= 32'd12) ? 8'h00 : raw;
+ endfunction
++`ifdef MISTER_DE25
++assign cd_toc2_dout = !ca_toc_ready ? 8'h00 :
++                                 cmd_cd_t43f1 ? sess_fix(data_cnt, ca_t2_q0) : t2_fix(data_cnt, ca_t2_q0);
++assign cd_toc2_dout_next = !ca_toc_ready ? 8'h00 :
++                                 cmd_cd_t43f1 ? sess_fix(data_cnt_next, ca_t2_q1) : t2_fix(data_cnt_next, ca_t2_q1);
++assign cd_toc2_dout_next2 = !ca_toc_ready ? 8'h00 :
++                                 cmd_cd_t43f1 ? sess_fix(data_cnt_next2, ca_t2_q2) : t2_fix(data_cnt_next2, ca_t2_q2);
++assign cd_toc2_dout_next3 = !ca_toc_ready ? 8'h00 :
++                                 cmd_cd_t43f1 ? sess_fix(data_cnt_next3, ca_t2_q3) : t2_fix(data_cnt_next3, ca_t2_q3);
++`else
+ wire [7:0] cd_toc2_dout        = !ca_toc_ready ? 8'h00 :
+                                  cmd_cd_t43f1 ? sess_fix(data_cnt, ca_t2_q0) : t2_fix(data_cnt, ca_t2_q0);
+ wire [7:0] cd_toc2_dout_next   = !ca_toc_ready ? 8'h00 :
+@@ -965,11 +1252,19 @@ wire [7:0] cd_toc2_dout_next2  = !ca_toc_ready ? 8'h00 :
+                                  cmd_cd_t43f1 ? sess_fix(data_cnt_next2, ca_t2_q2) : t2_fix(data_cnt_next2, ca_t2_q2);
+ wire [7:0] cd_toc2_dout_next3  = !ca_toc_ready ? 8'h00 :
+                                  cmd_cd_t43f1 ? sess_fix(data_cnt_next3, ca_t2_q3) : t2_fix(data_cnt_next3, ca_t2_q3);
++`endif
+ 
++`ifdef MISTER_DE25
++assign cd_astat_dout = cd_astat_byte(data_cnt);
++assign cd_astat_dout_next = cd_astat_byte(data_cnt_next);
++assign cd_astat_dout_next2 = cd_astat_byte(data_cnt_next2);
++assign cd_astat_dout_next3 = cd_astat_byte(data_cnt_next3);
++`else
+ wire [7:0] cd_astat_dout       = cd_astat_byte(data_cnt);
+ wire [7:0] cd_astat_dout_next  = cd_astat_byte(data_cnt_next);
+ wire [7:0] cd_astat_dout_next2 = cd_astat_byte(data_cnt_next2);
+ wire [7:0] cd_astat_dout_next3 = cd_astat_byte(data_cnt_next3);
++`endif
+ 
+ // MODE SENSE(6): 4-byte header + 8-byte block descriptor = 12 bytes.
+ // Header byte 0 = mode data length = total-1 = 11, so a driver that trusts
+@@ -1113,6 +1408,16 @@ function [7:0] cd_ms2a_byte;
+ endfunction
+ 
+ // Page select: CDROM response, else 0x31 detection page vs. the default.
++`ifdef MISTER_DE25
++assign mode_sense_dout = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt) : cd_ms2a ? cd_ms2a_byte(data_cnt)       : cd_ms31 ? mode_sense_p31_byte(data_cnt)       : cd_mode_sense_byte(data_cnt))
++                                 : mode_sense_p31 ? mode_sense_p31_byte(data_cnt)       : mode_sense_def_dout;
++assign mode_sense_dout_next = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt_next) : cd_ms2a ? cd_ms2a_byte(data_cnt_next)  : cd_ms31 ? mode_sense_p31_byte(data_cnt_next)  : cd_mode_sense_byte(data_cnt_next))
++                                 : mode_sense_p31 ? mode_sense_p31_byte(data_cnt_next)  : mode_sense_def_dout_next;
++assign mode_sense_dout_next2 = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt_next2) : cd_ms2a ? cd_ms2a_byte(data_cnt_next2) : cd_ms31 ? mode_sense_p31_byte(data_cnt_next2) : cd_mode_sense_byte(data_cnt_next2))
++                                 : mode_sense_p31 ? mode_sense_p31_byte(data_cnt_next2) : mode_sense_def_dout_next2;
++assign mode_sense_dout_next3 = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt_next3) : cd_ms2a ? cd_ms2a_byte(data_cnt_next3) : cd_ms31 ? mode_sense_p31_byte(data_cnt_next3) : cd_mode_sense_byte(data_cnt_next3))
++                                 : mode_sense_p31 ? mode_sense_p31_byte(data_cnt_next3) : mode_sense_def_dout_next3;
++`else
+ wire [7:0] mode_sense_dout       = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt) : cd_ms2a ? cd_ms2a_byte(data_cnt)       : cd_ms31 ? mode_sense_p31_byte(data_cnt)       : cd_mode_sense_byte(data_cnt))
+                                  : mode_sense_p31 ? mode_sense_p31_byte(data_cnt)       : mode_sense_def_dout;
+ wire [7:0] mode_sense_dout_next  = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt_next) : cd_ms2a ? cd_ms2a_byte(data_cnt_next)  : cd_ms31 ? mode_sense_p31_byte(data_cnt_next)  : cd_mode_sense_byte(data_cnt_next))
+@@ -1121,8 +1426,39 @@ wire [7:0] mode_sense_dout_next2 = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data
+                                  : mode_sense_p31 ? mode_sense_p31_byte(data_cnt_next2) : mode_sense_def_dout_next2;
+ wire [7:0] mode_sense_dout_next3 = (CDROM != 0)   ? (cd_ms0e ? cd_ms0e_byte(data_cnt_next3) : cd_ms2a ? cd_ms2a_byte(data_cnt_next3) : cd_ms31 ? mode_sense_p31_byte(data_cnt_next3) : cd_mode_sense_byte(data_cnt_next3))
+                                  : mode_sense_p31 ? mode_sense_p31_byte(data_cnt_next3) : mode_sense_def_dout_next3;
++`endif
+ 
+ // Default MODE SENSE(6) response (unchanged; served for every page except 0x31).
++`ifdef MISTER_DE25
++assign mode_sense_def_dout = (data_cnt == 32'd0 )?8'd11:
++		(data_cnt == 32'd3 )?8'd8:
++		(data_cnt == 32'd5 )?capacity[23:16]:
++		(data_cnt == 32'd6 )?capacity[15:8]:
++		(data_cnt == 32'd7 )?capacity[7:0]:
++		(data_cnt == 32'd10 )?8'd2:
++		8'h00;
++assign mode_sense_def_dout_next = (data_cnt_next == 32'd0 )?8'd11:
++		(data_cnt_next == 32'd3 )?8'd8:
++		(data_cnt_next == 32'd5 )?capacity[23:16]:
++		(data_cnt_next == 32'd6 )?capacity[15:8]:
++		(data_cnt_next == 32'd7 )?capacity[7:0]:
++		(data_cnt_next == 32'd10 )?8'd2:
++		8'h00;
++assign mode_sense_def_dout_next2 = (data_cnt_next2 == 32'd0 )?8'd11:
++		(data_cnt_next2 == 32'd3 )?8'd8:
++		(data_cnt_next2 == 32'd5 )?capacity[23:16]:
++		(data_cnt_next2 == 32'd6 )?capacity[15:8]:
++		(data_cnt_next2 == 32'd7 )?capacity[7:0]:
++		(data_cnt_next2 == 32'd10 )?8'd2:
++		8'h00;
++assign mode_sense_def_dout_next3 = (data_cnt_next3 == 32'd0 )?8'd11:
++		(data_cnt_next3 == 32'd3 )?8'd8:
++		(data_cnt_next3 == 32'd5 )?capacity[23:16]:
++		(data_cnt_next3 == 32'd6 )?capacity[15:8]:
++		(data_cnt_next3 == 32'd7 )?capacity[7:0]:
++		(data_cnt_next3 == 32'd10 )?8'd2:
++		8'h00;
++`else
+ wire [7:0] mode_sense_def_dout =
+ 		(data_cnt == 32'd0 )?8'd11:
+ 		(data_cnt == 32'd3 )?8'd8:
+@@ -1155,10 +1491,13 @@ wire [7:0] mode_sense_def_dout_next3 =
+ 		(data_cnt_next3 == 32'd7 )?capacity[7:0]:
+ 		(data_cnt_next3 == 32'd10 )?8'd2:
+ 		8'h00;
++`endif
+ 
+ // buffer to store incoming commands
+ reg [3:0]  cmd_cnt;
++`ifndef MISTER_DE25
+ reg [7:0]  cmd [9:0];
++`endif
+ 
+ // ========================================================================
+ // BlueSCSI Toolbox transport (TOOLBOX_ENABLE) — dedicated-slot HPS round-trip
+@@ -1187,8 +1526,10 @@ localparam TBS_IDLE=4'd0, TBS_LOAD=4'd1, TBS_REQ=4'd2, TBS_STAT=4'd3,
+            TBS_COLLW=4'd10,   // SEND: a streamed sector write is in flight
+            TBS_LATCH2=4'd11;  // status block: settle + read the length's bit 16
+ reg [3:0]  tb_state = TBS_IDLE;
++`ifndef MISTER_DE25
+ reg        tb_rd_r, tb_wr_r;
+ reg [31:0] tb_lba_r;
++`endif
+ reg [7:0]  tb_status;
+ // 17 bits (2026-07-31). The status block's BE16 length field cannot express
+ // 65536, and that is exactly what a CDB[6]=16 GET asks for -- the official
+@@ -1268,7 +1609,9 @@ reg        tb_get_fault = 1'b0;
+ 
+ // Shared-folder availability: latches when the HPS mounts the Toolbox slot.
+ // Until then (incl. a stock Main with no handler) fs ops return CHECK (§4a).
++`ifndef MISTER_DE25
+ reg tb_ready = 1'b0;
++`endif
+ always @(posedge clk) if ((TOOLBOX_ENABLE || CDCHANGER_ENABLE) && tb_mounted) tb_ready <= 1'b1;
+ 
+ // Toolbox buffer: one 512-byte sector, byte-split (even->buf0, odd->buf1) with
+@@ -1360,14 +1703,22 @@ scsi_dpram #(.ADDRWIDTH(TB_ADDRW)) tb_buf1 (
+ );
+ 
+ // Serve sources (mirror the disk read: even byte from buf0, odd from buf1).
++`ifdef MISTER_DE25
++assign tb_serve = data_cnt[0] ? tb1_dout : tb0_dout;
++assign tb_serve_pair = data_cnt[0] ? {tb1_dout, tb0_dout_next} : {tb0_dout, tb1_dout};
++assign tb_serve_pair_next = data_cnt[0] ? {tb1_dout_next, tb0_dout_next2} : {tb0_dout_next, tb1_dout_next};
++`else
+ wire  [7:0] tb_serve           = data_cnt[0] ? tb1_dout : tb0_dout;
+ wire [15:0] tb_serve_pair      = data_cnt[0] ? {tb1_dout, tb0_dout_next} : {tb0_dout, tb1_dout};
+ wire [15:0] tb_serve_pair_next = data_cnt[0] ? {tb1_dout_next, tb0_dout_next2} : {tb0_dout_next, tb1_dout_next};
++`endif
+ 
+ // Multi-sector LIST fetch (TB_ADDRW>8): the HPS returns tb_len bytes across
+ // ceil(tb_len/512) sectors (LBA 1..N). TB_MAXSEC bounds it to the buffer; with
+ // TB_ADDRW=8 => TB_MAXSEC=1 => single-block (file Toolbox behaviour preserved).
++`ifndef MISTER_DE25
+ localparam [4:0] TB_MAXSEC = 1 << (TB_ADDRW - 8);   // buffer RING slots: TB_ADDRW=12 => 16
++`endif
+ // Sectors a single response/chunk may span. No longer bounded by the buffer:
+ // the serve streams through the ring (TBS_STREAM), so this is bounded by the
+ // wire protocol instead -- 128 sectors = 64 KB, which covers the official
+@@ -1796,7 +2147,11 @@ assign io_lba = ca_io_active ? ca_io_lba : lba;
+ // every 512-byte boundary). rd_hps_blk >= rd_cur_blk is invariant (the Mac
+ // stalls via io_busy before it can pass the fetch frontier), so the subtraction
+ // never underflows.
++`ifdef MISTER_DE25
++assign rd_blk_total = {7'd0, tlen};
++`else
+ wire [22:0] rd_blk_total  = {7'd0, tlen};
++`endif
+ wire        rd_blk_remain = (rd_hps_blk < rd_blk_total);
+ wire        rd_ring_space = ((rd_hps_blk - rd_cur_blk) < RING_BLOCKS);
+ wire req_rd = (phase == PHASE_DATA_OUT) && cmd_read && (data_len != 32'd0) &&
+@@ -1814,7 +2169,9 @@ wire req_wr = ((((phase == PHASE_DATA_IN) && (data_cnt[8:0] == 0) && (data_cnt !
+ // target is bus-idle with no data io pending (ca_grant below), so the two
+ // requestors never overlap — and a pending req_rd naturally waits for the
+ // audio block in flight via the !io_rd guard on the shared wire.
++`ifndef MISTER_DE25
+ reg io_rd_d;
++`endif
+ assign io_rd = io_rd_d | ca_io_rd_w;
+ 
+ always @(posedge clk) begin
+@@ -1932,7 +2289,9 @@ end else begin : g_no_cd_audio
+ 	assign dbg_cdur = 32'd0;
+ end endgenerate
+ 
++`ifndef MISTER_DE25
+ reg  stb_ack;
++`endif
+ reg  stb_adv;
+ always @(posedge clk) begin
+ 	reg old_ack;
+@@ -1942,7 +2301,9 @@ always @(posedge clk) begin
+ 	stb_adv <= (old_ack & ~ack); // on falling edge
+ end
+ 
++`ifndef MISTER_DE25
+ reg buffer0_wr, buffer1_wr;
++`endif
+ 
+ // store data on rising edge of ack, ...
+ always @(posedge clk) begin
+@@ -1965,8 +2326,10 @@ end
+ 
+ // count data bytes. don't increase counter while we are waiting for data from
+ // the io controller
++`ifndef MISTER_DE25
+ reg [31:0] data_cnt;
+ reg        data_complete;
++`endif
+ 
+ // For block transfers tlen contains the number of 512 bytes blocks to transfer.
+ // Most other commands have the bytes length stored in the transfer length field.
+@@ -1986,18 +2349,30 @@ wire [31:0] sense_len = (tlen == 16'd256) ? 32'd4 : {16'd0, tlen};
+ // tlen here is the RAW 10-byte-CDB allocation ({cmd[7],cmd[8]}) — only READs
+ // are <<2-scaled at latch time.
+ localparam [31:0] INQUIRY_LEN = (CDROM != 0) ? 32'd54 : 32'd36;
++`ifdef MISTER_DE25
++assign cd_ms30 = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h30);
++`else
+ wire        cd_ms30    = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h30);
++`endif
+ // Page 0x0E (CD Audio Control) asks get the audio-port page; 0x3F ("all
+ // pages") keeps today's header-only default — the AppleCD driver asks for
+ // 0x0E directly (Snow dispatch) and changing 0x3F would touch proven paths.
++`ifdef MISTER_DE25
++assign cd_ms0e = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h0E);
++`else
+ wire        cd_ms0e    = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h0E);
++`endif
+ // Page 0x2A (MM Capabilities & Mechanical Status): advertises what this drive
+ // can actually do — audio play, multi-session, Mode 2 Form 1/2, tray load with
+ // eject, separate channel mute AND separate volume levels, 256 volume steps.
+ // The volume claims are the ones that matter: they are exactly what the page
+ // 0x0E audio-port path implements, so a utility that probes 0x2A before
+ // showing volume controls now gets a truthful yes. Snow layout (mod.rs 0x2A).
++`ifdef MISTER_DE25
++assign cd_ms2a = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h2A);
++`else
+ wire        cd_ms2a    = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h2A);
++`endif
+ // CD-changer detection: serve the BlueSCSI Toolbox page-0x31 magic on the CD
+ // target so a Toolbox client (MacAtrium) recognizes it as a CD changer (its probe
+ // = MODE SENSE page 0x31 magic + INQUIRY CD-ROM). UNGATED (CDCHANGER_ENABLE, not
+@@ -2005,7 +2380,11 @@ wire        cd_ms2a    = (CDROM != 0) && cmd_mode_sense && (cmd[2][5:0] == 6'h2A
+ // tolerates the follow-up LIST/SET CHECK gracefully. Only the explicit page-0x31
+ // request is affected — the AppleCD driver's page 0x30 / default MODE SENSE is
+ // untouched. docs/BLUESCSI_CD_CHANGER_CONTRACT.md
++`ifdef MISTER_DE25
++assign cd_ms31 = CDCHANGER_ENABLE && cmd_mode_sense && (cmd[2][5:0] == 6'h31);
++`else
+ wire        cd_ms31    = CDCHANGER_ENABLE && cmd_mode_sense && (cmd[2][5:0] == 6'h31);
++`endif
+ // ops 00/01: MAME serves a fixed 4; clamp to the allocation as well so a
+ // short alloc can never leave unserved bytes holding REQ (the 2026-06-10
+ // alloc-overserve wedge class). Identical to MAME for the observed alloc=4.
+@@ -2023,6 +2402,58 @@ wire [31:0] cd_toc_len = (cmd[9][7:6] == 2'b10) ? {16'd0, tlen[15:2], 2'b00}
+ // unread byte for drivers that read the standard 36 -> 2026-06-10c wedge);
+ // MODE SENSE(6) = 12 bytes (4 header + 8 block descriptor, header says 11);
+ // REQUEST SENSE = 8 + additional-length(0x0a) = 18 bytes.
++`ifdef MISTER_DE25
++assign data_len = cmd_read_capacity?32'd8:
++		 cmd_read?{ 7'd0, tlen, 9'd0 }:   // read command length is in 512 bytes blocks
++		 cmd_write?{ 7'd0, tlen, 9'd0 }:  // write command length is in 512 bytes blocks
++		 cmd_cd_toc?cd_toc_len:           // Apple READ TOC (see cd_toc_len)
++		 // 0x43/0x42 serve EXACTLY the allocation length (zero-filled past the
++		 // real payload; header length fields still carry the true size). The
++		 // under-serve direction deadlocks too (2026-07-19, deterministic at
++		 // boot): the Mac's blind-transfer primitive arms the FULL allocation
++		 // and pumps DACK for it; a target that goes early-STATUS after
++		 // min(alloc,actual) leaves the host armed with no DREQ ever coming —
++		 // 250 ms BERR beats, SCSI Mgr retry, boot wedge ("host-armed/
++		 // target-idle"). Discovered via the 0x43 start-track filter: it was
++		 // the first command whose actual size (20 B for the {start=22,
++		 // alloc=48} duration ask) dropped BELOW the allocation. Caps: 512 =
++		 // T43 plane, 64 > the 16-byte 0x42 payload (its serve function
++		 // zero-fills past byte 15 by construction).
++		 cmd_cd_toc43?(({16'd0, cmd[7], cmd[8]} < 32'd512) ?
++		               {16'd0, cmd[7], cmd[8]} : 32'd512):   // all formats: f0/f2 tables + f1 page
++		 cmd_cd_subq43?(({16'd0, cmd[7], cmd[8]} < 32'd64) ?
++		                {16'd0, cmd[7], cmd[8]} : 32'd64):
++		 cmd_cd_subq?32'd9:               // READ Q SUBCODE: fixed 9 bytes
++		 cmd_cd_astat?32'd6:              // AUDIO STATUS: fixed 6 bytes
++		 cmd_cd_hdr?(({16'd0, cmd[7], cmd[8]} < 32'd16) ?
++		             {16'd0, cmd[7], cmd[8]} : 32'd16):  // READ HEADER: exact alloc, cap 16 (8 real, zero-filled)
++		 cmd_cd_actl?{24'd0, cmd[8]}:     // AUDIO CONTROL: DataOut of CDB[8] bytes (discarded)
++		 cmd_inquiry?((alloc_len < INQUIRY_LEN) ? alloc_len : INQUIRY_LEN):
++		 cmd_mode_sense?((CDROM != 0) ? (cd_ms0e ? ((alloc_len < 32'd28) ? alloc_len : 32'd28)
++		                               : cd_ms2a ? ((alloc_len < 32'd38) ? alloc_len : 32'd38)
++		                               : cd_ms31 ? ((alloc_len < 32'd56) ? alloc_len : 32'd56)
++		                               : cd_ms30 ? ((alloc_len < 32'd36) ? alloc_len : 32'd36)
++		                                         : ((alloc_len < 32'd12) ? alloc_len : 32'd12))
++		                              : (mode_sense_p31 ? ((alloc_len < 32'd56) ? alloc_len : 32'd56)
++		                                                : ((alloc_len < 32'd12) ? alloc_len : 32'd12))):
++		 ((CDROM != 0) && cmd_mode_select)?alloc_len:  // MODE SELECT alloc 0 = no data (not 256)
++		 cmd_request_sense?((sense_len < 32'd18) ? sense_len : 32'd18):
++		 cmd_tb_devinfo?tb_devinfo_len:                       // 0xD9 DEVICE INFO
++		 cmd_tb_debug_get?32'd1:                              // 0xD6 get = one flag byte
++		 (cmd_tb_fs_in || cmd_cdc_in)?{15'd0, tb_srv_len}:    // 0xD0/D1/D2 fs + 0xD7/DA CD-changer DataIn (HPS length)
++		 cmd_tb_send_prep?32'd33:                             // 0xD3 SEND PREP: 33-byte filename
++		 // 0xD4 SEND DATA: the DataOut phase is ALWAYS one full 512-byte block.
++		 // CDB[6] (512-blocks) / CDB[1..2] (legacy byte count) say how many of
++		 // those bytes are VALID — they are not the transfer size. Deriving the
++		 // phase length from them made the target end the data phase early on the
++		 // short final chunk of every file whose size is not a multiple of 512,
++		 // which the Mac client reports as a failed copy ("errors copying from
++		 // the Mac to the SD card", HW 2026-07-30; scsi_bench --mode toolbox
++		 // stalls at byte 386 of 512 without this). The HPS trims to the CDB
++		 // count when it writes.
++		 cmd_tb_send_data?tb_send_len:
++		 { 16'd0, tlen };
++`else
+ wire [31:0] data_len =
+ 		 cmd_read_capacity?32'd8:
+ 		 cmd_read?{ 7'd0, tlen, 9'd0 }:   // read command length is in 512 bytes blocks
+@@ -2074,6 +2505,7 @@ wire [31:0] data_len =
+ 		 // count when it writes.
+ 		 cmd_tb_send_data?tb_send_len:
+ 		 { 16'd0, tlen };                 // mode select etc have length in bytes
++`endif
+ 
+ always @(posedge clk) begin
+ 	if((phase != PHASE_DATA_OUT) && (phase != PHASE_DATA_IN) && (phase != PHASE_STATUS_OUT) && (phase != PHASE_MESSAGE_OUT)) begin
+@@ -2174,7 +2606,11 @@ wire [2:0] cmd_group = op_code[7:5];
+ 
+ // check if a complete command has been received
+ wire       cmd_cpl = cmd6_cpl || cmd10_cpl || cmd12_cpl;
++`ifdef MISTER_DE25
++assign cmd6_cpl = (cmd_group == 3'b000) && (cmd_cnt == 6);
++`else
+ wire       cmd6_cpl = (cmd_group == 3'b000) && (cmd_cnt == 6);
++`endif
+ // BlueSCSI Toolbox vendor commands (0xD0-0xDA, group 110) are 10-byte CDBs.
+ // Decode ONLY this exact range as 10-byte (not the whole vendor group 110) so
+ // other group-110 opcodes aren't mis-lengthed (0xC0 EJECT is a 6-byte CDB).
+@@ -2185,9 +2621,15 @@ wire       cmd_toolbox_op = (op_code >= 8'hd0) && (op_code <= 8'hda);
+ // Apple CD vendor commands 0xC0-0xCE are ALL 10-byte CDBs (MAME
+ // nscsi_cdrom_apple_device::scsi_command_done: command&0xf0==0xc0 -> 10).
+ wire       cmd_apple_cd_op = (CDROM != 0) && (op_code[7:4] == 4'hc);
++`ifdef MISTER_DE25
++assign cmd10_cpl = (((cmd_group == 3'b010) || (cmd_group == 3'b001)) && (cmd_cnt == 10))
++                       || (cmd_toolbox_op && (cmd_cnt == 10))
++                       || (cmd_apple_cd_op && (cmd_cnt == 10));
++`else
+ wire       cmd10_cpl = (((cmd_group == 3'b010) || (cmd_group == 3'b001)) && (cmd_cnt == 10))
+                        || (cmd_toolbox_op && (cmd_cnt == 10))
+                        || (cmd_apple_cd_op && (cmd_cnt == 10));
++`endif
+ // Group 5 (0xA0-0xBF) = 12-byte CDBs. Until now NOTHING completed them: the
+ // target sat in PHASE_CMD_IN forever, so any 12-byte command from any
+ // initiator WEDGED the bus (latent, never hit because MacOS sends none).
+@@ -2196,9 +2638,22 @@ wire       cmd10_cpl = (((cmd_group == 3'b010) || (cmd_group == 3'b001)) && (cmd
+ // actually reachable. Only cmd[0..9] are stored (the array is 10 deep and
+ // out-of-range writes are discarded); every group-5 command we serve keeps
+ // its operands inside that window, and bytes 10-11 are reserved + CONTROL.
++`ifdef MISTER_DE25
++assign cmd12_cpl = (cmd_group == 3'b101) && (cmd_cnt == 12);
++`else
+ wire       cmd12_cpl = (cmd_group == 3'b101) && (cmd_cnt == 12);
++`endif
+ 
+ // https://en.wikipedia.org/wiki/SCSI_command
++`ifdef MISTER_DE25
++assign cmd_read = cmd_read6 || cmd_read10;
++assign cmd_read6 = (op_code == 8'h08);
++assign cmd_read10 = (op_code == 8'h28);
++assign cmd_write = cmd_write6 || cmd_write10;
++assign cmd_write6 = (op_code == 8'h0a);
++assign cmd_write10 = (op_code == 8'h2a);
++assign cmd_inquiry = (op_code == 8'h12);
++`else
+ wire       cmd_read = cmd_read6 || cmd_read10;
+ wire       cmd_read6 = (op_code == 8'h08);
+ wire       cmd_read10 = (op_code == 8'h28);
+@@ -2206,11 +2661,21 @@ wire       cmd_write = cmd_write6 || cmd_write10;
+ wire       cmd_write6 = (op_code == 8'h0a);
+ wire       cmd_write10 = (op_code == 8'h2a);
+ wire       cmd_inquiry = (op_code == 8'h12);
++`endif
+ wire       cmd_format = (op_code == 8'h04);
++`ifdef MISTER_DE25
++assign cmd_mode_select = (op_code == 8'h15);
++assign cmd_mode_sense = (op_code == 8'h1a);
++`else
+ wire       cmd_mode_select = (op_code == 8'h15);
+ wire       cmd_mode_sense = (op_code == 8'h1a);
++`endif
+ wire       cmd_test_unit_ready = (op_code == 8'h00);
++`ifdef MISTER_DE25
++assign cmd_read_capacity = (op_code == 8'h25);
++`else
+ wire       cmd_read_capacity = (op_code == 8'h25);
++`endif
+ wire       cmd_read_buffer = (op_code == 8'h3b);  // fake
+ wire       cmd_write_buffer = (op_code == 8'h3c); // fake
+ wire       cmd_verify6 = (op_code == 8'h13); // fake
+@@ -2220,15 +2685,26 @@ wire       cmd_verify10 = (op_code == 8'h2f); // fake
+ // (cmd_ok=0 -> CHECK CONDITION), so on hardware -- where a transient error
+ // triggers the recovery path -- the Mac could never clear the condition and
+ // wedged.  Support it and return a clean "NO SENSE" block.
++`ifdef MISTER_DE25
++assign cmd_request_sense = (op_code == 8'h03);
++`else
+ wire       cmd_request_sense = (op_code == 8'h03);
++`endif
+ 
+ // ----- Apple CD-ROM command set (CDROM targets only; all fold to 0 on disks).
+ // Oracle: MAME nscsi_cdrom_apple_device (docs/plan_scsi_cdrom.md Appendix A).
+ wire       cmd_cd_eject     = (CDROM != 0) && (op_code == 8'hc0);  // EJECT DISC
++`ifdef MISTER_DE25
++assign cmd_cd_toc = (CDROM != 0) && (op_code == 8'hc1);
++assign cmd_cd_subq = (CDROM != 0) && (op_code == 8'hc2);
++assign cmd_cd_astat = (CDROM != 0) && (op_code == 8'hcc);
++assign cmd_cd_actl = (CDROM != 0) && (op_code == 8'hce);
++`else
+ wire       cmd_cd_toc       = (CDROM != 0) && (op_code == 8'hc1);  // READ TOC (BCD/MSF)
+ wire       cmd_cd_subq      = (CDROM != 0) && (op_code == 8'hc2);  // READ Q SUBCODE (9 B)
+ wire       cmd_cd_astat     = (CDROM != 0) && (op_code == 8'hcc);  // AUDIO STATUS (6 B)
+ wire       cmd_cd_actl      = (CDROM != 0) && (op_code == 8'hce);  // AUDIO CONTROL (DataOut cmd[8] B, discarded)
++`endif
+ // Audio transport commands: v1 = data CDs only, accept as no-op GOOD (deferred
+ // per plan §5.1; they only matter for CD-DA which has no PCM path yet).
+ wire       cmd_cd_audio_nop = (CDROM != 0) && ((op_code == 8'hc8) || (op_code == 8'hc9) ||
+@@ -2249,15 +2725,26 @@ wire       cmd_cd_audio_nop = (CDROM != 0) && ((op_code == 8'hc8) || (op_code ==
+                                                // PLAY AUDIO(10)/(12) LBA forms (gap
+                                                // pass 2026-07-29; BlueSCSI 2379/2393)
+                                                (op_code == 8'h45) || (op_code == 8'ha5));
++`ifdef MISTER_DE25
++assign cmd_cd_toc43 = (CDROM != 0) && (op_code == 8'h43);
++`else
+ wire       cmd_cd_toc43  = (CDROM != 0) && (op_code == 8'h43);  // standard READ TOC (any format)
++`endif
+ // old-style format select in the CONTROL byte (cmd[9][7:6]) — the AppleCD
+ // driver's actual dialect on the 8004 identity (2026-07-19 capture: 0x80).
+ // Oracles: BlueSCSI apple-quirks (0x80=full TOC, 0x40=session info) + Snow.
+ // Unknown format 2'b11 falls back to format 0 (benign, never observed).
++`ifdef MISTER_DE25
++assign cmd_cd_t43f2 = cmd_cd_toc43 && (cmd[9][7:6] == 2'b10);
++assign cmd_cd_t43f1 = cmd_cd_toc43 && (cmd[9][7:6] == 2'b01);
++assign cmd_cd_t43f0 = cmd_cd_toc43 && !cmd_cd_t43f2 && !cmd_cd_t43f1;
++assign cmd_cd_subq43 = (CDROM != 0) && (op_code == 8'h42);
++`else
+ wire       cmd_cd_t43f2  = cmd_cd_toc43 && (cmd[9][7:6] == 2'b10);  // FULL TOC (format 2)
+ wire       cmd_cd_t43f1  = cmd_cd_toc43 && (cmd[9][7:6] == 2'b01);  // SESSION INFO (format 1)
+ wire       cmd_cd_t43f0  = cmd_cd_toc43 && !cmd_cd_t43f2 && !cmd_cd_t43f1;
+ wire       cmd_cd_subq43 = (CDROM != 0) && (op_code == 8'h42);  // standard READ SUB-CHANNEL
++`endif
+ wire       cmd_cd_prevent   = (CDROM != 0) && (op_code == 8'h1e);  // PREVENT/ALLOW MEDIUM REMOVAL
+ wire       cmd_cd_startstop = (CDROM != 0) && (op_code == 8'h1b);  // START/STOP UNIT
+ // SET CD SPEED (0xBB, 12-byte CDB — needs cmd12_cpl above). Accept-noop: the
+@@ -2273,7 +2760,11 @@ wire       cmd_cd_setspeed  = (CDROM != 0) && (op_code == 8'hbb);
+ // oracle). Mode: 0 for a pure-audio disc, else 1 — per-LBA track typing
+ // needs a TOC walk the serve path doesn't have; documented limitation for
+ // mixed-mode discs in docs/SCSI_CMD_GAPS.md.
++`ifdef MISTER_DE25
++assign cmd_cd_hdr = (CDROM != 0) && (op_code == 8'h44);
++`else
+ wire       cmd_cd_hdr       = (CDROM != 0) && (op_code == 8'h44);
++`endif
+ wire       cd_hdr_msf_rej   = cmd_cd_hdr && cmd[1][1];
+ function [7:0] cd_hdr_byte;
+ 	input [31:0] cnt;
+@@ -2285,10 +2776,17 @@ function [7:0] cd_hdr_byte;
+ 		              (cnt == 32'd7) ? cmd[5] : 8'h00;
+ 	end
+ endfunction
++`ifdef MISTER_DE25
++assign cd_hdr_dout = cd_hdr_byte(data_cnt);
++assign cd_hdr_dout_next = cd_hdr_byte(data_cnt_next);
++assign cd_hdr_dout_next2 = cd_hdr_byte(data_cnt_next2);
++assign cd_hdr_dout_next3 = cd_hdr_byte(data_cnt_next3);
++`else
+ wire [7:0] cd_hdr_dout       = cd_hdr_byte(data_cnt);
+ wire [7:0] cd_hdr_dout_next  = cd_hdr_byte(data_cnt_next);
+ wire [7:0] cd_hdr_dout_next2 = cd_hdr_byte(data_cnt_next2);
+ wire [7:0] cd_hdr_dout_next3 = cd_hdr_byte(data_cnt_next3);
++`endif
+ 
+ // ----- BlueSCSI Toolbox vendor commands (0xD0-0xD9) ----------------------
+ // M0 = the RTL-serviceable subset that needs NO host filesystem, so the Mac
+@@ -2303,8 +2801,13 @@ wire [7:0] cd_hdr_dout_next3 = cd_hdr_byte(data_cnt_next3);
+ // standalone, fs ops degrade to empty folder" plan hung the client on app-close
+ // -- the page-0x31 advert is what makes it engage, so it must be gated too.)
+ // docs/BLUESCSI_MISTER_MAIN_PLAN.md
++`ifdef MISTER_DE25
++assign cmd_tb_devinfo = TOOLBOX_ENABLE && tb_ready && (op_code == 8'hd9);
++assign cmd_tb_fs_in = TOOLBOX_ENABLE && (op_code == 8'hd0 || op_code == 8'hd1 || op_code == 8'hd2);
++`else
+ wire       cmd_tb_devinfo   = TOOLBOX_ENABLE && tb_ready && (op_code == 8'hd9);      // DEVICE INFO
+ wire       cmd_tb_fs_in     = TOOLBOX_ENABLE && (op_code == 8'hd0 || op_code == 8'hd1 || op_code == 8'hd2); // LIST/GET/COUNT (HPS round-trip, DataIn)
++`endif
+ // SEND/upload (Mac -> host), DataOut. The CDB and the payload ride the round-trip
+ // block layout CDB at [0..9], payload at [16..] — so a full 512-byte SEND DATA
+ // chunk runs to buffer byte 527 and its last 16 bytes land in buffer SECTOR 1,
+@@ -2312,11 +2815,21 @@ wire       cmd_tb_fs_in     = TOOLBOX_ENABLE && (op_code == 8'hd0 || op_code ==
+ // 512-byte buffer the payload wraps onto the CDB words instead and those 16
+ // bytes are lost (holes every 512 B in the uploaded file, HW 2026-07-30).
+ // 0xD5 has no data phase.
++`ifdef MISTER_DE25
++assign cmd_tb_send_prep = TOOLBOX_ENABLE && (op_code == 8'hd3);
++assign cmd_tb_send_data = TOOLBOX_ENABLE && (op_code == 8'hd4);
++`else
+ wire       cmd_tb_send_prep = TOOLBOX_ENABLE && (op_code == 8'hd3);   // SEND FILE PREP (33-B name)
+ wire       cmd_tb_send_data = TOOLBOX_ENABLE && (op_code == 8'hd4);   // SEND FILE DATA (chunk)
++`endif
+ wire       cmd_tb_send_end  = TOOLBOX_ENABLE && (op_code == 8'hd5);   // SEND FILE END (no payload)
++`ifdef MISTER_DE25
++assign cmd_tb_send = cmd_tb_send_prep || cmd_tb_send_data || cmd_tb_send_end;
++assign cmd_tb_send_pay = cmd_tb_send_prep || cmd_tb_send_data;
++`else
+ wire       cmd_tb_send      = cmd_tb_send_prep || cmd_tb_send_data || cmd_tb_send_end;
+ wire       cmd_tb_send_pay  = cmd_tb_send_prep || cmd_tb_send_data;   // has a DataOut payload
++`endif
+ wire       tb_send_tail     = cmd_tb_send_data && (TB_ADDRW > 8);     // ship buffer sector 1.. too
+ // SEND chunk size. The DataOut phase is ALWAYS a whole number of 512-byte
+ // blocks: CDB[6] gives the block count (large-send encoding), and when it is
+@@ -2334,16 +2847,30 @@ wire       tb_send_tail     = cmd_tb_send_data && (TB_ADDRW > 8);     // ship bu
+ // that asks for more than we will collect must not overrun the ring.
+ localparam [31:0] TB_SEND_CAP = (TB_ADDRW >= 12) ? 32'd65536 : 32'd512;
+ wire [31:0] tb_send_raw = (cmd[6] != 8'd0) ? {15'd0, cmd[6], 9'd0} : 32'd512;
++`ifdef MISTER_DE25
++assign tb_send_len = (tb_send_raw > TB_SEND_CAP) ? TB_SEND_CAP : tb_send_raw;
++`else
+ wire [31:0] tb_send_len = (tb_send_raw > TB_SEND_CAP) ? TB_SEND_CAP : tb_send_raw;
++`endif
+ // Last buffer sector the payload touches = (16 + N - 1) >> 9. Sector 0 is the
+ // CDB block, so sectors 1..tb_tail_last are the tail blocks to ship first.
++`ifdef MISTER_DE25
++assign tb_tail_last = ({1'b0,tb_send_len[15:0]} + 17'd15) >> 9;
++assign cmd_tb_debug = TOOLBOX_ENABLE && tb_ready && (op_code == 8'hd6);
++assign cmd_tb_debug_get = cmd_tb_debug && (cmd[1] != 8'd0);
++`else
+ wire [8:0]  tb_tail_last = ({1'b0,tb_send_len[15:0]} + 17'd15) >> 9;
+ wire       cmd_tb_debug     = TOOLBOX_ENABLE && tb_ready && (op_code == 8'hd6);      // TOGGLE DEBUG
+ wire       cmd_tb_debug_get = cmd_tb_debug && (cmd[1] != 8'd0);    // CDB[1]!=0 -> read flag
++`endif
+ wire       tb_devinfo_caps  = cmd_tb_devinfo && (cmd[1] == 8'h01); // subcmd 1 = capabilities
+ // 0xD9 allocation length is CDB[8] (0 -> 8 bytes; otherwise min(CDB[8],8)).
+ wire [31:0] tb_devinfo_alloc = (cmd[8] == 8'd0) ? 32'd8 : {24'd0, cmd[8]};
++`ifdef MISTER_DE25
++assign tb_devinfo_len = (tb_devinfo_alloc < 32'd8) ? tb_devinfo_alloc : 32'd8;
++`else
+ wire [31:0] tb_devinfo_len   = (tb_devinfo_alloc < 32'd8) ? tb_devinfo_alloc : 32'd8;
++`endif
+ 
+ // 0xD4 SEND DATA inter-byte watchdog. The DataOut phase is a fixed 512-byte
+ // block (see data_len). If a client ever transferred only the CDB's valid-byte
+@@ -2494,18 +3021,32 @@ function [7:0] tb_caps_byte;
+ 		tb_caps_byte = (cnt == 32'd1) ? TB_CAPS : 8'h00;
+ 	end
+ endfunction
++`ifdef MISTER_DE25
++assign tb_devinfo_dout = tb_devinfo_caps ? tb_caps_byte(data_cnt)       : (data_cnt       == {29'd0, ID}) ? 8'h00 : 8'hff;
++assign tb_devinfo_dout_next = tb_devinfo_caps ? tb_caps_byte(data_cnt_next)  : (data_cnt_next  == {29'd0, ID}) ? 8'h00 : 8'hff;
++assign tb_devinfo_dout_next2 = tb_devinfo_caps ? tb_caps_byte(data_cnt_next2) : (data_cnt_next2 == {29'd0, ID}) ? 8'h00 : 8'hff;
++assign tb_devinfo_dout_next3 = tb_devinfo_caps ? tb_caps_byte(data_cnt_next3) : (data_cnt_next3 == {29'd0, ID}) ? 8'h00 : 8'hff;
++`else
+ wire [7:0] tb_devinfo_dout       = tb_devinfo_caps ? tb_caps_byte(data_cnt)       : (data_cnt       == {29'd0, ID}) ? 8'h00 : 8'hff;
+ wire [7:0] tb_devinfo_dout_next  = tb_devinfo_caps ? tb_caps_byte(data_cnt_next)  : (data_cnt_next  == {29'd0, ID}) ? 8'h00 : 8'hff;
+ wire [7:0] tb_devinfo_dout_next2 = tb_devinfo_caps ? tb_caps_byte(data_cnt_next2) : (data_cnt_next2 == {29'd0, ID}) ? 8'h00 : 8'hff;
+ wire [7:0] tb_devinfo_dout_next3 = tb_devinfo_caps ? tb_caps_byte(data_cnt_next3) : (data_cnt_next3 == {29'd0, ID}) ? 8'h00 : 8'hff;
++`endif
+ 
+ // TOGGLE DEBUG (0xD6): a stored flag with no side effects, so the client's
+ // get/set round-trips succeed. get (CDB[1]!=0) returns the flag byte.
+ reg        tb_debug_flag;
++`ifdef MISTER_DE25
++assign tb_debug_dout = (data_cnt       == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
++assign tb_debug_dout_next = (data_cnt_next  == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
++assign tb_debug_dout_next2 = (data_cnt_next2 == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
++assign tb_debug_dout_next3 = (data_cnt_next3 == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
++`else
+ wire [7:0] tb_debug_dout       = (data_cnt       == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
+ wire [7:0] tb_debug_dout_next  = (data_cnt_next  == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
+ wire [7:0] tb_debug_dout_next2 = (data_cnt_next2 == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
+ wire [7:0] tb_debug_dout_next3 = (data_cnt_next3 == 32'd0) ? {7'd0, tb_debug_flag} : 8'h00;
++`endif
+ 
+ // set (CDB[1]==0): latch CDB[2]!=0 at command completion. Single-driver always
+ // block (Quartus-clean); the flag is observable only via the 0xD6 get path.
+@@ -2525,7 +3066,11 @@ end
+ wire       cmd_cdc_list  = CDCHANGER_ENABLE && tb_ready && (op_code == 8'hd7);
+ wire       cmd_cdc_count = CDCHANGER_ENABLE && tb_ready && (op_code == 8'hda);
+ wire       cmd_cdc_set   = CDCHANGER_ENABLE && tb_ready && (op_code == 8'hd8);
++`ifdef MISTER_DE25
++assign cmd_cdc_in = cmd_cdc_list || cmd_cdc_count;
++`else
+ wire       cmd_cdc_in    = cmd_cdc_list || cmd_cdc_count; // DataIn: serve HPS list/count
++`endif
+ wire       cmd_cdc_tb    = cmd_cdc_in   || cmd_cdc_set;    // any changer op -> HPS round-trip
+ 
+ // valid command in buffer? TODO: check for valid command parameters
+@@ -2578,12 +3123,18 @@ wire  cd_new_cmd = (phase == PHASE_CMD_IN) && cmd_cpl && !cd_cpl_d;
+ // treated 0x1B-LoEj as an eject (ca_eject_stb below); the MEDIA state must too.
+ wire  cmd_cd_eject_any = cmd_cd_eject ||
+                          (cmd_cd_startstop && cmd[4][1] && !cmd[4][0]);
++`ifdef MISTER_DE25
++assign cd_eject_pulse = cd_new_cmd && cmd_cd_eject_any && !cd_prevent;
++`else
+ wire  cd_eject_pulse = cd_new_cmd && cmd_cd_eject_any && !cd_prevent;
++`endif
+ 
+ // REQUEST SENSE state (CDROM only): key/ASC latched when a command CHECKs,
+ // cleared by the next successful non-REQUEST-SENSE command (SCSI-1 semantics).
++`ifndef MISTER_DE25
+ reg [3:0] cd_sense_key = 4'd0;
+ reg [7:0] cd_sense_asc = 8'd0;
++`endif
+ // JTAG CDA1 probe regs: every dispatched command latches its opcode; the
+ // accept/reject flag tells whether cmd_ok took it (a rejected PLAY is the
+ // interesting datum). Driven from the main phase FSM block only.
+@@ -2616,7 +3167,9 @@ assign dbg_cda3 = dbg_play_cdb;
+ assign dbg_cda4 = dbg_play_cdb2;
+ assign dbg_cda1 = { ca_toc_ready, cd_no_media, mounted, dbg_last_ok,
+                     cd_sense_asc, cd_sense_key, dbg_cmd_cnt, dbg_last_op };
++`ifndef MISTER_DE25
+ reg       cd_prevent   = 1'b0;
++`endif
+ always @(posedge clk) begin
+ 	if (rst) begin
+ 		cd_sense_key <= 4'd0;
+@@ -2659,8 +3212,10 @@ always @(posedge clk) begin
+ end
+ 
+ // latch parameters once command is complete
++`ifndef MISTER_DE25
+ reg [31:0] lba;
+ reg [15:0] tlen;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (old_io_ack & ~io_ack) lba <= lba + 1'd1;
+@@ -2682,12 +3237,22 @@ end
+    
+ // logical block address
+ wire [7:0] cmd1 = cmd[1];
++`ifdef MISTER_DE25
++assign lba6 = { cmd1[4:0], cmd[2], cmd[3] };
++assign lba10 = { cmd[2], cmd[3], cmd[4], cmd[5] };
++`else
+ wire [20:0] lba6 = { cmd1[4:0], cmd[2], cmd[3] };
+ wire [31:0] lba10 = { cmd[2], cmd[3], cmd[4], cmd[5] };
++`endif
+ 
+ // transfer length
++`ifdef MISTER_DE25
++assign tlen6 = (cmd[4] == 0)?9'd256:{1'b0,cmd[4]};
++assign tlen10 = { cmd[7], cmd[8] };
++`else
+ wire [8:0]  tlen6 = (cmd[4] == 0)?9'd256:{1'b0,cmd[4]};
+ wire [15:0] tlen10 = { cmd[7], cmd[8] };
++`endif
+ 
+ 
+ // the 5380 changes phase in the falling edge, thus we monitor it
+@@ -3034,12 +3599,20 @@ module scsi_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=9)
+ 	input	[ADDRWIDTH-1:0] address_a,
+ 	input	[DATAWIDTH-1:0] data_a,
+ 	input	                wren_a,
++`ifdef MISTER_DE25
++	output     [DATAWIDTH-1:0] q_a,
++`else
+ 	output reg [DATAWIDTH-1:0] q_a,
++`endif
+ 
+ 	input	[ADDRWIDTH-1:0] address_b,
+ 	input	[DATAWIDTH-1:0] data_b,
+ 	input	                wren_b,
++`ifdef MISTER_DE25
++	output     [DATAWIDTH-1:0] q_b,
++`else
+ 	output reg [DATAWIDTH-1:0] q_b,
++`endif
+ 
+ 	input	[ADDRWIDTH-1:0] address_c,
+ 	output reg [DATAWIDTH-1:0] q_c,
+@@ -3047,6 +3620,10 @@ module scsi_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=9)
+ 	input	[ADDRWIDTH-1:0] address_d,
+ 	output reg [DATAWIDTH-1:0] q_d
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire pf_steal_c;
++`endif
+ 
+ // ram_ab is the ONLY storage array (pdma-prefetch redesign, 2026-07-17).
+ // The former ram_c/ram_d arrays were full mirror COPIES of the buffer whose
+@@ -3075,6 +3652,7 @@ module scsi_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=9)
+ // wholesale, silently dropping the pin — found 2026-07-18 by the MacIIvi
+ // port review). ram_ab has never flipped (TDP shape infers reliably), so
+ // this is insurance, not a bug fix; expect zero delta in the map audit.
++`ifndef MISTER_DE25
+ (* ramstyle = "M10K,no_rw_check" *) reg [DATAWIDTH-1:0] ram_ab[0:(1<<ADDRWIDTH)-1];
+ 
+ // ---- port A: HPS side (behavior unchanged) -------------------------------
+@@ -3086,6 +3664,7 @@ always @(posedge clock) begin
+ 		q_a <= ram_ab[address_a];
+ 	end
+ end
++`endif
+ 
+ // ---- look-ahead prefetch controller --------------------------------------
+ localparam PF_IDLE = 2'd0, PF_RDC = 2'd1, PF_RDD = 2'd2;
+@@ -3116,7 +3695,11 @@ wire pf_stale = !pf_valid || pf_snooped ||
+ // Port-B address mux: a stolen read presents the look-ahead address for one
+ // cycle; its result lands in q_b (port B's read register) and is copied into
+ // q_c/q_d in the following state. Writes always use the real address_b.
++`ifdef MISTER_DE25
++assign pf_steal_c = (pf_st == PF_IDLE) && pf_stale && !wren_b;
++`else
+ wire pf_steal_c = (pf_st == PF_IDLE) && pf_stale && !wren_b;
++`endif
+ wire pf_steal_d = (pf_st == PF_RDC)  && !wren_b;
+ wire [ADDRWIDTH-1:0] address_b_eff =
+ 	pf_steal_c ? address_c :
+@@ -3129,6 +3712,17 @@ wire [ADDRWIDTH-1:0] address_b_eff =
+ // steal mux guarantees address_b_eff == address_b whenever wren_b is high
+ // (both steal conditions carry !wren_b), so writing at address_b_eff is
+ // bit-identical to writing at address_b.
++`ifdef MISTER_DE25
++// the array and both ports: the framework's two-port M20K (de25/rtl/ram_a5.sv), new data on the port that writes
++// port B's nets are kept: a buffer that is written only at a few addresses is otherwise folded and no RAM is found
++(* keep *) wire [ADDRWIDTH-1:0] pb_addr = address_b_eff;
++(* keep *) wire [DATAWIDTH-1:0] pb_data = data_b;
++(* keep *) wire                 pb_wren = wren_b;
++a5_tdp #(.ABITS(ADDRWIDTH), .BYTES(1), .BSIZE(DATAWIDTH)) ram_ab (
++	.clock(clock),
++	.address_a(address_a),     .data_a(data_a), .wren_a(wren_a), .byteena_a(1'b1), .q_a(q_a),
++	.address_b(pb_addr),       .data_b(pb_data), .wren_b(pb_wren), .byteena_b(1'b1), .q_b(q_b));
++`else
+ always @(posedge clock) begin
+ 	if(wren_b) begin
+ 		ram_ab[address_b_eff] <= data_b;
+@@ -3137,6 +3731,7 @@ always @(posedge clock) begin
+ 		q_b <= ram_ab[address_b_eff];
+ 	end
+ end
++`endif
+ 
+ // ---- controller sequencing + q_c/q_d capture -----------------------------
+ always @(posedge clock) begin

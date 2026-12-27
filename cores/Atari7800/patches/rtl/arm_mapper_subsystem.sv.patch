@@ -1,0 +1,31 @@
+diff --git a/rtl/arm_mapper_subsystem.sv b/rtl/arm_mapper_subsystem.sv
+index 2b074a627290a4856cda2e67fd609f019ffb41d2..a03d3322c47f5c21e8daaf230ef84987ffdcc78a 100644
+--- a/rtl/arm_mapper_subsystem.sv
++++ b/rtl/arm_mapper_subsystem.sv
+@@ -21,6 +21,15 @@ module arm_mapper_subsystem
+ 
+ 	input  logic        clk_arm,
+ 	input  logic        reset_arm,
++`ifdef MISTER_DE25
++	input  logic        rom_store_en,
++	output logic        ln_req,		// ROM lines from the SDRAM, for arm_mapper_memory
++	output logic [19:2] ln_addr,
++	output logic  [5:0] ln_ord,
++	input  logic        ln_tog,
++	input  logic [31:0] ln_w0,
++	input  logic [31:0] ln_w1,
++`endif
+ 	output logic        shadow_ready,
+ 	input  logic [15:0] mapper_ram_size,
+ 	input  logic        dma_request,
+@@ -170,6 +179,10 @@ module arm_mapper_subsystem
+ 		.clk_arm,
+ 		.reset_arm,
+ 		.mapper_reset    (mapper_reset_arm),
++`ifdef MISTER_DE25
++		.rom_store_en,
++		.ln_req, .ln_addr, .ln_ord, .ln_tog, .ln_w0, .ln_w1,
++`endif
+ 		.shadow_ready,
+ 		.mapper_ram_size,
+ 		.dma_request,

@@ -1,0 +1,14 @@
+diff --git a/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_Priority_Resolver.sv b/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_Priority_Resolver.sv
+index 2283d56a666504031e6eafcd6be166853a5d5dd7..1bbcb46e5478e12487fd0971cc2f694be04fbc1b 100644
+--- a/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_Priority_Resolver.sv
++++ b/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_Priority_Resolver.sv
+@@ -3,7 +3,9 @@
+ //
+ // Written by Kitune-san
+ //
++`ifndef MISTER_DE25    // de25/files_de25.qip lists the package once
+ `include "KF8259_Common_Package.svh"
++`endif
+ 
+ module KF8259_Priority_Resolver (
+     // Inputs from control logic

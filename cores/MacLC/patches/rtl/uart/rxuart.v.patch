@@ -1,0 +1,13 @@
+diff --git a/rtl/uart/rxuart.v b/rtl/uart/rxuart.v
+index 3bc34142b4107acd2b7bb711454e26ef0321b18a..53d49b64086bf676734316e3019da82b2bd59c5b 100644
+--- a/rtl/uart/rxuart.v
++++ b/rtl/uart/rxuart.v
+@@ -463,5 +463,6 @@ module rxuart(i_clk, i_reset, i_setup, i_uart_rx, o_wr, o_data, o_break,
+ 
+ 
+ endmodule
+-
+-
++`ifdef MISTER_DE25
++`default_nettype wire   // this file's "none" must not reach the next one
++`endif

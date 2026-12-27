@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index 9c79da1e7e394a8858ed7991062a177344648c86..39aed2017cc9c8e36866849acd92b33fb054d30f 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -70,3 +70,13 @@ magazines/
+ 
+ # Local-only simulator files (sweeps, baselines, testbenches) are ignored in
+ # verilator/.gitignore.
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

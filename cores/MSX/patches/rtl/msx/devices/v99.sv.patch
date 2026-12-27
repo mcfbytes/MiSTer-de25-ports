@@ -1,0 +1,25 @@
+diff --git a/rtl/msx/devices/v99.sv b/rtl/msx/devices/v99.sv
+index e7f13f0a690d143a1348e45715fbd96091cfdcb2..c09a9a219464c7c2b87b528822ddf514e4008dae 100644
+--- a/rtl/msx/devices/v99.sv
++++ b/rtl/msx/devices/v99.sv
+@@ -45,6 +45,10 @@ module dev_v99 (
+     assign video_bus.HS     = io_device[0].enable ? ~VideoHS_n                                 : '0;
+     assign video_bus.VS     = io_device[0].enable ? ~VideoVS_n                                 : '0;
+     assign video_bus.DE     = io_device[0].enable ? DE                                 : '0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic hblank_cor;
++`endif
+     assign video_bus.hblank = io_device[0].enable ? hblank_cor                         : '0;
+     assign video_bus.vblank = io_device[0].enable ? vblank                             : '0;
+     assign video_bus.ce_pix = io_device[0].enable ? ~DHClk                             : '0;
+@@ -74,7 +78,9 @@ module dev_v99 (
+     assign data             = cs_enable           ? q                                  : '1;
+     
+ 
++`ifndef MISTER_DE25
+     logic hblank_cor;
++`endif
+     always_ff @(posedge cpu_bus.clk) begin
+         if (hblank)
+             hblank_cor <= 1'b1;

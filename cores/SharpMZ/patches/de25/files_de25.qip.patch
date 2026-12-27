@@ -1,0 +1,71 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..ab9b2504b1907b9297dda3e3ccce4abc54301d35 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,60 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The SharpMZ core's files on the DE25-Nano, in place of files.qip. Not listed: rtl/pll* and wd1793_mem.v, dpram.vhd, dprom.vhd
++# (Cyclone V), mctrl.vhd and tape_ddr.sv (their _a5 files stand in), functions.vhd (unused). See de25/NOTES.md.
++# the shared video files that de25.qip does not list (video_mixer)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++# the packages, first; the sources use these three from a library `pkgs`, which Pro takes from here
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/config_pkg.vhd ] -library pkgs
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/clkgen_pkg.vhd ] -library pkgs
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/mctrl_pkg.vhd ] -library pkgs
++# RAM and PLL
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sharpmz_ram_a5.sv ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/sharpmz_ram_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/wd1793_dpram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/tape_ddr_a5.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++# the video
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/vc/vc_mctrl_pkg.vhd ] -hdl_version VHDL_2008
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/vc/VideoController_pkg.vhd ] -hdl_version VHDL_2008
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/vc/vc_rams.vhd ] -hdl_version VHDL_2008
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/vc/VideoController.vhd ] -hdl_version VHDL_2008
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/vc/video_vc.vhd ] -hdl_version VHDL_2008
++# the CPU
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_Pack.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80se.vhd ]
++# the machine
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/i8254/i8254_counter.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/i8254/i8254.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/i8255/i8255.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/z8420/Interrupt.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/z8420/z8420.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/sn76489_audio.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/clkgen.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/keymatrix.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/cmt.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/mctrl_a5.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/mz80c/mz800_pio.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/mz80c/mz80c.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/mz80b/mz80b.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/sharpmz.vhd ]
++# tape, disks, printer, the top
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/tape_image.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/tape_osd.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/tape_autotype.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/direct_start.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/wd1793.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mz_fdc.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mz_qdisk.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mz_printer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mz800_border.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sharpmz_top.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../SharpMZ.sv ]

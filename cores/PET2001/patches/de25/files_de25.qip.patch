@@ -1,0 +1,52 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..28dfc2caa26c0ece252d1bc460cadcdade484923 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,41 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The PET2001 core's files for the DE25-Nano build: files.qip's and its two sub-qips', packages first. In place of the DE10's:
++#   rtl/ieee_drive/types.sv   de25/rtl/pet_types_pkg.sv: the same type in a package
++#   rtl/bram.vhd              de25/rtl/pet_ram_a5.sv; ieee_misc.sv's two RAM modules: de25/rtl/pet_drive_ram_a5.sv
++#   rtl/ddram.sv              de25/rtl/ddram_a5.sv: the MSX core's, which loses no request while the port is busy
++#   rtl/pll.v (sys/pll_q17.qip lists it)   de25/rtl/pll.sv
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pet_types_pkg.sv ]
++# the shared modules that de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++# this device's RAM forms and the DDR client
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pet_ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pet_drive_ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ddram_a5.sv ]
++# the core
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieee_drive.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieee_misc.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieeedrv_drv.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieeedrv_logic.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieeedrv_step.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieeedrv_track.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/ieeedrv_trkgen.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ieee_drive/M6532.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/via6522.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/tape.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/pia6520.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/pet2001video.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/pet2001io.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/pet2001hw.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/keyboard.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../PET2001.sv ]

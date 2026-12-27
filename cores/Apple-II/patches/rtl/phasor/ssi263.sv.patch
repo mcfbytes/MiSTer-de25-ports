@@ -1,0 +1,34 @@
+diff --git a/rtl/phasor/ssi263.sv b/rtl/phasor/ssi263.sv
+index 2b2ef21e5caf9f7e61cb26c405212deccc7cf535..f3b5ba05ade55fb03f2aa0ac355fa19c403e8019 100644
+--- a/rtl/phasor/ssi263.sv
++++ b/rtl/phasor/ssi263.sv
+@@ -339,7 +339,11 @@ module ssi263_rom (
+         end
+     endfunction
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) reg [7:0] phoneme_mem [0:511];
++`else
+     (* ramstyle = "M10K" *) reg [7:0] phoneme_mem [0:511];
++`endif
+     integer rom_init_i;
+     initial begin
+         for (rom_init_i = 0; rom_init_i < 512; rom_init_i = rom_init_i + 1)
+@@ -1326,10 +1330,17 @@ module ssi263 #(
+ 
+     // 8 x 96-bit capacitor plate banks stored in 4 parallel 8 x 24-bit Cyclone V M10Ks
+     // (synchronous pre-addressed read 1 state ahead; zero read-during-write hazards)
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg signed [23:0] plate_ram0 [0:7];
++    (* ramstyle = "M20K, no_rw_check" *) reg signed [23:0] plate_ram1 [0:7];
++    (* ramstyle = "M20K, no_rw_check" *) reg signed [23:0] plate_ram2 [0:7];
++    (* ramstyle = "M20K, no_rw_check" *) reg signed [23:0] plate_ram3 [0:7];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg signed [23:0] plate_ram0 [0:7];
+     (* ramstyle = "M10K, no_rw_check" *) reg signed [23:0] plate_ram1 [0:7];
+     (* ramstyle = "M10K, no_rw_check" *) reg signed [23:0] plate_ram2 [0:7];
+     (* ramstyle = "M10K, no_rw_check" *) reg signed [23:0] plate_ram3 [0:7];
++`endif
+ 
+     localparam [4:0]
+         ST_IDLE  = 5'd0,

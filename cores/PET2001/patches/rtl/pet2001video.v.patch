@@ -1,0 +1,23 @@
+diff --git a/rtl/pet2001video.v b/rtl/pet2001video.v
+index affdbcab5897cd7098b8987780a2b50fd2c3c48b..81975f6a7e98f6ae7b6db02b05af87d2343d3f62 100644
+--- a/rtl/pet2001video.v
++++ b/rtl/pet2001video.v
+@@ -21,12 +21,18 @@ module pet2001video
+ 	input          ce_7mn
+ );
+ 
++`ifdef MISTER_DE25
++reg  [8:0] hc;
++reg  [8:0] vc;
++`endif
+ assign video_on   = (vc < 200);
+ assign video_addr = {vc[8:3], 5'b00000}+{vc[8:3], 3'b000}+hc[8:3];
+ assign charaddr   = {video_gfx, video_data[6:0], vc[2:0]};
+ 
++`ifndef MISTER_DE25
+ reg  [8:0] hc;
+ reg  [8:0] vc;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if(ce_7mp) begin

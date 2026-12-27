@@ -1,0 +1,25 @@
+diff --git a/rtl/acsi.v b/rtl/acsi.v
+index 63a34c5df512ae8ddd82671bf1b0b716e5f7caca..3a9b4b0228ceb82cea992627f10f63edb9b0d643 100644
+--- a/rtl/acsi.v
++++ b/rtl/acsi.v
+@@ -58,6 +58,10 @@ assign cpu_dout = dma_status;
+ // cmd 80..9f -> 16
+ // cmd a0..bf -> 12
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] cmd_parameter [15:0];
++`endif
+ wire [7:0] cmd_code = cmd_parameter[0];
+ wire [3:0] parms =
+ 	((cmd_code >= 8'h00)&&(cmd_code <= 8'h1f))?4'd5:
+@@ -67,7 +71,9 @@ wire [3:0] parms =
+    
+ reg [2:0] target;
+ reg [3:0] byte_counter;
++`ifndef MISTER_DE25
+ reg [7:0] cmd_parameter [15:0];
++`endif
+ reg busy;
+ 
+ // acsi status as reported to the io controller

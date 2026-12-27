@@ -1,0 +1,579 @@
+diff --git a/WonderSwan.sv b/WonderSwan.sv
+index 3b8fda0314d8999ad1138f9b1c7a0b8aa2ae968c..3cd99dc2e2f5d31f4e35e4fad25095a2d8cd9814 100644
+--- a/WonderSwan.sv
++++ b/WonderSwan.sv
+@@ -22,165 +22,56 @@
+ 
+ module emu
+ (
+-	//Master input clock
+-	input         CLK_50M,
+-
+-	//Async reset from top-level module.
+-	//Can be used as initial reset.
+-	input         RESET,
+-
+-	//Must be passed to hps_io module
+-	inout  [48:0] HPS_BUS,
+-
+-	//Base video clock. Usually equals to CLK_SYS.
+-	output        CLK_VIDEO,
+-
+-	//Multiple resolutions are supported using different CE_PIXEL rates.
+-	//Must be based on CLK_VIDEO
+-	output        CE_PIXEL,
+-
+-	//Video aspect ratio for HDMI. Most retro systems have ratio 4:3.
+-	//if VIDEO_ARX[12] or VIDEO_ARY[12] is set then [11:0] contains scaled size instead of aspect ratio.
+-	output [12:0] VIDEO_ARX,
+-	output [12:0] VIDEO_ARY,
+-
+-	output  [7:0] VGA_R,
+-	output  [7:0] VGA_G,
+-	output  [7:0] VGA_B,
+-	output        VGA_HS,
+-	output        VGA_VS,
+-	output        VGA_DE,    // = ~(VBlank | HBlank)
+-	output        VGA_F1,
+-	output [1:0]  VGA_SL,
+-	output        VGA_SCALER, // Force VGA scaler
+-	output        VGA_DISABLE, // analog out is off
+-
+-	input  [11:0] HDMI_WIDTH,
+-	input  [11:0] HDMI_HEIGHT,
+-	output        HDMI_FREEZE,
+-	output        HDMI_BLACKOUT,
+-	output        HDMI_BOB_DEINT,
+-
+-`ifdef MISTER_FB
+-	// Use framebuffer in DDRAM
+-	// FB_FORMAT:
+-	//    [2:0] : 011=8bpp(palette) 100=16bpp 101=24bpp 110=32bpp
+-	//    [3]   : 0=16bits 565 1=16bits 1555
+-	//    [4]   : 0=RGB  1=BGR (for 16/24/32 modes)
+-	//
+-	// FB_STRIDE either 0 (rounded to 256 bytes) or multiple of pixel size (in bytes)
+-	output        FB_EN,
+-	output  [4:0] FB_FORMAT,
+-	output [11:0] FB_WIDTH,
+-	output [11:0] FB_HEIGHT,
+-	output [31:0] FB_BASE,
+-	output [13:0] FB_STRIDE,
+-	input         FB_VBL,
+-	input         FB_LL,
+-	output        FB_FORCE_BLANK,
+-
+-`ifdef MISTER_FB_PALETTE
+-	// Palette control for 8bit modes.
+-	// Ignored for other video modes.
+-	output        FB_PAL_CLK,
+-	output  [7:0] FB_PAL_ADDR,
+-	output [23:0] FB_PAL_DOUT,
+-	input  [23:0] FB_PAL_DIN,
+-	output        FB_PAL_WR,
+-`endif
+-`endif
++	`include "sys/emu_ports.vh"
++);
+ 
+-	output        LED_USER,  // 1 - ON, 0 - OFF.
+-
+-	// b[1]: 0 - LED status is system status OR'd with b[0]
+-	//       1 - LED status is controled solely by b[0]
+-	// hint: supply 2'b00 to let the system control the LED.
+-	output  [1:0] LED_POWER,
+-	output  [1:0] LED_DISK,
+-
+-	// I/O board button press simulation (active high)
+-	// b[1]: user button
+-	// b[0]: osd button
+-	output  [1:0] BUTTONS,
+-
+-	input         CLK_AUDIO, // 24.576 MHz
+-	output [15:0] AUDIO_L,
+-	output [15:0] AUDIO_R,
+-	output        AUDIO_S,   // 1 - signed audio samples, 0 - unsigned
+-	output  [1:0] AUDIO_MIX, // 0 - no mix, 1 - 25%, 2 - 50%, 3 - 100% (mono)
+-
+-	//ADC
+-	inout   [3:0] ADC_BUS,
+-
+-	//SD-SPI
+-	output        SD_SCK,
+-	output        SD_MOSI,
+-	input         SD_MISO,
+-	output        SD_CS,
+-	input         SD_CD,
+-
+-	//High latency DDR3 RAM interface
+-	//Use for non-critical time purposes
+-	output        DDRAM_CLK,
+-	input         DDRAM_BUSY,
+-	output  [7:0] DDRAM_BURSTCNT,
+-	output [28:0] DDRAM_ADDR,
+-	input  [63:0] DDRAM_DOUT,
+-	input         DDRAM_DOUT_READY,
+-	output        DDRAM_RD,
+-	output [63:0] DDRAM_DIN,
+-	output  [7:0] DDRAM_BE,
+-	output        DDRAM_WE,
+-
+-	//SDRAM interface with lower latency
+-	output        SDRAM_CLK,
+-	output        SDRAM_CKE,
+-	output [12:0] SDRAM_A,
+-	output  [1:0] SDRAM_BA,
+-	inout  [15:0] SDRAM_DQ,
+-	output        SDRAM_DQML,
+-	output        SDRAM_DQMH,
+-	output        SDRAM_nCS,
+-	output        SDRAM_nCAS,
+-	output        SDRAM_nRAS,
+-	output        SDRAM_nWE,
+-
+-`ifdef MISTER_DUAL_SDRAM
+-	//Secondary SDRAM
+-	//Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0
+-	input         SDRAM2_EN,
+-	output        SDRAM2_CLK,
+-	output [12:0] SDRAM2_A,
+-	output  [1:0] SDRAM2_BA,
+-	inout  [15:0] SDRAM2_DQ,
+-	output        SDRAM2_nCS,
+-	output        SDRAM2_nCAS,
+-	output        SDRAM2_nRAS,
+-	output        SDRAM2_nWE,
++`ifdef MISTER_DE25
++// Every net the text below uses before upstream declares it: Quartus Prime Pro makes a one-bit or an undriven net of
++// one it meets first in a port map (Warnings 16746, 16788). Upstream's own declarations stay, for the DE10.
++wire [63:0] status;
++wire        ioctl_download;
++reg         cart_ready = 0;
++wire [14:0] pixel_addr;
++wire [11:0] pixel_data;
++wire        pixel_we;
++reg         syncpaused = 0;
++reg  [14:0] px_addr;
++wire        vertical;
++reg   [8:0] y;
++reg         new_vmode = 0;
++wire  [2:0] sl;
++reg         fast_forward;
++wire [63:0] ss_dout, ss_din;
++wire [27:2] ss_addr;
++wire  [7:0] ss_be;
++wire        ss_rnw, ss_req, ss_ack;
++wire  [1:0] ss_slot;
++wire  [7:0] ss_info;
++wire        ss_save, ss_load, ss_info_req;
++wire        statusUpdate;
++wire        eepromWrite;
++reg         bk_loading = 0;
++wire        extra_data_addr;
++wire        savepause;
++wire        saveIsSRAM;
++reg  [11:0] save_sz;
++reg         bk_state = 0;
++wire [15:0] bram_dout;
++wire [15:0] bram_buff_out;
++reg   [7:0] bram_addr;
++reg         bram_tx_start;
++reg         bram_tx_finish;
++reg         bram_req;
+ `endif
+ 
+-	input         UART_CTS,
+-	output        UART_RTS,
+-	input         UART_RXD,
+-	output        UART_TXD,
+-	output        UART_DTR,
+-	input         UART_DSR,
+-
+-	// Open-drain User port.
+-	// 0 - D+/RX
+-	// 1 - D-/TX
+-	// 2..6 - USR2..USR6
+-	// Set USER_OUT to 1 to read from USER_IN.
+-	input   [6:0] USER_IN,
+-	output  [6:0] USER_OUT,
+-
+-	input         OSD_STATUS
+-);
+-
+ assign ADC_BUS  = 'Z;
+ assign VGA_F1 = 0;
+ wire ws_serial_tx;
++`ifdef MISTER_DE25
++wire link_cable = 1'b0;            // the board has neither route: no HPS UART in the framework, no User port
++`else
+ wire link_cable = status[47];
++`endif
+ wire serial_route_snac = status[48];
+ wire ws_serial_rx = !link_cable ? 1'b0 :
+                     serial_route_snac ? USER_IN[2] : ~UART_RXD;
+@@ -218,7 +109,11 @@ assign AUDIO_MIX = status[8:7];
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"WonderSwan;", `SYS_LW_CAPS "SS3E000000:100000;",
++`else
+ 	"WonderSwan;SS3E000000:100000,UART9600:38400:192000;",
++`endif
+ 	"FS1,WSCWS PC2,Load ROM;",
+ 	"-;",
+ 	"O[40:39],System,Auto,WonderSwan,SwanColor,PocketChallengeV2;",
+@@ -238,8 +133,10 @@ localparam CONF_STR = {
+ 	"-;",
+ 	"P1,Audio & Video;",
+ 	"P1-;",
++`ifndef MISTER_DE25
+ 	"P1O[19:16],CRT H-Sync Adjust,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
+ 	"P1O[23:20],CRT V-Sync Adjust,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+ 	"P1O[14:13],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"P1O[4:2],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"P1O[35:34],Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+@@ -255,8 +152,10 @@ localparam CONF_STR = {
+ 	"P2,Miscellaneous;",
+ 	"P2-;",
+ 	"P2O[9],CPU Turbo,Off,On;",
++`ifndef MISTER_DE25
+ 	"P2O[47],Serial Port,Off,On;",
+ 	"d1P2O[48],Serial Route,Internal,SNAC;",
++`endif
+ 	"P2O[26],Pause when OSD is open,Off,On;",
+ 	"P2O[27],Rewind Capture,Off,On;",
+ 	"-;",
+@@ -288,6 +187,25 @@ wire pll_locked;
+ 
+ assign CLK_VIDEO = clk_sys;
+ 
++`ifdef MISTER_DE25
++wire clk_sdram;
++
++// de25/core_up: 36.864 MHz, 110.592 MHz and the latter at SDRAM_CLK's phase, all exact, cascaded from pll_up on BF23
++pll pll
++(
++	.refclk(PLL_UPCLK),
++	.rst(1'b0),
++	.clk_fab(CLK_50M),
++	.permit_cal(PLL_UPLOCKED),
++	.outclk_0(clk_sys),
++	.outclk_1(clk_ram),
++	.outclk_2(clk_sdram),
++	.locked(pll_locked)
++);
++
++reg  [1:0] sdram_init_sr = 0;
++always @(posedge clk_ram) sdram_init_sr <= {sdram_init_sr[0], pll_locked};
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -296,16 +214,21 @@ pll pll
+ 	.outclk_1(clk_ram),// 110.592 Mhz
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+ wire [21:0] gamma_bus;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_dout;
+@@ -330,7 +253,11 @@ wire [63:0] img_size;
+ 
+ wire [32:0] RTC_time;
+ 
++`ifdef MISTER_DE25
++hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1), .WIDE(1)) hps_io
++`else
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
++`endif
+ (
+ 	.clk_sys(clk_sys),
+ 	.HPS_BUS(HPS_BUS),
+@@ -386,7 +313,9 @@ assign joystick_0 = joy0_unmod[12] ? 16'b0 : joy0_unmod;
+ wire [15:0] cart_addr;
+ wire cart_rd;
+ wire cart_wr;
++`ifndef MISTER_DE25
+ reg cart_ready = 0;
++`endif
+ reg ioctl_wr_1 = 0;
+ 
+ wire cart_download = ioctl_download && (filetype[5:0] == 6'h01 || filetype == 8'h80);
+@@ -409,7 +338,12 @@ wire        sdr_bram_ack;
+ sdram sdram
+ (
+ 	.*,
++`ifdef MISTER_DE25
++	.init(~sdram_init_sr[1]),
++	.clk_ph(clk_sdram),
++`else
+ 	.init(~pll_locked),
++`endif
+ 	.clk(clk_ram),
+ 	
+ 	.doRefresh(EXTRAM_doRefresh),
+@@ -605,9 +539,11 @@ assign AUDIO_S = 1;
+ 
+ ////////////////////////////  VIDEO  ////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [14:0] pixel_addr;
+ wire [11:0] pixel_data;
+ wire        pixel_we;
++`endif
+ 
+ wire buffervideo = status[5] | status[31]; // OSD option for buffer or flickerblend on
+ 
+@@ -618,7 +554,9 @@ reg [1:0] buffercnt_write    = 0;
+ reg [1:0] buffercnt_readnext = 0;
+ reg [1:0] buffercnt_read     = 0;
+ reg [1:0] buffercnt_last     = 0;
++`ifndef MISTER_DE25
+ reg       syncpaused         = 0;
++`endif
+ 
+ 
+ always @(posedge clk_sys) begin
+@@ -660,7 +598,9 @@ always @(posedge CLK_VIDEO) begin
+ 	rgb2 <= vram3[px_addr];
+ end 
+ 
++`ifndef MISTER_DE25
+ wire [14:0] px_addr;
++`endif
+ 
+ wire [11:0] rgb_last = (buffercnt_last == 0) ? rgb0 :
+                        (buffercnt_last == 1) ? rgb1 :
+@@ -690,11 +630,17 @@ wire [23:0] r3_div24 = r3_mul24 / 16'D16384;
+ wire [23:0] g3_div24 = g3_mul24 / 16'D16384; 
+ wire [23:0] b3_div24 = b3_mul24 / 16'D16384; 
+                   
++`ifndef MISTER_DE25
+ wire vertical;
++`endif
+ reg hs, vs, hbl, vbl, ce_pix;
+ reg [7:0] r,g,b;
+ reg [1:0] videomode;
++`ifdef MISTER_DE25
++reg [8:0] x;
++`else
+ reg [8:0] x,y;
++`endif
+ reg [2:0] div;
+ reg signed [3:0] HShift;
+ reg signed [3:0] VShift; 
+@@ -705,7 +651,9 @@ reg signed [3:0] VShiftHFreqMode;
+ 
+ // If video timing changes, force mode update
+ reg [1:0] video_status;
++`ifndef MISTER_DE25
+ reg new_vmode = 0;
++`endif
+ always @(posedge clk_sys) begin
+     if (video_status != status[45]) begin
+         video_status <= status[45];
+@@ -798,8 +746,13 @@ always @(posedge CLK_VIDEO) begin
+             buffercnt_read <= buffercnt_readnext;
+             buffercnt_last <= buffercnt_read;
+             
++`ifdef MISTER_DE25
++            HShift      <= HShiftHFreqMode;         // no CRT options on this board: a settings file's bits
++            VShift      <= 4'd0 - VShiftHFreqMode;  // must not move the picture (de25/NOTES.md)
++`else
+             HShift      <= status[19:16] + HShiftHFreqMode;
+             VShift      <= status[23:20] - VShiftHFreqMode;
++`endif
+ 			HShiftHFreqMode <= (status[45] ? 4'd10 : 4'd0);
+ 			VShiftHFreqMode <= (status[45] ? 4'd4 : 4'd0);
+ 			HDisplayHFreqMode <= (status[45] ? 10'd390 : 10'd400); // Change Video Timing for for Y/C Composite Video
+@@ -816,11 +769,17 @@ always @(posedge CLK_VIDEO) begin
+ 
+ end
+ 
++`ifndef MISTER_DE25
+ assign VGA_F1 = 0;
++`endif
+ assign VGA_SL = sl[1:0];
+ 
+ wire [2:0] scale = status[4:2];
++`ifdef MISTER_DE25
++assign sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`endif
+ wire       scandoubler = (scale || forced_scandoubler);
+ 
+ wire [7:0] r_in = r;
+@@ -857,7 +816,9 @@ video_freak video_freak
+ 
+ ///////////////////////////// Fast Forward Latch /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg fast_forward;
++`endif
+ reg ff_latch;
+ 
+ wire fastforward = joystick_0[11] && !ioctl_download && !OSD_STATUS;
+@@ -899,10 +860,12 @@ wire        SaveStateBus_rst;
+ wire [63:0] SaveStateBus_Dout;
+ wire        savestate_load;
+ 	
++`ifndef MISTER_DE25
+ wire [63:0] ss_dout, ss_din;
+ wire [27:2] ss_addr;
+ wire  [7:0] ss_be;
+ wire        ss_rnw, ss_req, ss_ack;
++`endif
+ 
+ assign DDRAM_CLK = clk_sys;
+ ddram ddram
+@@ -919,10 +882,12 @@ ddram ddram
+ );
+ 
+ // saving with keyboard/OSD/gamepad
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
+ wire [7:0] ss_info;
+ wire ss_save, ss_load, ss_info_req;
+ wire statusUpdate;
++`endif
+ 
+ savestate_ui savestate_ui
+ (
+@@ -955,28 +920,46 @@ wire bk_save     = status[42];
+ wire bk_autosave = status[43];
+ wire bk_write    = (EXTRAM_addr[24] && EXTRAM_write) || eepromWrite;
+ 
++`ifndef MISTER_DE25
+ wire eepromWrite;
++`endif
+ 
+ reg  bk_ena      = 0;
+ reg  bk_pending  = 0;
++`ifndef MISTER_DE25
+ reg  bk_loading  = 0;
++`endif
+ 
+ reg bk_record_rtc = 0;
+ 
++`ifdef MISTER_DE25
++assign extra_data_addr = sd_lba[11:0] > save_sz;
++`else
+ wire extra_data_addr = sd_lba[11:0] > save_sz;
++`endif
+ 
++`ifdef MISTER_DE25
++assign savepause = bk_state;
++`else
+ wire savepause = bk_state;
++`endif
+ 
+ wire has_rtc = 1'b1;
+ 
++`ifdef MISTER_DE25
++assign saveIsSRAM = (ramtype == 8'h01) || (ramtype == 8'h02) || (ramtype == 8'h03) || (ramtype == 8'h04) || (ramtype == 8'h05); 
++`else
+ wire saveIsSRAM = (ramtype == 8'h01) || (ramtype == 8'h02) || (ramtype == 8'h03) || (ramtype == 8'h04) || (ramtype == 8'h05); 
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if (bk_write)      bk_pending <= 1;
+ 	else if (bk_state) bk_pending <= 0;
+ end
+ reg use_img;
++`ifndef MISTER_DE25
+ reg [11:0] save_sz;
++`endif
+ 
+ always @(posedge clk_sys) begin : size_block
+ 	reg old_downloading;
+@@ -1006,14 +989,23 @@ always @(posedge clk_sys) begin : size_block
+ 	bk_ena <= |save_sz;
+ end
+ 
++`ifndef MISTER_DE25
+ reg  bk_state  = 0;
++`endif
+ wire bk_save_a = OSD_STATUS & bk_autosave;
+ 
+ reg [1:0] bk_state_int;
+ reg [3:0] bk_wait; 
+ 
++`ifdef MISTER_DE25
++reg old_load = 0, old_save = 0, old_save_a = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_ack;
++`else
+ 	reg old_load = 0, old_save = 0, old_save_a = 0, old_ack;
++`endif
+ 
+ 	old_load   <= bk_load;
+ 	old_save   <= bk_save;
+@@ -1104,12 +1096,34 @@ end
+ // transfer bram
+ 
+ wire [127:0] time_din_h = {32'd0, time_din, "RT"};
++`ifndef MISTER_DE25
+ wire [15:0] bram_dout;
++`endif
+ wire [15:0] bram_din = saveIsSRAM ? sdr_bram_din : eeprom_din;
+ wire        bram_ack = saveIsSRAM ? sdr_bram_ack : eeprom_ack;
+ assign sd_buff_din = extra_data_addr ? (time_din_h[{sd_buff_addr[2:0], 4'b0000} +: 16]) : bram_buff_out;
++`ifndef MISTER_DE25
+ wire [15:0] bram_buff_out;
++`endif
+ 
++`ifdef MISTER_DE25
++// The save sector. Agilex 5 has no true dual port on two clocks: both ports run on clk_ram, of which clk_sys is the
++// third (edges aligned), so the host's write is made three times over (de25/NOTES.md, "Block RAM").
++a5_tdp #(.ABITS(8), .BYTES(1), .BSIZE(16)) sector_buf
++(
++	.clock     (clk_ram),
++	.address_a (bram_addr),
++	.data_a    (bram_din),
++	.wren_a    (~bk_loading & bram_ack),
++	.byteena_a (1'b1),
++	.q_a       (bram_dout),
++	.address_b (sd_buff_addr),
++	.data_b    (sd_buff_dout),
++	.wren_b    (sd_buff_wr && ~extra_data_addr),
++	.byteena_b (1'b1),
++	.q_b       (bram_buff_out)
++);
++`else
+ altsyncram	altsyncram_component
+ (
+ 	.address_a (bram_addr),
+@@ -1155,11 +1169,14 @@ defparam
+ 	altsyncram_component.width_byteena_a = 1,
+ 	altsyncram_component.width_byteena_b = 1,
+ 	altsyncram_component.wrcontrol_wraddress_reg_b = "CLOCK1";
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [7:0] bram_addr;
+ reg bram_tx_start;
+ reg bram_tx_finish;
+ reg bram_req;
++`endif
+ reg bram_state;
+ 
+ always @(posedge clk_ram) begin

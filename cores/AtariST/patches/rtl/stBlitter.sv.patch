@@ -1,0 +1,32 @@
+diff --git a/rtl/stBlitter.sv b/rtl/stBlitter.sv
+index 39656c2b6938efb07a2364ba2d80712f295034a2..33493affa7d59062d18df94ccd4045525634d06a 100644
+--- a/rtl/stBlitter.sv
++++ b/rtl/stBlitter.sv
+@@ -7,6 +7,7 @@
+ 
+ // `define BLIT_TEST
+ 
++`ifndef MISTER_DE25 // there it is in de25/rtl/blt_pkg.sv: Quartus Prime Pro has no $unit scope across files
+ typedef struct {
+ 	logic clk;
+ 	logic aRESETn;		// Async neg reset on FPGA reset	
+@@ -18,6 +19,9 @@ typedef struct {
+ 	logic anyPhi;			// Next cycle is either PHI1 or PHI2. Might be always true if clock 2x
+ 	logic phi1, phi2;		// In PHI1 or PHI2 phase
+ } blt_clks;
++`else
++import blt_pkg::*;
++`endif
+ 
+ 
+ localparam REG_00 = 0;
+@@ -394,6 +398,9 @@ module bltBusCtrl( input blt_clks Clks, input wantDma, busOe,
+ 		DMAST_REQ:			next = rdyGranted ? DMAST_ACTIVE1: DMAST_REQ;
+ 		DMAST_ACTIVE1:		next = wantDma ? DMAST_ACTIVE2 : DMAST_IDLE;
+ 		DMAST_ACTIVE2:		next = iBRn ? DMAST_ACTIVE1 : DMAST_IDLE;
++`ifdef MISTER_DE25
++		default:			next = DMAST_IDLE;	// never reached; without it `next` is a latch of 32 bits
++`endif
+ 		endcase
+ 	end
+ 

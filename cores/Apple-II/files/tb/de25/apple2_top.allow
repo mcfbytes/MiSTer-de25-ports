@@ -1,0 +1,68 @@
+# CODE FILE NAME # reason: what tb/de25/apple2_top.sh lets pass (tb/de25/apple2_top_check.py)
+PINMISSING Apple-II.sv joystick_0_rumble # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_0_ffb # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_1_rumble # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_1_ffb # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_2_rumble # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_2_ffb # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_3_rumble # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_3_ffb # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_4_rumble # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_4_ffb # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_5_rumble # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv joystick_5_ffb # no rumble or force feedback in this core; reads 0, as upstream
+PINMISSING Apple-II.sv ps2_kbd_clk_in # no PS/2 back channel; open upstream too
+PINMISSING Apple-II.sv ps2_kbd_data_in # no PS/2 back channel; open upstream too
+PINMISSING Apple-II.sv ps2_mouse_clk_in # no PS/2 back channel; open upstream too
+PINMISSING Apple-II.sv ps2_mouse_data_in # no PS/2 back channel; open upstream too
+PINMISSING Apple-II.sv ps2_kbd_led_status # keyboard LEDs are not driven; open upstream too
+PINMISSING Apple-II.sv ps2_kbd_led_use # keyboard LEDs are not driven; open upstream too
+PINMISSING Apple-II.sv video_rotated # the picture is never rotated; open upstream too
+PINMISSING Apple-II.sv new_vmode # no video mode notice; open upstream too
+PINMISSING Apple-II.sv save_idle # hps_io, DE25 only: open reads 0, "not known" to the host (docs/DE25.md, SAVE_STAT)
+PINMISSING Apple-II.sv ioctl_upload_req # no uploads; open upstream too
+PINMISSING Apple-II.sv ioctl_upload_index # no uploads; open upstream too
+PINMISSING Apple-II.sv ioctl_din # no uploads; open upstream too
+PINMISSING Apple-II.sv EXT_BUS # an inout only hps_ext uses; open upstream too
+PINMISSING Apple-II.sv ioctl_wait # an output (declared below the port list), open upstream too: the core never holds a download
+WIDTHTRUNC rtl/video/vga_controller.v tv # comb_hcount (11 bits) indexes a 560-word line; it restarts at each line end
+WIDTHTRUNC rtl/osk/virtual_keyboard_overlay.sv badge_logo_row # y is used only where the same statement tests 0 <= y < 9
+WIDTHTRUNC rtl/osk/virtual_keyboard_overlay.sv horizontal_edge # constants of at most 560 as 32-bit integers
+WIDTHTRUNC rtl/osk/virtual_keyboard_overlay.sv rendered_diamond_pixel # inside a test for glyph_y < 8
+UNSIGNED rtl/osk/virtual_keyboard_overlay.sv virtual_keyboard_overlay # glyph_y >= 0 of an unsigned glyph_y: always true, meant so
+WIDTHEXPAND Apple-II.sv SCALE # two OSD bits into video_freak's three
+WIDTHEXPAND Apple-II.sv ioctl_addr # 25 of 27 address bits; the downloads have 8 KB at most
+WIDTHEXPAND Apple-II.sv ioctl_index # the low byte of the index, as upstream
+WIDTHEXPAND Apple-II.sv joystick_0 # 16 of 32 buttons, as upstream
+CASEINCOMPLETE rtl/ssc/super_serial_card.v - # clocked blocks: the register holds
+SYNCASYNCNET rtl/apple2_top.v __Vcellinp__apple2_top__reset_cold # a synchronous reset, but keyboard.v takes it asynchronously; as upstream
+SYNCASYNCNET rtl/apple2_top.v reset # as reset_cold; super_serial_card.v synchronises it to 50 MHz
+SYNCASYNCNET Apple-II.sv gamma_bus # the framework's bus of clock, enable and data
+SYNCASYNCNET rtl/ssc/uart_6551.v CTL_REG # selects between the serial clocks; as upstream
+DOUBLE a5_tdp i # one loop variable of two always blocks; the loops unroll
+EARLY sys/hps_io.sv AW # framework text, built this way by the released cores
+EARLY sys/hps_io.sv DW # framework text, built this way by the released cores
+EARLY sys/hps_io.sv VD # framework text, built this way by the released cores
+EARLY sys/hps_io.sv byte_cnt # framework text, built this way by the released cores
+EARLY sys/hps_io.sv fp_dout # framework text, built this way by the released cores
+EARLY sys/hps_io.sv gamma_en # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_ccnt # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_de_h # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_de_v # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_fclks # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_hcnt # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_htime # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_int # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_pix # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_pixrep # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_vcnt # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_vtime # framework text, built this way by the released cores
+EARLY sys/hps_io.sv vid_vtime_hdmi # framework text, built this way by the released cores
+EARLY sys/video_mixer.sv DWIDTH # framework text, built this way by the released cores
+EARLY sys/gamma_corr.sv gamma # framework text, built this way by the released cores
+EARLY sys/gamma_corr.sv gamma_index # framework text, built this way by the released cores
+EARLY sys/scandoubler.v DWIDTH # framework text, built this way by the released cores
+EARLY sys/scandoubler.v hbo # framework text, built this way by the released cores
+EARLY sys/hq2x.sv AWIDTH # framework text, built this way by the released cores
+EARLY sys/hq2x.sv DWIDTH # framework text, built this way by the released cores
+EARLY sys/hq2x.sv nextpatt # framework text, built this way by the released cores

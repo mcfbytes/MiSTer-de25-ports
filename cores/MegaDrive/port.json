@@ -1,0 +1,18 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/MegaDrive_MiSTer",
+  "commit": "c6efd166c6fb960d82eafba8de8451b73ecaab40"
+ },
+ "framework": "2f1d795d78b70774b5d475132927347675d21e18",
+ "removed": [],
+ "tree": "6146041ac309f292768dac90c88cc873582f80b6",
+ "derived": {
+  "de25/rtl/mboot.hex": {
+   "from": "rtl/mboot.mif",
+   "form": "rows",
+   "row": 16,
+   "bits": 8,
+   "size": 16384
+  }
+ }
+}

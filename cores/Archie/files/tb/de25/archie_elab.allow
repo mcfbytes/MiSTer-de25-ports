@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/archie_elab.sh lets pass: file|tag|text in the message or its source line|the reason. An unused line fails.
+# All but the two sd_req_fdn lines are upstream's own text: tb/de25/archie_decl.py proves that no declaration changed its width under MISTER_DE25.
+Archie.sv|PINMISSING|'info' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'info_req' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ioctl_upload_index' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ioctl_upload_req' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_0_ffb' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_0_rumble' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_1_ffb' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_1_rumble' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_2_ffb' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_2_rumble' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_3_ffb' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_3_rumble' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_4_ffb' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_4_rumble' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_5_ffb' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'joystick_5_rumble' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ps2_kbd_clk_in' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ps2_kbd_data_in' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ps2_kbd_led_status' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ps2_kbd_led_use' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ps2_mouse_clk_in' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'ps2_mouse_data_in' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'status_in' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'save_idle' @|hps_io, DE25 only: open reads 0, "not known" to the host (docs/DE25.md, SAVE_STAT)
+Archie.sv|PINMISSING|'status_set' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'status_menumask' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'video_rotated' @|an hps_io input this core does not use, open (0) as on the DE10
+Archie.sv|PINMISSING|'sd_blk_cnt'|open is 0: one 512-byte block per request, as on the DE10
+Archie.sv|PINMISSING|'MEM_ERR_I'|archimedes_top declares it and never reads it
+Archie.sv|PINMISSING|'MEM_RTY_I'|archimedes_top declares it and never reads it
+Archie.sv|PINMISSING|'HBlank'|gamma_fast only passes it to an output that is open here
+Archie.sv|PINMISSING|'VBlank'|gamma_fast only passes it to an output that is open here
+rtl/archimedes_top.v|PINMISSING|'img_ds'|read only for the BBC and TI99 image types, not the Archimedes one
+Archie.sv|PINCONNECTEMPTY|'VIDSYNCPOL_O'|an output the core leaves open
+Archie.sv|WIDTHEXPAND|VARREF 'joyA'|five of the 32 buttons are used
+Archie.sv|WIDTHEXPAND|VARREF 'joyB'|five of the 32 buttons are used
+Archie.sv|WIDTHEXPAND|VARREF 'status'|the OSD uses status bits 0 to 9
+Archie.sv|WIDTHEXPAND|VARREF 'ioctl_index'|indexes 1 and 3 are used
+Archie.sv|WIDTHEXPAND|VARREF 'ioctl_addr'|files are below 32 MB
+Archie.sv|WIDTHEXPAND|VARREF 'sd_buff_addr'|a block is 256 words
+Archie.sv|WIDTHEXPAND|VARREF 'img_size'|floppy images are below 4 GB
+Archie.sv|WIDTHTRUNC|VARREF 'ram_address'|bits 25:24 are above the 16 MB the controller has, and always 0
+rtl/podule_ide.sv|WIDTHEXPAND|VARREF 'data_out'|io_32 is 0: the upper half of io_readdata is not used
+rtl/archimedes_top.v|WIDTHTRUNC|VARREF 'floppy_drive'|four drive selects, two drives
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|VARREF 'fifo_sdptr'|bit 9 is always 0: 512 words
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_index[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_ready[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_track[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_sector[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_sector_hdr[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_dclk[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_present[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|img_wp[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_doubleside[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_spt[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|sd_rd[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|sd_wr[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|sd_rd[sd_req_fdn]|a copy of fdn, only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|sd_wr[sd_req_fdn]|a copy of fdn, only 0 or 1
+rtl/vidc/mode23_cursor_serializer.v|WIDTHTRUNC|row_dot = elapsed - first_dot|used only while the difference is 0 to 127
+rtl/amber/a23_register_bank.v|WIDTHTRUNC|i_mode_rds_exec[OH_|OH_USR, OH_SVC, OH_IRQ and OH_FIRQ are constants of 0 to 3 in 6 bits
+rtl/amber/a23_wishbone.v|WIDTHTRUNC|VARREF 'WB_IDLE'|a 4-bit constant of 0 to 4 into the 3-bit wishbone_st
+rtl/amber/a23_wishbone.v|WIDTHTRUNC|VARREF 'WB_WAIT_ACK'|a 4-bit constant of 0 to 4 into the 3-bit wishbone_st
+rtl/amber/a23_wishbone.v|WIDTHTRUNC|VARREF 'WB_BURST1'|a 4-bit constant of 0 to 4 into the 3-bit wishbone_st
+rtl/amber/a23_wishbone.v|WIDTHTRUNC|VARREF 'WB_BURST2'|a 4-bit constant of 0 to 4 into the 3-bit wishbone_st
+rtl/amber/a23_wishbone.v|WIDTHTRUNC|VARREF 'WB_BURST3'|a 4-bit constant of 0 to 4 into the 3-bit wishbone_st
+rtl/amber/a23_cache.v|CASEINCOMPLETE|case ( c_state )|in a clocked block: a value not named keeps the registers
+rtl/amber/a23_coprocessor.v|CASEINCOMPLETE|case ( i_copro_crn )|in a clocked block: a value not named keeps the registers
+rtl/amber/a23_wishbone.v|CASEINCOMPLETE|case ( wishbone_st )|in a clocked block: a value not named keeps the registers
+rtl/latches.v|CASEINCOMPLETE|case (wb_adr)|in a clocked block: a value not named keeps the registers
+rtl/vidc/vidc.v|CASEINCOMPLETE|casex (vid_cpu_dat[31:26])|in a clocked block: a value not named keeps the registers
+rtl/amber/a23_decode.v|CASEOVERLAP|itype = REGOP;|the first match counts: SWAP and MULT stand above REGOP
+sys/hps_io.sv|slang|'DW' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'AW' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'VD' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'fp_dout' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'byte_cnt' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'gamma_en' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_int' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_hcnt' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_vcnt' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_htime' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_vtime' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_pix' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_vtime_hdmi' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_ccnt' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_pixrep' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_de_h' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_de_v' used before|framework text, which the released ports build with
+sys/hps_io.sv|slang|'vid_fclks' used before|framework text, which the released ports build with
+sys/gamma_corr.sv|slang|'gamma' used before|framework text, which the released ports build with
+sys/gamma_corr.sv|slang|'gamma_index' used before|framework text, which the released ports build with

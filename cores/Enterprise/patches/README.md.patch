@@ -1,0 +1,17 @@
+diff --git a/README.md b/README.md
+index 69d59f7da2dc17ddc726f96b05c2e5a8137126d7..0ec5e2eedea2e329cc31914e0b1e9862a1968cef 100644
+--- a/README.md
++++ b/README.md
+@@ -2,3 +2,12 @@ Elan Enterprise FPGA implementation for  Mister.
+ 
+ Original source :  https://github.com/Kyp069/ep  by  Kyp
+ 
++
++## DE25-Nano
++
++The `de25` branch holds a port to the DE25-Nano (Agilex 5). **Status: ported and simulated, built, starts on a board.**
++
++- The tape input is this board's ADC, at up to 3.4 V (`docs/DE25-ADC.md` has the wiring).
++- Same machine, same clocks: 32 MHz for the CPU and sound, 56.944 MHz for the picture. The SDRAM runs at 96 MHz instead of 64, which the machine cannot see.
++- Project: `Enterprise_DE25.qsf`, Quartus Prime Pro. Decisions, estimates, checks still owed and the board test plan: `de25/NOTES.md`.
++- The DE10-Nano's text is upstream's, but this branch's newer `sys/` needs a newer port list than upstream's: see "The DE10-Nano build" there.

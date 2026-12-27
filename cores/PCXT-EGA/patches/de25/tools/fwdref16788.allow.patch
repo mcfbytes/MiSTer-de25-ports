@@ -1,0 +1,10 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..33ef90dcb8e041a1f0610b818fddc24cf93c68b9 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,5 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# Peripherals.sv: the phase sum's step and modulus (clk_rate) are even, so bit 0 is never anything but 0
++Peripherals.sv sum_saa[0]

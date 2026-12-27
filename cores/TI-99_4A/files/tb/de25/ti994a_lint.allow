@@ -1,0 +1,24 @@
+# CODE FILE REGEX  # reason: the findings ti994a_lint.sh lets pass; `ti994a_lint.sh all` prints each of them
+PINCONNECTEMPTY rtl/fdc1772/fdc1772.sv 'sector_len'$|'spt'$|'sector_gap_len'$|'hd'$ # floppy3: the console never selects a fourth drive (ep994a drives bit 3 of the select with '1')
+PINCONNECTEMPTY Ti994a.sv '(por_n_o|sr_re_o)'$ # outputs of ep994a nobody uses, as upstream
+PINMISSING rtl/fdc1772/fdc1772.sv 'interleave_mode'$ # floppy3, as above
+PINMISSING Ti994a.sv 'joystick_[0-5]_(rumble|ffb)'$ # hps_io, features the core has not; as upstream, they read 0
+PINMISSING Ti994a.sv '(ps2_(kbd|mouse)_(clk|data)_in|video_rotated|new_vmode|info_req|info|ioctl_upload_req|ioctl_upload_index|ioctl_din|save_idle|EXT_BUS)'$ # hps_io, the same
+WIDTHTRUNC de25/rtl/sdram_a5.sv Bit extraction of var\[2:0\] requires 2 bit index, not 3 bits # data_ready_delay[CAS_LATENCY], a constant 2
+WIDTHEXPAND Ti994a.sv 'status(_in)?' expects 128 bits .* '(status|status_o)' generates 64 bits # the core has 64 status bits, as upstream
+WIDTHEXPAND Ti994a.sv 'sd_buff_addr' expects 14 bits .* generates 9 bits # blocks of 256 bytes
+WIDTHEXPAND Ti994a.sv 'img_size' expects 64 bits .* generates 32 bits # images below 4 GB
+WIDTHEXPAND Ti994a.sv 'ioctl_index' expects 16 bits .* generates 8 bits # menu index and extension number: upstream uses the low 8
+WIDTHTRUNC Ti994a.sv 'addr' expects 25 bits .* COND generates 27 bits # the 32 MB of the first chip; upstream's text
+WIDTHEXPAND Ti994a.sv 'SCALE' expects 3 bits .* generates 2 bits # upstream's menu has the first four settings
+UNSIGNED Ti994a.sv Comparison is constant due to unsigned arithmetic # upstream's `addr >= 0`
+slang sys/hps_io.sv '(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before its declaration # framework text the released cores build with
+slang sys/video_mixer.sv 'DWIDTH' used before # framework text: a localparam used in the port list
+slang sys/gamma_corr.sv 'gamma(_index)?' used before # framework text, see "Framework requests" in de25/NOTES.md
+slang sys/scandoubler.v '(DWIDTH|hbo)' used before # the same
+slang sys/hq2x.sv '(DWIDTH|AWIDTH|nextpatt)' used before # the same
+slang - Design elaboration failed; see full log # slang's last line whenever it named one of the above
+yosys - conflicting drivers for (a5_tdp\$\S*\.\\i|emu\.\\console\.fdc\.fifo\.ram\.i):?$ # the loop variable of ram_a5.sv's two always blocks, set before each use and no hardware
+yosys - emu\.\\console\.fdc\.floppy3\.(hd|interleave_mode|sector_gap_len|sector_len|spt) is used but has no driver # the drive never selected, as above
+yosys - emu\.\\hps_io\.(EXT_BUS|info|info_req|ioctl_(din|upload_index|upload_req)|joystick_[0-5]_rumble|new_vmode|save_idle|video_rotated) is used but has no driver # the open inputs of hps_io, as above
+yosys - emu\.\\video_mixer\.sd\.Hq2x\.mono is used but has no driver # sys/scandoubler.v leaves it open; hq2x reads it only with HALF_DEPTH, which is 0

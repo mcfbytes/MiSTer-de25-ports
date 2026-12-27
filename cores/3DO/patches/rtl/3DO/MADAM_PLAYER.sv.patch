@@ -1,0 +1,49 @@
+diff --git a/rtl/3DO/MADAM_PLAYER.sv b/rtl/3DO/MADAM_PLAYER.sv
+index ba98b4da08100459c7b0d8879d059f586b32721e..32e60b88e0c828314d02064850950347a0f838f5 100644
+--- a/rtl/3DO/MADAM_PLAYER.sv
++++ b/rtl/3DO/MADAM_PLAYER.sv
+@@ -28,11 +28,20 @@ module MADAM_PLAYER
+ 	output reg         REF_REQ,
+ 	
+ 	input              PBDI,
++`ifdef MISTER_DE25
++	output logic       PBDO,
++	output logic       PBCLK,
++`else
+ 	output             PBDO,
+ 	output             PBCLK,
++`endif
+ 	
+ 	output reg [ 9: 0] DBG_WAIT_CNT
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	wire DATA_WR;
++`endif
+ 
+ 	BusState_t BUS_STATE_FF;
+ 	always @(posedge CLK or negedge RST_N) begin		
+@@ -60,9 +69,11 @@ module MADAM_PLAYER
+ 			START_PEND <= 0;
+ 			END_PEND <= 0;
+ 			SHIFT_PEND <= 0;
++`ifndef MISTER_DE25
+ 			// synopsys translate_off
+ 			PEND <= 0;
+ 			// synopsys translate_on
++`endif
+ 		end else begin
+ 			if (EN && VCE) begin
+ 				DBG_WAIT_CNT <= DBG_WAIT_CNT + 1'd1;
+@@ -130,7 +141,11 @@ module MADAM_PLAYER
+ 		end
+ 	end 
+ 	
++`ifndef MISTER_DE25
+ 	wire DATA_WR = (BUS_STATE_FF == PLAY_WRITE1);
++`else
++	assign DATA_WR = (BUS_STATE_FF == PLAY_WRITE1);
++`endif
+ 	bit  [31: 0] SHF_REG;
+ 	bit  [31: 0] BUF_OUT;
+ 	always @(posedge CLK or negedge RST_N) begin

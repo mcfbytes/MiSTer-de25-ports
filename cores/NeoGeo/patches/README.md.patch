@@ -1,0 +1,17 @@
+diff --git a/README.md b/README.md
+index 554a664c71480becff4a92871f12a4c7195b4146..2ca9747d5c94ce88eac135492807701cc293c2e9 100644
+--- a/README.md
++++ b/README.md
+@@ -45,3 +45,12 @@ In AES mode, all saves are to the memory card only. In MVS mode, some games and
+ 
+ ## RAM and Game Sizes
+ Neo Geo uses very large ROMs. About 84% of the library will fit onto a 32 megabyte SDRAM module. Another 12% will fit onto a 64 megabyte SDRAM module. The remaining 8 games require a 128 megabyte module. For more information about which games can be loaded with which sized RAM, open romsets.xml in your favorite text editor or github. The games are organized by size.
++
++## DE25-Nano
++
++Status: **ported, built once with timing met, not run on a board.** The project is `NeoGeo_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3); the DE10-Nano text of the core is unchanged, but `sys/` is newer.
++
++- MVS, AES and CD, with every chip and game size of the DE10-Nano build with a 128 MB module. The board has 128 MB soldered.
++- Not on this board: analog video and a second SDRAM module.
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).

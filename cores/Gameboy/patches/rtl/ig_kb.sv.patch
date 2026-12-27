@@ -1,0 +1,36 @@
+diff --git a/rtl/ig_kb.sv b/rtl/ig_kb.sv
+index ca22242d5ae1c10e64dc0dbba8c0bc8c09598d41..de0d8b8f3ed58beec03de3bf9368446dc29bd033 100644
+--- a/rtl/ig_kb.sv
++++ b/rtl/ig_kb.sv
+@@ -54,6 +54,11 @@ module ig_kb
+ 	input         serial_clk_in,
+ 	output reg    serial_data_out
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++reg ps2_last;
++reg m_last;
++`endif
+ 
+ localparam [7:0] IG_NONE = 8'h00;
+ 
+@@ -192,7 +197,9 @@ wire        ps2_pressed  = ps2_key[9];
+ wire        ps2_extended = ps2_key[8];
+ wire [7:0]  ps2_scancode = ps2_key[7:0];
+ 
++`ifndef MISTER_DE25
+ reg         ps2_last;
++`endif
+ reg         shift_held;
+ reg [7:0]   ig_key;        // pending keyboard byte (IG_NONE = none)
+ reg         key_sent;      // cleared on new press; set after first transfer
+@@ -203,7 +210,9 @@ reg [7:0]   raw_key;
+ // ---------------------------------------------------------------------------
+ wire        mouse_event  = (m_last != ps2_mouse[24]);
+ 
++`ifndef MISTER_DE25
+ reg         m_last;
++`endif
+ reg signed [15:0] m_x_acc;      // signed accumulator for X movement
+ reg signed [15:0] m_y_acc;      // signed accumulator for Y movement
+ reg [2:0]   m_btns;             // current button state {middle, right, left}

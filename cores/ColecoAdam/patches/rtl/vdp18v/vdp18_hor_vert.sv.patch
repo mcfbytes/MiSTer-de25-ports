@@ -1,0 +1,16 @@
+diff --git a/rtl/vdp18v/vdp18_hor_vert.sv b/rtl/vdp18v/vdp18_hor_vert.sv
+index 8efac41729a168510814016369f721bf5c1d8287..3c6a5ab31c7352d3b0e332b405113ec09bbae3e8 100644
+--- a/rtl/vdp18v/vdp18_hor_vert.sv
++++ b/rtl/vdp18v/vdp18_hor_vert.sv
+@@ -140,7 +140,11 @@ module vdp18_hor_vert
+       if (reset_i)
+         begin
+           cnt_hor_q <= hv_first_pix_text_c;
++`ifdef MISTER_DE25
++          cnt_vert_q <= (is_pal_g == 1) ? hv_first_line_pal_c : hv_first_line_ntsc_c; // a constant: no asynchronous load
++`else
+           cnt_vert_q <= first_line_s;
++`endif
+           hsync_n_o <= 1'b1;
+           vsync_n_o <= 1'b1;
+           hblank_q <= 1'b0;

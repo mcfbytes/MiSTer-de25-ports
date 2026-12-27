@@ -1,0 +1,43 @@
+diff --git a/rtl/cpu/wdc65c02/cpu_65c02.sv b/rtl/cpu/wdc65c02/cpu_65c02.sv
+index f515d7734fb6a86860cfb8bcc53d94d9443498df..b5554c3286a96c205a52b145359ed531139b24ac 100644
+--- a/rtl/cpu/wdc65c02/cpu_65c02.sv
++++ b/rtl/cpu/wdc65c02/cpu_65c02.sv
+@@ -408,6 +408,12 @@ module wdc65c02
+ 	// late: the first post-RTI OPCODE fetched from the IRR bank while its
+ 	// operands fetched from PRR - a mixed-bank instruction that sent cart
+ 	// games into the weeds (found by the Verilator harness on Soldier).
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++	localparam [5:0] S_VEC_HI  = 6'd35;
++	reg [5:0] state;
++	reg [7:0] idx_reg;        // X or Y for the active indexed mode
++`endif
+ 	assign rti_done = (state == S_VEC_HI) && (ir == 8'h40);
+ 
+ 	// Branch target low-byte adder and page-cross detect (offset in dl)
+@@ -516,7 +522,9 @@ module wdc65c02
+ 	localparam [5:0] S_BRK_PL  = 6'd32;
+ 	localparam [5:0] S_BRK_P   = 6'd33;
+ 	localparam [5:0] S_VEC_LO  = 6'd34;
++`ifndef MISTER_DE25
+ 	localparam [5:0] S_VEC_HI  = 6'd35;
++`endif
+ 	localparam [5:0] S_JMP_LO  = 6'd36;  // (abs)/(abs,X) pointer reads
+ 	localparam [5:0] S_JMP_HI  = 6'd37;
+ 	localparam [5:0] S_ZPR_RD  = 6'd38;  // BBR/BBS zp data read
+@@ -529,11 +537,15 @@ module wdc65c02
+ 	localparam [5:0] S_ZPR_M   = 6'd45;  // BBR/BBS second zp read
+ 	localparam [5:0] S_ZPR_FIX = 6'd46;  // BBR/BBS branch page fix
+ 
++`ifndef MISTER_DE25
+ 	reg [5:0] state;
++`endif
+ 	reg [2:0] nop8_cnt;
+ 	reg       idx_carry;      // page-cross flag from indexed low-byte add
+ 	reg       int_i_mask;     // I as seen by the interrupt sampler
++`ifndef MISTER_DE25
+ 	reg [7:0] idx_reg;        // X or Y for the active indexed mode
++`endif
+ 
+ 	// Deferred register/flag writeback (applied at instruction end)
+ 	task automatic do_writeback(input [2:0] dst, input [7:0] val);

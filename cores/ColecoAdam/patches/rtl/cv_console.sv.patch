@@ -1,0 +1,52 @@
+diff --git a/rtl/cv_console.sv b/rtl/cv_console.sv
+index 3fd4f9bca352aa742a6b2bed0b7f44295934a28a..a5eb6491dc66c57fe176562a9619936e215e3c89 100644
+--- a/rtl/cv_console.sv
++++ b/rtl/cv_console.sv
+@@ -489,7 +489,12 @@ module cv_console
+   );
+ `else
+ 
++`ifdef MISTER_DE25
++ // FAST_IO_G keeps its default '0': a Verilog 0 does not reach a std_logic generic as '0'
++ sn76489_audio #(.MIN_PERIOD_CNT_G(17)) psg_a(
++`else
+  sn76489_audio #(.FAST_IO_G(1'b0),.MIN_PERIOD_CNT_G(17)) psg_a(
++`endif
+                                           .clk_i(clk_i),
+                                           .en_clk_psg_i(clk_en_3m58_n_s),
+                                           .ce_n_i(psg_we_n_s),
+@@ -588,8 +593,14 @@ module cv_console
+    // Keyboard interface. Not sure how we should do this
+   logic [7:0]  kbd_status;
+   logic        kbd_status_upd;
++`ifdef MISTER_DE25
++  logic        lastkey_in_valid; // cv_adamnet drives it, nobody reads it
++  logic [7:0]  lastkey_in;
++  assign lastkey_in = 8'd0;
++`else
+   logic        lastkey_in_valid = 1; // FIXME!!!
+   logic [7:0]  lastkey_in;
++`endif
+   logic        lastkey_in_ack;
+   logic [7:0]  lastkey_out;
+ 
+@@ -607,6 +618,9 @@ module cv_console
+     (
+     .clk_i(clk_i),
+     .adam_reset_pcb_n_i(adam_reset_pcb_n_s),
++`ifdef MISTER_DE25 // repair: a reset inside a disk write
++    .reset_n_i(reset_n_i),
++`endif
+      //.z80_wr(clk_en_3m58_p1_s && ~wr_n_s && wr_z80), //wr_z80),
+     //.z80_rd(clk_en_3m58_p1_s && ~rd_n_s && rd_z80),
+     // AdamNet's master reads the PCB/DCBs from whatever the Z80 has mapped, so only accesses to
+@@ -829,6 +843,9 @@ end
+   //---------------------------------------------------------------------------
+   // Misc outputs
+   //---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++  assign ext_rom_a_o = 20'd0;   // upstream never drives it
++`endif
+   assign writer_rom_a_o    = a_s[14:0];
+   assign eos_rom_a_o       = a_s[13:0];
+   assign bios_rom_a_o      = a_s[12:0];

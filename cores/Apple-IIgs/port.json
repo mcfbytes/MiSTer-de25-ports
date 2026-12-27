@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Apple-IIgs_MiSTer",
+  "commit": "7adecdeaabd8bf00598bd8007f01fa2cc3bfbc63"
+ },
+ "framework": "2f1d795d78b70774b5d475132927347675d21e18",
+ "removed": [],
+ "tree": "5814a936437082381005f6072ebcbe9b09619c1f"
+}

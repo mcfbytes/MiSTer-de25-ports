@@ -1,0 +1,136 @@
+diff --git a/rtl/iec_drive/c1581_drv.sv b/rtl/iec_drive/c1581_drv.sv
+index ae9a435e70845de260a1a5926d4d6369bb236337..b747d5053590e321efe30eeca6fd0fd2cbb94887 100644
+--- a/rtl/iec_drive/c1581_drv.sv
++++ b/rtl/iec_drive/c1581_drv.sv
+@@ -58,6 +58,26 @@ module c1581_drv
+    output        out_we
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [23:0] cpu_a;
++wire [7:0] cpu_do;
++wire cpu_rw;
++wire [7:0] ram_do;
++wire [7:0] cia_do;
++wire cia_irq_n;
++wire [7:0] pa_out;
++wire [7:0] pb_out;
++wire sp_out;
++wire cnt_out;
++wire [7:0] via_do;
++wire via_irq;
++reg disk_chng_n;
++wire floppy_step;
++wire [7:0] wd_do;
++wire floppy_ready;
++wire [7:0] track_fdc;
++`endif
+ assign rom_addr = cpu_a[14:0];
+ 
+ reg wps_n = 0;
+@@ -84,14 +104,23 @@ wire  [7:0] cpu_di =
+     rom_cs ? rom_data :
+     8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire [23:0] cpu_a;
+ wire  [7:0] cpu_do;
+ wire        cpu_rw;
++`endif
+ 
+ T65 cpu
+ (
+    .clk(clk),
+    .enable(ph2_r),
++`ifdef MISTER_DE25
++   .bcd_en(1'b1),   // a VHDL default is not relied on across languages
++   .rdy(1'b1),
++   .abort_n(1'b1),
++   .nmi_n(1'b1),
++   .so_n(1'b1),
++`endif
+    .mode(2'b00),
+    .res_n(~reset),
+    .irq_n(cia_irq_n & ~via_irq),
+@@ -101,7 +130,9 @@ T65 cpu
+    .DO(cpu_do)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_do;
++`endif
+ iecdrv_mem #(8,13) ram
+ (
+    .clock_a(clk),
+@@ -114,8 +145,10 @@ iecdrv_mem #(8,13) ram
+    .q_b(ram_do)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] cia_do;
+ wire       cia_irq_n;
++`endif
+ 
+ assign     act_led    =  pa_out[6];
+ assign     pwr_led    =  pa_out[5];
+@@ -129,11 +162,15 @@ assign     iec_data_o = ~pb_out[1] & ~(pb_out[4] & ~iec_atn_i) & (~fast_dir | sp
+ assign     iec_fclk_o = ~fast_dir | cnt_out;
+ wire [7:0] pb_in      = {~iec_atn_i, wps_n, 3'b111, ~iec_clk_i, 1'b1, ~iec_data_i};
+ 
++`ifndef MISTER_DE25
+ wire [7:0] pa_out;
+ wire [7:0] pb_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire       sp_out;
+ wire       cnt_out;
++`endif
+ 
+ mos6526_8520 cia
+ (
+@@ -168,8 +205,10 @@ mos6526_8520 cia
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire [7:0] via_do;
+ wire       via_irq;
++`endif
+ wire [7:0] via_pa_o;
+ wire [7:0] via_pa_oe;
+ wire       via_ca2_o;
+@@ -223,16 +262,22 @@ iecdrv_via6522 via
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ reg disk_chng_n;
++`endif
+ always @(posedge clk) begin
+    if(img_mounted | reset) disk_chng_n <=0;
+    if(floppy_step) disk_chng_n <=1;
+ end
+ 
++`ifndef MISTER_DE25
+ wire       floppy_step;
+ wire [7:0] wd_do;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire floppy_ready;
++`endif
+ 
+ c1581_fdc1772 #(.IMG_TYPE(1), .EXT_MOTOR(1), .FD_NUM(1)) fdc
+ (
+@@ -268,7 +313,9 @@ c1581_fdc1772 #(.IMG_TYPE(1), .EXT_MOTOR(1), .FD_NUM(1)) fdc
+    .out_we(out_we)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] track_fdc;
++`endif
+ assign out_track = {track_fdc[6:0], 1'b0};
+ 
+ endmodule

@@ -1,0 +1,27 @@
+diff --git a/rtl/pia6520.v b/rtl/pia6520.v
+index 34ecc4ec982c96be9e9efaa375aeb2c789da2605..980da9674b32e4a0d69461137af21bee47cd9b0d 100644
+--- a/rtl/pia6520.v
++++ b/rtl/pia6520.v
+@@ -74,8 +74,10 @@ module pia6520
+ 	input            reset
+ );
+ 
++`ifndef MISTER_DE25
+ assign DDRB=ddrb;
+ assign DDRA=ddra;
++`endif
+ 
+ reg [7:0] ddra;
+ reg [5:0] cra;
+@@ -86,6 +88,11 @@ reg [7:0] ddrb;
+ reg [5:0] crb;
+ reg       irqb1;
+ reg       irqb2;
++`ifdef MISTER_DE25
++// after the declarations: Quartus Prime Pro takes a net used before them as undriven
++assign DDRB=ddrb;
++assign DDRA=ddra;
++`endif
+ 
+ // Register address offsets
+ parameter [1:0]

@@ -1,0 +1,16 @@
+diff --git a/rtl/Audio/audio_resampler.sv b/rtl/Audio/audio_resampler.sv
+index 55e615f1c38ba0d4f2841028f9944431e68ce83d..a19eead61cbb4f9256d1ab49888311caf23d155f 100644
+--- a/rtl/Audio/audio_resampler.sv
++++ b/rtl/Audio/audio_resampler.sv
+@@ -132,7 +132,11 @@ module audio_resampler
+ 	end
+ 
+ 	// Depth slices of 1K x 10 fit 3024 words in 6 blocks; width slices take 9.
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K", max_depth = 1024 *) reg [17:0] coeff_rom [0:3023];
++`else
+ 	(* ramstyle = "M10K", max_depth = 1024 *) reg [17:0] coeff_rom [0:3023];
++`endif
+ 	initial $readmemh(COEFF_FILE, coeff_rom);
+ 
+ 	reg signed [17:0] coeff_q;

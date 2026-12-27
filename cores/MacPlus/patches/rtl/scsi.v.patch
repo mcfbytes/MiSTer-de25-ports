@@ -1,0 +1,787 @@
+diff --git a/rtl/scsi.v b/rtl/scsi.v
+index 0e439d49e28da17ac2aacceafc7299d46eb8062a..169c6587fda70442b452c35860d4157812f48f73 100644
+--- a/rtl/scsi.v
++++ b/rtl/scsi.v
+@@ -144,6 +144,13 @@ reg [22:0] rd_hps_blk;   // READ ring: # of sectors the HPS has delivered this c
+ // schemes never collide on a port. The two-slot addresses are zero-extended to
+ // BUF_AW by assignment, so RING_LOG=1 still compiles and exactly reproduces the
+ // original double buffer.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg [31:0] data_cnt;
++wire cmd_write;
++reg buffer0_wr, buffer1_wr;
++wire        ca_io_active, ca_io_rd_w;
++`endif
+ wire [22:0] rd_cur_blk = data_cnt[31:9];                       // sector the Mac is reading
+ wire [RING_LOG-1:0] rd_hps_slot = rd_hps_blk[RING_LOG-1:0];
+ wire [BUF_AW-1:0] hps_addr_wr = {sd_buff_sel, sd_buff_addr};   // write flush: slot 0/1
+@@ -187,6 +194,10 @@ scsi_dpram #(.ADDRWIDTH(BUF_AW)) buffer1
+ );
+ 
+ reg old_io_ack;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire cmd_read;
++`endif
+ always @(posedge clk) begin
+ 	old_io_ack <= io_ack;
+ 	if (phase == PHASE_IDLE)
+@@ -247,6 +258,14 @@ assign io = (phase == PHASE_DATA_OUT) || (phase == PHASE_STATUS_OUT) || (phase =
+ // so the old term dropped the busy indication for that window and one extra
+ // byte could land in the slot the flush had not read yet.
+ wire   rd_cur_unfilled = (rd_cur_blk >= rd_hps_blk);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg        mounted = 0;
++reg wr_pending;
++reg io_rd_d;
++reg        data_complete;
++wire [31:0] data_len;
++`endif
+ wire   io_busy = (phase == PHASE_DATA_OUT && cmd_read && mounted && rd_cur_unfilled) ||
+                  (phase == PHASE_DATA_IN  && (io_wr | wr_pending | (io_ack & ~ca_io_active)) && data_cnt[9] == sd_buff_sel) ||
+                  (phase != PHASE_DATA_OUT && phase != PHASE_DATA_IN && (io_rd_d | io_wr | wr_pending | (io_ack & ~ca_io_active)));
+@@ -270,12 +289,55 @@ assign data_holdoff = !any_rst && ((phase == PHASE_DATA_OUT) || (phase == PHASE_
+ 
+ assign bsy = (phase != PHASE_IDLE);
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] cmd_dout;
++`endif
+ assign dout = (phase == PHASE_STATUS_OUT)?status:
+ 	 (phase == PHASE_MESSAGE_OUT)?`MSG_CMD_COMPLETE:
+ 	 (phase == PHASE_DATA_OUT)?cmd_dout:
+ 	 8'h00;
+ 
+ // de-multiplex different data sources
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] request_sense_dout;
++wire [7:0] inquiry_dout;
++wire [7:0] read_capacity_dout;
++wire [7:0] mode_sense_dout;
++reg [31:0] cd_hdr_addr_r  = 32'd0;   // READ HEADER address echo, CDB[2:5]
++wire cmd_inquiry;
++wire cmd_mode_sense;
++wire cmd_read_capacity;
++wire cmd_request_sense;
++wire cmd_cd_toc;
++wire cmd_cd_subq;
++wire cmd_cd_astat;
++wire cmd_cd_toc43;
++wire cmd_cd_t43f2;
++wire cmd_cd_t43f1;
++wire cmd_cd_subq43;
++wire cmd_cd_hdr;
++wire [7:0] cd_toc_dout;
++wire [7:0] cd_toc43_dout;
++wire [7:0] cd_toc2_dout;
++wire [7:0] cd_subq_dout;
++wire [7:0] cd_subq43_dout;
++wire [7:0] cd_astat_dout;
++assign cmd_dout = cmd_read?(data_cnt[0] ? buffer1_dout : buffer0_dout):
++		cmd_inquiry?inquiry_dout:
++		cmd_read_capacity?read_capacity_dout:
++		cmd_mode_sense?mode_sense_dout:
++		cmd_request_sense?request_sense_dout:
++		cmd_cd_toc?cd_toc_dout:
++		(cmd_cd_t43f2 || cmd_cd_t43f1)?cd_toc2_dout:
++		cmd_cd_toc43?cd_toc43_dout:
++		cmd_cd_subq?cd_subq_dout:
++		cmd_cd_subq43?cd_subq43_dout:
++		cmd_cd_astat?cd_astat_dout:
++		cmd_cd_hdr?cd_hdr_byte(data_cnt, cd_hdr_addr_r):
++		8'h00;
++`else
+ wire [7:0] cmd_dout =
+ 		cmd_read?(data_cnt[0] ? buffer1_dout : buffer0_dout):
+ 		cmd_inquiry?inquiry_dout:
+@@ -290,6 +352,7 @@ wire [7:0] cmd_dout =
+ 		cmd_cd_astat?cd_astat_dout:
+ 		cmd_cd_hdr?cd_hdr_byte(data_cnt, cd_hdr_addr_r):
+ 		8'h00;
++`endif
+ 
+ // REQUEST SENSE (0x03) response: fixed-format sense data, 18 bytes.
+ //   byte 0  = 0x70  current error, no valid information field
+@@ -302,12 +365,23 @@ wire [7:0] cmd_dout =
+ // is self-contradictory and gives a driver's retry logic nothing to act on. On
+ // the disk path there is exactly one error class, so the machinery is a register
+ // pair rather than the LC's CD state machine (see the sense latch below).
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg [3:0] sense_key = 4'd0;
++reg [7:0] sense_asc = 8'd0;
++assign request_sense_dout = (data_cnt == 32'd0 )?8'h70:
++		(data_cnt == 32'd2 )?{4'd0, sense_key}:
++		(data_cnt == 32'd7 )?8'h0a:
++		(data_cnt == 32'd12)?sense_asc:
++		8'h00;
++`else
+ wire [7:0] request_sense_dout =
+ 		(data_cnt == 32'd0 )?8'h70:
+ 		(data_cnt == 32'd2 )?{4'd0, sense_key}:
+ 		(data_cnt == 32'd7 )?8'h0a:
+ 		(data_cnt == 32'd12)?sense_asc:
+ 		8'h00;
++`endif
+ 
+ // CDROM INQUIRY: a SONY CDU-8004, byte-exact from MAME's
+ // nscsi_cdrom_apple_device (data taken from an AppleCD 150 ROM). This is not a
+@@ -348,6 +422,25 @@ endfunction
+ 
+ // output of inquiry command, identify as "SEAGATE ST225N" (disk) or the
+ // SONY CDU-8004 above (CD-ROM).
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] hd_inquiry_dout;
++assign inquiry_dout = (CDROM != 0) ? cd_inquiry_byte(data_cnt) : hd_inquiry_dout;
++assign hd_inquiry_dout = (data_cnt == 32'd4 )?8'd32:
++		(data_cnt == 32'd8 )?" ":(data_cnt == 32'd9 )?"S":
++		(data_cnt == 32'd10)?"E":(data_cnt == 32'd11)?"A":
++		(data_cnt == 32'd12)?"G":(data_cnt == 32'd13)?"A":
++		(data_cnt == 32'd14)?"T":(data_cnt == 32'd15)?"E":
++		(data_cnt == 32'd16)?" ":(data_cnt == 32'd17)?" ":
++		(data_cnt == 32'd18)?" ":(data_cnt == 32'd19)?" ":
++		(data_cnt == 32'd20)?" ":(data_cnt == 32'd21)?" ":
++		(data_cnt == 32'd22)?" ":(data_cnt == 32'd23)?" ":
++		(data_cnt == 32'd24)?" ":(data_cnt == 32'd25)?" ":
++		(data_cnt == 32'd26)?"S":(data_cnt == 32'd27)?"T":
++		(data_cnt == 32'd28)?"2":(data_cnt == 32'd29)?"2":
++		(data_cnt == 32'd30)?"5":(data_cnt == 32'd31)?"N" + {5'd0, ID}:
++		8'h00;
++`else
+ wire [7:0] inquiry_dout = (CDROM != 0) ? cd_inquiry_byte(data_cnt) : hd_inquiry_dout;
+ wire [7:0] hd_inquiry_dout =
+ 		(data_cnt == 32'd4 )?8'd32:  // length
+@@ -366,6 +459,7 @@ wire [7:0] hd_inquiry_dout =
+ 		(data_cnt == 32'd28)?"2":(data_cnt == 32'd29)?"2":
+ 		(data_cnt == 32'd30)?"5":(data_cnt == 32'd31)?"N" + {5'd0, ID}: // TESTING. ElectronAsh.
+ 		8'h00;
++`endif
+ 
+ // output of read capacity command
+ //wire [31:0] capacity = 32'd41056;   // 40960 + 96 blocks = 20MB
+@@ -373,7 +467,13 @@ wire [7:0] hd_inquiry_dout =
+ // Initialised: a CDROM target answers MODE SENSE before any image has ever been
+ // mounted (drive present, no disc), so the capacity bytes must not be X.
+ reg [31:0] capacity = 32'd0;
++`ifndef MISTER_DE25
+ reg        mounted = 0;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire cd_eject_pulse;
++`endif
+ always @(posedge clk) begin
+ 	// The CD keeps its disc across a reset, as a real AppleCD SC did. f254ffd
+ 	// emptied the drive here so the Plus ROM could not boot-scan a mounted CD
+@@ -424,6 +524,14 @@ always @(posedge clk) begin
+ 		mounted <= 0;
+ end
+ 
++`ifdef MISTER_DE25
++assign read_capacity_dout = (data_cnt == 32'd0 )?capacity[31:24]:
++		(data_cnt == 32'd1 )?capacity[23:16]:
++		(data_cnt == 32'd2 )?capacity[15:8]:
++		(data_cnt == 32'd3 )?capacity[7:0]:
++		(data_cnt == 32'd6 )?((CDROM != 0)?8'h08:8'd2):
++		8'h00;
++`else
+ wire [7:0] read_capacity_dout =
+ 		(data_cnt == 32'd0 )?capacity[31:24]:
+ 		(data_cnt == 32'd1 )?capacity[23:16]:
+@@ -431,6 +539,7 @@ wire [7:0] read_capacity_dout =
+ 		(data_cnt == 32'd3 )?capacity[7:0]:
+ 		(data_cnt == 32'd6 )?((CDROM != 0)?8'h08:8'd2): // block length 2048 (CD) / 512 (disk)
+ 		8'h00;
++`endif
+ 
+ // CDROM MODE SENSE(6): header + 8-byte block descriptor (12 bytes), with
+ // device-specific byte 0x80 (write-protected -- the medium is read-only) and
+@@ -507,6 +616,19 @@ function [7:0] cd_mode_sense_byte;
+ 	end
+ endfunction
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] hd_mode_sense_dout;
++reg [5:0]  cd_page_r      = 6'd0;    // MODE SENSE page code, CDB[2][5:0]
++assign mode_sense_dout = (CDROM == 0) ? hd_mode_sense_dout :
++		cd_mode_sense_byte(data_cnt, cd_page_r, capacity);
++assign hd_mode_sense_dout = (data_cnt == 32'd3 )?8'd8:
++		(data_cnt == 32'd5 )?capacity[23:16]:
++		(data_cnt == 32'd6 )?capacity[15:8]:
++		(data_cnt == 32'd7 )?capacity[7:0]:
++		(data_cnt == 32'd10 )?8'd2:
++		8'h00;
++`else
+ wire [7:0] mode_sense_dout =
+ 		(CDROM == 0) ? hd_mode_sense_dout :
+ 		cd_mode_sense_byte(data_cnt, cd_page_r, capacity);
+@@ -517,6 +639,7 @@ wire [7:0] hd_mode_sense_dout =
+ 		(data_cnt == 32'd7 )?capacity[7:0]:
+ 		(data_cnt == 32'd10 )?8'd2:
+ 		8'h00;
++`endif
+ 
+ // =====================================================================
+ // CD-ROM response synthesis. Every wire here folds to a constant when
+@@ -538,10 +661,14 @@ reg [1:0]  c1_op_r        = 2'b00;   // Apple READ TOC operation, CDB[9][7:6]
+ reg [7:0]  c1_trk_r       = 8'd0;    // Apple READ TOC track (BCD), CDB[5]
+ reg [7:0]  t43_start_r    = 8'd0;    // standard READ TOC start track, CDB[6]
+ reg [7:0]  t43_fmt_r      = 8'd0;    // standard READ TOC format byte, CDB[9]
++`ifndef MISTER_DE25
+ reg [5:0]  cd_page_r      = 6'd0;    // MODE SENSE page code, CDB[2][5:0]
++`endif
+ reg        cd_astat_vol_r = 1'b0;    // AUDIO STATUS asked for volumes, CDB[3]==1
+ reg [31:0] cd_alloc10_r   = 32'd0;   // raw 10-byte-CDB allocation, CDB[7:8]
++`ifndef MISTER_DE25
+ reg [31:0] cd_hdr_addr_r  = 32'd0;   // READ HEADER address echo, CDB[2:5]
++`endif
+ 
+ // ---- sub-channel ---------------------------------------------------------
+ // LIVE from the engine. These used to be constants, and that was NOT the
+@@ -678,6 +805,13 @@ reg [7:0]  cmd [9:0];
+ /* ----------------------- request data from/to io controller ----------------------- */
+ 
+ // CD-audio/TOC fetches own the address bus while their request is live.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg [31:0] lba;
++wire [31:0] ca_io_lba;
++reg [15:0] tlen;
++reg cmd_aborted;
++`endif
+ assign io_lba = ca_io_active ? ca_io_lba : lba;
+ 
+ // READ prefetch (ring): keep issuing sequential sector fetches while sectors
+@@ -711,6 +845,10 @@ wire req_rd = (phase == PHASE_DATA_OUT) && cmd_read && (data_len != 32'd0) &&
+ // suppress the REQ the abort needs in order to send its own status byte. An
+ // aborted command must not arm any NEW HPS transaction. See the abort branch in
+ // the phase FSM.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg data_in_seen;
++`endif
+ wire req_wr = ((((phase == PHASE_DATA_IN) && (data_cnt[8:0] == 0) && (data_cnt != 0)) ||
+                 ((phase == PHASE_STATUS_OUT) && data_in_seen))
+                && cmd_write && (data_len != 32'd0) && !cmd_aborted);
+@@ -719,14 +857,18 @@ wire req_wr = ((((phase == PHASE_DATA_IN) && (data_cnt[8:0] == 0) && (data_cnt !
+ // it keeps counting through STATUS_OUT and MESSAGE_OUT, so it is non-zero again
+ // the moment the status byte has gone out -- which is exactly when the tail
+ // flush of a rejected write used to fire.
++`ifndef MISTER_DE25
+ reg data_in_seen;
++`endif
+ always @(posedge clk) begin
+ 	if((phase == PHASE_IDLE) || (phase == PHASE_CMD_IN)) data_in_seen <= 0;
+ 	else if(phase == PHASE_DATA_IN) data_in_seen <= 1;
+ end
+ 
+ // wr_pending lives at module scope because io_busy must include it (see there).
++`ifndef MISTER_DE25
+ reg wr_pending;
++`endif
+ 
+ // Data-path io_rd (the sector-ring engine's own request). The MODULE OUTPUT is
+ // that ORed with the CD-audio engine's request.
+@@ -745,9 +887,15 @@ reg wr_pending;
+ // Three sites read io_rd_d (this register, io_busy, ca_grant) and exactly one
+ // reads the shared wire: the prefetch start guard, which is the interlock.
+ // Follows MacLC scsi.v:1812-1848 site for site.
++`ifndef MISTER_DE25
+ reg io_rd_d;
++`endif
+ assign io_rd = io_rd_d | ca_io_rd_w;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire wdog_abort;
++`endif
+ always @(posedge clk) begin
+ 	reg old_wr;
+ 	reg rd_busy;   // a read-prefetch sector fetch is outstanding
+@@ -800,7 +948,9 @@ always @(posedge clk) begin
+ 	stb_adv <= (old_ack & ~ack); // on falling edge
+ end
+ 
++`ifndef MISTER_DE25
+ reg buffer0_wr, buffer1_wr;
++`endif
+ 
+ // store data on rising edge of ack, ...
+ always @(posedge clk) begin
+@@ -823,8 +973,10 @@ end
+ 
+ // count data bytes. don't increase counter while we are waiting for data from
+ // the io controller
++`ifndef MISTER_DE25
+ reg [31:0] data_cnt;
+ reg        data_complete;
++`endif
+ 
+ // For block transfers tlen contains the number of 512 bytes blocks to transfer.
+ // Most other commands have the bytes length stored in the transfer length field.
+@@ -847,6 +999,26 @@ localparam [31:0] INQUIRY_LEN = (CDROM != 0) ? 32'd54 : 32'd36;
+ // <<2-scaled at latch time for READs only, so these must not use it.
+ // (latched as cd_alloc10_r at command completion -- see the CD decode block)
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire cmd_mode_select;
++wire cmd_cd_actl;
++assign data_len = cmd_read_capacity?32'd8:
++		 cmd_read?{ 7'd0, tlen, 9'd0 }:
++		 cmd_write?{ 7'd0, tlen, 9'd0 }:
++		 cmd_inquiry?((alloc_len < INQUIRY_LEN) ? alloc_len : INQUIRY_LEN):
++		 cmd_request_sense?((sense_len < 32'd18) ? sense_len : 32'd18):
++		 cmd_cd_toc?cd_alloc10_r:
++		 cmd_cd_toc43?cd_alloc10_r:
++		 cmd_cd_subq43?cd_alloc10_r:
++		 cmd_cd_subq?cd_alloc10_r:
++		 cmd_cd_astat?cd_alloc10_r:
++		 cmd_cd_hdr?cd_alloc10_r:
++		 cmd_cd_actl?cd_alloc10_r:
++		 ((CDROM != 0) && cmd_mode_select)?alloc_len:
++		 ((CDROM != 0) && cmd_mode_sense)?alloc_len:
++		 { 16'd0, tlen };
++`else
+ wire [31:0] data_len =
+ 		 cmd_read_capacity?32'd8:
+ 		 cmd_read?{ 7'd0, tlen, 9'd0 }:   // read command length is in 512 bytes blocks
+@@ -885,6 +1057,7 @@ wire [31:0] data_len =
+ 		 // path, which has always served the full `tlen`.
+ 		 ((CDROM != 0) && cmd_mode_sense)?alloc_len:
+ 		 { 16'd0, tlen };                 // anything else: length in bytes
++`endif
+ 
+ always @(posedge clk) begin
+ 	if((phase != PHASE_DATA_OUT) && (phase != PHASE_DATA_IN) && (phase != PHASE_STATUS_OUT) && (phase != PHASE_MESSAGE_OUT)) begin
+@@ -927,7 +1100,9 @@ end
+ // (see req_rd/req_wr) so the abort can get its own CHECK CONDITION out, and acts
+ // as the abort path's loop guard. Registered, so it is still 0 during the FIRST
+ // abort and 1 on any subsequent one.
++`ifndef MISTER_DE25
+ reg cmd_aborted;
++`endif
+ always @(posedge clk) begin
+ 	if(any_rst || (phase == PHASE_IDLE)) cmd_aborted <= 0;
+ 	else if(wdog_abort) cmd_aborted <= 1;
+@@ -941,13 +1116,28 @@ wire [7:0] op_code = cmd[0];
+ wire [2:0] cmd_group = op_code[7:5];
+ 
+ // check if a complete command has been received
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire cmd6_cpl;
++wire cmd10_cpl;
++wire cmd12_cpl;
++`endif
+ wire       cmd_cpl = cmd6_cpl || cmd10_cpl || cmd12_cpl;
++`ifdef MISTER_DE25
++assign cmd6_cpl = (cmd_group == 3'b000) && (cmd_cnt == 6);
++`else
+ wire       cmd6_cpl = (cmd_group == 3'b000) && (cmd_cnt == 6);
++`endif
+ // Apple CD vendor commands 0xC0-0xCE are ALL 10-byte CDBs (MAME
+ // nscsi_cdrom_apple_device: command & 0xf0 == 0xc0 -> 10).
+ wire       cmd_apple_cd_op = (CDROM != 0) && (op_code[7:4] == 4'hc);
++`ifdef MISTER_DE25
++assign cmd10_cpl = (((cmd_group == 3'b010) || (cmd_group == 3'b001)) && (cmd_cnt == 10))
++                       || (cmd_apple_cd_op && (cmd_cnt == 10));
++`else
+ wire       cmd10_cpl = (((cmd_group == 3'b010) || (cmd_group == 3'b001)) && (cmd_cnt == 10))
+                        || (cmd_apple_cd_op && (cmd_cnt == 10));
++`endif
+ // Group 5 (0xA0-0xBF) = 12-byte CDBs, defined in SCSI-1. Nothing completed them
+ // before: the target sat in PHASE_CMD_IN forever, holding BSY, so any 12-byte
+ // command from any initiator wedged the bus until a reset -- a latent hang, never
+@@ -955,9 +1145,27 @@ wire       cmd10_cpl = (((cmd_group == 3'b010) || (cmd_group == 3'b001)) && (cmd
+ // group-5 opcode CHECK with invalid-op and release the bus, which is what a real
+ // drive does. Only cmd[0..9] are stored (the array is 10 deep and out-of-range
+ // writes are discarded); bytes 10-11 of a group-5 CDB are reserved + CONTROL.
++`ifdef MISTER_DE25
++assign cmd12_cpl = (cmd_group == 3'b101) && (cmd_cnt == 12);
++`else
+ wire       cmd12_cpl = (cmd_group == 3'b101) && (cmd_cnt == 12);
++`endif
+ 
+ // https://en.wikipedia.org/wiki/SCSI_command
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire cmd_read6;
++wire cmd_read10;
++wire cmd_write6;
++wire cmd_write10;
++assign cmd_read = cmd_read6 || cmd_read10;
++assign cmd_read6 = (op_code == 8'h08);
++assign cmd_read10 = (op_code == 8'h28);
++assign cmd_write = cmd_write6 || cmd_write10;
++assign cmd_write6 = (op_code == 8'h0a);
++assign cmd_write10 = (op_code == 8'h2a);
++assign cmd_inquiry = (op_code == 8'h12);
++`else
+ wire       cmd_read = cmd_read6 || cmd_read10;
+ wire       cmd_read6 = (op_code == 8'h08);
+ wire       cmd_read10 = (op_code == 8'h28);
+@@ -965,11 +1173,21 @@ wire       cmd_write = cmd_write6 || cmd_write10;
+ wire       cmd_write6 = (op_code == 8'h0a);
+ wire       cmd_write10 = (op_code == 8'h2a);
+ wire       cmd_inquiry = (op_code == 8'h12);
++`endif
+ wire       cmd_format = (op_code == 8'h04);
++`ifdef MISTER_DE25
++assign cmd_mode_select = (op_code == 8'h15);
++assign cmd_mode_sense = (op_code == 8'h1a);
++`else
+ wire       cmd_mode_select = (op_code == 8'h15);
+ wire       cmd_mode_sense = (op_code == 8'h1a);
++`endif
+ wire       cmd_test_unit_ready = (op_code == 8'h00);
++`ifdef MISTER_DE25
++assign cmd_read_capacity = (op_code == 8'h25);
++`else
+ wire       cmd_read_capacity = (op_code == 8'h25);
++`endif
+ wire       cmd_read_buffer = (op_code == 8'h3b);  // fake
+ wire       cmd_write_buffer = (op_code == 8'h3c); // fake
+ wire       cmd_verify6 = (op_code == 8'h13); // fake
+@@ -979,24 +1197,43 @@ wire       cmd_verify10 = (op_code == 8'h2f); // fake
+ // target previously rejected it (cmd_ok=0 -> CHECK CONDITION), so on hardware --
+ // where a transient error triggers the recovery path -- the Mac could never
+ // clear the condition and wedged.
++`ifdef MISTER_DE25
++assign cmd_request_sense = (op_code == 8'h03);
++`else
+ wire       cmd_request_sense = (op_code == 8'h03);
++`endif
+ 
+ // ----- Apple CD-ROM command set (CDROM targets only; all fold to 0 on disks).
+ // Oracle: MAME nscsi_cdrom_apple_device.
+ wire       cmd_cd_eject     = (CDROM != 0) && (op_code == 8'hc0);  // EJECT DISC
++`ifdef MISTER_DE25
++assign cmd_cd_toc = (CDROM != 0) && (op_code == 8'hc1);
++assign cmd_cd_subq = (CDROM != 0) && (op_code == 8'hc2);
++assign cmd_cd_astat = (CDROM != 0) && (op_code == 8'hcc);
++assign cmd_cd_actl = (CDROM != 0) && (op_code == 8'hce);
++assign cmd_cd_toc43 = (CDROM != 0) && (op_code == 8'h43);
++`else
+ wire       cmd_cd_toc       = (CDROM != 0) && (op_code == 8'hc1);  // READ TOC (BCD/MSF)
+ wire       cmd_cd_subq      = (CDROM != 0) && (op_code == 8'hc2);  // READ Q SUBCODE (9 B)
+ wire       cmd_cd_astat     = (CDROM != 0) && (op_code == 8'hcc);  // AUDIO STATUS (6 B)
+ wire       cmd_cd_actl      = (CDROM != 0) && (op_code == 8'hce);  // AUDIO CONTROL (DataOut, discarded)
+ wire       cmd_cd_toc43     = (CDROM != 0) && (op_code == 8'h43);  // standard READ TOC
++`endif
+ // This used to answer 0x43 with a format-0 response whatever was asked, because
+ // it ignored CDB[9] entirely. The AppleCD driver's actual dialect on the
+ // CDU-8004 identity is format 2 (FULL TOC), with format 1 (SESSION INFO) as
+ // the other real ask, so the engine pre-renders all three and these select.
++`ifdef MISTER_DE25
++assign cmd_cd_t43f2 = cmd_cd_toc43 && (t43_fmt_r == 8'h80);
++assign cmd_cd_t43f1 = cmd_cd_toc43 && (t43_fmt_r == 8'h40);
++assign cmd_cd_subq43 = (CDROM != 0) && (op_code == 8'h42);
++assign cmd_cd_hdr = (CDROM != 0) && (op_code == 8'h44);
++`else
+ wire       cmd_cd_t43f2     = cmd_cd_toc43 && (t43_fmt_r == 8'h80);
+ wire       cmd_cd_t43f1     = cmd_cd_toc43 && (t43_fmt_r == 8'h40);
+ wire       cmd_cd_subq43    = (CDROM != 0) && (op_code == 8'h42);  // standard READ SUB-CHANNEL
+ wire       cmd_cd_hdr       = (CDROM != 0) && (op_code == 8'h44);  // READ HEADER
++`endif
+ wire       cmd_cd_prevent   = (CDROM != 0) && (op_code == 8'h1e);  // PREVENT/ALLOW MEDIUM REMOVAL
+ wire       cmd_cd_startstop = (CDROM != 0) && (op_code == 8'h1b);  // START/STOP UNIT
+ wire       cmd_cd_setspeed  = (CDROM != 0) && (op_code == 8'hbb);  // SET CD SPEED (12-byte CDB)
+@@ -1065,6 +1302,10 @@ wire  cd_needs_media = cmd_test_unit_ready || cmd_read || cmd_read_capacity ||
+ // DIFFERENT, earlier flag therefore opened a window where a TOC command took
+ // GOOD status and an all-zeros payload -- a driver cannot retry that, because
+ // nothing told it anything was wrong. One flag, used by both.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire        ca_toc_ready;
++`endif
+ wire  cd_no_media = (CDROM != 0) && (!mounted || !ca_toc_ready) && cd_needs_media;
+ 
+ // ---- UNIT ATTENTION after a reset ---------------------------------------
+@@ -1094,6 +1335,10 @@ wire  cd_no_media = (CDROM != 0) && (!mounted || !ca_toc_ready) && cd_needs_medi
+ reg   cd_unit_attn = 1'b0;
+ wire  cd_unit_attn_rej = (CDROM != 0) && cd_unit_attn
+                          && !cmd_inquiry && !cmd_request_sense;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire new_cmd;
++`endif
+ always @(posedge clk) begin
+ 	if (any_rst)                          cd_unit_attn <= (CDROM != 0);
+ 	else if (new_cmd && cd_unit_attn_rej) cd_unit_attn <= 1'b0;
+@@ -1124,6 +1369,10 @@ end
+ //
+ // INQUIRY is not gated (it is not in cd_needs_media): a real drive identifies
+ // itself while the disc is still coming up.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++parameter SPINUP_LOG = 27;              // 2^27 clks @31.3344MHz = ~4.3 s spin-up
++`endif
+ reg  [SPINUP_LOG:0] cd_spinup = 0;
+ wire cd_spinning_up = (CDROM != 0) && !cd_spinup[SPINUP_LOG];
+ wire cd_spinup_rej  = cd_spinning_up && cd_needs_media;
+@@ -1150,6 +1399,13 @@ wire  cd_hdr_msf_rej = cmd_cd_hdr && cmd[1][1];
+ // CDB address are both in 2048-byte logical blocks (the <<2 to 512-byte HPS
+ // sectors happens at latch time), and on the disk path both are 512-byte
+ // sectors.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [20:0] lba6;
++wire [31:0] lba10;
++wire [8:0]  tlen6;
++wire [15:0] tlen10;
++`endif
+ wire [31:0] cdb_lba  = cmd6_cpl ? {11'd0, lba6} : lba10;
+ wire [16:0] cdb_blks = cmd6_cpl ? {8'd0, tlen6} : {1'b0, tlen10};
+ // One PAST the last block addressed. Widened to 33 bits before the add: the
+@@ -1171,17 +1427,27 @@ wire  lba_out_of_range = (cmd_read || cmd_write) && mounted && (cdb_blks != 0) &
+ // an opcode we do not implement -- so the whole thing is these two registers.
+ // The CD target extends this latch with its media/audio conditions rather
+ // than adding a parallel CDROM-only path.
++`ifndef MISTER_DE25
+ reg [3:0] sense_key = 4'd0;
+ reg [7:0] sense_asc = 8'd0;
++`endif
+ reg       cd_prevent = 1'b0;   // PREVENT/ALLOW MEDIUM REMOVAL state
+ 
+ // New-command strobe: one clk on the CDB completing.
+ reg  cmd_cpl_d = 1'b0;
+ always @(posedge clk) cmd_cpl_d <= (phase == PHASE_CMD_IN) && cmd_cpl;
++`ifdef MISTER_DE25
++assign new_cmd = (phase == PHASE_CMD_IN) && cmd_cpl && !cmd_cpl_d;
++`else
+ wire new_cmd = (phase == PHASE_CMD_IN) && cmd_cpl && !cmd_cpl_d;
++`endif
+ 
+ // The eject actually happens (drops `mounted`) only if the medium is not locked.
++`ifdef MISTER_DE25
++assign cd_eject_pulse = new_cmd && cmd_cd_eject_any && !cd_prevent;
++`else
+ wire cd_eject_pulse = new_cmd && cmd_cd_eject_any && !cd_prevent;
++`endif
+ 
+ // ---- fetch-frontier violation detector -----------------------------------
+ // The frontier guard (`io_busy` -> `req`) is ADVISORY: it only removes REQ.
+@@ -1285,8 +1551,10 @@ always @(posedge clk) begin
+ end
+ 
+ // latch parameters once command is complete
++`ifndef MISTER_DE25
+ reg [31:0] lba;
+ reg [15:0] tlen;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (old_io_ack & ~io_ack) lba <= lba + 1'd1;
+@@ -1318,12 +1586,22 @@ end
+    
+ // logical block address
+ wire [7:0] cmd1 = cmd[1];
++`ifdef MISTER_DE25
++assign lba6 = { cmd1[4:0], cmd[2], cmd[3] };
++assign lba10 = { cmd[2], cmd[3], cmd[4], cmd[5] };
++`else
+ wire [20:0] lba6 = { cmd1[4:0], cmd[2], cmd[3] };
+ wire [31:0] lba10 = { cmd[2], cmd[3], cmd[4], cmd[5] };
++`endif
+ 
+ // transfer length
++`ifdef MISTER_DE25
++assign tlen6 = (cmd[4] == 0)?9'd256:{1'b0,cmd[4]};
++assign tlen10 = { cmd[7], cmd[8] };
++`else
+ wire [8:0]  tlen6 = (cmd[4] == 0)?9'd256:{1'b0,cmd[4]};
+ wire [15:0] tlen10 = { cmd[7], cmd[8] };
++`endif
+ 
+ 
+ // ---- bus watchdog --------------------------------------------------------
+@@ -1346,7 +1624,9 @@ wire [15:0] tlen10 = { cmd[7], cmd[8] };
+ // WDOG_LOG is overridden down to a few thousand cycles by the testbenches so the
+ // recovery can be exercised in reasonable sim time. The timeout VALUE is not the
+ // thing under test -- the recovery behaviour is.
++`ifndef MISTER_DE25
+ parameter SPINUP_LOG = 27;              // 2^27 clks @31.3344MHz = ~4.3 s spin-up
++`endif
+ parameter WDOG_LOG = 22;               // 2^22 clks @31.3344MHz = ~134 ms
+ 
+ // ---- IO-stall watchdog ----------------------------------------------------
+@@ -1376,7 +1656,11 @@ always @(posedge clk) begin
+ end
+ reg [WDOG_LOG-1:0] wdog = 0;
+ wire wdog_expired = &wdog;
++`ifdef MISTER_DE25
++assign wdog_abort = (wdog_expired && (phase != PHASE_IDLE)) || iostall_abort;
++`else
+ wire wdog_abort   = (wdog_expired && (phase != PHASE_IDLE)) || iostall_abort;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (any_rst || (phase == PHASE_IDLE) || stb_ack || stb_adv || io_busy || wdog_abort)
+@@ -1391,6 +1675,13 @@ end
+ // below. Clearing them here, ahead of every branch, covers the watchdog
+ // abort path too - a clear placed only in the final else would let a pulse
+ // stretch across an abort cycle.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire cd_audio_read_rej;
++reg         ca_cmd_stb   = 1'b0;
++reg         ca_read_stb  = 1'b0;
++reg         ca_eject_stb = 1'b0;
++`endif
+ always @(posedge clk) begin
+ 	ca_cmd_stb <= 1'b0; ca_read_stb <= 1'b0; ca_eject_stb <= 1'b0;
+ 	if(any_rst) begin
+@@ -1502,12 +1793,16 @@ end
+ // and audio-frame streaming from the HPS windows.
+ // =====================================================================
+ 
++`ifndef MISTER_DE25
+ wire        ca_io_active, ca_io_rd_w;
+ wire [31:0] ca_io_lba;
++`endif
+ wire  [7:0] ca_ast_code, ca_cur_ctrl, ca_cur_trk;
+ wire  [7:0] ca_abs_m, ca_abs_s, ca_abs_f, ca_rel_m, ca_rel_s, ca_rel_f;
+ wire  [7:0] ca_toc_q0, ca_toc_q1, ca_toc_q2, ca_toc_q3;
++`ifndef MISTER_DE25
+ wire        ca_toc_ready;
++`endif
+ wire  [7:0] ca_t43_q0, ca_t43_q1, ca_t43_q2, ca_t43_q3;
+ wire  [9:0] ca_t43_len;
+ wire  [7:0] ca_t2_q0, ca_t2_q1, ca_t2_q2, ca_t2_q3;
+@@ -1548,7 +1843,11 @@ wire  [8:0] ca_toc_base    = (c1_op_r == 2'b01) ? 9'd4 :
+ wire  [8:0] ca_toc_raw     = ca_toc_base + data_cnt[8:0];
+ wire  [8:0] ca_toc_addr    = (ca_toc_raw < 9'd404) ? ca_toc_raw
+                                                    : (9'd400 + {7'd0, ca_toc_raw[1:0]});
++`ifdef MISTER_DE25
++assign cd_toc_dout = ca_toc_ready ? ca_toc_q0 : 8'h00;
++`else
+ wire  [7:0] cd_toc_dout    = ca_toc_ready ? ca_toc_q0 : 8'h00;
++`endif
+ 
+ // Standard 0x43 format 0 (MSF form): 4-byte header then 8-byte descriptors.
+ // A start track other than 1 skips whole descriptors, and the header's u16be
+@@ -1578,9 +1877,15 @@ function [7:0] t43_hdr_fix;
+ 	              (cnt == 32'd0) ? {6'd0, flen[9:8]} :
+ 	              (cnt == 32'd1) ? flen[7:0] : raw;
+ endfunction
++`ifdef MISTER_DE25
++assign cd_toc43_dout = ca_toc_ready
++                          ? t43_hdr_fix(data_cnt, ca_t43_tot, ca_t43_flen, ca_t43_q0)
++                          : 8'h00;
++`else
+ wire  [7:0] cd_toc43_dout = ca_toc_ready
+                           ? t43_hdr_fix(data_cnt, ca_t43_tot, ca_t43_flen, ca_t43_q0)
+                           : 8'h00;
++`endif
+ 
+ // Format 2 (FULL TOC) / format 1 (SESSION INFO): the T2 plane IS the response
+ // image, linear addressing, session page at [496..507]. Zero-fill past the real
+@@ -1598,9 +1903,15 @@ function [7:0] sess_fix;
+ 	input [7:0]  raw;
+ 	sess_fix = (cnt >= 32'd12) ? 8'h00 : raw;
+ endfunction
++`ifdef MISTER_DE25
++assign cd_toc2_dout = !ca_toc_ready ? 8'h00 :
++                           cmd_cd_t43f1 ? sess_fix(data_cnt, ca_t2_q0)
++                                        : t2_fix(data_cnt, ca_t2_len, ca_t2_q0);
++`else
+ wire  [7:0] cd_toc2_dout = !ca_toc_ready ? 8'h00 :
+                            cmd_cd_t43f1 ? sess_fix(data_cnt, ca_t2_q0)
+                                         : t2_fix(data_cnt, ca_t2_len, ca_t2_q0);
++`endif
+ 
+ // ---- live sub-channel / audio status serving ----------------------------
+ // The engine's position registers only become readable here, where they are in
+@@ -1614,6 +1925,18 @@ wire  [7:0] cd_toc2_dout = !ca_toc_ready ? 8'h00 :
+ wire  [7:0] ca_ast_std  = (ca_ast_code == 8'd0) ? 8'h11 :
+                           (ca_ast_code == 8'd1) ? 8'h12 : CD_AST_STOPPED;
+ 
++`ifdef MISTER_DE25
++assign cd_subq_dout = cd_subq_byte(data_cnt, ca_cur_trk,
++                                          ca_rel_m, ca_rel_s, ca_rel_f,
++                                          ca_abs_m, ca_abs_s, ca_abs_f);
++assign cd_subq43_dout = cd_subq43_byte(data_cnt, ca_ast_std,
++                                            ca_cur_ctrl, ca_cur_trk,
++                                            ca_abs_m, ca_abs_s, ca_abs_f,
++                                            ca_rel_m, ca_rel_s, ca_rel_f);
++assign cd_astat_dout = cd_astat_byte(data_cnt, cd_astat_vol_r,
++                                           ca_ast_code, ca_cur_ctrl,
++                                           ca_abs_m, ca_abs_s, ca_abs_f);
++`else
+ wire  [7:0] cd_subq_dout   = cd_subq_byte(data_cnt, ca_cur_trk,
+                                           ca_rel_m, ca_rel_s, ca_rel_f,
+                                           ca_abs_m, ca_abs_s, ca_abs_f);
+@@ -1624,11 +1947,16 @@ wire  [7:0] cd_subq43_dout = cd_subq43_byte(data_cnt, ca_ast_std,
+ wire  [7:0] cd_astat_dout  = cd_astat_byte(data_cnt, cd_astat_vol_r,
+                                            ca_ast_code, ca_cur_ctrl,
+                                            ca_abs_m, ca_abs_s, ca_abs_f);
++`endif
+ 
+ // A data READ aimed at an audio track must CHECK, not be served as garbage.
+ // Without this an audio-only disc mounts with a non-zero capacity and returns
+ // the audio extent as if it were a filesystem.
++`ifdef MISTER_DE25
++assign cd_audio_read_rej = (CDROM != 0) && mounted && cmd_read && ca_disc_audio;
++`else
+ wire        cd_audio_read_rej = (CDROM != 0) && mounted && cmd_read && ca_disc_audio;
++`endif
+ 
+ 
+ 
+@@ -1637,9 +1965,11 @@ wire        cd_audio_read_rej = (CDROM != 0) && mounted && cmd_read && ca_disc_a
+ // harmless with them low - it still acquires the TOC on the mount pulse,
+ // which is what makes this stage independently testable (a TOC fetch shows
+ // up on PIOS as win=TOC, the first thing that actually exercises the tag).
++`ifndef MISTER_DE25
+ reg         ca_cmd_stb   = 1'b0;
+ reg         ca_read_stb  = 1'b0;
+ reg         ca_eject_stb = 1'b0;
++`endif
+ 
+ // CD Audio Control page 0x0E output ports. MODE SELECT does not write these
+ // yet, so default to the drive's power-on state: port 0 = left at full, port
+@@ -1726,14 +2056,30 @@ module scsi_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=9)
+ 	input	[ADDRWIDTH-1:0] address_a,
+ 	input	[DATAWIDTH-1:0] data_a,
+ 	input	                wren_a,
++`ifdef MISTER_DE25
++	output     [DATAWIDTH-1:0] q_a,
++`else
+ 	output reg [DATAWIDTH-1:0] q_a,
++`endif
+ 
+ 	input	[ADDRWIDTH-1:0] address_b,
+ 	input	[DATAWIDTH-1:0] data_b,
+ 	input	                wren_b,
++`ifdef MISTER_DE25
++	output     [DATAWIDTH-1:0] q_b
++`else
+ 	output reg [DATAWIDTH-1:0] q_b
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++a5_tdp #(.ABITS(ADDRWIDTH), .BYTES(1), .BSIZE(DATAWIDTH)) ram
++(
++	.clock(clock),
++	.address_a(address_a), .data_a(data_a), .wren_a(wren_a), .byteena_a(1'b1), .q_a(q_a),
++	.address_b(address_b), .data_b(data_b), .wren_b(wren_b), .byteena_b(1'b1), .q_b(q_b)
++);
++`else
+ reg [DATAWIDTH-1:0] ram[0:(1<<ADDRWIDTH)-1];
+ 
+ always @(posedge clock) begin
+@@ -1753,5 +2099,6 @@ always @(posedge clock) begin
+ 		q_b <= ram[address_b];
+ 	end
+ end
++`endif
+ 
+ endmodule

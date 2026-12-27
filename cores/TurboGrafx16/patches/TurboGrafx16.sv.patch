@@ -1,0 +1,607 @@
+diff --git a/TurboGrafx16.sv b/TurboGrafx16.sv
+index 4c644e27b77c1095dc6f4d1afab04d6cf142caba..4327e18f31d228b729b94cadb7996eecad99e1ee 100644
+--- a/TurboGrafx16.sv
++++ b/TurboGrafx16.sv
+@@ -34,6 +34,76 @@ module emu
+ 	localparam LITE = 0;
+ `endif
+ 
++`ifdef MISTER_DE25
++// Declared here because the DE10 text uses them before it declares them (Quartus Prime Pro: Warnings 16746, 16788).
++wire        clk_sys, clk_ram, clk_ph;
++wire        pll_locked;
++wire [63:0] status;
++wire        forced_scandoubler;
++wire        ioctl_wr;
++wire        reset;
++wire        cart_download;
++wire        overscan;
++wire  [2:0] scale;
++reg         osd_btn = 0;
++wire [35:0] EXT_BUS;
++wire        snac = 1'b0;      // the board has no user port
++wire        use_sdr = 1'b1;   // the SDRAM is on the board: no DDR3 copy of the ROM
++wire        gg_avail;
++reg [128:0] gg_code;
++wire        rom_rd, rom_sdrdy;
++wire        rom_ddrdy = 1'b1, ram_ddrdy = 1'b1;
++wire [21:0] rom_rdaddr;
++wire  [7:0] rom_sdata;
++wire  [7:0] rom_ddata = 8'h00;
++reg  [23:0] romwr_a;
++wire [15:0] romwr_d;
++reg         rom_wr = 0;
++wire        sd_wrack;
++wire        dd_wrack = rom_wr;
++reg   [1:0] populous;
++reg         sgx;
++wire [10:0] bram_addr;
++wire  [7:0] bram_data;
++wire  [7:0] bram_q;
++wire        bram_wr;
++reg         bk_ena = 0;
++reg         bk_loading = 0;
++reg         bk_state = 0;
++reg         bk_pending;
++wire        bk_int;
++wire  [1:0] joy_out;
++wire  [3:0] joy_in;
++reg   [2:0] joy_port;
++reg   [1:0] joyrept_0, joyrept_1, joyrept_2, joyrept_3, joyrept_4;
++reg   [6:0] pachinko;
++wire  [7:0] mouse_data;
++reg   [1:0] mouse_cnt;
++reg   [7:0] ms_x, ms_y;
++wire        xe1_trg1, xe1_trg2, xe1_runbtn, xe1_selbtn;
++wire  [3:0] xe1_data;
++wire        mb128_ena;
++wire        mb128_Active;
++wire  [3:0] mb128_Data;
++reg         cd_en = 0;
++wire        cd_dat_req;
++reg  [15:0] cd_dat;
++reg         cd_data_wr, cd_audio_wr, cd_subcode_wr;
++reg         cd_dat_byte;
++reg         cd_dm;
++wire  [2:0] r, g, b;
++wire        hs, vs, hbl, vbl, bw;
++wire        ce_vid;
++wire  [7:0] R, G, B;
++wire        HS, VS, HBlank, VBlank;
++`ifndef DEBUG_BUILD
++wire        VDC_BG_EN = 1'b1, VDC_SPR_EN = 1'b1;
++wire  [1:0] VDC_GRID_EN = 2'd0;
++wire        CPU_PAUSE_EN = 1'b0;
++wire        PSG_EN = 1'b1, CDDA_EN = 1'b1, ADPCM_EN = 1'b1;
++`endif
++`endif
++
+ assign ADC_BUS  = 'Z;
+ assign VGA_F1 = 0;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+@@ -79,7 +149,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"TGFX16;", `SYS_LW_CAPS ";",
++`else
+ 	"TGFX16;;",
++`endif
+ 	"FS0,PCEBIN,Load TurboGrafx;",
+ `ifndef DEBUG_BUILD
+ 	"FS1,SGX,Load SuperGrafx;",
+@@ -119,17 +193,21 @@ parameter CONF_STR = {
+ 	"P2,Hardware;",
+ 	"P2-;",
+ 	"P2O3,ROM Data Swap,No,Yes;",
++`ifndef MISTER_DE25
+ `ifdef DEBUG_BUILD
+ 	"P2O6,ROM Storage,SDRAM,DDR3;",
+ `else
+ 	"D4H2P2O6,ROM Storage,SDRAM,SDRAM;",
+ 	"D4H3P2O6,ROM Storage,DDR3,DDR3;",
++`endif
+ `endif
+ 	"P2-;",
+ 	"P2OE,Arcade Card,Disabled,Enabled;",
+ 	"P2O1,CD Seek,Normal,Fast;",
+ 	"P2-;",
++`ifndef MISTER_DE25
+ 	"P2OD,USER I/O,Off,SNAC;",
++`endif
+ 	"H5P2OL,MB128,Disabled,Enabled;",
+ 	"P2-;",
+ 	"D0P2RC,Format Backup RAM;",
+@@ -146,11 +224,20 @@ parameter CONF_STR = {
+ };
+ 
+ 
++`ifndef MISTER_DE25
+ reg osd_btn = 0;
++`endif
++`ifdef MISTER_DE25
++integer timeout = 0;
++reg     has_bootrom = 0;
++reg     last_rst = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
+ 	reg	has_bootrom = 0;
+ 	reg	last_rst = 0;
++`endif
+ 
+ 	if (reset) last_rst = 0;
+ 	if (status[0]) last_rst = 1;
+@@ -168,6 +255,18 @@ end
+ 
+ ////////////////////   CLOCKS   ///////////////////
+ 
++`ifdef MISTER_DE25
++// de25/core_mhz: clk_ram, clk_sys, and clk_ram at the SDRAM_CLK phase
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_ram),
++	.outclk_1(clk_sys),
++	.outclk_2(clk_ph),
++	.locked(pll_locked)
++);
++`else
+ wire clk_sys, clk_ram;
+ wire pll_locked;
+ 
+@@ -179,10 +278,13 @@ pll pll
+ 	.outclk_1(clk_sys),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire [11:0] joy_0, joy_1, joy_2, joy_3, joy_4;
+@@ -191,11 +293,15 @@ wire  [7:0] pd_0;
+ 
+ wire        ioctl_download;
+ wire  [7:0] ioctl_index;
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
++`endif
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_dout;
+ reg         ioctl_wait;
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
+ 
+ reg  [31:0] sd_lba;
+ reg         sd_rd = 0;
+@@ -266,7 +372,11 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ 	.EXT_BUS(EXT_BUS)
+ );
+ 
++`ifdef MISTER_DE25
++assign reset = (RESET | status[0] | buttons[1] | bk_loading);
++`else
+ wire reset = (RESET | status[0] | buttons[1] | bk_loading);
++`endif
+ 
+ `ifdef DEBUG_PALETTES
+ wire palette_download = ioctl_download & (ioctl_index[5:0] == 6'h03 || (ioctl_index[7:6] == 1 && ~|ioctl_index));
+@@ -274,12 +384,20 @@ wire palette_download = ioctl_download & (ioctl_index[5:0] == 6'h03 || (ioctl_in
+ 
+ wire code_index      = &ioctl_index;
+ wire code_download   = ioctl_download & code_index;
++`ifdef MISTER_DE25
++assign cart_download = ioctl_download & (ioctl_index[5:0] <= 6'h01);
++`else
+ wire cart_download   = ioctl_download & (ioctl_index[5:0] <= 6'h01);
++`endif
+ wire cd_data_download = ioctl_download & (ioctl_index[5:0] == 6'h02);
+ wire cd_audio_download = ioctl_download & (ioctl_index[5:0] == 6'h03);
+ wire cd_subcode_download = ioctl_download & (ioctl_index[5:0] == 6'h04);
+ 
++`ifdef MISTER_DE25
++assign overscan = ~status[17];
++`else
+ wire overscan = ~status[17];
++`endif
+ 
+ wire [95:0] cd_comm;
+ wire        cd_comm_send;
+@@ -389,7 +507,9 @@ pce_top #(LITE) pce_top
+ 
+ //CD communication
+ 
++`ifndef MISTER_DE25
+ wire  [35:0] EXT_BUS;
++`endif
+ reg  [112:0] cd_in = 0;
+ wire [112:0] cd_out;
+ hps_ext hps_ext
+@@ -400,16 +520,26 @@ hps_ext hps_ext
+ 	.cd_out(cd_out)
+ );
+ 
++`ifndef MISTER_DE25
+ reg cd_en = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(img_mounted && img_size) cd_en <= 1;
+ 	if(cart_download) cd_en <= 0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg         cd_dat_req;
++`endif
++`ifdef MISTER_DE25
++reg cd_out112_last = 1;
++reg cd_comm_send_old = 0, cd_dataout_send_old = 0, cd_dat_req_old = 0, cd_reset_req_old = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg cd_out112_last = 1;
+ 	reg cd_comm_send_old = 0, cd_dataout_send_old = 0, cd_dat_req_old = 0, cd_reset_req_old = 0;
++`endif
+ 
+ 	cd_stat_rec <= 0;
+ 	cd_dataout_req <= 0;
+@@ -451,10 +581,12 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] cd_dat;
+ reg        cd_data_wr,cd_audio_wr,cd_subcode_wr;
+ reg        cd_dat_byte;
+ reg        cd_dm;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_download;
+ 	reg head_pos, cd_dat_write;
+@@ -501,12 +633,14 @@ end
+ 
+ ////////////////////////////  VIDEO  ///////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [2:0] r,g,b;
+ wire hs,vs;
+ wire hbl,vbl;
+ wire bw;
+ 
+ wire ce_vid;
++`endif
+ assign CLK_VIDEO = clk_ram;
+ 
+ reg ce_pix;
+@@ -542,6 +676,9 @@ end
+ 
+ logic [23:0] pal_color;
+ 
++`ifdef MISTER_DE25
++tgfx_palette_rom palette_ram (.clock(CLK_VIDEO), .address({g,r,b}), .q(pal_color));
++`else
+ dpram #(
+ 	.addr_width(9),
+ 	.data_width(24),
+@@ -560,6 +697,7 @@ dpram #(
+ 	.wren_b(ioctl_wr)
+ `endif
+ );
++`endif
+ 
+ logic [7:0] r1, b1, g1;
+ 
+@@ -588,11 +726,17 @@ color_mix color_mix
+ 	.VBlank_out(VBlank)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] R,G,B;
+ wire HS,VS;
+ wire HBlank,VBlank;
++`endif
+ 
++`ifdef MISTER_DE25
++assign scale = status[10:8];
++`else
+ wire [2:0] scale = status[10:8];
++`endif
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+ 
+ assign VGA_SL = sl[1:0];
+@@ -725,6 +869,22 @@ assign AUDIO_MIX = status[40:39];
+ 
+ ////////////////////////////  MEMORY  //////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
++
++// SDRAM init: locked through two flops (false path to flop 0), then 381 us of clock before the first command
++reg  [1:0] sdram_lock = 0;
++reg [15:0] sdram_wait = 0;
++always @(posedge clk_ram) begin
++	sdram_lock <= {sdram_lock[0], pll_locked};
++	if(~sdram_lock[1]) sdram_wait <= 0;
++	else if(~sdram_wait[15]) sdram_wait <= sdram_wait + 1'd1;
++end
++
++// the CPU is out of reset: the controller keeps refreshes away from its first access
++reg cpu_run = 0;
++always @(posedge clk_sys) cpu_run <= ~(reset | cart_download);
++`else
+ reg use_sdr = 0;
+ always @(posedge clk_ram) if(~rom_rd) use_sdr <= LITE ? ~status[6] : |sdram_sz[14:0];
+ 
+@@ -750,12 +910,19 @@ ddram ddram
+ 	.rd_rdy(rom_ddrdy),
+ 	.dout(rom_ddata)
+ );
++`endif
+ 
+ sdram sdram
+ (
+ 	.*,
+ 
++`ifdef MISTER_DE25
++	.init(~sdram_wait[15]),
++	.clk_ph(clk_ph),
++	.run(cpu_run),
++`else
+ 	.init(~pll_locked),
++`endif
+ 	.clk(clk_ram),
+ 	.clkref(ce_rom),
+ 
+@@ -773,17 +940,23 @@ sdram sdram
+ 
+ 
+ wire        romwr_ack;
++`ifdef MISTER_DE25
++assign romwr_d = status[3] ?
++`else
+ reg  [23:0] romwr_a;
+ wire [15:0] romwr_d = status[3] ?
++`endif
+ 		{ ioctl_dout[8], ioctl_dout[9], ioctl_dout[10],ioctl_dout[11],ioctl_dout[12],ioctl_dout[13],ioctl_dout[14],ioctl_dout[15],
+ 		  ioctl_dout[0], ioctl_dout[1], ioctl_dout[2], ioctl_dout[3], ioctl_dout[4], ioctl_dout[5], ioctl_dout[6], ioctl_dout[7] }
+ 		: ioctl_dout;
+ 
++`ifndef MISTER_DE25
+ reg  rom_wr = 0;
+ wire sd_wrack, dd_wrack;
+ 
+ reg [1:0] populous;
+ reg sgx;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_download, old_reset;
+ 
+@@ -818,8 +991,10 @@ end
+ 
+ ////////////////////////////  CODES  ///////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg [128:0] gg_code;
+ wire gg_avail;
++`endif
+ 
+ // Code layout:
+ // {clock bit, code flags,     32'b address, 32'b compare, 32'b replace}
+@@ -850,7 +1025,11 @@ end
+ 
+ ////////////////////////////  INPUT  ///////////////////////////////////
+ 
++`ifdef MISTER_DE25
++logic [15:0] joy_data;
++`else
+ wire [15:0] joy_data;
++`endif
+ always_comb begin
+ 	case (joy_port)
+ 		0: joy_data = (status[27:26] == 2'b01) ? {mouse_data, mouse_data} :
+@@ -866,10 +1045,18 @@ always_comb begin
+ 	endcase
+ end
+ 
++`ifndef MISTER_DE25
+ reg [6:0] pachinko;
++`endif
++`ifdef MISTER_DE25
++reg use_paddle = 0;
++reg old_pd = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg use_paddle = 0;
+ 	reg old_pd = 0;
++`endif
+ 
+ 	old_pd <= pd_0[5];
+ 	if(old_pd ^ pd_0[5]) use_paddle <= 1;
+@@ -890,6 +1077,19 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++logic [3:0] mouse_hi;
++assign mouse_data = {mouse_hi, ~{ joy_0[7:6] | {ps2_mouse_ext[8], ps2_mouse_ext[9]} , ps2_mouse[0], ps2_mouse[1]}};
++
++always_comb begin
++	case (mouse_cnt)
++		0: mouse_hi = ms_x[7:4];
++		1: mouse_hi = ms_x[3:0];
++		2: mouse_hi = ms_y[7:4];
++		3: mouse_hi = ms_y[3:0];
++	endcase
++end
++`else
+ wire [7:0] mouse_data;
+ assign mouse_data[3:0] = ~{ joy_0[7:6] | {ps2_mouse_ext[8], ps2_mouse_ext[9]} , ps2_mouse[0], ps2_mouse[1]};
+ 
+@@ -901,10 +1101,14 @@ always_comb begin
+ 		3: mouse_data[7:4] = ms_y[3:0];
+ 	endcase
+ end
++`endif
+ 
+ reg [3:0] joy_latch;
++`ifndef MISTER_DE25
+ reg [2:0] joy_port;
++`endif
+ reg [3:0] scan_counter = 0;
++`ifndef MISTER_DE25
+ reg [1:0] joyrept_0;
+ reg [1:0] joyrept_1;
+ reg [1:0] joyrept_2;
+@@ -912,10 +1116,16 @@ reg [1:0] joyrept_3;
+ reg [1:0] joyrept_4;
+ reg [1:0] mouse_cnt;
+ reg [7:0] ms_x, ms_y;
++`endif
+ 
++`ifdef MISTER_DE25
++reg high_buttons = 0;
++`endif
+ always @(posedge clk_sys) begin : input_block
+ 	reg  [1:0] last_gp;
++`ifndef MISTER_DE25
+ 	reg        high_buttons = 0;
++`endif
+ 	reg [14:0] mouse_to;
+ 	reg        ms_stb;
+ 	reg  [7:0] msr_x, msr_y;
+@@ -979,7 +1189,9 @@ always @(posedge clk_sys) begin : input_block
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire snac = status[13];
++`endif
+ 
+ // Index Name    HDMI System
+ // 0   = D+    = 2  = d1/right/2
+@@ -989,6 +1201,7 @@ wire snac = status[13];
+ // 4   = RX+   = 6  = CLR
+ // 5   = RX-   = 3  = d2/down/sel
+ 
++`ifndef MISTER_DE25
+ reg [3:0] snac_dat;
+ reg       snac_sel, snac_clr;
+ always @(posedge clk_sys) begin
+@@ -1007,6 +1220,12 @@ always @(posedge clk_sys) begin
+ 	snac_clr <= |clsr;
+ end
+ 
++`endif
++`ifdef MISTER_DE25
++assign joy_in = (mb128_ena & mb128_Active) ? mb128_Data : joy_latch;
++
++assign USER_OUT = '1;
++`else
+ wire [1:0] joy_out;
+ wire [3:0] joy_in = snac ? snac_dat : (mb128_ena & mb128_Active) ? mb128_Data : joy_latch;
+ 
+@@ -1017,6 +1236,7 @@ wire xe1_trg2;
+ wire xe1_runbtn;
+ wire xe1_selbtn;
+ wire [3:0] xe1_data;
++`endif
+ 
+ XE1AP #(43) XE1AP		// 43 clock cycles per microsecond
+ (
+@@ -1045,9 +1265,13 @@ XE1AP #(43) XE1AP		// 43 clock cycles per microsecond
+ 
+ wire [15:0] mb128_dout;
+ wire        mb128_dirty;
++`ifdef MISTER_DE25
++assign      mb128_ena = status[21];
++`else
+ wire        mb128_ena = status[21];
+ wire        mb128_Active;
+ wire  [3:0] mb128_Data;
++`endif
+ 
+ MB128 MB128
+ (
+@@ -1068,7 +1292,9 @@ MB128 MB128
+ 	.bk_written(mb128_dirty)
+ );
+ 
++`ifndef MISTER_DE25
+ reg bk_pending;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if (bk_ena && ~OSD_STATUS && (bram_wr || mb128_dirty))
+@@ -1077,16 +1303,22 @@ always @(posedge clk_sys) begin
+ 		bk_pending <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [10:0] bram_addr;
+ wire  [7:0] bram_data;
+ wire  [7:0] bram_q;
+ wire        bram_wr;
++`endif
+ 
+ wire        format = status[12];
+ reg   [3:0] defbram = 4'hF;
+ reg  [15:0] defval[4] = '{ 16'h5548, 16'h4D42, 16'h8800, 16'h8010 }; //{ HUBM,0x00881080 };
+ 
++`ifdef MISTER_DE25
++assign      bk_int = !sd_lba[31:2];
++`else
+ wire        bk_int = !sd_lba[31:2];
++`endif
+ wire [15:0] bk_int_dout;
+ 
+ assign      sd_buff_din = bk_int ? bk_int_dout : mb128_dout;
+@@ -1109,7 +1341,9 @@ dpram_difclk #(11,8,10,16) backram
+ wire downloading = cart_download;
+ reg old_downloading = 0;
+ 
++`ifndef MISTER_DE25
+ reg bk_ena = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 
+ 	old_downloading <= downloading;
+@@ -1121,12 +1355,21 @@ end
+ 
+ wire bk_load    = status[16];
+ wire bk_save    = status[7] | (bk_pending & OSD_STATUS && status[23]);
++`ifndef MISTER_DE25
+ reg  bk_loading = 0;
+ reg  bk_state   = 0;
++`endif
+ 
++`ifdef MISTER_DE25
++reg old_load = 0, old_save = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_format;
++`ifdef MISTER_DE25
++	reg old_ack;
++`else
+ 	reg old_load = 0, old_save = 0, old_ack;
++`endif
+ 	reg mb128sz;
+ 
+ 	old_load <= bk_load;
+@@ -1227,6 +1470,8 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`elsif MISTER_DE25
++// declared at the top of the file
+ `else
+ 
+ wire VDC_BG_EN  = 1;

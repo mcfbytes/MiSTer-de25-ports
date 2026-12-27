@@ -1,0 +1,52 @@
+diff --git a/rtl/ted.v b/rtl/ted.v
+index 2a22153cb740ccd79e163747d11432c06c2f3f01..170a6dc90e4a41ec7385b4bebdee203f8df173d5 100644
+--- a/rtl/ted.v
++++ b/rtl/ted.v
+@@ -165,8 +165,14 @@ reg reverse=1'b0,stop=1'b0,mcm=1'b0,csel=1'b0;												        // $FF07 contr
+ reg [2:0] xscroll=3'b0;																				// $FF07 bits 0-2, horizontal scroll regitser
+ reg reverse_reg=1'b0,mcm_reg=1'b0;																    // delayed registered values of REVERSE and ECM
+ reg [7:0] keylatch=8'hff;																			// $FF08 keyboard latch
++`ifdef MISTER_DE25
++reg Cnt1Irq=1'b0,Cnt2Irq=1'b0,Cnt3Irq=1'b0,RasterIrq=1'b0;
++reg enCnt1Irq=1'b0,enCnt2Irq=1'b0,enCnt3Irq=1'b0,enRasterIrq=1'b0;
++localparam LPIrq=1'b1,enLPIrq=1'b0;							// nothing assigns them: a register with no driver in Quartus Prime Pro
++`else
+ reg Cnt1Irq=1'b0,Cnt2Irq=1'b0,Cnt3Irq=1'b0,RasterIrq=1'b0,LPIrq=1'b1;				                // $FF09 IRQ register
+ reg enCnt1Irq=1'b0,enCnt2Irq=1'b0,enCnt3Irq=1'b0,enRasterIrq=1'b0,enLPIrq=1'b0; 	                // $FF0A IRQ enable register
++`endif
+ reg [8:0] RasterCmp=9'b0;																			// $FF0B
+ reg [9:0] CursorPos=10'b0;																			// $FF0C/0D
+ reg [9:0] Ch1Freq=10'b0;																			// $FF0E, $FF12 bits 0-1
+@@ -271,8 +277,10 @@ reg [9:0] ch1count=10'b0,ch2count=10'b0;			    // Audio channel1 and channel2 co
+ reg ch1state=1'b0,ch2state=1'b0;						// State register of audio channels
+ reg ch1stateclk_prev=1'b0,ch2stateclk_prev=1'b0;
+ reg [7:0] noisegen=8'b0;								// Noise generator register
++`ifndef MISTER_DE25
+ reg [4:0] pwmcounter1=5'b0,pwmcounter2=5'b0;		    // PWM D/A counters
+ reg ch1pwm=0,ch2pwm=0;									// continous square wave with proportional duty cycle to volume
++`endif
+ reg [4:0] digivolume=5'b0;								// A digital value signaling at which pwmclock cycle PWM signal high value starts. A digitized version of volume level
+ reg [17:0] watchdog_ch1=18'b0,watchdog_ch2=18'b0;	    // Watchdog timer to emulate sound decay of TED's dynamic latch behaviour
+ 
+@@ -293,7 +301,11 @@ wire io,tedreg,tedwrite;								    // IO area flag, TED user registers area fla
+ wire badline;												// badline flag
+ wire attr_fetch_line;									    // Visible screen area flag (signals active window)
+ wire tedlatch;												// tedlatch simulates at which exact position TED latches value into its internal register from the databus
++`ifdef MISTER_DE25
++wire [7:0] charpointer;
++`else
+ wire [7:0] charpointer,attrpointer;
++`endif
+ wire multicolor;											// multicolor mode flag
+ wire pixelscreen;											// visible pixelscreen area flag (excluding borders)
+ wire ch1clk,ch2clk;										    // Audio channel clocks
+@@ -1011,6 +1023,9 @@ always @(hcounter)
+ 	hpos_304=0;
+ 	hpos_312=0;
+ 	hpos_320=0;
++`ifdef MISTER_DE25
++	hpos_321=0;									// upstream leaves it out: a latch that never falls (wide crop)
++`endif
+ 	hpos_336=0;
+ 	hpos_343=0;
+ 	hpos_348=0;

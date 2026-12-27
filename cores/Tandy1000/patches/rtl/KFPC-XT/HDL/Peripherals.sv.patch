@@ -1,0 +1,298 @@
+diff --git a/rtl/KFPC-XT/HDL/Peripherals.sv b/rtl/KFPC-XT/HDL/Peripherals.sv
+index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7ce8ddab8 100644
+--- a/rtl/KFPC-XT/HDL/Peripherals.sv
++++ b/rtl/KFPC-XT/HDL/Peripherals.sv
+@@ -191,6 +191,10 @@ module PERIPHERALS #(
+     //
+     logic   [7:0]   chip_select_n;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire iorq;
++`endif
+     always_comb
+     begin
+         if (iorq & ~address_enable_n & ~address[9] & ~address[8] & (tandy_io_en ? ~address[4] : 1'b1))
+@@ -222,7 +226,11 @@ module PERIPHERALS #(
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    assign iorq = ~io_read_n | ~io_write_n;
++`else
+     wire    iorq = ~io_read_n | ~io_write_n;
++`endif
+ 
+     assign  dma_chip_select_n       = chip_select_n[0]; // 0x00 .. 0x1F
+     wire    interrupt_chip_select_n = chip_select_n[1]; // 0x20 .. 0x3F
+@@ -237,6 +245,10 @@ module PERIPHERALS #(
+     wire    opl_388_chip_select     = `ENABLE_OPL2 ? (iorq && ~address_enable_n && ~opl2_io[1] && address[15:1] == (16'h0388 >> 1)) : 1'b0; // 0x388 .. 0x389 (Adlib)
+     wire    opl_228_chip_select     = `ENABLE_OPL2 ? (iorq && ~address_enable_n && (opl2_io == 2'b01) && address[15:1] == (16'h0228 >> 1)) : 1'b0; // 0x228 .. 0x229 (Sound Blaster FM)
+     wire    cms_220_chip_select     = `ENABLE_CMS ? (iorq && ~address_enable_n && address[15:4] == (16'h0220 >> 4)) : 1'b0; // 0x220 .. 0x22F (C/MS Audio)
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    reg [7:0] nmi_mask_register_data = 8'hFF;
++`endif
+     wire    video_mem_select        = `ENABLE_TANDY_VIDEO ? (tandy_video_en && ~iorq && ~address_enable_n & (address[19:17] == nmi_mask_register_data[3:1])) : 1'b0; // 128KB
+     wire    cga_mem_select          = `ENABLE_CGA ? (~iorq && ~address_enable_n && enable_cga & (address[19:15] == 5'b10111)) : 1'b0; // B8000 - BFFFF (16 KB / 32 KB)
+     wire    hgc_mem_select          = `ENABLE_HGC ? (~iorq && ~address_enable_n && hgc_enable & (address[19:15] == {5'b1011, hgc_grph_page})) : 1'b0; // B0000 - BFFFF (32KB / 64 KB)
+@@ -266,6 +278,11 @@ module PERIPHERALS #(
+     // I/O Ports
+     //
+     // Address
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    reg [7:0] tandy_page_data = 8'h00;
++    logic  [16:0]  video_ram_address;
++`endif
+     always_comb begin
+         if (`ENABLE_TANDY_VIDEO && cga_mem_select && ~memory_write_n && tandy_video_en)
+             latch_address   = {nmi_mask_register_data[3:1], tandy_page_data[3] ? {tandy_page_data[5:3], video_ram_address[13:0]} : {tandy_page_data[5:4], video_ram_address[14:0]}};
+@@ -300,10 +317,20 @@ module PERIPHERALS #(
+ 
+     always_ff @(posedge clock, posedge reset)
+     begin
++`ifdef MISTER_DE25
++        // only the block's own reset may stand in the asynchronous branch; without EMS nothing sets ems_write_enable
++        if (reset)
++`else
+         if (reset || !`ENABLE_EMS)
++`endif
+         begin
++`ifdef MISTER_DE25
++            map_ems <= '{7'h00, 7'h00, 7'h00, 7'h00};
++            ena_ems <= '{1'b0, 1'b0, 1'b0, 1'b0};
++`else
+             map_ems = '{7'h00, 7'h00, 7'h00, 7'h00};
+             ena_ems = '{1'b0, 1'b0, 1'b0, 1'b0};
++`endif
+         end
+         else if (ems_write_enable)
+         begin
+@@ -585,6 +612,17 @@ module PERIPHERALS #(
+     assign jtopl2_snd_e = `ENABLE_OPL2 ? jtopl2_snd_e_int : 16'd0;
+ 
+     reg clk_en_opl2;
++`ifdef MISTER_DE25
++    reg [27:0] sum_opl2 = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++    always @(posedge clock) begin
++        clk_en_opl2 <= 0;
++        sum_opl2 = sum_opl2 + 28'd3579545;
++        if(sum_opl2 >= clk_rate) begin
++            sum_opl2 = sum_opl2 - clk_rate;
++            clk_en_opl2 <= 1;
++        end
++    end
++`else
+     always @(posedge clock) begin
+         reg [27:0] sum = 0;
+ 
+@@ -595,6 +633,7 @@ module PERIPHERALS #(
+             clk_en_opl2 <= 1;
+         end
+     end
++`endif
+ 
+     jtopl2 jtopl2_inst
+     (
+@@ -633,6 +672,17 @@ module PERIPHERALS #(
+ //------------------------------------------------------------------------------
+ 
+ reg ce_1us;
++`ifdef MISTER_DE25
++    reg [27:0] sum_1us = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++always @(posedge clock) begin
++	ce_1us <= 0;
++	sum_1us = sum_1us + 28'd1000000;
++	if(sum_1us >= clk_rate) begin
++		sum_1us = sum_1us - clk_rate;
++		ce_1us <= 1;
++	end
++end	 
++`else
+ always @(posedge clock) begin
+ 	reg [27:0] sum = 0;
+ 
+@@ -643,6 +693,7 @@ always @(posedge clock) begin
+ 		ce_1us <= 1;
+ 	end
+ end	 
++`endif
+ 	 
+ //------------------------------------------------------------------------------ c/ms
+ 
+@@ -658,6 +709,22 @@ end
+             cms_det <= 8'h00;
+ 
+     reg ce_saa;
++`ifdef MISTER_DE25
++    reg [27:0] sum_saa = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++    always @(posedge clock) begin
++	    if (`ENABLE_CMS)
++        begin
++	        ce_saa <= 0;
++	        sum_saa = sum_saa + 28'd7159090;
++	        if(sum_saa >= clk_rate) begin
++		        sum_saa = sum_saa - clk_rate;
++		        ce_saa <= 1;
++	        end
++        end
++        else
++            ce_saa <= 1'b0;
++    end
++`else
+     always @(posedge clock) begin
+ 	    reg [27:0] sum = 0;
+ 
+@@ -673,6 +740,7 @@ end
+         else
+             ce_saa <= 1'b0;
+     end
++`endif
+ 
+     wire [7:0] saa1_l,saa1_r;
+     saa1099 ssa1
+@@ -792,8 +860,10 @@ end
+     reg [7:0] lpt_reg = 8'hFF;
+ 	 reg [7:0] lpt_ctrl = 8'h00;
+ 	 reg [7:0] lpt_enable_irq = 8'h00;
++`ifndef MISTER_DE25
+     reg [7:0] tandy_page_data = 8'h00;
+     reg [7:0] nmi_mask_register_data = 8'hFF;
++`endif
+     always_ff @(posedge clock, posedge reset)
+     begin
+         if (reset)        
+@@ -913,7 +983,9 @@ end
+     end
+ 
+ 
++`ifndef MISTER_DE25
+     logic  [16:0]  video_ram_address;
++`endif
+     logic  [7:0]   video_ram_data;
+     logic          video_memory_write_n;
+     logic          hgc_mem_select_1;
+@@ -921,8 +993,14 @@ end
+     logic          video_mem_select_1;
+     logic  [14:0]  video_io_address;
+     logic  [7:0]   video_io_data;
++`ifdef MISTER_DE25
++    // the SDC names them; else they are merged with prev_io_*
++    (* preserve *) logic video_io_write_n;
++    (* preserve *) logic video_io_read_n;
++`else
+     logic          video_io_write_n;
+     logic          video_io_read_n;
++`endif
+     logic          video_address_enable_n;
+     logic  [14:0]  hgc_io_address_1;
+     logic  [14:0]  hgc_io_address_2;
+@@ -1125,6 +1203,16 @@ end
+     wire       hsync_cga_sd;
+     wire [3:0] video_cga_raw;
+     wire [3:0] video_cga_sd;
++`ifdef MISTER_DE25
++    wire  [5:0]   R_HGC;
++    wire  [5:0]   G_HGC;
++    wire  [5:0]   B_HGC;
++    wire          HSYNC_HGC;
++    wire          VSYNC_HGC;
++    wire          HBLANK_HGC;
++    wire          VBLANK_HGC;
++    wire          de_o_hgc;
++`else
+     reg   [5:0]   R_HGC;
+     reg   [5:0]   G_HGC;
+     reg   [5:0]   B_HGC;
+@@ -1133,6 +1221,7 @@ end
+     reg           HBLANK_HGC;
+     reg           VBLANK_HGC;
+     reg           de_o_hgc;
++`endif
+     wire          video_hgc;
+ 
+     wire swap_video_sel = `ENABLE_HGC ? (`ENABLE_CGA ? (swap_video & ~tandy_video_en) : ~tandy_video_en) : 1'b0;
+@@ -1174,6 +1263,11 @@ end
+         .hgc_rgb(hgc_rgb)
+     );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire        std_hsyncwidth_hgc;
++    wire        vblank_border_hgc;
++`endif
+     hgc hgc1
+     (
+         .clk                        (clk_vga_hgc),
+@@ -1235,8 +1329,10 @@ end
+     wire        VGA_VBlank_border_raw;
+     wire        std_hsyncwidth_raw;
+     wire        tandy_color_16_raw;
++`ifndef MISTER_DE25
+     wire        std_hsyncwidth_hgc;
+     wire        vblank_border_hgc;
++`endif
+ 
+     // Sets up the card to generate a video signal
+     // that will work with a standard VGA monitor
+@@ -1375,6 +1471,9 @@ end
+     wire hgc_vram_ena = `ENABLE_HGC ? hgc_mem_select_1 : 1'b0;
+     wire hgc_vram_enb = `ENABLE_HGC ? HGC_VRAM_ENABLE : 1'b0;
+ 
++`ifdef MISTER_DE25
++    // Hercules memory only in a build with that card
++    generate if (`ENABLE_HGC) begin : g_hgc_vram
+     vram #(.AW(16)) hgc_vram
+     (
+         .clka                       (clock),
+@@ -1390,6 +1489,27 @@ end
+         .dinb                       (8'h0),
+         .doutb                      (HGC_VRAM_DOUT)
+     );
++    end else begin : g_no_hgc_vram
++        assign hgc_vram_cpu_dout = 8'h00;
++        assign HGC_VRAM_DOUT     = 8'h00;
++    end endgenerate
++`else
++    vram #(.AW(16)) hgc_vram
++    (
++        .clka                       (clock),
++        .ena                        (hgc_vram_ena),
++        .wea                        (`ENABLE_HGC ? ~video_memory_write_n : 1'b0),
++        .addra                      ({hgc_grph_page, video_ram_address[14:0]}),
++        .dina                       (video_ram_data),
++        .douta                      (hgc_vram_cpu_dout),
++        .clkb                       (clk_vga_hgc),
++        .web                        (1'b0),
++        .enb                        (hgc_vram_enb),
++        .addrb                      ({hgc_grph_page, HGC_VRAM_ADDR[14:0]}),
++        .dinb                       (8'h0),
++        .doutb                      (HGC_VRAM_DOUT)
++    );
++`endif
+ 
+ 
+     //
+@@ -1504,6 +1624,13 @@ end
+     logic [15:0]    mmcide_readdata;
+     wire    enable_mmc_n    = ~((use_mmc == 2'b01) | (use_mmc == 2'b10));
+ 
++`ifdef MISTER_DE25
++    // no second SD card on this board
++    assign mmcide_readdata = 16'd0;
++    assign spi_clk  = 1'b0;
++    assign spi_cs   = 1'b1;
++    assign spi_mosi = 1'b1;
++`else
+     KFMMC_DRIVE_IDE #(
+         .init_spi_clock_cycle               (8'd150),
+         .normal_spi_clock_cycle             (8'd002)
+@@ -1528,6 +1655,7 @@ end
+         .spi_miso           (spi_miso)
+ 
+     );
++`endif
+ 
+     assign ide0_data_bus_in = ~ide_ignore ? ide_readdata : mmcide_readdata;
+ 

@@ -1,0 +1,36 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..95a3124df6ff88facbfc5f71384d2943b1200b6b 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,25 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The ZX80 and ZX81 core's files for the DE25-Nano build, in place of files.qip. Not listed: rtl/dpram.v (dpram_a5.sv has
++# its module), T80s.vhd (nothing uses it), T80.vhd and T80pa.vhd (tb/de25/t80_vhdl.py makes and checks the _a5 copies).
++# the shared video files that de25.qip does not list (video_mixer and video_freak)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++# with ZX81_TAPE_ADC (ZX81_DE25.qsf)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/ltc2308.sv ]
++# the CPU
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/T80/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/T80_a5.vhd ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/T80pa_a5.vhd ]
++# the core
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/dpram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ym2149.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/keyboard.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../ZX81.sv ]

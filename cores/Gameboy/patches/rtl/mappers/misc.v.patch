@@ -1,0 +1,55 @@
+diff --git a/rtl/mappers/misc.v b/rtl/mappers/misc.v
+index 90be454a39912dafb1d01999548ad914855476b2..22f20c4b0fa8eb99234b8bc7fbe07b81e4fff7d7 100644
+--- a/rtl/mappers/misc.v
++++ b/rtl/mappers/misc.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module misc_mapper (
+ 	input         enable,
+ 
+@@ -8,7 +9,7 @@ module misc_mapper (
+ 
+ 	input         savestate_load,
+ 	input [15:0]  savestate_data,
+-	inout [15:0]  savestate_back_b,
++	`MAPPER_INOUT [15:0]  savestate_back_b,
+ 
+ 	input  [8:0]  rom_mask,
+ 
+@@ -19,12 +20,12 @@ module misc_mapper (
+ 	input  [7:0]  cart_di,
+ 
+ 	input  [7:0]  cram_di,
+-	inout  [7:0]  cram_do_b,
+-	inout [16:0]  cram_addr_b,
++	`MAPPER_INOUT  [7:0]  cram_do_b,
++	`MAPPER_INOUT [16:0]  cram_addr_b,
+ 
+-	inout [22:0]  mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT [22:0]  mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -34,12 +35,12 @@ wire [16:0] cram_addr;
+ wire        has_battery;
+ wire [15:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 16'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(16'hZ);
+ 
+ // --------------------- CPU register interface ------------------
+ reg [7:0] rom_bank_reg;

@@ -1,0 +1,112 @@
+diff --git a/rtl/ikbd/ikbd.sv b/rtl/ikbd/ikbd.sv
+index 26e4f5e263ee3da83f773acb21810c62ecb8e52c..635b444d9035a920668e553fb6b2f9a6c9b697e3 100644
+--- a/rtl/ikbd/ikbd.sv
++++ b/rtl/ikbd/ikbd.sv
+@@ -7,6 +7,11 @@
+ module ikbd (
+ 	// 2MHz clock (equals 4Mhz on a real 6301) and system reset
+ 	input        clk,
++`ifdef MISTER_DE25
++	// clk is clk_32 here: en_r marks the old clk_2's rising edge, en_f its falling edge
++	input        en_r,
++	input        en_f,
++`endif
+ 	input        res,
+ 
+ 	input [10:0] ps2_key,
+@@ -31,8 +36,14 @@ wire [7:0] matrix[14:0];
+ wire [5:0] mouse_atari;   
+ 
+ ps2 ps2 (
++`ifdef MISTER_DE25
+ 	.clk(clk),
++	.en(en_r),
+ 	.reset(res),
++`else
++	.clk(clk),
++	.reset(res),
++`endif
+ 
+ 	.ps2_key(ps2_key),
+ 	.matrix(matrix),
+@@ -52,7 +63,11 @@ reg [5:0] last_mouse_atari;
+ wire [5:0] mouse_joy = mouse_active?mouse_atari:joystick0;
+ 
+ // detect mouse and joystick activity
++`ifdef MISTER_DE25
++always @(posedge clk) if (en_r) begin
++`else
+ always @(posedge clk) begin
++`endif
+ 	if(res) begin
+ 		last_joystick0 <= joystick0;
+ 		last_mouse_atari <= mouse_atari;
+@@ -70,21 +85,37 @@ end
+    
+ // this implements the 74ls244. This is technically not needed in the FPGA since
+ // in and out are seperate lines.
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [7:0] po2, po3, po4;
++`endif
+ wire [7:0] pi4 = po2[0]?8'hff:~{joystick1[3:0], mouse_joy[3:0]};
+ // right mouse button and joystick1 fire button are connected
+ wire [1:0] fire_buttons = { mouse_joy[5] | joystick1[4], mouse_joy[4] };
+ 
+ // hd6301 output ports
++`ifndef MISTER_DE25
+ wire [7:0] po2, po3, po4;
++`endif
+ 
+ // P24 of the ikbd is its TX line
+ assign tx = po2[4];
+ // caps lock led is on P30, but isn't implemented in IKBD ROM
+ assign caps_lock = po3[0];   
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [7:0] matrix_out;
++`endif
+ HD63701V0_M6 HD63701V0_M6
+ (
++`ifdef MISTER_DE25
+ 	.CLKx2(clk),
++	.en_r(en_r),
++	.en_f(en_f),
++`else
++	.CLKx2(clk),
++`endif
+ 	.RST(res),
+ 	.NMI(1'b0),
+ 	.IRQ(1'b0),
+@@ -103,6 +134,23 @@ HD63701V0_M6 HD63701V0_M6
+ 	.PO2(po2)
+ );
+ 
++`ifdef MISTER_DE25
++assign matrix_out = (!po3[1]?matrix[0]:8'hff)&
++		(!po3[2]?matrix[1]:8'hff)&
++		(!po3[3]?matrix[2]:8'hff)&
++		(!po3[4]?matrix[3]:8'hff)&
++		(!po3[5]?matrix[4]:8'hff)&
++		(!po3[6]?matrix[5]:8'hff)&
++		(!po3[7]?matrix[6]:8'hff)&
++		(!po4[0]?matrix[7]:8'hff)&
++		(!po4[1]?matrix[8]:8'hff)&
++		(!po4[2]?matrix[9]:8'hff)&
++		(!po4[3]?matrix[10]:8'hff)&
++		(!po4[4]?matrix[11]:8'hff)&
++		(!po4[5]?matrix[12]:8'hff)&
++		(!po4[6]?matrix[13]:8'hff)&
++		(!po4[7]?matrix[14]:8'hff);
++`else
+ wire [7:0] matrix_out =
+ 		(!po3[1]?matrix[0]:8'hff)&
+ 		(!po3[2]?matrix[1]:8'hff)&
+@@ -119,5 +167,6 @@ wire [7:0] matrix_out =
+ 		(!po4[5]?matrix[12]:8'hff)&
+ 		(!po4[6]?matrix[13]:8'hff)&
+ 		(!po4[7]?matrix[14]:8'hff);
++`endif
+ 
+ endmodule

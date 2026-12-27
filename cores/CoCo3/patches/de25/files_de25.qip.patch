@@ -1,0 +1,55 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..e696269536ad3407ceb32663860034429ec5f1fa 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,43 @@
+-# SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# CoCo3's files on the DE25-Nano, in place of files.qip. Not listed: rtl/CPU09 (the CPU rtl/config.sv does not select),
++# rtl/config.sv (only `included), rtl/pll*, rtl/VDAC.v, rtl/sram/*, rtl/sdram/sdram2.sv and rtl/OVO.vhd (de25/rtl has theirs).
++set_global_assignment -name SEARCH_PATH [file join $::quartus(qip_path) ../rtl ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/coco3_ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/wd1793_dpram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sdram2_a5.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/coco_rom_cart.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/coco3_char_rom.vhd ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/PS2_Key/ps2_keyboard.v ]
++set_global_assignment -name MIF_FILE [file join $::quartus(qip_path) ../rtl/VDAC.mif ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/Mister_Video.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/cocokey.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/UART_6551/uart_6551.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/UART_6551/6551tx.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/UART_6551/6551rx.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/mc6809glb/mc6809glb.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/coco3fpga.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/cassette.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/Cassette_Write.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/rtc.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/AMW.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/square_gen.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fdc.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdc.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdc_top.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/Auto_Run.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ps2_mouse.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/wd1793.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../CoCo3.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/coco_mem_fetch.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/EE_Cold_Bt.v ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/coco_rom_32K.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/coco_rom_8K.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/coco_rom_16.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/OVO_a5.vhd ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../CoCo3_DE25.sdc ]

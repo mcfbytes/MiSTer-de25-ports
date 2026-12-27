@@ -1,0 +1,313 @@
+diff --git a/rtl/core/altair.sv b/rtl/core/altair.sv
+index a31c4370ef769127d56bb69fd77966273a1ceb18..f1f3304f918a2314afafeff270a22949004d431b 100644
+--- a/rtl/core/altair.sv
++++ b/rtl/core/altair.sv
+@@ -5,6 +5,9 @@
+ 
+ module altair(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,               // the machine's clock enable: off while the front panel is OFF
++`endif
+   input pauseModeSW,
+   input stepPB,
+   input reset,
+@@ -44,13 +47,17 @@ module altair(
+     output       ioctl_wait,
+     input        img_mounted);
+   
++`ifndef MISTER_DE25
+   `include "../display/common.sv"
++`endif
+   
+   reg intr = 0;	
+   reg [7:0] idata;
+   wire [15:0] addr;
+   wire wr_n;
++`ifndef MISTER_DE25
+   wire inta_n;
++`endif
+   wire [7:0] odata;
+   reg f1, f2;
+   reg  [2:0] div;
+@@ -63,7 +70,11 @@ module altair(
+   reg [12:0] rom_addr;
+   reg rom_loaded;
+   reg prev_download;
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen) begin
++`else
+   always @(posedge clk) begin
++`endif
+       if(reset) begin
+           rom_loaded <= 0;
+           rom_addr <= 0;
+@@ -90,12 +101,26 @@ module altair(
+   //reg cpu_flag;
+   //reg[10:0] cpu_cnt;
+   wire cpu_ce2;
++`ifndef MISTER_DE25
+   wire sio_clk;
++`endif
+ 
+   ///////// SINGLE STEP CONTROL ////////////
+ //  clk_divn_odd #(.N(25),.WIDTH(5)) cpu_clk_mod(.clk(clk), .reset(reset), .clk_out(cpu_ce2)); // 2 Mhz out
+ //  clk_div cpu_clk_mod(.clk(clk), .rst(reset), .clk_div(cpu_ce2)); // 2 Mhz out
+ //  clk_divn_odd #(.N(25),.WIDTH(5)) sio_clk_mod(.clk(clk), .reset(reset), .clk_out(sio_clk)); // 2 Mhz out
++`ifdef MISTER_DE25
++  // one divider: upstream's two are the same. The UART gets an enable in place of the clock sio_clk
++  wire sio_rise;
++  frequency_divider #(.N(25),.WIDTH(20)) freq_cpu
++  (
++    .clk_in(clk),
++    .cen(cen),
++    .clk_out(cpu_ce2),
++    .rise(sio_rise),
++    .rst(reset)
++  );
++`else
+   frequency_divider #(.N(25),.WIDTH(20)) freq_cpu
+   (
+     .clk_in(clk),
+@@ -109,9 +134,14 @@ module altair(
+     .clk_out(sio_clk),
+     .rst(reset)
+   );  
++`endif
+ 
+   // for ce_2 this is 41 * 50,000,000 Mhz / 1024 = 2,001,953.125 Mhz
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen) begin
++`else
+   always @(posedge clk) begin
++`endif
+     stepkey <= stepPB;
+     onestep <= stepkey & ~stepPB;
+     //cpu_cnt <= cpu_cnt + 11'd41;
+@@ -119,7 +149,9 @@ module altair(
+   end
+   //wire cpu_ce2 = (cpu_flag^cpu_cnt[10]);
+ 
++`ifndef MISTER_DE25
+   wire cpu_ce = onestep | (cpu_ce2 & examine_en) | (cpu_ce2 & reset_en) | (cpu_ce2 & examine_next_en) | (cpu_ce2 & deposit_examine_next_en) | (cpu_ce2 & ~pauseModeSW);
++`endif
+ 
+   reg[7:0] sysctl;
+ 
+@@ -195,8 +227,10 @@ module altair(
+ 
+   wire examine_next_latch;
+   wire examine_next_en;
++`ifndef MISTER_DE25
+   wire examinePB_next_DN;
+   wire examinePB_next_UP;
++`endif
+   
+   wire reset_latch;
+   wire reset_en;
+@@ -221,6 +255,10 @@ module altair(
+ 
+   assign resetPB_OK = resetPB && pauseModeSW;
+   assign reset_en = reset_latch && pauseModeSW;
++`ifdef MISTER_DE25
++  // here, below the enables it uses
++  wire cpu_ce = onestep | (cpu_ce2 & examine_en) | (cpu_ce2 & reset_en) | (cpu_ce2 & examine_next_en) | (cpu_ce2 & deposit_examine_next_en) | (cpu_ce2 & ~pauseModeSW);
++`endif
+ 
+ ///////// CHIP SELECT - input to cpu////////////
+   always @(*)
+@@ -307,7 +345,11 @@ module altair(
+ 	end
+ 
+ ///////// CLOCKS and RESET ////////////
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+     begin
+       div <= div + 3'b001;
+       f1  <= div[0];
+@@ -339,7 +381,11 @@ module altair(
+     end
+ 
+ ///////// STATUS system control ////////////
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen) 
++`else
+   always @(posedge clk) 
++`endif
+     begin
+       reg old_sync;
+       old_sync <= sync;
+@@ -375,7 +421,12 @@ module altair(
+ ///////// CPU ////////////
+ vm80a_core cpu
+ (
++`ifdef MISTER_DE25
+    .pin_clk(clk),
++   .pin_cen(cen),
++`else
++   .pin_clk(clk),
++`endif
+    .pin_f1(cpu_ce),
+    .pin_f2(~cpu_ce),
+    .pin_reset(~rst_n),
+@@ -398,6 +449,9 @@ vm80a_core cpu
+   jmp_boot boot_ff
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .reset(~rst_n),
+     .rd(rd_boot),
+     .lo_addr(8'h00), // if turnmon use FD00
+@@ -410,6 +464,9 @@ vm80a_core cpu
+ ///////// DEPOSIT ////////////
+   debounce_pb deposit_DB (
+     .clk(clk), 
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .i_btn(depositPB_OK), 
+     .o_state(depositPB_DB),
+     .o_ondn(depositPB_DN),
+@@ -419,6 +476,9 @@ vm80a_core cpu
+   deposit deposit_ff
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .reset(~rst_n),
+     .deposit(depositPB_DN),
+     .data_sw(dataOraddrIn),
+@@ -430,6 +490,9 @@ vm80a_core cpu
+ ///////// DEPOSIT NEXT ////////////
+   debounce_pb deposit_next_DB (
+     .clk(clk), 
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .i_btn(deposit_nextPB_OK), 
+     .o_state(deposit_nextPB_DB),
+     .o_ondn(deposit_nextPB_DN),
+@@ -439,6 +502,9 @@ vm80a_core cpu
+   deposit_next deposit_next_ff
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .reset(~rst_n),
+ 	  .rd(rd_deposit_examine_next),
+     .deposit(deposit_nextPB_DN),
+@@ -453,6 +519,9 @@ vm80a_core cpu
+ ///////// EXAMINE ////////////
+   debounce_pb examine_DB (
+     .clk(clk), 
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .i_btn(examinePB_OK), 
+     .o_state(examinePB_DB),
+     .o_ondn(examinePB_DN),
+@@ -462,6 +531,9 @@ vm80a_core cpu
+   examine examine_ff
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .reset(~rst_n),
+ 	  .rd(rd_examine),
+     .examine(examinePB_DN),
+@@ -474,6 +546,9 @@ vm80a_core cpu
+ ///////// EXAMINE NEXT ////////////
+   debounce_pb examine_next_DB (
+     .clk(clk), 
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .i_btn(examine_nextPB_OK), 
+     .o_state(examine_nextPB_DB),
+     .o_ondn(examine_nextPB_DN),
+@@ -483,6 +558,9 @@ vm80a_core cpu
+   examine_next examine_next_ff
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .reset(~rst_n),
+ 	  .rd(rd_examine_next),
+     .examine(examine_nextPB_DN),
+@@ -493,6 +571,9 @@ vm80a_core cpu
+ ///////// RESET ////////////
+   debounce_pb reset_DB (
+     .clk(clk), 
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .i_btn(resetPB_OK), 
+     .o_state(resetPB_DB),
+     .o_ondn(resetPB_DN),
+@@ -502,6 +583,9 @@ vm80a_core cpu
+   reset reset_ff
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+     .reset(~rst_n),
+ 	  .rd(rd_reset),
+     .reset_in(resetPB_DN),
+@@ -513,20 +597,34 @@ vm80a_core cpu
+   sense_switch sense_sw
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .cen(cen),
++`endif
+ 	  .rd(rd_sense),
+     .data_out(sense_sw_out),
+     .switch_settings(addrOrSenseIn) // 0xFD for basic
+   );
+ 
+  
++`ifdef MISTER_DE25
++  turnmon_mem #(.DATA_WIDTH(8),.ADDR_WIDTH(8)) turnmon(.clk(clk),.cen(cen),.addr(addr[7:0]),.rd(rd_turnmon),.data_out(turnmon_out));
++`else
+   turnmon_mem #(.DATA_WIDTH(8),.ADDR_WIDTH(8)) turnmon(.clk(clk),.addr(addr[7:0]),.rd(rd_turnmon),.data_out(turnmon_out));
++`endif
+ 
++`ifdef MISTER_DE25
++  ram_memory #(.DATA_WIDTH(8),.ADDR_WIDTH(8)) stack(.clk(clk),.cen(cen),.addr(addr[7:0]),.data_in(stack_in),.rd(rd_stack),.we(wr_stack),.data_out(stack_out));
++`else
+   ram_memory #(.DATA_WIDTH(8),.ADDR_WIDTH(8)) stack(.clk(clk),.addr(addr[7:0]),.data_in(stack_in),.rd(rd_stack),.we(wr_stack),.data_out(stack_out));
++`endif
+ 
+     // Pass ROM loading signals to memory module
+     samples_mem_bin_io mainmem
+     (
+         .clk(clk),
++`ifdef MISTER_DE25
++        .cen(cen),
++`endif
+         .addr(addr[12:0]),
+         .data_in(rammain_in),
+         .rd(rd_rammain),
+@@ -543,7 +641,12 @@ vm80a_core cpu
+ ///////// TERMINAL SERIAL ////////////
+   mc6850 #(.CLOCK(2000000),.BAUD(19200)) sio
+   (
++`ifdef MISTER_DE25
++    .clk(clk),
++    .cen(cen & sio_rise),
++`else
+     .clk(sio_clk),
++`endif
+     //.clk(cpu_ce2),
+     .reset(~rst_n),
+     .addr(addr[0]),

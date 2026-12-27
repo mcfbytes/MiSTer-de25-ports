@@ -1,0 +1,14 @@
+diff --git a/rtl/peripheral/VIDEO/VDP18/vdp18_pattern.sv b/rtl/peripheral/VIDEO/VDP18/vdp18_pattern.sv
+index b863559ee8d2f722b7403d684ec7d053ee51dac6..ac28239969910c2d711b7311d37a07cf2dbd67bc 100644
+--- a/rtl/peripheral/VIDEO/VDP18/vdp18_pattern.sv
++++ b/rtl/peripheral/VIDEO/VDP18/vdp18_pattern.sv
+@@ -43,6 +43,9 @@
+ // you have the latest version of this file.
+ //
+ //-------------------------------------------------------------------------------
++`ifdef MISTER_DE25
++import vdp18_pack::*;
++`endif
+ module vdp18_pattern (
+   input  logic        clk_i,
+   input  logic        clk_en_5m37_i,

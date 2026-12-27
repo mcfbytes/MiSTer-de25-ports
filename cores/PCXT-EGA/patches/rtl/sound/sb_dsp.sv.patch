@@ -1,0 +1,902 @@
+diff --git a/rtl/sound/sb_dsp.sv b/rtl/sound/sb_dsp.sv
+index 0b73ebb20a42ff97a1200e132a22efff6216d9da..0556049dbeba5d871e891d4dd5dc440360dc5256 100644
+--- a/rtl/sound/sb_dsp.sv
++++ b/rtl/sound/sb_dsp.sv
+@@ -103,6 +103,12 @@ wire io_read_valid = io_read && io_read_last == 1'b0;
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire write_buffer_busy;
++wire read_ready;
++reg [15:0] read_buffer;
++`endif
+ assign io_readdata =
+ 	  (io_address == 4'hA) ? read_buffer[15:8] :
+ 	  (io_address == 4'hC) ? {write_buffer_busy, 7'h7F } :
+@@ -111,9 +117,22 @@ assign io_readdata =
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cmd_high_auto_dma_out;
++wire cmd_high_single_dma_out;
++wire cmd_high_auto_dma_input;
++wire cmd_high_single_dma_input;
++`endif
+ wire highspeed_start = cmd_high_auto_dma_out || cmd_high_single_dma_out || cmd_high_auto_dma_input || cmd_high_single_dma_input;
+ 
+ reg highspeed_mode;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire highspeed_reset;
++wire sw_reset;
++wire dma_finished;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                              highspeed_mode <= 1'b0;
+ 	else if(sw_reset || highspeed_reset)    highspeed_mode <= 1'b0;
+@@ -122,6 +141,11 @@ always @(posedge clk) begin
+ end
+ 
+ reg midi_uart_mode;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire midi_uart_reset;
++wire cmd_midi_uart;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                  midi_uart_mode <= 1'b0;
+ 	else if(midi_uart_reset)    midi_uart_mode <= 1'b0;
+@@ -150,15 +174,36 @@ always @(posedge clk) begin
+ 	else if(io_write && io_address == 4'h6)                         reset_reg <= io_writedata[0];
+ end
+ 
++`ifdef MISTER_DE25
++assign highspeed_reset = io_write && io_address == 4'h6 &&  highspeed_mode;
++`else
+ wire highspeed_reset = io_write && io_address == 4'h6 &&  highspeed_mode;
++`endif
++`ifdef MISTER_DE25
++assign midi_uart_reset = io_write && io_address == 4'h6 && ~highspeed_mode &&  midi_uart_mode && reset_reg && ~io_writedata[0];
++`else
+ wire midi_uart_reset = io_write && io_address == 4'h6 && ~highspeed_mode &&  midi_uart_mode && reset_reg && ~io_writedata[0];
++`endif
++`ifdef MISTER_DE25
++assign sw_reset = io_write && io_address == 4'h6 && ~highspeed_mode && ~midi_uart_mode && reset_reg && ~io_writedata[0];
++`else
+ wire sw_reset        = io_write && io_address == 4'h6 && ~highspeed_mode && ~midi_uart_mode && reset_reg && ~io_writedata[0];
++`endif
+ 
+ //------------------------------------------------------------------------------ dummy input
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cmd_direct_input;
++wire dma_input;
++`endif
+ wire input_strobe = cmd_direct_input || dma_input;
+ 
+ reg input_direction;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] input_sample;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                              input_direction <= 1'b0;
+ 	else if(sw_reset)                                                       input_direction <= 1'b0;
+@@ -166,7 +211,9 @@ always @(posedge clk) begin
+ 	else if(input_strobe && input_direction    && input_sample == 8'd1)     input_direction <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] input_sample;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                  input_sample <= 8'd128;
+ 	else if(sw_reset)                           input_sample <= 8'd128;
+@@ -174,6 +221,11 @@ always @(posedge clk) begin
+ 	else if(input_strobe && input_direction)    input_sample <= input_sample - 8'd1;
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] dma_id_value;
++reg dma_id_active;
++`endif
+ assign dma_writedata = (dma_id_active) ? {dma_id_value,dma_id_value} : {input_sample,input_sample};
+ 
+ //------------------------------------------------------------------------------
+@@ -199,15 +251,38 @@ localparam [511:0] dsp_cmd_len = {
+ 
+ wire [1:0] cmd_len    = dsp_cmd_len[(io_writedata*2) +:2];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [1:0] write_left;
++`endif
+ wire       cmd_start  = !write_left && io_write && io_address == 4'hC && (~midi_uart_mode && ~highspeed_mode);
+ wire       cmd_cont   =  write_left && io_write && io_address == 4'hC;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg cmd_recv;
++reg cmd_recv_d;
++`endif
+ wire       cmd_finish = cmd_recv_d & ~cmd_recv;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] cmd_curr;
++`endif
+ wire [7:0] cmd        = cmd_finish ? cmd_curr : 8'h00;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dsp_busy;
++`endif
++`ifdef MISTER_DE25
++assign write_buffer_busy = dsp_busy;
++`else
+ wire write_buffer_busy = dsp_busy;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg cmd_recv;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)               cmd_recv <= 1'd0;
+ 	else if(sw_reset)        cmd_recv <= 1'd0;
+@@ -215,14 +290,18 @@ always @(posedge clk) begin
+ 	else if(!write_left)     cmd_recv <= 1'd0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg cmd_recv_d;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)               cmd_recv_d <= 1'd0;
+ 	else if(sw_reset)        cmd_recv_d <= 1'd0;
+ 	else                     cmd_recv_d <= cmd_recv;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [1:0] write_left;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)               write_left <= 2'd0;
+ 	else if(sw_reset)        write_left <= 2'd0;
+@@ -230,7 +309,9 @@ always @(posedge clk) begin
+ 	else if(cmd_cont)        write_left <= write_left - 2'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] cmd_curr;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)               cmd_curr <= 8'd0;
+ 	else if(sw_reset)        cmd_curr <= 8'd0;
+@@ -264,14 +345,22 @@ wire cmd_auto_dma_out           = cmd == 8'h1C;
+ wire cmd_auto_2_adpcm_out_ref   = cmd == 8'h1F;
+ 
+ // Group 2: Recording control
++`ifdef MISTER_DE25
++assign cmd_direct_input = cmd == 8'h20;
++`else
+ wire cmd_direct_input           = cmd == 8'h20;
++`endif
+ wire cmd_single_dma_input       = cmd == 8'h24;
+ wire cmd_auto_dma_input         = cmd == 8'h2C;
+ 
+ // Group 3: MIDI operations
+ //wire cmd_midi_polling_input     = cmd == 8'h30;
+ //wire cmd_midi_interrupt_input   = cmd == 8'h31;
++`ifdef MISTER_DE25
++assign cmd_midi_uart = { cmd[7:2], 2'b00 } == 8'h34;
++`else
+ wire cmd_midi_uart              = { cmd[7:2], 2'b00 } == 8'h34;
++`endif
+ //wire cmd_midi_output            = cmd == 8'h38;
+ 
+ // Group 4: DSP configuration
+@@ -300,10 +389,26 @@ wire cmd_auto_3_adpcm_out_ref   = cmd == 8'h7F;
+ wire cmd_pause_dac              = cmd == 8'h80;
+ 
+ // Group 9: High-speed transfers
++`ifdef MISTER_DE25
++assign cmd_high_auto_dma_out = (cmd & 8'hF9) == 8'h90;
++`else
+ wire cmd_high_auto_dma_out      = (cmd & 8'hF9) == 8'h90; // 90h, 92h, 94h, 96h
++`endif
++`ifdef MISTER_DE25
++assign cmd_high_single_dma_out = (cmd & 8'hF9) == 8'h91;
++`else
+ wire cmd_high_single_dma_out    = (cmd & 8'hF9) == 8'h91; // 91h, 93h, 95h, 97h
++`endif
++`ifdef MISTER_DE25
++assign cmd_high_auto_dma_input = (cmd & 8'hF9) == 8'h98;
++`else
+ wire cmd_high_auto_dma_input    = (cmd & 8'hF9) == 8'h98; // 98h, 9Ah, 9Ch, 9Eh
++`endif
++`ifdef MISTER_DE25
++assign cmd_high_single_dma_input = (cmd & 8'hF9) == 8'h99;
++`else
+ wire cmd_high_single_dma_input  = (cmd & 8'hF9) == 8'h99; // 99h, 9Bh, 9Dh, 9Fh
++`endif
+ 
+ // Group A: SBPro Input Mode Mono/Stereo control (DSP v3.xx only)
+ //wire cmd_input_mode_mono        = (cmd & 8'hF8) == 8'hA0 && sbp; // A0h-A7h
+@@ -372,11 +477,22 @@ wire cmd_new_block_size         = cmd_new_dma;
+ 
+ //------------------------------------------------------------------------------ reply
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [1:0] read_buffer_size;
++reg [5:0] copy_cnt;
++`endif
++`ifdef MISTER_DE25
++assign read_ready = ~midi_uart_mode && (read_buffer_size || copy_cnt);
++`else
+ wire read_ready = ~midi_uart_mode && (read_buffer_size || copy_cnt);
++`endif
+ 
+ wire read_reply = io_read_valid && io_address == 4'hA;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] read_buffer_size;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                              read_buffer_size <= 2'd0;
+ 	else if(sw_reset)                       read_buffer_size <= 2'd1;
+@@ -397,7 +513,9 @@ end
+ localparam COPY_STR_SB16 = 368'h434F505952494748542028432920435245415449564520544543484E4F4C4F4759204C54442C20313939322E0000;
+ localparam COPY_CNT_SB16 = 6'd45;
+ 
++`ifndef MISTER_DE25
+ reg [5:0] copy_cnt;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n | sw_reset)                   copy_cnt <= 6'd0;
+ 	else if(cmd_copyright)                  copy_cnt <= COPY_CNT_SB16;
+@@ -405,7 +523,14 @@ always @(posedge clk) begin
+ 	else if(read_reply && copy_cnt)         copy_cnt <= copy_cnt - 1'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] read_buffer;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] test_register;
++reg speaker_on; // not affecting actual output on DSP 4.xx
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                              read_buffer <= 16'd0;
+ 	else if(sw_reset)                       read_buffer <= { 8'hAA, 8'hAA };
+@@ -436,21 +561,35 @@ end
+ //------------------------------------------------------------------------------ Command E2: Firmware Validation
+ // Performs challenge/response authentication using DSP ID registers
+ 
++`ifndef MISTER_DE25
+ reg [7:0] dma_id_value;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] dma_xor_value;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)          dma_id_value <= 8'hAA;
+ 	else if(sw_reset)   dma_id_value <= 8'hAA;
+ 	else if(cmd_dma_id) dma_id_value <= dma_id_value + (write_buffer[7:0] ^ dma_xor_value);
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] dma_xor_value;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)          dma_xor_value <= 8'h96;
+ 	else if(sw_reset)   dma_xor_value <= 8'h96;
+ 	else if(cmd_dma_id) dma_xor_value <= {dma_xor_value[1:0],dma_xor_value[7:2]};
+ end
+ 
++`ifndef MISTER_DE25
+ reg dma_id_active;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dma_ack_w;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)          dma_id_active <= 1'b0;
+ 	else if(sw_reset)   dma_id_active <= 1'b0;
+@@ -460,13 +599,17 @@ end
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [7:0] test_register;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                          test_register <= 8'd0;
+ 	else if(cmd_test_register_write)    test_register <= write_buffer[7:0];
+ end
+ 
++`ifndef MISTER_DE25
+ reg speaker_on; // not affecting actual output on DSP 4.xx
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                  speaker_on <= 1'b0;
+ 	else if(sw_reset)           speaker_on <= 1'b0;
+@@ -492,6 +635,10 @@ end
+ //------------------------------------------------------------------------------ pause dac
+ 
+ reg pause_active; // mode_silence
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire pause_finished;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                pause_active <= 1'b0;
+ 	else if(sw_reset)         pause_active <= 1'b0;
+@@ -499,8 +646,20 @@ always @(posedge clk) begin
+ 	else if(cmd_pause_dac)    pause_active <= 1'b1;
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire timer_0_isr;
++`endif
+ wire pause_decrement = pause_active && timer_0_isr;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [15:0] len_left;
++`endif
++`ifdef MISTER_DE25
++assign pause_finished = pause_decrement && !len_left;
++`else
+ wire pause_finished  = pause_decrement && !len_left;
++`endif
+ 
+ //------------------------------------------------------------------------------ sample clk
+ 
+@@ -512,6 +671,10 @@ wire pause_finished  = pause_decrement && !len_left;
+ // Verilog-2001 and makes it static, so this changes nothing in hardware.
+ reg [27:0] ce_smp_sum = 0;
+ reg ce_smp;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [27:0] clk_smp;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n) begin
+ 		ce_smp_sum = 0;
+@@ -525,7 +688,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg [27:0] clk_smp;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n || sw_reset || cmd_set_time_constant) clk_smp <= 1000000; // 1 MHz
+ 	else if(cmd_set_sample_rate)                    clk_smp <= write_buffer[15:0];
+@@ -539,6 +704,12 @@ end
+ 
+ //------------------------------------------------------------------------------ irq
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg trg_irq8;
++wire dma_auto_restart;
++wire dma_16_req;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n || sw_reset)                                                        irq8 <= 1'b0;
+ 	else if((dma_finished || pause_finished || dma_auto_restart) && ~dma_16_req)  irq8 <= 1'b1;
+@@ -547,7 +718,9 @@ always @(posedge clk) begin
+ end
+ 
+ // timeout for some games
++`ifndef MISTER_DE25
+ reg trg_irq8;
++`endif
+ always @(posedge clk) begin
+ 	reg [7:0] cnt;
+ 	
+@@ -593,6 +766,11 @@ localparam [4:0] S_IN_AUTO_NEW          = 5'd21;
+ 
+ reg [4:0] dma_command;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dma_single_start;
++wire dma_auto_start;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                  dma_command <= S_IDLE;
+ 	else if(sw_reset)                           dma_command <= S_IDLE;
+@@ -630,6 +808,19 @@ end
+ 
+ //------------------------------------------------------------------------------ dma
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dma_restart_possible;
++`endif
++`ifdef MISTER_DE25
++assign dma_single_start = dma_restart_possible && (
++	dma_command == S_OUT_SINGLE_8_BIT || dma_command == S_OUT_SINGLE_4_BIT     || dma_command == S_OUT_SINGLE_3_BIT     || dma_command == S_OUT_SINGLE_2_BIT     ||
++	                                     dma_command == S_OUT_SINGLE_4_BIT_REF || dma_command == S_OUT_SINGLE_3_BIT_REF || dma_command == S_OUT_SINGLE_2_BIT_REF ||
++	dma_command == S_IN_SINGLE ||
++	dma_command == S_OUT_SINGLE_HIGH || dma_command == S_IN_SINGLE_HIGH ||
++	dma_command == S_OUT_SINGLE_NEW  || dma_command == S_IN_SINGLE_NEW
++);
++`else
+ wire dma_single_start = dma_restart_possible && (
+ 	dma_command == S_OUT_SINGLE_8_BIT || dma_command == S_OUT_SINGLE_4_BIT     || dma_command == S_OUT_SINGLE_3_BIT     || dma_command == S_OUT_SINGLE_2_BIT     ||
+ 	                                     dma_command == S_OUT_SINGLE_4_BIT_REF || dma_command == S_OUT_SINGLE_3_BIT_REF || dma_command == S_OUT_SINGLE_2_BIT_REF ||
+@@ -637,13 +828,23 @@ wire dma_single_start = dma_restart_possible && (
+ 	dma_command == S_OUT_SINGLE_HIGH || dma_command == S_IN_SINGLE_HIGH ||
+ 	dma_command == S_OUT_SINGLE_NEW  || dma_command == S_IN_SINGLE_NEW
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++assign dma_auto_start = dma_restart_possible && (
++	dma_command == S_OUT_AUTO_8_BIT || dma_command == S_OUT_AUTO_4_BIT_REF || dma_command == S_OUT_AUTO_3_BIT_REF || dma_command == S_OUT_AUTO_2_BIT_REF ||
++	dma_command == S_IN_AUTO ||
++	dma_command == S_OUT_AUTO_HIGH || dma_command == S_IN_AUTO_HIGH ||
++	dma_command == S_OUT_AUTO_NEW  || dma_command == S_IN_AUTO_NEW
++);
++`else
+ wire dma_auto_start = dma_restart_possible && (
+ 	dma_command == S_OUT_AUTO_8_BIT || dma_command == S_OUT_AUTO_4_BIT_REF || dma_command == S_OUT_AUTO_3_BIT_REF || dma_command == S_OUT_AUTO_2_BIT_REF ||
+ 	dma_command == S_IN_AUTO ||
+ 	dma_command == S_OUT_AUTO_HIGH || dma_command == S_IN_AUTO_HIGH ||
+ 	dma_command == S_OUT_AUTO_NEW  || dma_command == S_IN_AUTO_NEW
+ );
++`endif
+ 
+ wire dma_new_start = dma_restart_possible && (
+ 	dma_command == S_OUT_SINGLE_NEW  || dma_command == S_IN_SINGLE_NEW ||
+@@ -651,6 +852,12 @@ wire dma_new_start = dma_restart_possible && (
+ );
+ 
+ reg dma_normal_req;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dma_valid;
++reg dma_in_progress;
++reg [1:0] adpcm_wait;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                               dma_normal_req <= 1'b0;
+ 	else if(sw_reset || highspeed_reset)                                     dma_normal_req <= 1'b0;
+@@ -658,28 +865,75 @@ always @(posedge clk) begin
+ 	else if(dma_in_progress && timer_0_isr && !adpcm_wait && ~pause_active)  dma_normal_req <= 1'b1;
+ end
+ 
++`ifdef MISTER_DE25
++assign dma_valid = dma_normal_req && dma_ack_w && ~dma_id_active;
++`else
+ wire dma_valid  = dma_normal_req && dma_ack_w && ~dma_id_active;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg dma_is_input;
++`endif
+ wire dma_output = ~dma_is_input && dma_valid;
++`ifdef MISTER_DE25
++assign dma_input = dma_is_input && dma_valid;
++`else
+ wire dma_input  =  dma_is_input && dma_valid;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg dma_autoinit;
++wire dma_ack_stereo;
++localparam [1:0] ADPCM_NONE = 2'd0;
++wire adpcm_output;
++reg [1:0] adpcm_type;
++`endif
++`ifdef MISTER_DE25
++assign dma_finished = dma_in_progress && ~dma_autoinit && !len_left && (
++	(adpcm_type == ADPCM_NONE && (dma_valid|dma_ack_stereo)) ||
++	(adpcm_type != ADPCM_NONE && adpcm_output && adpcm_wait == 2'd1)
++);
++`else
+ wire dma_finished = dma_in_progress && ~dma_autoinit && !len_left && (
+ 	(adpcm_type == ADPCM_NONE && (dma_valid|dma_ack_stereo)) ||
+ 	(adpcm_type != ADPCM_NONE && adpcm_output && adpcm_wait == 2'd1)
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++assign dma_auto_restart = dma_in_progress && dma_autoinit && !len_left && (
++	(adpcm_type == ADPCM_NONE && (dma_valid|dma_ack_stereo)) ||
++	(adpcm_type != ADPCM_NONE && adpcm_output && adpcm_wait == 2'd1)
++);
++`else
+ wire dma_auto_restart = dma_in_progress && dma_autoinit && !len_left && (
+ 	(adpcm_type == ADPCM_NONE && (dma_valid|dma_ack_stereo)) ||
+ 	(adpcm_type != ADPCM_NONE && adpcm_output && adpcm_wait == 2'd1)
+ );
++`endif
+ 
+ // After receiving a new DMA command the DSP will finish transferring any bytes for the current output command,
+ // or if DMA has been paused then a new command can start immediately.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg tr0;
++`endif
++`ifdef MISTER_DE25
++assign dma_restart_possible = ~tr0 || (
++	(!adpcm_wait || (adpcm_type != ADPCM_NONE && adpcm_wait == 2'd1)) && 
++	(~dma_in_progress || dma_auto_restart)
++);
++`else
+ wire dma_restart_possible = ~tr0 || (
+ 	(!adpcm_wait || (adpcm_type != ADPCM_NONE && adpcm_wait == 2'd1)) && 
+ 	(~dma_in_progress || dma_auto_restart)
+ );
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [15:0] len_left;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                      len_left <= 16'd0;
+ 	else if(sw_reset || highspeed_reset)                            len_left <= 16'd0;
+@@ -690,7 +944,9 @@ always @(posedge clk) begin
+ 	else if(pause_finished || dma_finished)                         len_left <= 16'd0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg dma_in_progress;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                       dma_in_progress <= 1'b0;
+ 	else if(sw_reset || highspeed_reset)                             dma_in_progress <= 1'b0;
+@@ -698,7 +954,9 @@ always @(posedge clk) begin
+ 	else if(cmd_dma_pause_end || dma_single_start || dma_auto_start) dma_in_progress <= 1'b1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg dma_is_input;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                                dma_is_input <= 1'b0;
+ 	else if(sw_reset || highspeed_reset)                                      dma_is_input <= 1'b0;
+@@ -709,7 +967,9 @@ always @(posedge clk) begin
+ 	else if(dma_single_start || dma_auto_start)                               dma_is_input <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg dma_autoinit;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                           dma_autoinit <= 1'b0;
+ 	else if(sw_reset || highspeed_reset) dma_autoinit <= 1'b0;
+@@ -746,6 +1006,11 @@ always @(posedge clk) begin
+ end
+ 
+ reg [7:0] tl0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire timer_0_tick;
++wire tf0;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                     tl0 <= COLD_BOOT_TIME_CONSTANT; // cold boot
+ 	else if(sw_reset)              tl0 <= COLD_BOOT_TIME_CONSTANT; // cold boot
+@@ -756,11 +1021,29 @@ always @(posedge clk) begin
+ 	else if(timer_0_tick)          tl0 <= tl0 + 1'd1;              // timer 0 increment
+ end
+ 
++`ifdef MISTER_DE25
++assign timer_0_tick = ce_smp && tr0;
++`else
+ wire timer_0_tick = ce_smp && tr0;
++`endif
++`ifdef MISTER_DE25
++assign tf0 = timer_0_tick && tl0 == 8'hFF;
++`else
+ wire tf0 = timer_0_tick && tl0 == 8'hFF; // timer 0 overflow
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg et0;
++`endif
++`ifdef MISTER_DE25
++assign timer_0_isr = tf0 && et0;
++`else
+ wire timer_0_isr = tf0 && et0; // assume: ea = 1 (global interrupt enable)
++`endif
+ 
++`ifndef MISTER_DE25
+ reg tr0;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                                        tr0 <= 1'b0;
+ 	else if(sw_reset || highspeed_reset)                                              tr0 <= 1'b0;
+@@ -768,7 +1051,9 @@ always @(posedge clk) begin
+ 	else if(cmd_dma_pause_end || cmd_pause_dac || dma_single_start || dma_auto_start) tr0 <= 1'b1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg et0;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                                        et0 <= 1'b0;
+ 	else if(sw_reset || highspeed_reset)                                              et0 <= 1'b0;
+@@ -784,7 +1069,16 @@ end
+ // - High-speed mode is active
+ // - MIDI UART mode is active
+ // - SB16 is idle (the SB16 dsp_busy flag toggles while waiting for new commands)
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [1:0] dsp_busy_cnt;
++wire dsp_busy_sb16_idle;
++`endif
++`ifdef MISTER_DE25
++assign dsp_busy = (dsp_busy_cnt > 0) || highspeed_mode || midi_uart_mode || (~sbp && dsp_busy_sb16_idle);
++`else
+ wire dsp_busy = (dsp_busy_cnt > 0) || highspeed_mode || midi_uart_mode || (~sbp && dsp_busy_sb16_idle);
++`endif
+ 
+ // Games, such as The Secret to Monkey Island, have a compiled in CT-VOICE driver
+ // that communicates to the DSP. When the driver knows a sound is currently playing,
+@@ -801,9 +1095,15 @@ wire dsp_busy = (dsp_busy_cnt > 0) || highspeed_mode || midi_uart_mode || (~sbp
+ // return idle.
+ localparam S_DSP_BUSY_DURATION = 2'd3; // 2 us up to 3 us should be detectable when polling on a 486 at 15 MHz
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dma_req;
++`endif
+ wire dsp_busy_start = cmd_start || dma_req || pause_decrement;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] dsp_busy_cnt;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                            dsp_busy_cnt <= 0;
+ 	else if(sw_reset)                     dsp_busy_cnt <= 0;
+@@ -821,7 +1121,11 @@ always @(posedge clk) begin
+ 	if(!rst_n)       dsp_busy_sb16_idle_cnt <= 2'd0;
+ 	else if(ce_1us)  dsp_busy_sb16_idle_cnt <= dsp_busy_sb16_idle_cnt + 1'd1;
+ end
++`ifdef MISTER_DE25
++assign dsp_busy_sb16_idle = (dsp_busy_sb16_idle_cnt == 0);
++`else
+ wire dsp_busy_sb16_idle = (dsp_busy_sb16_idle_cnt == 0);
++`endif
+ 
+ //------------------------------------------------------------------------------
+ 
+@@ -833,24 +1137,57 @@ always @(posedge clk) begin
+ end
+ 
+ reg sbp_lr; // this flip-flop is actually inside the mixer IC and not the DSP
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg        sample_output;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n || sbp_stereo_ff_rst) sbp_lr <= 1'b1; // first sample to right channel compensates for SBPro PCB L/R swap
+ 	else if(sample_output)          sbp_lr <= ~sbp_lr;
+ end
+ 
++`ifdef MISTER_DE25
++assign dma_16_req = dma_format[3];
++`else
+ wire   dma_16_req = dma_format[3];
++`endif
+ wire   dma_16_use = dma_16_req & dma_16_en;
+ 
++`ifdef MISTER_DE25
++assign dma_req = dma_id_active || dma_normal_req;
++`else
+ wire   dma_req   = dma_id_active || dma_normal_req;
++`endif
+ assign dma_req8  = dma_req & ~dma_16_use;
+ assign dma_req16 = dma_req &  dma_16_use;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg        sample_lr;
++wire dma_ack_f;
++`endif
++`ifdef MISTER_DE25
++assign dma_ack_w = dma_ack_f & (~dma_format[1] |  sample_lr);
++`else
+ wire   dma_ack_w      = dma_ack_f & (~dma_format[1] |  sample_lr);
++`endif
++`ifdef MISTER_DE25
++assign dma_ack_stereo = dma_ack_f & ( dma_format[1] & ~sample_lr);
++`else
+ wire   dma_ack_stereo = dma_ack_f & ( dma_format[1] & ~sample_lr);
++`endif
+ 
++`ifndef MISTER_DE25
+ reg        sample_output;
++`endif
++`ifndef MISTER_DE25
+ reg        sample_lr;
++`endif
+ reg [15:0] sample_dma[2];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  dma_hcnt;
++`endif
+ always @(posedge clk) begin
+ 	sample_lr <= dma_req & (sample_lr ^ (dma_ack_f & dma_format[1]));
+ 	sample_output <= dma_output;
+@@ -863,13 +1200,21 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign dma_ack_f = dma_ack & (dma_hcnt | dma_16_en | ~dma_16_req);
++`else
+ wire dma_ack_f = dma_ack & (dma_hcnt | dma_16_en | ~dma_16_req);
++`endif
++`ifndef MISTER_DE25
+ reg  dma_hcnt;
++`endif
+ always @(posedge clk) dma_hcnt <= dma_req & (dma_hcnt ^ dma_ack);
+ 
+ //------------------------------------------------------------------------------ adpcm
+ 
++`ifndef MISTER_DE25
+ localparam [1:0] ADPCM_NONE = 2'd0;
++`endif
+ localparam [1:0] ADPCM_4BIT = 2'd1;
+ localparam [1:0] ADPCM_3BIT = 2'd2;
+ localparam [1:0] ADPCM_2BIT = 2'd3;
+@@ -880,7 +1225,11 @@ wire adpcm_reference_start =
+ 	dma_command == S_OUT_AUTO_2_BIT_REF   || dma_command == S_OUT_AUTO_3_BIT_REF   || dma_command == S_OUT_AUTO_4_BIT_REF
+ );
+ 
++`ifdef MISTER_DE25
++assign adpcm_output = timer_0_isr && adpcm_wait;
++`else
+ wire adpcm_output = timer_0_isr && adpcm_wait;
++`endif
+ 
+ reg adpcm_reference_awaiting;
+ always @(posedge clk) begin
+@@ -898,7 +1247,9 @@ always @(posedge clk) begin
+ 	else                adpcm_reference_output <= adpcm_reference_awaiting;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [1:0] adpcm_wait;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                      adpcm_wait <= 2'd0;
+ 	else if(sw_reset)                               adpcm_wait <= 2'd0;
+@@ -930,12 +1281,20 @@ always @(posedge clk) begin
+ 	else                                                adpcm_active <= 1'b0;
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [7:0] adpcm_2bit_reference_next;
++wire [7:0] adpcm_3bit_reference_next;
++wire [7:0] adpcm_4bit_reference_next;
++`endif
+ wire [7:0] adpcm_active_value =
+ 	(adpcm_type == ADPCM_2BIT)?     adpcm_2bit_reference_next :
+ 	(adpcm_type == ADPCM_3BIT)?     adpcm_3bit_reference_next :
+ 	                                adpcm_4bit_reference_next;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] adpcm_type;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                                                                                                                                              adpcm_type <= ADPCM_NONE;
+ 	else if(sw_reset)                                                                                                                                                       adpcm_type <= ADPCM_NONE;
+@@ -947,6 +1306,12 @@ always @(posedge clk) begin
+ end
+ 
+ reg [2:0] adpcm_step;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [2:0] adpcm_2bit_step_next;
++wire [2:0] adpcm_3bit_step_next;
++wire [2:0] adpcm_4bit_step_next;
++`endif
+ always @(posedge clk) begin
+ 	if(!rst_n)                                          adpcm_step <= 3'd0;
+ 	else if(sw_reset)                                   adpcm_step <= 3'd0;
+@@ -981,15 +1346,28 @@ wire [7:0] adpcm_2bit_reference_adjust =
+ wire [8:0] adpcm_2bit_reference_sum = adpcm_reference + adpcm_2bit_reference_adjust;
+ wire [8:0] adpcm_2bit_reference_sub = adpcm_reference - adpcm_2bit_reference_adjust;
+ 
++`ifdef MISTER_DE25
++assign adpcm_2bit_reference_next = (adpcm_2bit_sample[1] && adpcm_2bit_reference_sub[8])?  8'd0 :
++	(adpcm_2bit_sample[1])?                                 adpcm_2bit_reference_sub[7:0] :
++	(adpcm_2bit_reference_sum[8])?                          8'd255 :
++	                                                        adpcm_2bit_reference_sum[7:0];
++`else
+ wire [7:0] adpcm_2bit_reference_next =
+ 	(adpcm_2bit_sample[1] && adpcm_2bit_reference_sub[8])?  8'd0 :
+ 	(adpcm_2bit_sample[1])?                                 adpcm_2bit_reference_sub[7:0] :
+ 	(adpcm_2bit_reference_sum[8])?                          8'd255 :
+ 	                                                        adpcm_2bit_reference_sum[7:0];
++`endif
++`ifdef MISTER_DE25
++assign adpcm_2bit_step_next = (adpcm_step < 3'd5 && adpcm_2bit_sample[0] == 1'b1)?    adpcm_step + 3'd1 :
++	(adpcm_step > 3'd0 && adpcm_2bit_sample[0] == 1'b0)?    adpcm_step - 3'd1 :
++	                                                        adpcm_step;
++`else
+ wire [2:0] adpcm_2bit_step_next =
+ 	(adpcm_step < 3'd5 && adpcm_2bit_sample[0] == 1'b1)?    adpcm_step + 3'd1 :
+ 	(adpcm_step > 3'd0 && adpcm_2bit_sample[0] == 1'b0)?    adpcm_step - 3'd1 :
+ 	                                                        adpcm_step;
++`endif
+ 
+ //------------------------------------------------------------------------------ adpcm 3 bit
+ 
+@@ -1008,15 +1386,28 @@ wire [7:0] adpcm_3bit_reference_adjust =
+ wire [8:0] adpcm_3bit_reference_sum = adpcm_reference + adpcm_3bit_reference_adjust;
+ wire [8:0] adpcm_3bit_reference_sub = adpcm_reference - adpcm_3bit_reference_adjust;
+ 
++`ifdef MISTER_DE25
++assign adpcm_3bit_reference_next = (adpcm_3bit_sample[2] && adpcm_3bit_reference_sub[8])?  8'd0 :
++	(adpcm_3bit_sample[2])?                                 adpcm_3bit_reference_sub[7:0] :
++	(adpcm_3bit_reference_sum[8])?                          8'd255 :
++	                                                        adpcm_3bit_reference_sum[7:0];
++`else
+ wire [7:0] adpcm_3bit_reference_next =
+ 	(adpcm_3bit_sample[2] && adpcm_3bit_reference_sub[8])?  8'd0 :
+ 	(adpcm_3bit_sample[2])?                                 adpcm_3bit_reference_sub[7:0] :
+ 	(adpcm_3bit_reference_sum[8])?                          8'd255 :
+ 	                                                        adpcm_3bit_reference_sum[7:0];
++`endif
++`ifdef MISTER_DE25
++assign adpcm_3bit_step_next = (adpcm_step < 3'd4 && adpcm_3bit_sample[1:0] == 2'b11)? adpcm_step + 3'd1 :
++	(adpcm_step > 3'd0 && adpcm_3bit_sample[1:0] == 2'b00)? adpcm_step - 3'd1 :
++	                                                        adpcm_step;
++`else
+ wire [2:0] adpcm_3bit_step_next =
+ 	(adpcm_step < 3'd4 && adpcm_3bit_sample[1:0] == 2'b11)? adpcm_step + 3'd1 :
+ 	(adpcm_step > 3'd0 && adpcm_3bit_sample[1:0] == 2'b00)? adpcm_step - 3'd1 :
+ 	                                                        adpcm_step;
++`endif
+ 
+ //------------------------------------------------------------------------------ adpcm 4 bit
+ 
+@@ -1031,15 +1422,28 @@ wire [7:0] adpcm_4bit_reference_adjust =
+ wire [8:0] adpcm_4bit_reference_sum = adpcm_reference + adpcm_4bit_reference_adjust;
+ wire [8:0] adpcm_4bit_reference_sub = adpcm_reference - adpcm_4bit_reference_adjust;
+ 
++`ifdef MISTER_DE25
++assign adpcm_4bit_reference_next = (adpcm_4bit_sample[3] && adpcm_4bit_reference_sub[8])?  8'd0 :
++	(adpcm_4bit_sample[3])?                                 adpcm_4bit_reference_sub[7:0] :
++	(adpcm_4bit_reference_sum[8])?                          8'd255 :
++	                                                        adpcm_4bit_reference_sum[7:0];
++`else
+ wire [7:0] adpcm_4bit_reference_next =
+ 	(adpcm_4bit_sample[3] && adpcm_4bit_reference_sub[8])?  8'd0 :
+ 	(adpcm_4bit_sample[3])?                                 adpcm_4bit_reference_sub[7:0] :
+ 	(adpcm_4bit_reference_sum[8])?                          8'd255 :
+ 	                                                        adpcm_4bit_reference_sum[7:0];
++`endif
++`ifdef MISTER_DE25
++assign adpcm_4bit_step_next = (adpcm_step < 3'd3 && adpcm_4bit_sample[2:0] >= 3'd5)?  adpcm_step + 3'd1 :
++	(adpcm_step > 3'd0 && adpcm_4bit_sample[2:0] == 3'd0)?  adpcm_step - 3'd1 :
++	                                                        adpcm_step;
++`else
+ wire [2:0] adpcm_4bit_step_next =
+ 	(adpcm_step < 3'd3 && adpcm_4bit_sample[2:0] >= 3'd5)?  adpcm_step + 3'd1 :
+ 	(adpcm_step > 3'd0 && adpcm_4bit_sample[2:0] == 3'd0)?  adpcm_step - 3'd1 :
+ 	                                                        adpcm_step;
++`endif
+ 
+ //------------------------------------------------------------------------------
+ 

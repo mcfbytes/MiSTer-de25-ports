@@ -1,0 +1,106 @@
+diff --git a/vc4000.sv b/vc4000.sv
+index c5336be6af2ddfdaab16e99780aa718c32070c2c..0d21fa99fa622618fac880347d6b6ba8fb803967 100644
+--- a/vc4000.sv
++++ b/vc4000.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -154,6 +157,7 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
+ ///////// Default values for ports not used in this core /////////
+@@ -162,7 +166,15 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// No SDRAM in this core: the pins at a NOP with the clock stopped. The shell inverts SDRAM_nCS, so not 'Z.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_CLK, SDRAM_CKE, SDRAM_A, SDRAM_BA} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = '1;
++assign LED_USER = 0;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -179,6 +191,11 @@ assign BUTTONS = 0;
+ 
+ //////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a later declaration a net of its own.
++wire [31:0] status;
++wire        clksys;
++`endif
+ wire [1:0] ar = status[7:6];
+ 
+ assign VIDEO_ARX = (!ar) ? 12'd4 : (ar - 1'd1);
+@@ -186,7 +203,11 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"VC4000;", `SYS_LW_CAPS ";",
++`else
+ 	"VC4000;;",
++`endif
+ 	"-;",
+ 	"F,BIN,Load Cartridge;",
+ 	//"O5,Video standard,PAL,NTSC;",
+@@ -203,7 +224,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire [10:0] ps2_key;
+ 
+ wire        ioctl_download;
+@@ -239,13 +262,21 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 	.joystick_r_analog_0(joystick_analog_0),
+ 	.joystick_r_analog_1(joystick_analog_1),
+ 
++`ifdef MISTER_DE25
++	.ps2_key(ps2_key)
++`else
+ 	.ps2_key(ps2_key),
++`endif
+ );
+ 
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifdef MISTER_DE25
++wire clksys_ntsc,clksys_pal,pll_locked;
++`else
+ wire clksys,clksys_ntsc,clksys_pal,pll_locked;
++`endif
+ assign clksys = clksys_pal;
+ 
+ 
+@@ -306,9 +337,11 @@ vc4000_core vc4000_core
+     
+ );
+ 
++`ifndef MISTER_DE25
+ assign VGA_SL = 0;
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
++`endif
+ 
+ assign AUDIO_L   = {sound,8'b0};
+ assign AUDIO_R   = {sound,8'b0};

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/AcornAtom_MiSTer",
+  "commit": "83e204883a92d4662e9b86c8c0fae59cadf14813"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "8e781e66a7b644b536210cc514f10f7c63a86431"
+}

@@ -1,0 +1,61 @@
+diff --git a/rtl/cd/hps_ext.v b/rtl/cd/hps_ext.v
+index 5bbbfe565d9b851edb69ab9fab8865e898a7fc69..49a8d10664c4c7e796fe7d68e0c2e3d143770e81 100644
+--- a/rtl/cd/hps_ext.v
++++ b/rtl/cd/hps_ext.v
+@@ -31,26 +31,56 @@ module hps_ext
+ 	input             cd_data_ready
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [15:0] io_dout;
++`endif
+ assign EXT_BUS[15:0] = io_dout;
+ wire [15:0] io_din = EXT_BUS[31:16];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg        dout_en = 0;
++`endif
+ assign EXT_BUS[32] = dout_en;
+ wire io_strobe = EXT_BUS[33];
+ wire io_enable = EXT_BUS[34];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++localparam CD_GET = 'h34;
++`endif
+ localparam EXT_CMD_MIN = CD_GET;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++localparam CD_SET = 'h35;
++`endif
+ localparam EXT_CMD_MAX = CD_SET;
+ 
++`ifndef MISTER_DE25
+ localparam CD_GET = 'h34;
++`endif
++`ifndef MISTER_DE25
+ localparam CD_SET = 'h35;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [15:0] io_dout;
++`endif
++`ifndef MISTER_DE25
+ reg        dout_en = 0;
++`endif
+ reg  [9:0] byte_cnt;
+ 
++`ifdef MISTER_DE25
++reg  [7:0] cd_req = 0;
++reg        old_cd = 0;
++`endif
+ always@(posedge clk_sys) begin
+ 	reg [15:0] cmd;
++`ifndef MISTER_DE25
+ 	reg  [7:0] cd_req = 0;
+ 	reg        old_cd = 0;
++`endif
+ 	reg  [1:0] get_cmd;
+ 	reg        send_data_type;
+ 

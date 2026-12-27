@@ -1,0 +1,27 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/C128_MiSTer",
+  "commit": "cbc0aa4913f7390aec1a21e9493bd60449896094"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "0876ffa979aa64663d088183c4412011d72be6f9",
+ "derived": {
+  "de25/rtl/opl3prg_lo.mem": {
+   "from": "rtl/opl3/opl3prg.mem",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "shift": 0,
+   "size": 4096
+  },
+  "de25/rtl/opl3prg_hi.mem": {
+   "from": "rtl/opl3/opl3prg.mem",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "shift": 8,
+   "size": 4096
+  }
+ }
+}

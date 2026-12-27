@@ -1,0 +1,56 @@
+# file|tag|a regular expression for the message|reason. An entry that fits nothing fails.
+Aquarius.sv|PINCONNECTEMPTY|'q_a'|gen_dpram: the write side of the four RAMs has no reader
+Aquarius.sv|PINCONNECTEMPTY|'freeze_sync'|an output of video_mixer
+Aquarius.sv|PINMISSING|'BUSAK_n' |an output of the Z80, not used (GHDL wrapper: no direction shown)
+Aquarius.sv|PINMISSING|'HALT_n' |an output of the Z80, not used (GHDL wrapper: no direction shown)
+Aquarius.sv|PINMISSING|'RFSH_n' |an output of the Z80, not used (GHDL wrapper: no direction shown)
+Aquarius.sv|PINMISSING|'EXT_BUS' \(inout\)|hps_io, for cores with a second host port
+Aquarius.sv|PINMISSING|'info' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'info_req' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ioctl_din' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ioctl_upload_index' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ioctl_upload_req' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ioctl_wait' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'new_vmode' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'sd_blk_cnt' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'sd_buff_din' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'sd_lba' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'sd_rd' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'sd_wr' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'status_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'status_menumask' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'status_set' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'video_rotated' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'save_idle' \(input\)|hps_io, for the DE25's save word: open reads 0, not known to the host
+Aquarius.sv|PINMISSING|'ps2_kbd_clk_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ps2_kbd_data_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ps2_kbd_led_status' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ps2_kbd_led_use' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ps2_mouse_clk_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'ps2_mouse_data_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_0_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_0_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_1_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_1_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_2_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_2_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_3_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_3_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_4_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_4_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_5_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Aquarius.sv|PINMISSING|'joystick_5_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+de25/rtl/ram_a5.sv|PINMISSING|'clock1' |the framework: a block in single-clock mode; the core uses none of these modules, only a5_tdp
+Aquarius.sv|SYNCASYNCNET|emu\.gamma_bus|a bus of the framework: one bit is a clock, others data
+Aquarius.sv|SYNCASYNCNET|emu\.cpu_reset|upstream's: the T80 clears at once, Pla1 and the sound chip at a clock
+Aquarius.sv|WIDTHEXPAND|Output port connection 'joystick_0' .* generates 16 bits|upstream's width: 16 of 32 bits: six buttons and four directions
+Aquarius.sv|WIDTHEXPAND|Output port connection 'joystick_1' .* generates 16 bits|upstream's width: the same
+Aquarius.sv|WIDTHEXPAND|Output port connection 'status' .* generates 32 bits|upstream's width: the menu uses bits 0 to 13 of 128
+Aquarius.sv|WIDTHEXPAND|Output port connection 'ioctl_addr' .* generates 25 bits|upstream's width: a file is 64 KB at most
+Aquarius.sv|WIDTHEXPAND|Output port connection 'ioctl_index' .* generates 8 bits|upstream's width: the upper bits are the file extension, not used
+sys/hps_io.sv|slang|identifier '(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before its declaration|framework text, which the released cores build with
+sys/gamma_corr.sv|slang|identifier '(gamma|gamma_index)' used before its declaration|the same
+sys/hq2x.sv|slang|identifier '(DWIDTH|AWIDTH|nextpatt)' used before its declaration|the same
+sys/scandoubler.v|slang|identifier '(DWIDTH|hbo)' used before its declaration|the same
+sys/video_mixer.sv|slang|identifier 'DWIDTH' used before its declaration|the same
+Aquarius.sv|PINCONNECTEMPTY|'VGA_DE'|video_freak's cropped DE: upstream takes the mixer's, the core offers no crop

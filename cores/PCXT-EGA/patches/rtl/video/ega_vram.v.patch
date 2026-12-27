@@ -1,0 +1,188 @@
+diff --git a/rtl/video/ega_vram.v b/rtl/video/ega_vram.v
+index 79405051832152ea15feb8f3400164f91bcaee55..ece4843c8c73d851698903b1fd068de7a670b7c1 100644
+--- a/rtl/video/ega_vram.v
++++ b/rtl/video/ega_vram.v
+@@ -24,10 +24,18 @@
+ module ega_vram (
+     input  wire        clk,
+     input  wire        clk_vram,
++`ifdef MISTER_DE25
++    input  wire        clk_ram,         // twice clk, edges aligned: the RAMs' one clock
++    input  wire        crt_private,     // a private VGA raster reads: it asks two clocks early
++`endif
+     input  wire [15:0] cpu_addr,
+     input  wire        cpu_a16,
+     input  wire [7:0]  cpu_data_in,
++`ifdef MISTER_DE25
++    output wire [7:0]  cpu_data_out,
++`else
+     output reg  [7:0]  cpu_data_out = 8'h00,
++`endif
+     input  wire        cpu_we,
+     input  wire        cpu_re,
+     input  wire        cpu_mem_select,
+@@ -74,11 +82,13 @@ module ega_vram (
+     localparam integer EGA_PLANE_ADDR_WIDTH = 16;
+     localparam integer EGA_PLANE_DEPTH = (1 << EGA_PLANE_ADDR_WIDTH); // 64 KB per plane, 256 KB total.
+ 
++`ifndef MISTER_DE25
+ `ifndef ALTERA_RESERVED_QIS
+     (* ramstyle = "M10K" *) reg [7:0] plane0[0:EGA_PLANE_DEPTH-1];
+     (* ramstyle = "M10K" *) reg [7:0] plane1[0:EGA_PLANE_DEPTH-1];
+     (* ramstyle = "M10K" *) reg [7:0] plane2[0:EGA_PLANE_DEPTH-1];
+     (* ramstyle = "M10K" *) reg [7:0] plane3[0:EGA_PLANE_DEPTH-1];
++`endif
+ `endif
+ 
+     reg [15:0] cpu_addr_q = 16'h0000;
+@@ -105,6 +115,12 @@ module ega_vram (
+     reg [1:0]  rop_select_q = 2'b00;
+     reg [2:0]  rotate_count_q = 3'b000;
+ 
++`ifdef MISTER_DE25
++    wire [7:0] cpu_plane0_q;
++    wire [7:0] cpu_plane1_q;
++    wire [7:0] cpu_plane2_q;
++    wire [7:0] cpu_plane3_q;
++`else
+ `ifdef ALTERA_RESERVED_QIS
+     wire [7:0] cpu_plane0_q;
+     wire [7:0] cpu_plane1_q;
+@@ -125,6 +141,7 @@ module ega_vram (
+     reg [7:0] crt_plane1_r = 8'h00;
+     reg [7:0] crt_plane2_r = 8'h00;
+     reg [7:0] crt_plane3_r = 8'h00;
++`endif
+ `endif
+ 
+     wire cpu_access = cpu_mem_select & (cpu_re | cpu_we);
+@@ -158,6 +175,7 @@ module ega_vram (
+     wire write_plane1_commit = cpu_mem_select_q & cpu_we_q & effective_plane_write_mask[1];
+     wire write_plane2_commit = cpu_mem_select_q & cpu_we_q & effective_plane_write_mask[2];
+     wire write_plane3_commit = cpu_mem_select_q & cpu_we_q & effective_plane_write_mask[3];
++`ifndef MISTER_DE25
+ `ifdef ALTERA_RESERVED_QIS
+     wire [EGA_PLANE_ADDR_WIDTH-1:0] plane0_cpu_addr = write_plane0_commit ? cpu_plane_addr_qw : cpu_plane_addr;
+     wire [EGA_PLANE_ADDR_WIDTH-1:0] plane1_cpu_addr = write_plane1_commit ? cpu_plane_addr_qw : cpu_plane_addr;
+@@ -175,6 +193,7 @@ module ega_vram (
+     assign crt_plane1 = crt_plane1_r;
+     assign crt_plane2 = crt_plane2_r;
+     assign crt_plane3 = crt_plane3_r;
++`endif
+ `endif
+ 
+     // CPU aperture remapping follows x86Box vid_ega.c ega_remap_cpu_addr:
+@@ -364,6 +383,74 @@ module ega_vram (
+         rotate_count_q <= rotate_count;
+     end
+ 
++`ifdef MISTER_DE25
++    // One clock for both ports: this family has no two-clock RAM with two ports (de25/NOTES.md, "Video memory").
++    // Port A: what the DE10's RAM takes at an edge of clk is registered there and used at clk_ram's next edge.
++    reg [15:0] pa_addr = 16'h0000;
++    reg [31:0] pa_din = 32'h00000000;
++    reg [3:0]  pa_we = 4'h0;
++
++    always @(posedge clk) begin
++        pa_addr <= (cpu_mem_select_q & cpu_we_q) ? cpu_plane_addr_qw : cpu_plane_addr;
++        pa_din  <= {cpu_plane3_new, cpu_plane2_new, cpu_plane1_new, cpu_plane0_new};
++        pa_we   <= {write_plane3_commit, write_plane2_commit, write_plane1_commit, write_plane0_commit};
++    end
++
++    // Never set, and kept: with a write on both ports the array stays one RAM, not a copy per reader (de25/NOTES.md)
++    (* preserve *) reg pb_we = 1'b0;
++    always @(posedge clk_ram) pb_we <= 1'b0;
++
++    // Port B: the raster's reads, through the crossing. Plane 3 has no text use, so it shares plane 2's address.
++    wire [31:0] rd_addr, rd_ram, rd_second, rd_third;
++
++    vram_read_cross #(.AW(32), .DW(32)) crt_cross (
++        .clk_video (clk_vram),
++        .req       (crt_read_en),
++        .addr      ({crt_plane2_addr, crt_plane0_addr}),
++        .q_second  (rd_second),
++        .q_third   (rd_third),
++        .clk_ram   (clk_ram),
++        .ram_addr  (rd_addr),
++        .ram_q     (rd_ram)
++    );
++
++    a5_tdp #(.ABITS(16), .BYTES(1)) plane0_ram (.clock(clk_ram),
++        .address_a(pa_addr), .data_a(pa_din[7:0]), .wren_a(pa_we[0]), .byteena_a(1'b1), .q_a(cpu_plane0_q),
++        .address_b(rd_addr[15:0]), .data_b(8'h00), .wren_b(pb_we), .byteena_b(1'b1), .q_b(rd_ram[7:0]));
++    a5_tdp #(.ABITS(16), .BYTES(1)) plane1_ram (.clock(clk_ram),
++        .address_a(pa_addr), .data_a(pa_din[15:8]), .wren_a(pa_we[1]), .byteena_a(1'b1), .q_a(cpu_plane1_q),
++        .address_b(rd_addr[15:0]), .data_b(8'h00), .wren_b(pb_we), .byteena_b(1'b1), .q_b(rd_ram[15:8]));
++    a5_tdp #(.ABITS(16), .BYTES(1)) plane2_ram (.clock(clk_ram),
++        .address_a(pa_addr), .data_a(pa_din[23:16]), .wren_a(pa_we[2]), .byteena_a(1'b1), .q_a(cpu_plane2_q),
++        .address_b(rd_addr[31:16]), .data_b(8'h00), .wren_b(pb_we), .byteena_b(1'b1), .q_b(rd_ram[23:16]));
++    a5_tdp #(.ABITS(16), .BYTES(1)) plane3_ram (.clock(clk_ram),
++        .address_a(pa_addr), .data_a(pa_din[31:24]), .wren_a(pa_we[3]), .byteena_a(1'b1), .q_a(cpu_plane3_q),
++        .address_b(rd_addr[31:16]), .data_b(8'h00), .wren_b(pb_we), .byteena_b(1'b1), .q_b(rd_ram[31:24]));
++
++    assign {crt_plane3, crt_plane2, crt_plane1, crt_plane0} = crt_private ? rd_third : rd_second;
++
++    // The byte for the CPU is formed behind the latches, in the same clock as on the DE10: the RAM's data has
++    // 10 ns, not 20, to reach a register.
++    reg       out_mode1 = 1'b0;
++    reg [1:0] out_plane = 2'b00;
++    reg [7:0] out_compare = 8'h00;
++    reg [7:0] out_dont_care = 8'h0F;
++
++    always @(posedge clk) begin
++        if (cpu_mem_select_q && cpu_re_q) begin
++            out_mode1 <= (read_mode_q == 2'b01);
++            out_plane <= effective_read_plane;
++            out_compare <= color_compare_q;
++            out_dont_care <= color_dont_care_q;
++        end
++    end
++
++    assign cpu_data_out = out_mode1 ? read_mode1_byte(latch_plane0, latch_plane1, latch_plane2, latch_plane3,
++                                                      out_compare, out_dont_care) :
++                          (out_plane == 2'b00) ? latch_plane0 :
++                          (out_plane == 2'b01) ? latch_plane1 :
++                          (out_plane == 2'b10) ? latch_plane2 : latch_plane3;
++`else
+ `ifdef ALTERA_RESERVED_QIS
+     altsyncram plane0_ram
+     (
+@@ -616,6 +703,7 @@ module ega_vram (
+         if (write_plane3_commit)
+             plane3[cpu_plane_addr_qw] <= cpu_plane3_new;
+     end
++`endif
+ `endif
+ 
+     always @(posedge clk) begin
+@@ -626,6 +714,7 @@ module ega_vram (
+             latch_plane2 <= cpu_plane2_q;
+             latch_plane3 <= cpu_plane3_q;
+ 
++`ifndef MISTER_DE25
+             if (read_mode_q == 2'b01) begin
+                 cpu_data_out <= read_mode1_byte(
+                     cpu_plane0_q,
+@@ -643,6 +732,7 @@ module ega_vram (
+                     default: cpu_data_out <= cpu_plane3_q;
+                 endcase
+             end
++`endif
+         end
+ 
+         if (cpu_mem_select_q && cpu_we_q) begin
+@@ -658,6 +748,7 @@ module ega_vram (
+ 
+     end
+ 
++`ifndef MISTER_DE25
+ `ifndef ALTERA_RESERVED_QIS
+     always @(posedge clk_vram) begin
+         if (crt_read_en)
+@@ -676,5 +767,6 @@ module ega_vram (
+             crt_plane3_r <= plane3[crt_plane3_addr];
+     end
+ `endif
++`endif
+ 
+ endmodule

@@ -1,0 +1,36 @@
+diff --git a/rtl/nuked-md/ym_lib.v b/rtl/nuked-md/ym_lib.v
+index 26fce976757bda2612e7ec0effcc93868660e108..0836a24bcf07caf1a8387d35abdddbce852c65af 100644
+--- a/rtl/nuked-md/ym_lib.v
++++ b/rtl/nuked-md/ym_lib.v
+@@ -22,11 +22,19 @@ module ym_sr_bit #(parameter SR_LENGTH = 1)
+ 		if (c1)
+ 		begin
+ 			if (SR_LENGTH == 1)
++`ifdef MISTER_DE25
++				v1 <= bit_in;
++			else
++				v1 <= { v2, bit_in }; // the same bits, with no [-1:0] at length 1
++		end
++		v2 <= v2_assign;
++`else
+ 				v1 <= bit_in;
+ 			else
+ 				v1 <= { v2[SR_LENGTH-2:0], bit_in };
+ 		end
+ 		v2 <= v2_assign;
++`endif
+ 	end
+ endmodule
+ 
+@@ -921,7 +929,11 @@ module ym_delaychain #(parameter DELAY_CNT = 1)
+ 		if (DELAY_CNT == 1)
+ 			dl <= inp;
+ 		else
++`ifdef MISTER_DE25
++			dl <= { dl, inp };
++`else
+ 			dl <= { dl[DELAY_CNT-2:0], inp };
++`endif
+ 	end
+ 	
+ 	assign outp = dl[DELAY_CNT-1];

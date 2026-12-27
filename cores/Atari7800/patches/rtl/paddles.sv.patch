@@ -1,0 +1,28 @@
+diff --git a/rtl/paddles.sv b/rtl/paddles.sv
+index 31a420bc714ed0cc6b9f830b62c8face18e2d603..6c65608446897917887b8ff0402dd27d4c9aacf0 100644
+--- a/rtl/paddles.sv
++++ b/rtl/paddles.sv
+@@ -5,7 +5,11 @@ module paddle_select
+ (
+ 	input       clk,
+ 	input [7:0] value,
++`ifdef MISTER_DE25
++	output reg  select
++`else
+ 	output      select
++`endif
+ );
+ 	logic [7:0] last_value;
+ 	always_ff @(posedge clk) begin
+@@ -180,7 +184,11 @@ module paddle_timer (
+ 	input [9:0] kohms,
+ 	input clear,
+ 	input read,
++`ifdef MISTER_DE25
++	output reg charged,
++`else
+ 	output charged,
++`endif
+ 	output logic [33:0] difference
+ );
+ 

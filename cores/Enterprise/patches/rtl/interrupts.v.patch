@@ -1,0 +1,34 @@
+diff --git a/rtl/interrupts.v b/rtl/interrupts.v
+index b8562d72a4c2e8889fec680511bc722c43a08a25..4fe9a35299e07ea72ac828a53a0ef542cbed14cc 100644
+--- a/rtl/interrupts.v
++++ b/rtl/interrupts.v
+@@ -64,8 +64,17 @@ always @(posedge clock) if(ceirq) if(z0) ff0 <= ~ff0;
+ reg ff1 = 0;
+ always @(posedge clock) if(ceirq) if(z1) ff1 <= ~ff1;
+ 
++`ifdef MISTER_DE25
++// irqv is on the video clock: two flops, so that zd, zv and the CPU see one value (de25/NOTES.md, "Clock crossings")
++reg[1:0] irqv_s = 2'b00;
++always @(posedge clock) irqv_s <= { irqv_s[0], irqv };
++
++reg zd, zv;
++always @(posedge clock) if(ceirq) begin zd <= irqv_s[1]; zv <= irqv_s[1] && !zd; end
++`else
+ reg zd, zv;
+ always @(posedge clock) if(ceirq) begin zd <= irqv; zv <= irqv && !zd; end
++`endif
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
+@@ -90,7 +99,11 @@ always @(posedge clock, negedge reset)
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++assign q = { 2'b00, regB4[5],irqv_s[1], regB4[3],ff1, regB4[1],ff0 };
++`else
+ assign q = { 2'b00, regB4[5],irqv, regB4[3],ff1, regB4[1],ff0 };
++`endif
+ assign int0 = !(regB4[1] || regB4[3] || regB4[5]);
+ 
+ //-------------------------------------------------------------------------------------------------

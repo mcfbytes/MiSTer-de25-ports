@@ -1,0 +1,27 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/C64_MiSTer",
+  "commit": "ba3d7934d4e1720af0115244e34425f0e2e8f4b5"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "03659b1fa83a8d4629493a39ec73406d2a64443b",
+ "derived": {
+  "de25/rtl/opl3prg_lo.mem": {
+   "from": "rtl/opl3/opl3prg.mem",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "shift": 0,
+   "size": 4096
+  },
+  "de25/rtl/opl3prg_hi.mem": {
+   "from": "rtl/opl3/opl3prg.mem",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "shift": 8,
+   "size": 4096
+  }
+ }
+}

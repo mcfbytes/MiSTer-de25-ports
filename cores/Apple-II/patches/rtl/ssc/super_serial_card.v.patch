@@ -1,0 +1,39 @@
+diff --git a/rtl/ssc/super_serial_card.v b/rtl/ssc/super_serial_card.v
+index ece0e8a46c8e38b6eb347049bf35e7b7c8b568ce..db9bcecb401e111bd66af05077f9bceef7442e7b 100644
+--- a/rtl/ssc/super_serial_card.v
++++ b/rtl/ssc/super_serial_card.v
+@@ -148,10 +148,19 @@ ssc_rom rom (.clk(CLK_14M),.addr(ROM_ADDR),.data(DOA_C8S));
+ reg     [4:0]           CLK_6551;
+ // 14.31818
+ // 50 MHz / 27 = 1.852 MHz
++`ifdef MISTER_DE25
++reg [1:0] reset_50;     // RESET comes from CLK_14M
++always @(posedge CLK_50M) reset_50 <= {reset_50[0], RESET};
++always @(posedge CLK_50M)
++begin
++        if(reset_50[1])
++                CLK_6551 <= 5'd0;
++`else
+ always @(posedge CLK_50M)
+ begin
+         if(RESET)
+                 CLK_6551 <= 5'd0;
++`endif
+         else
+                 case(CLK_6551)
+                 5'd26:
+@@ -161,8 +170,14 @@ begin
+                 endcase
+ end
+ 
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire SER_IRQ;
++`endif
+ assign IRQ_N = SER_IRQ;
++`ifndef MISTER_DE25
+ wire SER_IRQ;
++`endif
+ 
+ 
+ 

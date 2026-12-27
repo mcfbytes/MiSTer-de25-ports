@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index fb978ed0a3c96ae1b6b238babbe8aa8577bc0bed..cefc9fd77b0911693a2005b983a44573b6b37131 100644
+--- a/README.md
++++ b/README.md
+@@ -15,5 +15,18 @@ Note: This core requires the external sdram memory module (128M) to function.
+ Rename your roms, and place them in the games/CoCo3/ directory
+ otherwise you will get a black screen
+ 
++## DE25-Nano
+ 
++Status: **ported, built, starts on a board.** The project is `CoCo3_DE25`; the DE10-Nano sources are unchanged
++without its macro, but **build the DE10-Nano from upstream's branch, not from this one**: the shared `sys/` here needs ports that
++upstream's `CoCo3.sv` does not have.
+ 
++- Everything the DE10-Nano build offers, at the same clocks, except what the board or the framework does not have
++  (analog and direct video, S/PDIF, ALSA, the user port's RS-232, and three HDMI settings of the host: see the notes) and, for now, the UART (DriveWire, modem): it waits for the framework, and its menu rows are
++  hidden until then. The core's side of it is in place.
++- No memory module is needed: the core uses 32 MB of the SDRAM on the board. The ROMs are the same.
++- Disks and `CSAVE` use a slower link than on the DE10-Nano. Loading takes longer; long `CSAVE`s are still to be proved.
++- The core has been elaborated and simulated, also as a whole machine beside the DE10-Nano's text. Open: the first Quartus Prime Pro
++  build, and the SDRAM clock phase, which must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).

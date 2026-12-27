@@ -1,0 +1,781 @@
+diff --git a/Ti994a.sv b/Ti994a.sv
+index f94d9a0e0c26c0f866e9778aad7090063acb6457..35606c54ede4d07ccc4381496caf520ba1ee3bca 100644
+--- a/Ti994a.sv
++++ b/Ti994a.sv
+@@ -20,6 +20,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -173,8 +176,66 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven 1-bit net of a name it has not seen yet
++reg          osd_btn = 0;
++wire         clk_sys;
++wire  [63:0] status;
++wire   [2:0] ps2_kbd_led_status;
++wire         ioctl_download;
++wire         ioctl_wr;
++wire   [5:0] sd_blk_cnt[4];
++wire   [2:0] cart_type;
++wire         fdc_en;
++reg          erasing = 0;
++reg          clearing = 1;
++reg          clear_wr = 0;
++reg          legacy_speech = 1'b0;
++reg          valid_m99 = 1'b0;
++reg    [7:0] m99CartType = 'd0;
++reg    [7:0] disk_dsr_hash = 8'd0;
++reg          sdram_we = 0;
++wire         sdram_ready;
++reg   [24:0] nvram_save_addr;
++reg          nvram_rd_strobe = 0;
++wire         drive_led;
++wire         scandoubler;
++reg          pause = 0;
++wire         cpu_paused;
++reg    [7:0] fd_dout, nv_dout;
++reg    [8:0] fd_buff_addr, nv_buff_addr;
++reg    [2:0] fd_ack = 0;
++reg          nv_ack = 0;
++reg          fd_buff_wr = 0, nv_buff_wr = 0;
++reg          nv_file_valid = 0;
++reg   [24:0] nvram_addr;
++reg          nvram_en = 0;
++reg          loading_nv = 0, saving_nv = 0;
++// slot 3 (the NVRAM file) from registers: slots 0 to 2 of the same nets are driven by the console
++reg   [31:0] nv_lba = 0;
++reg          nv_rd = 0, nv_wr = 0;
++reg    [7:0] nv_din;
++wire         rpi_dout, rpi_rt, rpi_le, rpi_cd, rpi_clk, rpi_din, rpi_reset;
++reg         btn_1 = 0, btn_2 = 0, btn_3 = 0, btn_4 = 0, btn_5 = 0, btn_6 = 0, btn_7 = 0, btn_8 = 0;
++reg         btn_9 = 0, btn_0 = 0, btn_eq = 0, btn_q = 0, btn_w = 0, btn_e = 0, btn_r = 0, btn_t = 0;
++reg         btn_y = 0, btn_u = 0, btn_i = 0, btn_o = 0, btn_p = 0, btn_fs = 0, btn_a = 0, btn_s = 0;
++reg         btn_d = 0, btn_f = 0, btn_g = 0, btn_h = 0, btn_j = 0, btn_k = 0, btn_l = 0, btn_se = 0;
++reg         btn_en = 0, btn_sh = 0, btn_z = 0, btn_x = 0, btn_c = 0, btn_v = 0, btn_b = 0, btn_n = 0;
++reg         btn_m = 0, btn_co = 0, btn_pe = 0, btn_al = 0, btn_ct = 0, btn_sp = 0, btn_fn = 0, btn_up = 0;
++reg         btn_down = 0, btn_left = 0, btn_right = 0, btn_fire = 0;
++
++// TI994A_TAPE_ADC: the cassette input, from this board's ADC (de25/NOTES.md, "Cassette input")
++`ifdef TI994A_TAPE_ADC
++reg          adc_cassette_bit = 0;
++`else
++wire         adc_cassette_bit = 1'b0;
++assign ADC_BUS = 'Z;
++`endif
++assign USER_OUT = '1;
++`else
+ assign ADC_BUS = 'Z;
+ //assign USER_OUT = '1;
+ assign USER_OUT[1] = 1'b1;
+@@ -182,6 +243,7 @@ assign USER_OUT[2] = 1'b1;
+ assign USER_OUT[3] = 1'b1;
+ assign USER_OUT[5] = 1'b1;
+ assign USER_OUT[6] = 1'b1;
++`endif
+ 
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+@@ -235,7 +297,11 @@ assign ps2_kbd_led_status[2] = drive_led;    // Use the Scroll Lock LED for Flop
+ //
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"TI-99_4A;", `SYS_LW_CAPS ";",
++`else
+ 	"TI-99_4A;;",
++`endif
+ 	"F1,M99BIN,Load Full Cart;",
+ 	"F2,BIN,Load Rom Cart;",
+ 	"F3,BIN,Load Grom Cart;",
+@@ -271,15 +337,19 @@ parameter CONF_STR = {
+ 	"P3OGH,Speech,Off,5220,5200;",
+ 	"P3OF,Alpha Lock on Power Up, Off, On;",
+ 	"P3OM,SAMS Memory,Disabled,Enabled;",
++`ifndef MISTER_DE25
+ 	"P3ON,TiPi,Disabled,Enabled;",
+ 	"P3OOP,TiPi CRU Base,1000,1100,1200,1400;",
++`endif
+ 	"P3OQ,PCode,Disabled,Enabled;",
+ 	"P3-;",
+ 	"P3FC4,BIN,Select System Grom;",
+ 	"P3FC5,BIN,Select System Rom ;",
+ 	"P3FC6,BIN,Select Speech Rom ;",
+ 	"P3FC7,BIN,Select Disk DSR   ;",
++`ifndef MISTER_DE25
+ 	"P3FC8,BIN,Select TIPI DSR   ;",		//File is 32k but only 4k is used.  So ignore anyting over x1000
++`endif
+ 	"P3FC9,BIN,Select P-Code Rom ;",		//Index 10 since it's the 11th menu item
+ 	"-;",
+ 	"OC,Arrow Keys,Cursor, Joystick;",
+@@ -305,7 +375,11 @@ wire [1:0] speech_mod = ~status[17:16];
+ wire [2:0] optSWI= {1'b0, 1'b1 , 1'b0};	//Currently using 31 cpu wait states as required for SDRAM to work right
+ wire sams_en    = status[22];
+ // Tipi
++`ifdef MISTER_DE25
++wire tipi_en    = 1'b0;	// no user port on this board; a saved setting must not switch the floppy controller off
++`else
+ wire tipi_en    = status[23];
++`endif
+ // Tipi CRU Base options at the moment are 1000, 1100, 1200 and 1400.  Can be expanded or hard coded for 1000 - 1F00, just set tipi_crubase to 0 thru F
+ wire [3:0] tipi_crubase = (status[25:24] == 2'b11) ?  4'b0100 : status[25:24];
+ 
+@@ -315,13 +389,22 @@ wire myarc80    = (disk_dsr_hash == 'h6B);
+ wire [1:0] mecmouse_en = status[33:32];
+ 
+ //Bring up OSD when no system/boot rom is loaded - copied from Megadrive/Genesis core
++`ifdef MISTER_DE25
++reg     first_boot = 0;
++integer timeout = 0;
++reg     has_bootrom = 0;
++reg     last_rst = 0;
++`else
+ reg osd_btn = 0;
+ wire first_boot;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
+ 	reg     has_bootrom = 0;
+ 	reg     last_rst = 0;
++`endif
+ 
+ 	if (RESET) first_boot <= 1;
+ 	if (btn_al & first_boot) first_boot <= 0;
+@@ -342,9 +425,23 @@ end
+ 
+ /////////////////  CLOCKS  ////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire pll_locked;
+ 
++`ifdef MISTER_DE25
++// one fixed IOPLL (de25/core_mhz): 42.954545 MHz, and the same clock at SDRAM_CLK's phase
++wire clk_sdram;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_sys),
++	.outclk_1(clk_sdram),
++	.locked(pll_locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -352,6 +449,7 @@ pll pll
+ 	.outclk_0(clk_sys),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ 
+ reg ce_10m7 = 0;
+@@ -366,29 +464,42 @@ end
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifdef MISTER_DE25
++reg  [63:0] status_o;
++reg         status_update = 0;
++`else
+ wire [63:0] status;
+ wire [63:0] status_o;		//So we can update OCD Settings on the fly
+ wire			status_update;	//Trigger the status update
++`endif
+ wire [15:0] status_mask = {fdc_en, ~nv_file_valid, myarc80, (myarc_en || myarc80) && fdc_en, fdc_en && ~myarc_en && ~myarc80, scandoubler, cart_type !=5};
+ wire  [1:0] buttons;
+ 
+ wire [31:0] joy0, joy1;
+ wire [10:0] ps2_key;
+ wire  [2:0] ps2_kbd_led_use = { 1'b1, 1'b0, 1'b1};
++`ifndef MISTER_DE25
+ wire  [2:0] ps2_kbd_led_status;
++`endif
+ wire [24:0] ps2_mouse;
+ 
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
++`endif
+ wire [26:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+ wire        forced_scandoubler;
+ wire [21:0] gamma_bus;
+ 
+ wire [31:0] sd_lba[4];
++`ifndef MISTER_DE25
+ wire	[5:0] sd_blk_cnt[4];
++`endif
+ 
+ wire  [3:0] sd_rd;
+ wire  [3:0] sd_wr;
+@@ -399,9 +510,22 @@ wire  [7:0] sd_buff_din[4];
+ wire        sd_buff_wr;	//sd_dout_strobe
+ wire  [3:0] img_mounted;
+ wire [31:0] img_size;
++`ifdef MISTER_DE25
++assign cart_type = status[20:18];
++`else
+ wire  [2:0]	cart_type = status[20:18];
++`endif
+ wire [31:0] img_ext;
++`ifdef MISTER_DE25
++assign fdc_en = ~(tipi_en == 1'b1 && tipi_crubase == 4'b0001) && disk_dsr_hash != 0;
++
++assign sd_lba[3] = nv_lba;
++assign sd_rd[3] = nv_rd;
++assign sd_wr[3] = nv_wr;
++assign sd_buff_din[3] = nv_din;
++`else
+ wire        fdc_en = ~(tipi_en == 1'b1 && tipi_crubase == 4'b0001) && disk_dsr_hash != 0;
++`endif
+ 
+ hps_io #(.CONF_STR(CONF_STR), .VDNUM(4), .BLKSZ(1)) hps_io
+ (
+@@ -435,6 +559,9 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(4), .BLKSZ(1)) hps_io
+ 	.ioctl_addr(ioctl_addr),
+ 	.ioctl_dout(ioctl_dout),
+ 	.ioctl_file_ext(img_ext),
++`ifdef MISTER_DE25
++	.ioctl_wait(ioctl_download & (clearing | sdram_we | ~sdram_ready)), // the mailbox sends a byte every 7 clocks (GAP + 2); a write takes 9 to 18
++`endif
+ 	
+ 	.ps2_key(ps2_key),
+ 	.ps2_kbd_led_use(ps2_kbd_led_use),
+@@ -449,29 +576,68 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(4), .BLKSZ(1)) hps_io
+ 
+ // reset after download
+ reg [7:0] download_reset_cnt;
++`ifdef MISTER_DE25
++// these resets mix two clocks and clear registers asynchronously: into clk_sys through two flops
++reg       init_reset = 1;
++reg       download_reset_r = 1;
++reg [1:0] download_reset_s = 2'b11;
++reg [1:0] reset_s = 2'b11;
++reg [1:0] locked_s = 2'b00;
++always @(posedge CLK_50M) begin
++	download_reset_r <= download_reset_cnt != 0;
++	locked_s <= {locked_s[0], pll_locked};
++end
++always @(posedge clk_sys) begin
++	download_reset_s <= {download_reset_s[0], download_reset_r};
++	reset_s <= {reset_s[0], init_reset || buttons[1] || RESET || reset_osd | ioctl_download | erasing | clearing};
++end
++wire download_reset = download_reset_s[1];
++wire reset = reset_s[1];
++`else
+ wire download_reset = download_reset_cnt != 0;
++`endif
+ always @(posedge CLK_50M) begin
++`ifdef MISTER_DE25
++	if(ioctl_download || reset_osd || buttons[1] || RESET || erasing || clearing) download_reset_cnt <= 8'd255;
++`else
+ 	if(ioctl_download || reset_osd || buttons[1] || RESET || erasing) download_reset_cnt <= 8'd255;
++`endif
+ 	else if(download_reset_cnt != 0) download_reset_cnt <= download_reset_cnt - 8'd1;
+ end
+ 
+ // hold machine in reset until first download starts
++`ifndef MISTER_DE25
+ reg init_reset;
++`endif
+ always @(posedge CLK_50M) begin
++`ifdef MISTER_DE25
++	if(!locked_s[1]) init_reset <= 1'b1;
++`else
+ 	if(!pll_locked) init_reset <= 1'b1;
++`endif
+ 	else if(ioctl_download) init_reset <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ wire reset = (init_reset || buttons[1] || RESET || reset_osd | ioctl_download | erasing);
++`endif
+ 
+ 
+ ///////////////// Erase Cart Storage /////////////////
++`ifdef MISTER_DE25
++reg  [26:0] erase_addr;
++reg         erase_wr = 0;
++reg         old_clear = 0;
++`else
+ reg erasing;
+ wire [26:0] erase_addr;
+ wire        erase_wr;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg old_clear = 0;
++`endif
+ 	old_clear <= status[27];
+ 	if (~old_clear & status[27]) begin
+ 		erasing <= 1;
+@@ -494,10 +660,30 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// The SDRAM keeps the last core's data: the first 2 MB, all the machine reads at a start, are cleared
++// once, before the first file is taken. The machine is in reset meanwhile (de25/NOTES.md, "Old memory").
++reg  [20:0] clear_n = '1;	// the word being cleared; the first step makes it 0
++always @(posedge clk_sys) begin
++	clear_wr <= 0;
++	if(clearing & sdram_ready & ~clear_wr) begin
++		if(clear_n == 21'h0FFFFF) clearing <= 0;
++		else begin
++			clear_n <= clear_n + 1'd1;
++			clear_wr <= 1;
++		end
++	end
++end
++`endif
+ 
+ /////////////////  OSD Status Update //////////////
++`ifdef MISTER_DE25
++reg downloading = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg downloading = 0;
++`endif
+ 
+ 	status_update = 0;
+ 	downloading <= ioctl_download;
+@@ -527,7 +713,11 @@ assign speechrom_a = ioctl_download && (ioctl_index == 6 || legacy_speech) ? ioc
+ spram #(15) speechrom
+ (
+ 	.clock(clk_sys),
++`ifdef MISTER_DE25
++	.wren((ioctl_index == 6 || legacy_speech) & ioctl_wr),
++`else
+ 	.wren((ioctl_index == 6 || legacy_speech) ? ioctl_wr : 0),
++`endif
+ 	.data(ioctl_dout),
+ 	.address(speechrom_a),
+ 	.q(speech_d)
+@@ -537,7 +727,11 @@ spram #(15) speechrom
+ // 17x16 bit address = 256K
+ wire  [24:0] ram_a;
+ wire        ram_we_n, ram_ce_n;
++`ifdef MISTER_DE25
++reg   [15:0] ram_di;
++`else
+ wire  [15:0] ram_di;
++`endif
+ wire  [15:0] sdram_din;
+ wire  [15:0] ram_do;
+ wire  [1:0] ram_be_n;
+@@ -548,15 +742,21 @@ reg   [27:0] cart_size;
+ reg   [19:0] cart_8k_banks;
+ 
+ reg	legacy_rom = 1'b0;
++`ifndef MISTER_DE25
+ reg	legacy_speech = 1'b0;
+ reg	valid_m99 = 1'b0;
++`endif
+ reg	[15:0] autoloaded_roms = 16'h0000;
+ reg	[23:0] m99Sig =24'd0;
+ reg	[7:0]  m99Ver = 'd0;
++`ifndef MISTER_DE25
+ reg	[7:0]  m99CartType = 'd0;
++`endif
+ reg	[15:0]  m99RomBlks = 'd0;
+ reg	[15:0]  m99Groms = 'd0;
++`ifndef MISTER_DE25
+ reg   [7:0] disk_dsr_hash = 8'd0;
++`endif
+ 
+ //Determine where in ram to store the downloaded data based on IOCTL_INDEX
+ always @(posedge clk_sys) begin
+@@ -698,10 +898,16 @@ end
+ 
+ wire [25:0] sdram_addr;
+ wire  [6:1] rommask_s;
++`ifndef MISTER_DE25
+ reg	sdram_we;
++`endif
+ 
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ assign SDRAM_CLK = ~clk_sys;
++`endif
+ sdram sdram
+ (
+ 	.*,
+@@ -709,12 +915,22 @@ sdram sdram
+ 	.init(~pll_locked),
+ 	.clk(clk_sys),
+ 
++`ifdef MISTER_DE25
++   // no read during a file: the CPU's reset does not stop it before the first file (de25/NOTES.md)
++   .wtbt(clearing ? 2'b11 : (ioctl_download || nvram_en || erasing) ? 2'b0 : ~ram_be_n),
++   .addr(clearing ? {4'd0, clear_n[19:0], 1'b0} : loading_nv ? nvram_addr : saving_nv? nvram_save_addr : erasing ? erase_addr : sdram_addr),
++   .rd(saving_nv? nvram_rd_strobe : ~ram_ce_n & ~ioctl_download & ~clearing),
++   .dout(sdram_din),
++   .din(clearing ? 16'h0000 : ioctl_download? {ioctl_dout,ioctl_dout} : nvram_en ? {nv_dout, nv_dout} : erasing ? 16'h0000 : ram_do),
++   .we(clearing ? clear_wr : ioctl_download ? sdram_we : nvram_en ? nv_buff_wr & nv_ack : erasing ? erase_wr : ~ram_we_n),
++`else
+    .wtbt((ioctl_download || nvram_en || erasing) ? 2'b0 : ~ram_be_n),
+    .addr(loading_nv ? nvram_addr : saving_nv? nvram_save_addr : erasing ? erase_addr : sdram_addr),
+    .rd(saving_nv? nvram_rd_strobe : ~ram_ce_n),
+    .dout(sdram_din),
+    .din(ioctl_download? {ioctl_dout,ioctl_dout} : nvram_en ? {nv_dout, nv_dout} : erasing ? 16'h0000 : ram_do),
+    .we(ioctl_download ? sdram_we : nvram_en ? nv_buff_wr & nv_ack : erasing ? erase_wr : ~ram_we_n),
++`endif
+    .ready(sdram_ready)
+ );
+ 
+@@ -739,8 +955,10 @@ always @(posedge clk_sys) begin
+ end
+ 
+ reg  [12:0]	nv_dout_counter;
++`ifndef MISTER_DE25
+ wire [24:0] nvram_save_addr;
+ wire        nvram_rd_strobe;
++`endif
+ 
+ 
+ always @(posedge clk_sys) begin
+@@ -754,8 +972,13 @@ always @(posedge clk_sys) begin
+ 	end
+ 	else if(nvram_rd_strobe == 0 && sd_ack[3]) begin
+ 		if(saving_nv && sdram_ready) begin
++`ifdef MISTER_DE25
++			if(nv_dout_counter == {1'b0, nv_lba[3:0], nv_buff_addr[7:0]}) begin	// blocks of 256 bytes, as nvram_addr has them
++				nv_din <= sdram_din[7:0];
++`else
+ 			if(nv_dout_counter == nv_buff_addr+(sd_lba[3]*512)) begin
+ 				sd_buff_din[3] <= sdram_din[7:0];
++`endif
+ 				if (nv_dout_counter < 4095 ) begin
+ 					nv_dout_counter = nv_dout_counter + 1'b1;					//If counter is under 4095, increment by one
+ 					nvram_save_addr <= nv_dout_counter + 24'h1000;
+@@ -801,7 +1024,9 @@ wire hsync, vsync;
+ wire [8:0] keyboardSignals_i;
+ wire [7:0] keyboardSignals_o;
+ 
++`ifndef MISTER_DE25
+ wire drive_led;
++`endif
+ 
+ ep994a console
+ (
+@@ -839,7 +1064,11 @@ ep994a console
+ 	.myarc80(myarc80),
+ 
+ 	.img_mounted(img_mounted[2:0]),
++`ifdef MISTER_DE25
++	.img_wp(3'b000),
++`else
+ 	.img_wp("000"),							//Currently the floppy images are not write protected
++`endif
+ 	.img_size(img_size),
+ 
+ 	.sd_lba_fd0(sd_lba[0]),
+@@ -881,25 +1110,95 @@ ep994a console
+ 	.pcode_en(status[26]),
+ 
+ 	.scratch_1k_i(scratch_1k),
++`ifdef MISTER_DE25
++	.cart_type_i({1'b0, cart_type}),
++`else
+ 	.cart_type_i(cart_type),
++`endif
+ 	.optSWI(optSWI),
+ 	.rommask_i((cart_type == 0 && m99RomBlks == 2) ? 6'b000001 : 6'b000111),
+ 	.flashloading_i(download_reset),
+ 	.turbo_i(turbo),
+ 	.drive_led(drive_led),
+ 	.pause_i(pause),
++`ifdef MISTER_DE25
++	.paused_o(cpu_paused),
++`endif
+ 	.sams_en_i(sams_en),
++`ifdef MISTER_DE25
++	.cart_8k_banks(valid_m99 ? m99RomBlks[11:0] - 12'd1 : cart_size != 0 ? cart_8k_banks[11:0] : 12'd8),
++	.tape_audio_en(1'b1),
++`else
+ 	.cart_8k_banks(valid_m99 ? m99RomBlks - 1 : cart_size != 0 ? cart_8k_banks[11:0] : 8),
+ 	.tape_audio_en(1),							// Tape Audio hardcoded on for now.  Should make this a toggle switch in OSD when all this stuff works.
++`endif
+ 	.is_pal_g(is_pal)
+ );
+ 
+ 
++`ifdef MISTER_DE25
++assign scandoubler = status[9:7] || forced_scandoubler;
++`else
+ wire scandoubler = status[9:7] || forced_scandoubler;
++`endif
+ 
+ /////////////////////// ADC Module  //////////////////////////////
+ 
+ 
++`ifdef MISTER_DE25
++`ifdef TI994A_TAPE_ADC
++wire [11:0] adc_data;
++wire        adc_sync;
++reg [11:0] adc_value;
++reg adc_sync_d;
++
++// the last 512 samples: a ring in one block RAM where upstream shifts registers; the same average
++(* ramstyle = "M20K, no_rw_check" *) reg [11:0] adc_ring[0:511];
++reg  [8:0] adc_ptr = 0;
++reg [11:0] adc_old = 0;
++initial for(int i=0; i<512; i=i+1) adc_ring[i] = 0;
++always @(posedge CLK_50M) begin
++	adc_old <= adc_ring[adc_ptr];
++	if(adc_sync_d ^ adc_sync) begin
++		adc_ring[adc_ptr] <= adc_value;
++		adc_ptr <= adc_ptr + 1'd1;
++	end
++end
++
++reg [21:0] adc_total = 0;
++reg [11:0] adc_avg;
++
++// interface to ADC via framework
++
++ltc2308 #(1, 44100, 50000000) adc_input		// mono, ADC_RATE = 48000, CLK_RATE = 50000000
++(
++	.reset(reset),
++	.clk(CLK_50M),
++
++	.ADC_BUS(ADC_BUS),
++	.dout(adc_data),
++	.dout_sync(adc_sync)
++);
++
++always @(posedge CLK_50M) begin
++
++	
++	adc_sync_d<=adc_sync;
++	if(adc_sync_d ^ adc_sync) begin
++		adc_value <= adc_data;					// latch in current value, adc_Value
++		
++		adc_total  <= adc_total - adc_old + adc_value;
++		adc_avg <= adc_total[20:9];			// update average value every fetch
++		
++
++		if (adc_value > (adc_avg + 40))
++			adc_cassette_bit <= 1;
++		else adc_cassette_bit <= 0;
++			
++	end
++end
++`endif
++`else
+ wire [11:0] adc_data;
+ wire        adc_sync;
+ reg [11:0] adc_value;
+@@ -946,6 +1245,7 @@ always @(posedge CLK_50M) begin
+ 			
+ 	end
+ end
++`endif
+ 
+ 
+ ////////////////////////////////////////////////////Video////////////////////////////////////////////////////
+@@ -1018,6 +1318,9 @@ video_mixer #(.LINE_LENGTH(284), .GAMMA(1)) video_mixer
+ 	.HBlank(hblank),
+ 	.VBlank(vblank),
+ 	
++`ifdef MISTER_DE25
++	.HDMI_FREEZE(1'b0),	// upstream leaves this input open
++`endif
+ //	.HDMI_FREEZE(HDMI_FREEZE),
+ //	.freeze_sync(freeze_sync),
+ 	.VGA_R(VGA_R),
+@@ -1032,6 +1335,7 @@ video_mixer #(.LINE_LENGTH(284), .GAMMA(1)) video_mixer
+ 
+ ///////////////////////////////////////////// NVRAM for MiniMem /////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire pause;
+ wire  [7:0] fd_dout;
+ wire  [7:0] fd_din[2:0];
+@@ -1046,7 +1350,24 @@ wire        fd_buff_wr;
+ wire			nv_buff_wr;
+ 
+ wire  sd_data_path;
++`endif
+ 
++`ifdef MISTER_DE25
++// both sides always follow the link, each with its own ack: upstream's switch leaves one side with its ack stuck high
++always @(posedge clk_sys) begin
++	fd_dout <= sd_buff_dout;
++	fd_buff_wr <= sd_buff_wr;
++	fd_buff_addr <= sd_buff_addr;
++	fd_ack <= sd_ack[2:0];
++
++	nv_dout <= sd_buff_dout;
++	nv_buff_wr <= sd_buff_wr;
++	nv_buff_addr <= sd_buff_addr;
++	nv_ack <= sd_ack[3];
++	// held with its byte until the next one: a refresh can make the controller take both late
++	if(sd_buff_wr & sd_ack[3]) nvram_addr <= { 13'h1, nv_lba[3:0], sd_buff_addr[7:0] };	// 7000-7FFF (ram location: 1000-1fff)
++end
++`else
+ always @(posedge clk_sys) begin
+ 	if(sd_rd[0] || sd_rd[1] || sd_rd[2] || sd_wr[0] || sd_wr[1] || sd_wr[2]) sd_data_path <= 0;
+ 	else if(sd_rd[3] || sd_wr[3]) sd_data_path <= 1;
+@@ -1067,11 +1388,14 @@ always @(posedge clk_sys) begin
+ 		fd_ack[2:0] <= sd_ack[2:0];						//Should update from single bit to # of Devices when updating Framework
+ 	end
+ end
++`endif
+ 
+ 
+ 
++`ifndef MISTER_DE25
+ wire nv_file_valid;
+ wire [24:0] nvram_addr;
++`endif
+ 
+ wire load_nv = status[60];
+ wire save_nv = status[61];
+@@ -1088,11 +1412,15 @@ always @(posedge clk_sys) begin
+ end
+ 
+ 
++`ifndef MISTER_DE25
+ reg nvram_en;				//Indicates we are either Reading or Writing NVRAM data to/from memory and file on sd card
++`endif
+ 
++`ifndef MISTER_DE25
+ assign nvram_addr[24:0] = { 13'h1, sd_lba[3][3:0], nv_buff_addr[7:0]};			// 7000-7FFF (ram location: 1000-1fff)
+ reg loading_nv;
+ reg saving_nv;
++`endif
+ 
+ 
+ // //////////////////////////////////////////// SD card control /////////////////////////////////////////////
+@@ -1100,11 +1428,66 @@ localparam SD_IDLE = 0;
+ localparam SD_READ = 1;
+ localparam SD_WRITE = 2;
+ 
++`ifdef MISTER_DE25
++reg [1:0] sd_state = 0;
++`else
+ reg [1:0] sd_state;
++`endif
+ reg       sd_card_write;
+ reg       sd_card_read;
++`ifndef MISTER_DE25
+ wire      sdram_ready;
++`endif
++
++`ifdef MISTER_DE25
++reg nv_loads = 0;	// 1: file to memory, 0: memory to file
++always @(posedge clk_sys) begin
++	reg nv_ackD;
++	reg load_nvD, save_nvD;
++
++	load_nvD <= load_nv;
++	save_nvD <= save_nv;
++
++	if(~pause) begin
++		if(~load_nvD && load_nv) {pause, nv_loads} <= 2'b11;
++		else if(~save_nvD && save_nv) {pause, nv_loads} <= 2'b10;
++	end
++
++	nv_ackD <= nv_ack;
++	if (nv_ack) {nv_rd, nv_wr} <= 0;
++
++	case (sd_state)
++	SD_IDLE:	// the CPU stops between two instructions; upstream takes its memory away in the middle of one
++	if(pause && cpu_paused && sdram_ready && ~clearing) begin
++		loading_nv <= nv_loads;
++		saving_nv <= ~nv_loads;
++		nvram_en <= 1;
++		nv_lba <= 0;
++		nv_rd <= nv_loads;
++		nv_wr <= ~nv_loads;
++		sd_state <= nv_loads ? SD_READ : SD_WRITE;
++	end
++
++	SD_READ, SD_WRITE:
++	if (nv_ackD & ~nv_ack) begin
++		if(nv_lba[3:0] != 15) begin
++			nv_lba[3:0] <= nv_lba[3:0] + 1'd1;
++			nv_rd <= nv_loads;
++			nv_wr <= ~nv_loads;
++		end
++		else begin
++			sd_state <= SD_IDLE;
++			loading_nv <= 0;
++			saving_nv <= 0;
++			nvram_en <= 0;
++			pause <= 0;
++		end
++	end
+ 
++	default: sd_state <= SD_IDLE;
++	endcase
++end
++`else
+ always @(posedge clk_sys) begin
+ 	reg nv_ackD;
+ 	reg load_nvD, save_nvD;
+@@ -1173,10 +1556,14 @@ always @(posedge clk_sys) begin
+ 	default: ;
+ 	endcase
+ end
++`endif
+ 
+ 
+ ///////////////////////////////////////////////// TiPi //////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign {rpi_dout, rpi_rt, rpi_le, rpi_cd, rpi_clk} = 5'd0;	// no connector: the interface stays, idle
++`else
+ wire rpi_dout= USER_IN[1];				//D-
+ wire rpi_rt  = USER_IN[2];				//SSTX-
+ wire rpi_le  = USER_IN[3];				//GND_D
+@@ -1187,6 +1574,7 @@ wire rpi_din, rpi_reset;
+ 
+ assign USER_OUT[0] = rpi_reset;			//D+
+ assign USER_OUT[4] = rpi_din;				//SSRX+
++`endif
+ 
+ 
+ /////////////////////////////////////////////////  Control  /////////////////////////////////////////////////
+@@ -1333,6 +1721,7 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg btn_1 = 0;
+ reg btn_2 = 0;
+ reg btn_3 = 0;
+@@ -1390,6 +1779,7 @@ reg btn_down  = 0;
+ reg btn_left  = 0;
+ reg btn_right = 0;
+ reg btn_fire  = 0;
++`endif
+ //|0|0|0|U|D|R|L|B|
+ //00 - off, 01, Mechatronics, 10 Joy1, 11 joy2
+ wire m_right2  = mecmouse_en && mecmouse_en[0] == 1 ? ~mouseData[2] : joy_swap ? joy0[0] : joy1[0];

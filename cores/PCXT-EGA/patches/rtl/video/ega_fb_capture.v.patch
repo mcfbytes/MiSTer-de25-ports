@@ -1,0 +1,16 @@
+diff --git a/rtl/video/ega_fb_capture.v b/rtl/video/ega_fb_capture.v
+index 923fc8ee722c4db1305c06cfed512b8ed56ee07a..4264cd67cba38e7bdae059b5a0bef47a9e39dace 100644
+--- a/rtl/video/ega_fb_capture.v
++++ b/rtl/video/ega_fb_capture.v
+@@ -272,7 +272,11 @@ module ega_fb_capture #(
+     // combinationally and 32 Kib of it in logic would be an expensive way to
+     // save a clock.
+     //------------------------------------------------------------------------
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg [63:0] fifo [0:FIFO_DEPTH-1];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg [63:0] fifo [0:FIFO_DEPTH-1];
++`endif
+     reg [63:0] fifo_q = 64'd0;
+ 
+     // The address is chosen from this clock's decision, not a registered copy

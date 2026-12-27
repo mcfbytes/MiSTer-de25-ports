@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index 4acba1b81282e2ba4069a9aa3ea2c66d1a477a3f..262222506081e1091cc24834b0a7ea35eab4e95a 100644
+--- a/README.md
++++ b/README.md
+@@ -123,6 +123,14 @@ In the menu, Shift moves down and Ctrl moves up (as on a real Atom); the Down ar
+ 
+ There are several sites dedicated to the atom.
+ 
++## DE25-Nano
++The core also has a project for the Terasic DE25-Nano (Agilex 5, Quartus Prime Pro 26.3): `AcornAtom_DE25.qpf`.
++**Ported and simulated, built, starts on a board.** Tape input through the board's ADC works at up to 3.4 V (`docs/DE25-ADC.md` has the wiring).
++The board has no socket for a second SD card
++and no analog video. See [de25/README.md](de25/README.md) for the build and [de25/NOTES.md](de25/NOTES.md) for the
++decisions, the open checks and the test plan. The core's own DE10-Nano text is unchanged, but `sys/` is a newer
++version than upstream's, so a DE10-Nano build from this branch needs its own test.
++
+ ## Simulation
+ `verilator/` holds a Verilator simulation of the whole core (the AtoMMC's AVR
+ included) with screenshots, typed input, VHD mounting and a regression suite:

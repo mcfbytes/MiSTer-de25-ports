@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/msx_lint.sh lets pass: file|tag|text in the message|reason. An entry nothing matches fails.
+de25/rtl/ram_a5.sv|PINMISSING|'clock1'|a single-port RAM has no second clock
+de25/rtl/ram_a5.sv|PINMISSING|'address_b'|a single-port RAM has no port B
+rtl/msx/devices/opm.sv|PINMISSING|'cen'|upstream's: jt51 declares it and reads only cen_p1
+rtl/msx/devices/v99.sv|PINMISSING|'OFFSET_Y'|upstream's: 0 on both boards, an open input is 0 in both Quartus editions; the VDP adds it to the first line
+rtl/peripheral/VIDEO/VDP/vdp.sv|PINMISSING|'REG_R19_HSYNC_INT_LINE'|upstream's: VDP_SSG declares it and does not read it
+MSX.sv|PINMISSING|'joystick_0_rumble'|hps_io: the core has no rumble
+MSX.sv|PINMISSING|'joystick_1_rumble'|hps_io: the core has no rumble
+MSX.sv|PINMISSING|'joystick_2_rumble'|hps_io: the core has no rumble
+MSX.sv|PINMISSING|'joystick_3_rumble'|hps_io: the core has no rumble
+MSX.sv|PINMISSING|'joystick_4_rumble'|hps_io: the core has no rumble
+MSX.sv|PINMISSING|'joystick_5_rumble'|hps_io: the core has no rumble
+MSX.sv|PINMISSING|'joystick_0_ffb'|hps_io: the core has no force feedback
+MSX.sv|PINMISSING|'joystick_1_ffb'|hps_io: the core has no force feedback
+MSX.sv|PINMISSING|'joystick_2_ffb'|hps_io: the core has no force feedback
+MSX.sv|PINMISSING|'joystick_3_ffb'|hps_io: the core has no force feedback
+MSX.sv|PINMISSING|'joystick_4_ffb'|hps_io: the core has no force feedback
+MSX.sv|PINMISSING|'joystick_5_ffb'|hps_io: the core has no force feedback
+MSX.sv|PINMISSING|'ps2_kbd_clk_in'|hps_io: PS/2 commands to the device, the core sends none
+MSX.sv|PINMISSING|'ps2_kbd_data_in'|hps_io: PS/2 commands to the device, the core sends none
+MSX.sv|PINMISSING|'ps2_mouse_clk_in'|hps_io: PS/2 commands to the device, the core sends none
+MSX.sv|PINMISSING|'ps2_mouse_data_in'|hps_io: PS/2 commands to the device, the core sends none
+MSX.sv|PINMISSING|'ps2_kbd_led_status'|hps_io: the core does not set the keyboard lamps
+MSX.sv|PINMISSING|'ps2_kbd_led_use'|hps_io: the core does not set the keyboard lamps
+MSX.sv|PINMISSING|'video_rotated'|hps_io: no rotation
+MSX.sv|PINMISSING|'new_vmode'|hps_io: the mode is found by counting
+MSX.sv|PINMISSING|'status_in'|hps_io: the core sends no status
+MSX.sv|PINMISSING|'status_set'|hps_io: the core sends no status
+MSX.sv|PINMISSING|'ioctl_upload_req'|hps_io: the core uploads no file, SRAM is saved through a disk slot
+MSX.sv|PINMISSING|'ioctl_upload_index'|hps_io: the core uploads no file, SRAM is saved through a disk slot
+MSX.sv|PINMISSING|'ioctl_din'|hps_io: the core uploads no file, SRAM is saved through a disk slot
+MSX.sv|PINMISSING|'ioctl_wait'|hps_io: every file goes straight to DDR
+MSX.sv|PINMISSING|'save_idle'|hps_io: open means "unknown", the host then looks for a changed save by itself
+MSX.sv|PINMISSING|'reset'|ltc2308_tape: upstream leaves it open
+MSX.sv|PINMISSING|'adc_data'|ltc2308_tape: an output, not used
+rtl/nvram_hps.sv|WIDTHTRUNC|'VD_BASE'|a constant, 3
+rtl/msx/devices/opl4.sv|WIDTHTRUNC|'BUSY_FM'|a constant of clock counts, below 8192: the largest is LOAD_TIME
+rtl/msx/devices/opl4.sv|WIDTHTRUNC|'BUSY_WAVE'|a constant of clock counts, below 8192: the largest is LOAD_TIME
+rtl/msx/devices/opl4.sv|WIDTHTRUNC|'BUSY_MEMW'|a constant of clock counts, below 8192: the largest is LOAD_TIME
+rtl/msx/devices/opl4.sv|WIDTHTRUNC|'BUSY_MEMR'|a constant of clock counts, below 8192: the largest is LOAD_TIME
+rtl/msx/devices/opl4.sv|WIDTHTRUNC|'LOAD_TIME'|a constant of clock counts, below 8192: the largest is LOAD_TIME
+rtl/peripheral/keyboard.sv|WIDTHTRUNC|'T_MOD_C'|a constant that fits in 22 bits
+rtl/peripheral/keyboard.sv|WIDTHTRUNC|'T_HOLD_C'|a constant that fits in 22 bits
+rtl/peripheral/FDD/clockEnabler.sv|WIDTHTRUNC|'STEP'|a constant that fits; the counter is as wide as the clock rate
+rtl/peripheral/FDD/clockEnabler.sv|WIDTHTRUNC|'WRAP'|a constant that fits; the counter is as wide as the clock rate
+rtl/peripheral/SOUND/ikaopll/src/IKAOPLL_modules/IKAOPLL_eg.v|WIDTHTRUNC|'cyc18r_am'|tests for not zero
+rtl/msx/devices/ym2148.sv|WIDTHTRUNC|array[48:0]|the index is 0 to 48: the line above tests note
+rtl/peripheral/sdram.sv|WIDTHTRUNC|'refresh_count'|tests for zero
+rtl/msx/msx_slots/subslot.sv|UNOPTFLAT|subslot.mapper_cs'|verilator takes the interface as one signal; yosys finds no loop bit by bit in the flattened core
+-|DRIVER|system_memory.with_bram.system_ram.ram.ram.\i|the loop variable i that both ports' blocks of ram_a5.sv share; not hardware
+-|DRIVER|FDD_buffer.track_dpram.ram.ram.\i|the loop variable i that both ports' blocks of ram_a5.sv share; not hardware
+-|DRIVER|msx_system.nvram.buffer.ram.ram.\i|the loop variable i that both ports' blocks of ram_a5.sv share; not hardware

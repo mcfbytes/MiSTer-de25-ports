@@ -1,0 +1,21 @@
+diff --git a/rtl/include/audiotypes.svh b/rtl/include/audiotypes.svh
+index 21dcecb1e25c36b858fd88051a9eed592487ff71..064c178933779c98c4d842f0abc37cc6e424dd97 100644
+--- a/rtl/include/audiotypes.svh
++++ b/rtl/include/audiotypes.svh
+@@ -1,6 +1,9 @@
+ `ifndef AUDIO_TYPES_SVH
+ `define AUDIO_TYPES_SVH
+ 
++`ifdef MISTER_DE25
++import cdi_types::*;    // de25/rtl/cdi_types.sv
++`else
+ typedef enum bit [1:0] {
+     kMono,
+     kStereo,
+@@ -41,5 +44,6 @@ typedef struct packed {
+     chan_e chan;
+ 
+ } header_coding_s;
++`endif
+ 
+ `endif

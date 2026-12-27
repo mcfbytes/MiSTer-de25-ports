@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The core's VHDL (every VHDL_FILE of de25/files_de25.qip), analysed and elaborated by GHDL. Elaboration only.
+# usage: tb/de25/pcw_ghdl.sh   env: DE25_TB_OUT; ghdl on PATH
+set -eu
+cd "$(dirname "$0")/../.."
+command -v ghdl >/dev/null 2>&1 || { echo "pcw_ghdl.sh: needs ghdl on PATH" >&2; exit 2; }
+mkdir -p "${DE25_TB_OUT:-tb/out/de25}"
+out=$(mktemp -d "${DE25_TB_OUT:-tb/out/de25}/pcw_ghdl.XXXXXX"); out=$(cd "$out" && pwd); trap 'rm -rf "$out"' EXIT
+F="--std=93c -fsynopsys -fexplicit -frelaxed --workdir=$out"
+files=$(sed -n 's/.*VHDL_FILE \[file join \$::quartus(qip_path) \([^ ]*\) *\].*/de25\/\1/p' de25/files_de25.qip)
+[ -n "$files" ] || { echo "FAILED: pcw_ghdl, no VHDL files in de25/files_de25.qip"; exit 1; }
+mkdir "$out/s"
+for f in $files; do LC_ALL=C tr -cd '\11\12\15\40-\176' < "$f" > "$out/s/$(basename "$f")"; done
+# the order is Quartus's own to find; here passes until nothing is left
+todo=$(ls "$out"/s/*.vhd)
+while [ -n "$todo" ]; do
+	left=
+	for f in $todo; do ghdl -a $F "$f" > "$out/$(basename "$f").log" 2>&1 || left="$left $f"; done
+	[ "$left" != "$todo" ] || { for f in $left; do grep error "$out/$(basename "$f").log" | head -5; done; echo "FAILED: pcw_ghdl"; exit 1; }
+	todo=$left
+done
+for e in T80pa; do
+	(cd "$out" && ghdl -e $F "$e") > "$out/e.log" 2>&1 || { head -20 "$out/e.log"; echo "FAILED: pcw_ghdl, elaboration of $e"; exit 1; }
+done
+echo "PASSED: pcw_ghdl, $(echo "$files" | wc -w) files, T80pa elaborated"

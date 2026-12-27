@@ -1,0 +1,140 @@
+diff --git a/AdventureVision.sv b/AdventureVision.sv
+index 50ce018a67c4cddd910be672235db21d6113a688..26c5895d24e0c27ca0b6a3bf0dc365423a9e384f 100644
+--- a/AdventureVision.sv
++++ b/AdventureVision.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -171,6 +174,7 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
+ ///////// Default values for ports not used in this core /////////
+@@ -179,7 +183,15 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// The board's SDRAM is not used: clock off, every command pin at NOP (chip 2's select is the complement of nCS)
++assign {SDRAM_CLK, SDRAM_CKE} = 2'b00;
++assign {SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE, SDRAM_DQML, SDRAM_DQMH} = 6'b111111;
++assign {SDRAM_A, SDRAM_BA} = 15'd0;
++assign SDRAM_DQ = 16'hZZZZ;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -207,7 +219,11 @@ assign BUTTONS = 0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"AVision;", `SYS_LW_CAPS ";",
++`else
+ 	"AVision;;",
++`endif
+ 	"-;",
+ 	"F1,BIN,Load Game;",
+ 	"-;",
+@@ -243,6 +259,9 @@ wire [21:0] gamma_bus;
+ 
+ assign ioctl_wait = 0;
+ 
++`ifdef MISTER_DE25
++wire clk_sys, clk_vid;   // above their first use: Quartus Prime Pro gives hps_io an undriven clock otherwise
++`endif
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -274,7 +293,9 @@ wire palette_download = (ioctl_index[5:0] == 3) && ioctl_download;
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys, clk_vid;
++`endif
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -283,7 +304,14 @@ pll pll
+ 	.outclk_1(clk_vid)
+ );
+ 
++`ifdef MISTER_DE25
++// RESET comes from the shell's 50 MHz clock and ends in the T48's asynchronous clears: its release is on clk_sys here
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++wire reset = reset_sys | status[0] | buttons[1] | cart_download;
++`else
+ wire reset = RESET | status[0] | buttons[1] | cart_download;
++`endif
+ 
+ //////////////////////////////////////////////////////////////////
+ 
+@@ -345,7 +373,11 @@ av_machine AdventureVision
+ 	.disp_p24_n_o      (),                                      //: out std_logic;
+ 	.disp_photo_int_o  (av_disp_photo_int),                     //: out std_logic;
+ 	//-- Expansion Interface ----------------------------------------------------
++`ifdef MISTER_DE25
++	.exp_t0_i          (vdd8_s[0]),                             //: in  std_logic;
++`else
+ 	.exp_t0_i          (vdd8_s),                                //: in  std_logic;
++`endif
+ 	.exp_t0_o          (),                                      //: out std_logic;
+ 	.exp_t0_dir_o      (),                                      //: out std_logic;
+ 	.exp_rd_n_o        (),                                      //: out std_logic;
+@@ -354,10 +386,18 @@ av_machine AdventureVision
+ 	.exp_ale_o         (),                                      //: out std_logic;
+ 	.exp_d_i           (vdd8_s),                                //: in  std_logic_vector( 7 downto 0);
+ 	.exp_d_o           (),                                      //: out std_logic_vector( 7 downto 0);
++`ifdef MISTER_DE25
++	.exp_p1_i          (vdd8_s[7:3]),                           //: in  std_logic_vector( 7 downto 3);
++`else
+ 	.exp_p1_i          (vdd8_s),                                //: in  std_logic_vector( 7 downto 3);
++`endif
+ 	.exp_p1_o          (),                                      //: out std_logic_vector( 7 downto 3);
+ 	.exp_p1_low_imp_o  (),                                      //: out std_logic;
++`ifdef MISTER_DE25
++	.exp_p2_i          (vdd8_s[3:0]),                           //: in  std_logic_vector( 3 downto 0);
++`else
+ 	.exp_p2_i          (vdd8_s),                                //: in  std_logic_vector( 3 downto 0);
++`endif
+ 	.exp_p2_o          (),                                      //: out std_logic_vector( 3 downto 0);
+ 	.exp_p2l_low_imp_o (),                                      //: out std_logic;
+ 	.exp_p2h_low_imp_o (),                                      //: out std_logic;
+@@ -386,7 +426,11 @@ dpram #(.addr_width_g(12)) cart_ram
+ 	.data_b_o          (av_cart_dout),
+ 	
+ 	.clk_a_i           (clk_sys),
++`ifdef MISTER_DE25
++	.addr_a_i          (ioctl_addr[11:0]),
++`else
+ 	.addr_a_i          (ioctl_addr),
++`endif
+ 	.data_a_i          (ioctl_dout),
+ 	.we_i              (ioctl_wr && cart_download)
+ );
+@@ -443,7 +487,11 @@ video_mixer #(.LINE_LENGTH(450),.GAMMA(1),.HALF_DEPTH(0)) video_mixer
+ 	.VSync                  (vid_pipe[3].VSync),
+ 	.HBlank                 (vid_pipe[3].HBlank),
+ 	.VBlank                 (vid_pipe[3].VBlank),
++`ifdef MISTER_DE25
++	.HDMI_FREEZE            (1'b0),
++`else
+ 	.HDMI_FREEZE            (),
++`endif
+ 	.freeze_sync            (),
+ 	.VGA_R                  (VGA_R),
+ 	.VGA_G                  (VGA_G),

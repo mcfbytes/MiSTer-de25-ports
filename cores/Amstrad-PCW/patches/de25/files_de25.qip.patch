@@ -1,0 +1,52 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..c549c5769a15e4bd9e7e1389d39543c2bf0762d3 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,41 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The Amstrad PCW core's files for the DE25-Nano build: files.qip's, its T80.qip flattened. Left out: rtl/pll* (de25/rtl/pll.sv
++# instead), rtl/sdram.sv (de25/rtl/sdram_a5.sv), PCW.sdc (PCW_DE25.sdc), and seven T80 files that nothing instantiates.
++# the shared video path's modules that de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++# the Z80
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80pa.vhd ]
++# memories
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/dpram.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sdram_a5.sv ]
++# the machine
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/key_joystick.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mouse.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/amx_mouse.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/kempston_mouse.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/u765.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/boot_loader.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fake_daisy.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/z80_regset.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/video_controller.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/video_sync.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/bleeper.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/psg.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ce_generator.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/pcw_starter.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/pcw_core.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/edge_det.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../PCW_DE25.sdc ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../PCW.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]

@@ -1,0 +1,39 @@
+diff --git a/rtl/mdv.v b/rtl/mdv.v
+index e92e12874236c467eec8646eea4075e3ebbc320e..0cdc1d4f13a23404eff22b6802c885175aef39ae 100644
+--- a/rtl/mdv.v
++++ b/rtl/mdv.v
+@@ -42,6 +42,14 @@ module mdv
+ 	input [15:0] dl_data,
+ 	input        dl_wr
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire mdv_present;
++reg [3:0] mdv_bit_cnt;
++reg [15:0] mdv_data;
++reg mdv_data_valid;
++reg mdv_gap;
++`endif
+ 
+ reg  [16:0] mem_addr;
+ wire [15:0] mdv_din;
+@@ -88,13 +96,19 @@ end
+ assign dout = mdv_bit_cnt[3]?mdv_data[7:0]:mdv_data[15:8];
+ 
+ // a microdrive image is present if at least one word is in the buffer
++`ifdef MISTER_DE25
++assign mdv_present = sel && (mdv_end != 0);
++`else
+ wire mdv_present = sel && (mdv_end != 0);
+ reg [3:0] mdv_bit_cnt /* synthesis noprune */;
++`endif
+ 
+ // also generate gap timing
++`ifndef MISTER_DE25
+ reg [15:0] mdv_data;
+ reg mdv_data_valid;
+ reg mdv_gap;
++`endif
+ 
+ // microdrive clock runs at 200khz
+ // -> new word required every 80us

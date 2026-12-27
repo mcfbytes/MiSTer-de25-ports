@@ -1,0 +1,112 @@
+diff --git a/PDP1.sv b/PDP1.sv
+index 44968177340be2fe2d516b6d3f565321bb3b99c4..0e851db9580375cd86b5ac660a9c1104e1987e82 100644
+--- a/PDP1.sv
++++ b/PDP1.sv
+@@ -18,6 +18,11 @@
+ //  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ //============================================================================
+ 
++`ifdef MISTER_DE25
++// The macros of src/definitions.v: Quartus Prime Pro compiles each file by itself
++`include "src/definitions.v"
++`endif
++
+ module emu
+ (
+    `include "sys/emu_ports.vh"
+@@ -29,7 +34,14 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// Unused, but wired to two chips here: idle levels, CKE low.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
+ 
+ `ifdef MISTER_DUAL_SDRAM
+@@ -73,7 +85,11 @@ assign BUTTONS = 0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++   "PDP1;", `SYS_LW_CAPS ";",
++`else
+    "PDP1;;",
++`endif
+    "-;",
+    "F1,PDPRIMBIN,Load PDP/RIM/BIN;",
+    "T[5],Enable RIM mode;",
+@@ -96,6 +112,10 @@ localparam CONF_STR = {
+ 
+ ////////////////////   CLOCKS   ///////////////////
+ 
++`ifdef MISTER_DE25
++wire        clk_108, pll_locked;                                     /* Declared before their first use */
++`endif
++
+ pll pll (
+    .refclk(CLK_50M),
+    .rst(1'b0),
+@@ -109,7 +129,9 @@ wire [127:0] status;                                                  /* Signal
+ wire  [31:0] BUS_out;                                                 /* CPU signals to console */
+ wire  [1:0] current_output_device;                                   /* Currently selected output device */
+ 
++`ifndef MISTER_DE25
+ wire        clk_108, pll_locked;                                     /* Clock wires */
++`endif
+ wire        clk_sys = CLK_50M;                                       /* PDP1 logic and HPS bridge clock */
+ wire        kbd_read_strobe, console_switch_strobe;                  /* These signal when a key was pressed */
+ 
+@@ -485,15 +507,39 @@ end
+ 
+ /* Video generation */
+          
++`ifdef MISTER_DE25
++/* The ports are nets, which an always block may not assign in Quartus Prime Pro */
++reg   [7:0] vga_r_q, vga_g_q, vga_b_q;
++reg         vga_hs_q, vga_vs_q, vga_de_q;
++assign {VGA_R, VGA_G, VGA_B}    = {vga_r_q, vga_g_q, vga_b_q};
++assign {VGA_HS, VGA_VS, VGA_DE} = {vga_hs_q, vga_vs_q, vga_de_q};
++
++`endif
+ always @(posedge clk_108) begin
+    case (current_output_device)
++`ifdef MISTER_DE25
++      `output_crt:      {vga_r_q, vga_g_q, vga_b_q} <= {r_crt, g_crt, b_crt};
++      `output_console:  {vga_r_q, vga_g_q, vga_b_q} <= {r_con, g_con, b_con};    
++      `output_teletype: {vga_r_q, vga_g_q, vga_b_q} <= {r_tty, g_tty, b_tty};          
++`else
+       `output_crt:      {VGA_R, VGA_G, VGA_B} <= {r_crt, g_crt, b_crt};
+       `output_console:  {VGA_R, VGA_G, VGA_B} <= {r_con, g_con, b_con};    
+       `output_teletype: {VGA_R, VGA_G, VGA_B} <= {r_tty, g_tty, b_tty};          
++`endif
+    endcase  
+ 
+    /* Common video routines for generating blanking and sync signals */
+ 
++`ifdef MISTER_DE25
++   vga_hs_q <= ((horizontal_counter >= `h_front_porch )  && (horizontal_counter < `h_front_porch + `h_sync_pulse)) ? 1'b0 : 1'b1;
++   vga_vs_q <= ((vertical_counter   >= `v_front_porch )  && (vertical_counter   < `v_front_porch + `v_sync_pulse)) ? 1'b0 : 1'b1;
++   
++   /* All 1280 columns, as in the 2018 releases: h_visible_offset_end is the CRT's and cuts off 256 (de25/NOTES.md) */
++   vga_de_q <= (horizontal_counter >= `h_visible_offset) &&
++             (horizontal_counter <  `h_line_timing) &&
++             (vertical_counter   >= `v_visible_offset) &&
++             (vertical_counter   <  `v_visible_offset_end); 
++`else
+    VGA_HS <= ((horizontal_counter >= `h_front_porch )  && (horizontal_counter < `h_front_porch + `h_sync_pulse)) ? 1'b0 : 1'b1;
+    VGA_VS <= ((vertical_counter   >= `v_front_porch )  && (vertical_counter   < `v_front_porch + `v_sync_pulse)) ? 1'b0 : 1'b1;
+    
+@@ -501,6 +547,7 @@ always @(posedge clk_108) begin
+              (horizontal_counter <  `h_visible_offset_end) &&
+              (vertical_counter   >= `v_visible_offset) &&
+              (vertical_counter   <  `v_visible_offset_end); 
++`endif
+    
+    horizontal_counter <= horizontal_counter + 1'b1;      
+ 

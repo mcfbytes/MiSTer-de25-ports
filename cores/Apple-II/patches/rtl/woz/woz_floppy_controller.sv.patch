@@ -1,0 +1,192 @@
+diff --git a/rtl/woz/woz_floppy_controller.sv b/rtl/woz/woz_floppy_controller.sv
+index f72e61842f226366b080bd3157316ac8d287f872..8e29fc86015e6dc582235f82393aa16cc8ed83e4 100644
+--- a/rtl/woz/woz_floppy_controller.sv
++++ b/rtl/woz/woz_floppy_controller.sv
+@@ -23,6 +23,9 @@ module woz_floppy_controller #(
+     parameter BRAM_ADDR_WIDTH = IS_35_INCH ? 16 : 15  // 64KB for 3.5", 32KB for 5.25" (supports FLUX tracks)
+ ) (
+     input             clk,
++`ifdef MISTER_DE25
++    input             CE,            // clock enable: high on the edges upstream's gated clock has (de25/NOTES.md)
++`endif
+     input             reset,
+ 
+     // SD Block Device Interface
+@@ -108,7 +111,37 @@ module woz_floppy_controller #(
+     reg         meta_we;
+     reg  [7:0]  meta_din;
+     
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++    reg [10:0] meta_read_addr;
++    wire [7:0] meta_read_data;
++    reg [15:0] blocks_processed;
++    localparam S_INIT = 0, S_DETECT = 1, S_SCAN_WOZ = 2, S_IDLE = 3, S_SEEK_LOOKUP = 4, S_READ_TRACK = 5, S_SAVE_TRACK = 6;
++    reg [3:0] state = S_INIT;
++    reg         save_side;          // Which side is currently being saved
++    reg       woz_valid;
++    reg scan_failed;
++    reg [7:0] current_track_id_side0;
++    reg [7:0] current_track_id_side1;
++    reg [31:0] bit_count_side0;
++    reg [31:0] bit_count_side1;
++    reg [31:0] trk_bit_count;
++    reg        is_flux_side0;        // Side 0 has flux data (not bitstream)
++    reg        is_flux_side1;        // Side 1 has flux data (not bitstream)
++    reg [31:0] flux_size_side0;      // Flux data size in bytes for side 0
++    reg [31:0] flux_size_side1;      // Flux data size in bytes for side 1
++    reg [31:0] flux_total_ticks_side0;
++    reg [31:0] flux_total_ticks_side1;
++    reg        pending_is_flux;      // Track being loaded is flux format
++    reg [31:0] pending_flux_total_ticks;
++    reg  [7:0] info_disk_type;
++    reg  [7:0] info_wp;           // INFO byte 2: write-protected (1=WP, 0=writable)
++    reg  [7:0] info_bit_timing;
++`endif
+     woz_bram #(.width_a(8), .widthad_a(11)) meta_ram (
++`ifdef MISTER_DE25
++        .CE(CE),
++`endif
+         .clock_a(clk),
+         .address_a(meta_addr),
+         .wren_a(meta_we),
+@@ -167,7 +200,9 @@ module woz_floppy_controller #(
+     reg  [15:0] trk_block_count_side0;
+     reg  [15:0] trk_block_count_side1;
+     // Save state tracking
++`ifndef MISTER_DE25
+     reg         save_side;          // Which side is currently being saved
++`endif
+     reg         saving_second_side; // Need to save the other side after current save
+     reg         save_is_flush;      // Save triggered by motor-off (return to IDLE, not SEEK)
+ 
+@@ -183,6 +218,9 @@ module woz_floppy_controller #(
+ 
+     // Dual port RAM for Track Data (Side 0) — used by both 3.5" and 5.25"
+     woz_bram #(.width_a(8), .widthad_a(BRAM_ADDR_WIDTH)) track_ram_side0 (
++`ifdef MISTER_DE25
++        .CE(CE),
++`endif
+         .clock_a(clk),
+         .address_a(bram_addr_a),
+         .wren_a(track_load_we && (!IS_35_INCH || (track_load_side == 1'b0))),
+@@ -200,6 +238,9 @@ module woz_floppy_controller #(
+     generate
+         if (IS_35_INCH) begin : gen_side1_ram
+             woz_bram #(.width_a(8), .widthad_a(BRAM_ADDR_WIDTH)) track_ram_side1 (
++`ifdef MISTER_DE25
++                .CE(CE),
++`endif
+                 .clock_a(clk),
+                 .address_a(bram_addr_a),
+                 .wren_a(track_load_we && (track_load_side == 1'b1)),
+@@ -279,6 +320,7 @@ module woz_floppy_controller #(
+                                            (is_loading && pending_is_flux ? pending_flux_total_ticks : selected_flux_total_ticks)) : 32'd0;
+ 
+     // State Machine
++`ifndef MISTER_DE25
+     localparam S_INIT        = 0;
+     localparam S_DETECT      = 1;
+     localparam S_SCAN_WOZ    = 2; // Scan header + chunks to cache INFO/TMAP/TRKS
+@@ -286,12 +328,17 @@ module woz_floppy_controller #(
+     localparam S_SEEK_LOOKUP = 4;
+     localparam S_READ_TRACK  = 5;
+     localparam S_SAVE_TRACK  = 6;
++`endif
+ 
++`ifndef MISTER_DE25
+     reg [3:0] state = S_INIT;
+     reg [7:0] current_track_id_side0;
+     reg [7:0] current_track_id_side1;
++`endif
+     reg [7:0] pending_track_id;
++`ifndef MISTER_DE25
+     reg       woz_valid;
++`endif
+     reg       old_ack;
+ 
+     // For 3.5" dual-side loading: load both sides when physical track changes
+@@ -323,11 +370,13 @@ module woz_floppy_controller #(
+     reg [23:0] dirty_flush_timer;
+     localparam [23:0] DIRTY_FLUSH_DELAY = 24'd7000000; // ~500ms at 14MHz
+ 
++`ifndef MISTER_DE25
+     reg [31:0] bit_count_side0;
+     reg [31:0] bit_count_side1;
+     reg [31:0] flux_total_ticks_side0;
+     reg [31:0] flux_total_ticks_side1;
+     reg [31:0] pending_flux_total_ticks;
++`endif
+ 
+     // Motor-off save trigger: flush dirty tracks when motor spins down
+     reg         prev_active;
+@@ -350,8 +399,10 @@ module woz_floppy_controller #(
+     assign optimal_bit_timing   = woz_valid ? info_bit_timing : 8'd0;
+ 
+     // WOZ Parsing
++`ifndef MISTER_DE25
+     reg [10:0] meta_read_addr;
+     wire [7:0] meta_read_data;
++`endif
+ 
+     localparam [10:0] META_TMAP_BASE = 11'd0;
+     localparam [10:0] META_TRKS_BASE = 11'd256;
+@@ -374,25 +425,31 @@ module woz_floppy_controller #(
+ 
+     // INFO fields (mostly for debug)
+     reg  [7:0] info_version;
++`ifndef MISTER_DE25
+     reg  [7:0] info_disk_type;
+     reg  [7:0] info_wp;           // INFO byte 2: write-protected (1=WP, 0=writable)
+     reg  [7:0] info_bit_timing;
++`endif
+ 
+     // WOZ v3 FLUX support
+     reg [15:0] info_flux_block;      // Starting block for flux data in TRKS (INFO offset 46-47)
+     reg        have_flux;            // FLUX chunk was parsed
++`ifndef MISTER_DE25
+     reg        pending_is_flux;      // Track being loaded is flux format
+     reg        is_flux_side0;        // Side 0 has flux data (not bitstream)
+     reg        is_flux_side1;        // Side 1 has flux data (not bitstream)
+     reg [31:0] flux_size_side0;      // Flux data size in bytes for side 0
+     reg [31:0] flux_size_side1;      // Flux data size in bytes for side 1
++`endif
+ 
+     // Parser is done when we have all required chunks.
+     // For INFO v3 with flux_block set, we also need the FLUX chunk.
+     wire need_flux = (info_version >= 8'd3) && (info_flux_block != 16'd0);
+     wire parser_done = have_info && have_tmap && have_trks && (!need_flux || have_flux);
+     localparam [15:0] SCAN_BLOCK_LIMIT = 16'd16000; // safety: stop scanning after ~8MB (FLUX chunk comes after large TRKS in v3 files)
++`ifndef MISTER_DE25
+     reg scan_failed;
++`endif
+ 
+     // TRKS skip optimization: after parsing TRKS metadata, skip remaining data blocks
+     reg [15:0] scan_skip_target;   // Target block to skip to (0 = no skip pending)
+@@ -409,10 +466,14 @@ module woz_floppy_controller #(
+     // Current Track Info
+     reg [15:0] trk_start_block;
+     reg [15:0] trk_block_count;
++`ifndef MISTER_DE25
+     reg [31:0] trk_bit_count;
++`endif
+     
+     // SD Operation
++`ifndef MISTER_DE25
+     reg [15:0] blocks_processed;
++`endif
+ 
+     // Track reads ask hps_io for up to 32 blocks (16 KB, its limit) per HPS round
+     // trip; writes and the header scan stay single-block.
+@@ -439,7 +500,11 @@ module woz_floppy_controller #(
+     // This prevents attributing an old transfer's sd_ack to our new request
+     reg request_issued;
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) if (CE) begin
++`else
+     always @(posedge clk) begin
++`endif
+         old_ack <= sd_ack;
+ 
+         // Track when a real transfer is in progress

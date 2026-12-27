@@ -1,0 +1,17 @@
+diff --git a/rtl/video/irq.v b/rtl/video/irq.v
+index 5cdd2e697777a26de5e179a1ea03fe508f3e86a2..60455058f75c4166f50376375a218099bfab8e8f 100644
+--- a/rtl/video/irq.v
++++ b/rtl/video/irq.v
+@@ -39,7 +39,12 @@ module irq_sync(
+ 	assign ACK[1] = ~&{nWR_ACK, ACK_BITS[1]};
+ 	assign ACK[2] = ~&{nWR_ACK, ACK_BITS[2]};
+ 	
++`ifdef MISTER_DE25
++	wire B56_Q, B52_Q, C52_Q;
++	wire B56_nQ = ~B56_Q, B52_nQ = ~B52_Q;
++`else
+ 	wire B56_Q, B56_nQ = ~B56_Q, B52_Q, B52_nQ = ~B52_Q, C52_Q;
++`endif
+ 	//FD3 B56(RESET_IRQ, 1'b0, ACK[0], B56_Q, B56_nQ);
+ 	//FD3 B52(TIMER_IRQ, 1'b0, ACK[1], B52_Q, B52_nQ);
+ 	//FD3 C52(VBL_IRQ, 1'b0, ACK[2], C52_Q);

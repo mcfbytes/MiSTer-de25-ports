@@ -1,0 +1,48 @@
+diff --git a/rtl/reset_de.v b/rtl/reset_de.v
+index fd26e27133cdb4489312e8924d3663cba44954e7..6805edecf0fbc32ff7f21d3bf29d144a38024f03 100644
+--- a/rtl/reset_de.v
++++ b/rtl/reset_de.v
+@@ -15,14 +15,22 @@ output				RESET_AHEAD_N;
+ wire	RESET_N;
+ wire	RESET_AHEAD_N;
+ 
++`ifdef MISTER_DE25
++reg		[5:0]		CLK_CNT = 6'd0;
++`else
+ reg		[5:0]		CLK_CNT;
++`endif
+ reg		[16:0]		RESET_COUNT;
+ 
++`ifndef MISTER_DE25
+ wire	RESET_COUNT_CLK;
++`endif
+ wire	RESET_DE_N;
+ wire	RESET_AHEAD_DE_N;
+ 
++`ifndef MISTER_DE25
+ assign RESET_COUNT_CLK = CLK_CNT[5];
++`endif
+ 
+ assign RESET_DE_N = RESET_COUNT[16]!=1'b0;
+ assign RESET_N = SYS_RESET_N && RESET_DE_N;
+@@ -42,13 +50,20 @@ always @ (posedge CLK)
+ 	CLK_CNT <= CLK_CNT+1;
+ 
+ // 50MHz/32/65536 = 23.84HZ
++`ifdef MISTER_DE25
++always @ (posedge CLK or negedge SYS_RESET_N)
++`else
+ always @ (posedge RESET_COUNT_CLK or negedge SYS_RESET_N)
++`endif
+ begin
+ 	if(~SYS_RESET_N)
+ 	begin
+ 		RESET_COUNT <= 17'h00000;
+ 	end
+ 	else
++`ifdef MISTER_DE25
++	if(CLK_CNT==6'd31)		// the CLK edge on which CLK_CNT[5] rises: an enable, not a clock
++`endif
+ 	begin
+ 		if(RESET_COUNT!=17'h10000)
+ 			RESET_COUNT <= RESET_COUNT+1;

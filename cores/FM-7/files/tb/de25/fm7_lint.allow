@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/fm7_lint.sh lets pass: FILE|TAG|REGEX of the message|reason. An entry nothing matches fails.
+# hps_io's inputs this core leaves open, as upstream does: an open input is 0 in Quartus
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_0_rumble'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_1_rumble'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_2_rumble'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_3_rumble'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_4_rumble'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_5_rumble'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_0_ffb'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_1_ffb'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_2_ffb'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_3_ffb'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_4_ffb'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'joystick_5_ffb'|the core has no rumble or force feedback
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ps2_kbd_clk_in'|the core has no PS/2 port
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ps2_kbd_data_in'|the core has no PS/2 port
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ps2_mouse_clk_in'|the core has no PS/2 port
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ps2_mouse_data_in'|the core has no PS/2 port
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'video_rotated'|the core never turns its picture and reports no mode
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'new_vmode'|the core never turns its picture and reports no mode
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'status_menumask'|no OSD line is hidden
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'info_req'|the core shows no info text
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'info'|the core shows no info text
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ioctl_upload_req'|the core uploads nothing
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ioctl_upload_index'|the core uploads nothing
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'ioctl_din'|the core uploads nothing
+FM-7_MiSTer.sv|PINMISSING|missing pin: 'save_idle'|the core does not serve the save word: 0 is "not known" to the host
+FM-7_MiSTer.sv|WIDTHEXPAND|'ioctl_addr' expects 27 bits|32 MB are the whole SDRAM window; no file of this core is larger
+FM-7_MiSTer.sv|WIDTHEXPAND|'sd_buff_addr' expects 14 bits|the blocks are 512 bytes
+rtl/ROMLOAD.v|WIDTHTRUNC|expects 15 bits .* SUB generates 17 bits|the offset in one ROM, under 31,744; upstream's
+rtl/KEYBOARD.v|CASEINCOMPLETE|Case values incompletely covered|key tables in clocked blocks: a key without an entry changes nothing; upstream's
+rtl/ROMLOAD.v|CASEINCOMPLETE|Case values incompletely covered|a clocked state machine, code 3 is never reached; upstream's
+rtl/core.v|UNOPTFLAT|'de25_top.sys_top.emu.u_core.MDATABUS_in'|a loop by whole words only: the script's bit check finds none
+rtl/core.v|UNOPTFLAT|'de25_top.sys_top.emu.u_core.SDATABUS_in'|as MDATABUS_in
+rtl/mc6809i.v|UNOPTFLAT|corecpu.ALU16'|as MDATABUS_in
+rtl/mc6809i.v|UNOPTFLAT|corecpu.ALU'|as MDATABUS_in
+rtl/mc6809i.v|UNOPTFLAT|corecpu.EXGTFRRegA'|as MDATABUS_in
+rtl/mc6809i.v|UNOPTFLAT|corecpu.EXGTFRRegB'|as MDATABUS_in
+yosys|check|multiple conflicting drivers for a5_tdp\.\S+\\i |framework text: the loop variable of two always blocks, set before each use and no hardware
+# framework text (152b982) that names a net or parameter above its declaration, as in NES, which runs on this board
+sys/hps_io.sv|slang|'AW' used before its declaration|framework text
+sys/hps_io.sv|slang|'DW' used before its declaration|framework text
+sys/hps_io.sv|slang|'VD' used before its declaration|framework text
+sys/hps_io.sv|slang|'byte_cnt' used before its declaration|framework text
+sys/hps_io.sv|slang|'fp_dout' used before its declaration|framework text
+sys/hps_io.sv|slang|'gamma_en' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_ccnt' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_de_h' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_de_v' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_fclks' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_hcnt' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_htime' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_int' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_pixrep' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_pix' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_vcnt' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_vtime_hdmi' used before its declaration|framework text
+sys/hps_io.sv|slang|'vid_vtime' used before its declaration|framework text
+de25/rtl/sdram_a5.sv|WIDTHTRUNC|requires 2 bit index, not 3 bits|data_ready_delay[CAS_LATENCY], a constant 2 held in 3 bits

@@ -1,0 +1,45 @@
+diff --git a/rtl/addrController_top.v b/rtl/addrController_top.v
+index df6b1f011baf96893b5595c7e16f927dbe95284a..44e264d8cd99844e0b40752583277c8b3a8de4ff 100644
+--- a/rtl/addrController_top.v
++++ b/rtl/addrController_top.v
+@@ -85,11 +85,18 @@ module addrController_top(
+ 	output [23:0] overlay_trigger_addr,  // debug: address that caused overlay disable
+ 
+ 	// interface to read dsk image from ram
++`ifdef MISTER_DE25
++	output [22:0] flpAddr,         // the floppy window's word address, without memoryAddr's CPU leg
++`endif
+ 	input [21:0] dskReadAddrInt,
+ 	output dskReadAckInt,
+ 	input [21:0] dskReadAddrExt,
+ 	output dskReadAckExt
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire extraBusControl;
++`endif
+ 
+ 	// Legacy Mac-Plus sound DMA removed in Commit C.
+ 	// Extra-slot 2 is now idle; ASC owns all audio output.
+@@ -132,7 +139,11 @@ module addrController_top(
+ 	// CONTIGUOUS, so a rising-edge detector would see only one edge per round
+ 	// and HALVE throughput).
+ 	assign cpuBusControl = (busCycle == 2'b00) || (busCycle == 2'b01) || (busCycle == 2'b11);
++`ifdef MISTER_DE25
++	assign extraBusControl = (busCycle == 2'b10);
++`else
+ 	wire extraBusControl = (busCycle == 2'b10);
++`endif
+ 
+ 	// ============================================================
+ 	// Memory control signals
+@@ -373,6 +384,9 @@ module addrController_top(
+ 		dskReadAckInt ? dsk_int_sdram_word :
+ 		dskReadAckExt ? dsk_ext_sdram_word :
+ 		addr_mux;
++`ifdef MISTER_DE25
++	assign flpAddr = dskReadAckInt ? dsk_int_sdram_word : dsk_ext_sdram_word;
++`endif
+ 
+ 	// ============================================================
+ 	// Address decoder

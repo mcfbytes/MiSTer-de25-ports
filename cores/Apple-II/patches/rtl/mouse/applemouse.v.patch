@@ -1,0 +1,43 @@
+diff --git a/rtl/mouse/applemouse.v b/rtl/mouse/applemouse.v
+index cbaae6e48ddf40db040a2d785d81607be010d379..97ca0c1032b141dd13794ba529c29f777fa72df4 100644
+--- a/rtl/mouse/applemouse.v
++++ b/rtl/mouse/applemouse.v
+@@ -69,7 +69,11 @@ module applemouse(
+ 
+     wire [7:0]    mcu_pa_in;
+     wire [7:0]    mcu_pa_out;
++`ifdef MISTER_DE25
++    reg  [3:0]    mcu_pb_in;     // the clocked half; the constant half is at the MCU's port
++`else
+     reg  [7:0]    mcu_pb_in;
++`endif
+     wire [7:0]    mcu_pb_out;
+     wire [3:0]    mcu_pc_in;
+     wire [3:0]    mcu_pc_out;
+@@ -230,7 +234,11 @@ module applemouse(
+ 
+         .pa_in(mcu_pa_in),
+         .pa_out(mcu_pa_out),
++`ifdef MISTER_DE25
++        .pb_in({~pressed, 3'b111, mcu_pb_in}),
++`else
+         .pb_in(mcu_pb_in),
++`endif
+         .pb_out(mcu_pb_out),
+         .pc_in(mcu_pc_in),
+         .pc_out(mcu_pc_out),
+@@ -248,12 +256,14 @@ module applemouse(
+     assign pia_pb_in[3:1] = 3'b111;
+     assign pia_pb_in[0] = D_IN[0];
+ 
++`ifndef MISTER_DE25
+     always @(*)
+     begin
+         mcu_pb_in[7]   = ~pressed;
+         mcu_pb_in[6]   = 1'b1;
+         mcu_pb_in[5:4] = 2'b11;
+     end
++`endif
+ 
+     // 341-0270-C
+     assign rom_addr = {pia_pb_out[3:1], A[7:0]};

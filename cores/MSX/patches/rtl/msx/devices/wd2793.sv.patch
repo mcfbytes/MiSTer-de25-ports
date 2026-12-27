@@ -1,0 +1,39 @@
+diff --git a/rtl/msx/devices/wd2793.sv b/rtl/msx/devices/wd2793.sv
+index e76765f6d62881d1694586bbfbda24866619c266..fbb265fc062797eecee444156ed91fec36bdb0a3 100644
+--- a/rtl/msx/devices/wd2793.sv
++++ b/rtl/msx/devices/wd2793.sv
+@@ -61,6 +61,10 @@ drive_t drive;
+ assign FDD_bus.USEL   = drive == DRIVE_B;
+ assign FDD_bus.MOTORn = ~(motor && drive != DRIVE_NONE);       // no drive selected: no motor, not ready
+ assign FDD_bus.SIDEn  = ~side;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire drq, intrq, wg, wd;
++`endif
+ assign FDD_bus.WRITE_GATEn = ~wg;
+ assign FDD_bus.WRITE_DATAn = ~wd;
+ assign FDD_bus.MFM         = ~density;
+@@ -146,6 +150,10 @@ always_ff @(posedge cpu_bus.clk) begin
+    end
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [7:0] d_from_wd17;
++`endif
+ always_comb begin
+    data = 8'hFF;
+    data_oe_rq = 0;
+@@ -184,8 +192,12 @@ logic [15:0] crc;
+ //logic fdc_we;
+ //assign fdc_we = data_oe_rq && wdcs && drq;
+ 
++`ifndef MISTER_DE25
+ wire [7:0] d_from_wd17;
++`endif
++`ifndef MISTER_DE25
+ wire drq, intrq, wg, wd;
++`endif
+ wd279x #(.WD279_57(0),.sysCLK(sysCLK)) wd2793_i
+ (
+    .clk(cpu_bus.clk),

@@ -1,0 +1,69 @@
+diff --git a/rtl/scv/upd7800/upd7801.sv b/rtl/scv/upd7800/upd7801.sv
+index 798de939dc300f2583f453c2dfc9d571f39ba676..316f31f78b7442638ddf0ebdf2c46fb10b320b9c 100644
+--- a/rtl/scv/upd7800/upd7801.sv
++++ b/rtl/scv/upd7800/upd7801.sv
+@@ -43,7 +43,9 @@ module upd7801
+    );
+ 
+ 
++`ifndef MISTER_DE25
+ wire [15:0] a;
++`endif
+ 
+ wire [15:0] core_a;
+ reg [7:0]   core_db;
+@@ -152,6 +154,21 @@ module rom
+    input        nCS
+    );
+ 
++`ifdef MISTER_DE25
++// Registered read, one clock after the address. The address moves at cp1p, and the CPU takes the data at cp2p,
++// at least 7 clocks later (de25/NOTES.md, "Block RAM").
++(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem [1 << 12];
++logic [7:0] rbuf;
++
++assign DB = rbuf;
++
++always @(posedge INIT_CLK) begin
++  rbuf <= mem[A];
++  if (INIT_VALID) begin
++    mem[INIT_ADDR] <= INIT_DATA;
++  end
++end
++`else
+ logic [7:0] mem [1 << 12];
+ 
+ assign DB = ~nCS ? mem[A] : 'X;
+@@ -161,6 +178,7 @@ always @(posedge INIT_CLK) begin
+     mem[INIT_ADDR] = INIT_DATA;
+   end
+ end
++`endif
+ 
+ endmodule
+ 
+@@ -178,6 +196,17 @@ module wram
+    output [7:0] DO
+    );
+ 
++`ifdef MISTER_DE25
++// The write is on the rising edge that ends the DE10's half clock; dor reads its new data, as there.
++scv_a5_wram #(.AW(7), .DW(8)) ram
++  (
++   .clk(CLK),
++   .a(A),
++   .we(~(nCE | nWE)),
++   .d(DI),
++   .q(DO)
++   );
++`else
+ reg [7:0] mem [1 << 7];
+ reg [7:0] dor;
+ 
+@@ -198,5 +227,6 @@ always @(negedge CLK) begin
+     mem[A] <= DI;
+   end
+ end
++`endif
+ 
+ endmodule

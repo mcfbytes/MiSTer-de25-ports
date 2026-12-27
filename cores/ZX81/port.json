@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/ZX81_MiSTer",
+  "commit": "9b24af6d924f9032ddd4a7dee9cd52ba97d41bd2"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "00998be75eb3e16ab453506a667f892ae84f7fb0"
+}

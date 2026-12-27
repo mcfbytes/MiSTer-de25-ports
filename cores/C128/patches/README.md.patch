@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index 5808d9cfca67d5e32fda135f4ee1c076efa1aeb1..dbfee584678f5f5659fb45fc9b55f8ac8dc641d6 100644
+--- a/README.md
++++ b/README.md
+@@ -38,6 +38,18 @@ Based on FPGA64 by Peter Wendrich with heavy later modifications by different pe
+ 
+ Features marked in **bold** are unique to the C128 core, the other features are inherited from the C64 core.
+ 
++## DE25-Nano
++Status: **ported, built, starts on a board.** The project is `C128_DE25`; the DE10-Nano build's core text is unchanged.
++
++- The C128, C64 and CP/M modes, 40 and 80 columns with the side-by-side mode, the 1541, 1571 and 1581 drives, cartridges, function ROMs, tape images,
++  REU, GeoRAM, SIDs, OPL2 and turbo modes are those of the DE10-Nano build, in PAL and NTSC, switched from the OSD as there.
++- One audible difference, on purpose: in NTSC the OPL2 plays at its nominal pitch here. The DE10-Nano build plays it 3.8 % sharp there.
++- Not on this board, and not in its OSD: external IEC devices, external RS232 and SNAC joysticks, as there is no user port. There is no
++  analog video either.
++- RS232 through the HPS and tape input through the ADC: in the build, not tried on a board. RS232 needs the kernel's part, which is not merged. TAP files need neither.
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Usage
+ 
+ ### System and drive ROMs

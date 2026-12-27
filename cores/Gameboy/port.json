@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Gameboy_MiSTer",
+  "commit": "f6796f3a021db61f804c3151678941ce4d74a3b9"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "1a88fff6a9f58336134319ff8ccda2804ae6d06a"
+}

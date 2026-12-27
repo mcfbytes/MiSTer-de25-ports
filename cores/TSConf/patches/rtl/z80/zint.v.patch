@@ -1,0 +1,17 @@
+diff --git a/rtl/z80/zint.v b/rtl/z80/zint.v
+index aadb885e3cf201ed88bfb773f39b72d53d9f87c4..2d6a5365ce6382c7b70f440480a3fa1a3713c9f8 100644
+--- a/rtl/z80/zint.v
++++ b/rtl/z80/zint.v
+@@ -187,7 +187,12 @@ module zint
+   reg [5:0] intctr;
+   assign intctr_fin = intctr[5];   // 32 clks
+ 
++`ifdef MISTER_DE25
++  // synchronous: int_start_frm is a comparator's output, and a glitch on it would clear the counter (de25/NOTES.md)
++  always @(posedge clk)
++`else
+   always @(posedge clk, posedge int_start_frm)
++`endif
+   begin
+     if (int_start_frm)
+       intctr <= 1'b0;

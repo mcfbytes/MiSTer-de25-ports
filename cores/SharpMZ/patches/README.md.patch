@@ -1,0 +1,22 @@
+diff --git a/README.md b/README.md
+index b1b62f5eeeb700b8078b27e69e440cc1574ae8b7..93a9bb1a8691e306db07690ae58238b0c617d02a 100644
+--- a/README.md
++++ b/README.md
+@@ -180,6 +180,17 @@ The MZ-700 printer port is I/O FE/FF and the MZ-800/1500 one the Z80 PIO (port B
+ * **Floppy** is `rtl/mz_fdc.sv`: the Sharp interface around Sorgelig's `wd1793.sv` (from the FM-7 core), reading DSK and D88 images through the image slots. On the MZ-80K family a T3444M command sequencer in the same module drives the `wd1793` (restore, seek, read and write sector, the next sector until TND).
+ * More detail in `docs/design.md`.
+ 
++## DE25-Nano
++
++Status: **ported, elaborated and simulated; built, starts on a board.** The project is `SharpMZ_DE25`; the DE10-Nano build's text is unchanged.
++
++* All nine machines, tape, floppies, Quick Disk, sound, joysticks and the display options are kept.
++* **Not available yet: the printer.** The board's framework has no serial path from a core to the Linux side so far, so the Printer page and the UART menu entry are hidden. The printer's source is kept whole and comes back with one macro; until then the build leaves its logic out.
++* Large floppy images mount more slowly than on the DE10-Nano: about 4 seconds for 1.44 MB (calculated, not measured).
++* Still open: the first Quartus Prime Pro build, and a run on a board.
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Building and Simulation
+ 
+ * **FPGA:** open `SharpMZ.qpf` in Quartus Prime Lite 17.0 and compile.

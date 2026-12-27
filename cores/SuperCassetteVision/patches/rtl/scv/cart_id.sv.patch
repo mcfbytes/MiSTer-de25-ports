@@ -1,0 +1,16 @@
+diff --git a/rtl/scv/cart_id.sv b/rtl/scv/cart_id.sv
+index bafdf406320f5ada9287f2b21208d0b6ce61cdc6..40965144df73bd6caa06258e6358a2f8b7faa6c5 100644
+--- a/rtl/scv/cart_id.sv
++++ b/rtl/scv/cart_id.sv
+@@ -7,7 +7,11 @@
+ //
+ // This program is GPL licensed. See COPYING for the full license.
+ 
++`ifdef MISTER_DE25
++import scv_pkg::*;    // the MAPPER_* values too
++`else
+ import scv_pkg::mapper_t;
++`endif
+ 
+ module cart_id
+   (

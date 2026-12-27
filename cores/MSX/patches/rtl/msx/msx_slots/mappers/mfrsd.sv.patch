@@ -1,0 +1,53 @@
+diff --git a/rtl/msx/msx_slots/mappers/mfrsd.sv b/rtl/msx/msx_slots/mappers/mfrsd.sv
+index 0c8116e036061fe657144f141bb5ca6fc5576a4f..4f135d188ebca04e89116695f9e157a4a0515e9a 100644
+--- a/rtl/msx/msx_slots/mappers/mfrsd.sv
++++ b/rtl/msx/msx_slots/mappers/mfrsd.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_mfrsd0 (
+     cpu_bus_if.device_mp    cpu_bus,         // Interface for CPU communication
+     input  MSX::block_info_t block_info,      // Active block (slot layout entry)
+@@ -118,6 +121,10 @@ module mapper_mfrsd1 (
+ 
+     wire [2:0] page8kB  = cpu_bus.addr[15:13] - 3'd2;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire enable_wr_scc_plus;
++`endif
+     always_ff @(posedge cpu_bus.clk) begin
+         if (cpu_bus.reset) begin
+             bank      <= '{8'd0,8'd1,8'd2,8'd3};
+@@ -182,7 +189,11 @@ module mapper_mfrsd1 (
+     wire enable_wr_scc_plus_mode_scc_plus = area_scc_plus_mode_scc_plus && ~is_ram_segment2;
+     wire enable_wr_scc_plus_mode_scc      = area_scc_plus_mode_scc      && ~is_ram_segment3;
+ 
++`ifdef MISTER_DE25
++    assign enable_wr_scc_plus = is_konami_scc && cpu_bus.wr && (enable_wr_scc_plus_mode_scc_plus || enable_wr_scc_plus_mode_scc);
++`else
+     wire enable_wr_scc_plus               = is_konami_scc && cpu_bus.wr && (enable_wr_scc_plus_mode_scc_plus || enable_wr_scc_plus_mode_scc);
++`endif
+     wire enable_rd_scc_plus               = is_konami_scc && cpu_bus.rd && (area_scc_plus_mode_scc_plus || area_scc_plus_mode_scc);
+ 
+     wire  [2:0] page                      = mapper_reg[7:6] == 2'b01 ? 3'(cpu_bus.addr[15:14]) : cpu_bus.addr[15:13] - 3'd2;
+@@ -277,9 +288,15 @@ module mapper_mfrsd3 (
+     assign cs           = mapped && mapper_en;
+ 
+     // SD card enable and adress in area
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic [7:0] bank[4];
++`endif
+     assign sd_card_access = bank[0][7:6] == 2'b01 && cpu_bus.addr[15:13] == 3'b010; // 4000 - 5FFF
+ 
++`ifndef MISTER_DE25
+     logic [7:0] bank[4];
++`endif
+     logic       selected_sd;
+ 
+     always_ff @(posedge cpu_bus.clk) begin

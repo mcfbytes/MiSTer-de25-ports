@@ -1,0 +1,16 @@
+diff --git a/rtl/3DO/VE.sv b/rtl/3DO/VE.sv
+index f3d9606c4a2a6d529ed386c63052a56c59317b9d..1a7dbc6fe895f36dc5d23b71464f6615eaf0715f 100644
+--- a/rtl/3DO/VE.sv
++++ b/rtl/3DO/VE.sv
+@@ -22,7 +22,11 @@ module VE
+ 	
+ 	input      [ 7: 0] DBG_EXT,
+ 	input              DBG_BORD_DIS,
++`ifdef MISTER_DE25
++	output logic [ 9: 0] DBG_HS_START,DBG_HS_END
++`else
+ 	output     [ 9: 0] DBG_HS_START,DBG_HS_END
++`endif
+ );
+ 
+ 	bit  [ 1: 0] VRST_SYNC;

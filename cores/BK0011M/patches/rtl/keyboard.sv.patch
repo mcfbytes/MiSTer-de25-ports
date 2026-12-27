@@ -1,0 +1,41 @@
+diff --git a/rtl/keyboard.sv b/rtl/keyboard.sv
+index 7e746e38a7b09604f2b526e1159836b201eb6061..8b60477ac8469e532fdeb05ee7c51c7f32ea82c6 100644
+--- a/rtl/keyboard.sv
++++ b/rtl/keyboard.sv
+@@ -31,6 +31,13 @@ module keyboard
+ 	output reg    key_bw
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro)
++wire       valid;
++reg  [7:0] state_stop;
++reg        state_reset;
++
++`endif
+ wire [1:0] ena;
+ reg        ack;
+ 
+@@ -45,7 +52,11 @@ wire sel662 = bus_sync && ((bus_addr[15:1] == (16'o177662 >> 1)) && !bus_we); //
+ wire stb660 = bus_stb && sel660;
+ wire stb662 = bus_stb && sel662;
+ 
++`ifdef MISTER_DE25
++assign valid = sel660 | sel662;
++`else
+ wire valid  = sel660 | sel662;
++`endif
+ 
+ assign bus_ack = bus_stb & valid;
+ 
+@@ -61,8 +72,10 @@ reg        state_alt;
+ reg        state_ctrl;
+ reg  [6:0] state_caps;
+ reg  [6:0] state_rus;
++`ifndef MISTER_DE25
+ reg  [7:0] state_stop;
+ reg        state_reset;
++`endif
+ 
+ wire [6:0] decoded;
+ wire       autoar2;

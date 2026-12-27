@@ -1,0 +1,131 @@
+diff --git a/rtl/floppy.v b/rtl/floppy.v
+index 2af0c4d813425065b609f6352d2cde6563b71bb0..272ae26f1cea8a40ac3bdb63144e936a49099066 100644
+--- a/rtl/floppy.v
++++ b/rtl/floppy.v
+@@ -246,6 +246,21 @@ module floppy
+ 	output reg  [15:0] dbg_mfm_stall_us,
+ 	output reg  [7:0]  dbg_mfm_stall_cnt
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg [15:0] driveRegs;
++reg [6:0] driveTrack;
++reg driveSide;
++reg m_mfm;
++reg disk_switched;
++reg [7:0] dskReadDataLatch;
++wire [21:0] gcrReadAddr;
++wire mfm_spinning;
++wire doubleSidedDisk;
++reg [7:0] diskImageData;
++wire lstrbEdge;
++wire [2:0] driveWriteAddr;
++`endif
+ 	assign dbg_disk_image_data = diskImageData;
+ 	assign dbg_drive_track     = driveTrack;
+ 	assign dbg_drive_side      = driveSide;
+@@ -258,9 +273,11 @@ module floppy
+ 	                     ism_action, ~driveRegs[`DRIVE_REG_CSTIN]};
+ 	assign act = lstrbEdge;
+ 
++`ifndef MISTER_DE25
+ 	reg [15:0] driveRegs;
+ 	reg [6:0] driveTrack;
+ 	reg driveSide;
++`endif
+ 	reg [7:0] diskDataIn; // incoming byte from the floppy disk
+ 	
+ 	// read drive registers
+@@ -322,7 +339,9 @@ module floppy
+ 	// (GCRModeOn) clears it. Command = {SEL,ca2,ca1,ca0} latched on the LSTRB edge
+ 	// (SEL = V8 PA5 on the LC; the same edge/phase logic serves ISM-mode Phases-
+ 	// register strobes). The OS reads 0xD after strobing to confirm the mode. F4/F5.
++`ifndef MISTER_DE25
+ 	reg m_mfm;
++`endif
+ 	wire [3:0] strobeCmd = {SEL, ca2, ca1, ca0};
+ 	always @(posedge clk or negedge _reset) begin
+ 		if (!_reset)
+@@ -343,7 +362,9 @@ module floppy
+ 	// clear itself; a CSTIN transition with this flag stuck 0 is a state no
+ 	// real machine produces. Media removal is the FALL of insertDisk, which
+ 	// a guest eject and a host swap both route through.
++`ifndef MISTER_DE25
+ 	reg disk_switched;
++`endif
+ 	reg insertDisk_d;
+ 	always @(posedge clk or negedge _reset) begin
+ 		if (!_reset) begin
+@@ -372,11 +393,15 @@ module floppy
+ 	always @(posedge clk) if(cen) dskReadAckD <= dskReadAck;
+ 
+ 	// latch incoming data
++`ifndef MISTER_DE25
+ 	reg [7:0] dskReadDataLatch;
++`endif
+ 	always @(posedge clk) if(cep && dskReadAckD) dskReadDataLatch <= dskReadData;
+ 		
+ 	wire [7:0] dskReadDataEnc;
++`ifndef MISTER_DE25
+ 	wire [21:0] gcrReadAddr;   // GCR (IWM) encoder fetch addr
++`endif
+ 	wire [21:0] mfmReadAddr;   // MFM (ISM) encoder fetch addr
+ 
+ 	reg old_newByteReady;
+@@ -453,8 +478,13 @@ module floppy
+ 	// §B) and need never touch MOTORON — so keying spinning on MOTORON alone
+ 	// left the byte engine parked for the whole MFM session, the FIFO never
+ 	// filled, Handshake b7 never set, and the driver saw an empty disk.
++`ifdef MISTER_DE25
++	assign mfm_spinning = mfm_disk && (motor || ism_sel) &&
++	                          ~driveRegs[`DRIVE_REG_CSTIN];
++`else
+ 	wire       mfm_spinning = mfm_disk && (motor || ism_sel) &&
+ 	                          ~driveRegs[`DRIVE_REG_CSTIN];
++`endif
+ 	// Byte cadence in cep ticks: 129 = 16us (HD), 259 = 32us (DD) at 8.125MHz.
+ 	// Parameterised ONLY so a bench can shrink a revolution from ~4.3M clocks
+ 	// to something it can run in seconds; the defaults are the real medium and
+@@ -629,14 +659,18 @@ module floppy
+ 	// side that was never formatted.
+ 	// DECLARED HERE, DRIVEN BELOW: the encoder above needs this net, but the
+ 	// format-byte latch that feeds it needs signals declared further down.
++`ifndef MISTER_DE25
+ 	wire doubleSidedDisk;
++`endif
+ 	
+ 	wire [3:0] driveReadAddr = {ca2,ca1,ca0,SEL};
+ 	
+ 	// a byte is read or written every 128 clocks (2 us per bit * 8 bits = 16 us, @ 8 MHz = 128 clocks)
+ 	// The CPU must poll for data at least this often, or else an overrun will occur.
+ 	reg [6:0] diskDataByteTimer; 
++`ifndef MISTER_DE25
+ 	reg [7:0] diskImageData;	
++`endif
+ 	reg readyToAdvanceHead;
+ 	always @(posedge clk or negedge _reset) begin
+ 		if (_reset == 0) begin		
+@@ -742,7 +776,11 @@ module floppy
+ 	reg lstrbPrev;
+ 	always @(posedge clk) if(cep) lstrbPrev <= lstrb;
+ 
++`ifdef MISTER_DE25
++	assign lstrbEdge = lstrb == 1'b0 && lstrbPrev == 1'b1;
++`else
+ 	wire lstrbEdge = lstrb == 1'b0 && lstrbPrev == 1'b1;
++`endif
+ 
+ 	// Unconditional strobe recorder — see the dbg_strb_* port comments. Note
+ 	// this samples the SAME lstrbEdge the register writes use, so a zero count
+@@ -814,7 +852,11 @@ module floppy
+ 							{ driveRegsAsRead[driveReadAddr], 7'h00 };
+ 		
+ 	// write drive registers
++`ifdef MISTER_DE25
++	assign driveWriteAddr = {ca1,ca0,SEL};
++`else
+ 	wire [2:0] driveWriteAddr = {ca1,ca0,SEL};
++`endif
+ 
+ 	generate
+ 	if (WRITE_SUPPORT) begin : wrpath

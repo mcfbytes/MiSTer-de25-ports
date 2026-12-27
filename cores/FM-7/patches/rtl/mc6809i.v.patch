@@ -1,0 +1,54 @@
+diff --git a/rtl/mc6809i.v b/rtl/mc6809i.v
+index da67afe26982bd3270d783d1ae823de032e8bf9d..4ae7d2ba4090756efc4f9c42b0cd904d479a62a8 100644
+--- a/rtl/mc6809i.v
++++ b/rtl/mc6809i.v
+@@ -50,6 +50,11 @@ module mc6809i
+     output  RnW,
+     input   E,
+     input   Q,
++`ifdef MISTER_DE25
++    input   CLKSYS,
++    input   E_FALL,     // one CLKSYS long, valid at its falling edge: that edge is E's or Q's fall
++    input   Q_FALL,
++`endif
+     output  BS,
+     output  BA,
+     input   nIRQ,
+@@ -541,7 +546,13 @@ endgenerate
+ ///////////////////////////////////////////////////////////////////////
+ 
+ 
++`ifdef MISTER_DE25
++wire nmi2_fall;
++de25_ev ev_nmi2(.clk(CLKSYS), .s(NMISample2), .rise(), .fall(nmi2_fall));
++always @(negedge CLKSYS) if (nmi2_fall | wNMIClear)
++`else
+ always @(negedge NMISample2 or posedge wNMIClear)
++`endif
+ begin
+     if (wNMIClear == 1)
+         NMILatched <= 1;
+@@ -570,7 +581,11 @@ end
+ // analyzer on the 6809 to determine how many cycles before a new instruction an interrupt (or /HALT & /DMABREQ)
+ // had to be asserted to be noted instead of the next instruction running start to finish.
+ //
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (Q_FALL)
++`else
+ always @(negedge Q)
++`endif
+ begin
+     NMISample <= nNMI;
+ 
+@@ -587,7 +602,11 @@ end
+ 
+ 
+ reg rnRESET=0; // The latched version of /RESET, useful 1 clock after it's latched
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (E_FALL)
++`else
+ always @(negedge E)
++`endif
+ begin
+     rnRESET <= nRESET;
+ 

@@ -1,0 +1,65 @@
+diff --git a/rtl/sid/sid_dac.sv b/rtl/sid/sid_dac.sv
+index aae988a4c00a17da4e774e63c46364a344cb60db..e3b1a212de9ee665844e39ad291628a3d2cb8d29 100644
+--- a/rtl/sid/sid_dac.sv
++++ b/rtl/sid/sid_dac.sv
+@@ -42,7 +42,9 @@
+ // very accurately matched R and 2R resistors (2R/R = 2.00).
+ // ----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ module sid_dac #(
+     parameter  BITS       = 12,
+@@ -55,16 +57,33 @@ module sid_dac #(
+     localparam SCALEBITS  = 4;
+     localparam MSB        = BITS+SCALEBITS-1;
+ 
++`ifdef MISTER_DE25
++    // the bit weights as a constant: upstream sets a variable in an initial block (below)
++    localparam [191:0] BITVAL =
++        (BITS == 12) ? {16'h7bed, 16'h3fec, 16'h20f8, 16'h1102, 16'h08c6, 16'h0486, 16'h0256, 16'h0135, 16'h00a0, 16'h0055, 16'h0030, 16'h0021} :
++        (BITS == 8)  ? {64'd0, 16'h07b8, 16'h03fb, 16'h020e, 16'h0110, 16'h008d, 16'h004b, 16'h002a, 16'h001d} :
++        (BITS == 11) ? {16'd0, 16'h3df3, 16'h1ff4, 16'h107b, 16'h0880, 16'h0463, 16'h0243, 16'h012b, 16'h009c, 16'h0052, 16'h002f, 16'h0020} :
++                       192'd0;
++    wire [MSB:0] bitval[BITS];
++`else
+     logic [MSB:0] bitval[BITS];
++`endif
+ 
+     logic [MSB:0] bitsum[BITS];
++`ifdef MISTER_DE25
++	 localparam [BITS-1:0] bit1 = 1;
++`else
+ 	 logic [BITS-1:0] bit1 = 1;
++`endif
+ 
+ 	 generate 
+ 		 // Sum values for all set bits, adding 0.5 for rounding by truncation.
+ 		 /* verilator lint_off ALWCOMBORDER */
+ 		 genvar i;
+ 		 for (i = 0; i < BITS; i++) begin :init
++`ifdef MISTER_DE25
++			  assign bitval[i] = BITVAL[i*16 +: BITS+SCALEBITS];
++`endif
+ 			  always_comb begin
+ 					bitsum[i] =
+ 						 (i == 0 ? bit1 << (SCALEBITS - 1) : bitsum[i-1]) +
+@@ -78,6 +97,7 @@ module sid_dac #(
+         vout = bitsum[BITS-1][MSB-:BITS];
+     end
+ 
++`ifndef MISTER_DE25
+     initial begin
+         if (_2R_DIV_R == 2.20 && TERM == 0 && SCALEBITS == 4) begin
+             case (BITS)
+@@ -124,4 +144,8 @@ module sid_dac #(
+             endcase
+         end
+     end
++`endif
+ endmodule
++`ifdef MISTER_DE25
++`default_nettype wire
++`endif

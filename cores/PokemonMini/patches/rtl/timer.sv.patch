@@ -1,0 +1,80 @@
+diff --git a/rtl/timer.sv b/rtl/timer.sv
+index 133899a081b2015d07238f74ca2f5e4d26a2022d..a1bd18b5000baafe5396bc877270e90c94544b4a 100644
+--- a/rtl/timer.sv
++++ b/rtl/timer.sv
+@@ -28,6 +28,16 @@ localparam TMR_PVT_H  = TMR_PVT+1;
+ localparam TMR_CNT_L  = TMR_CNT;
+ localparam TMR_CNT_H  = TMR_CNT+1;
+ 
++`ifdef MISTER_DE25
++// clk_rt_ce is one clk wide here and comes together with clk_ce; clk_rt is not used (de25/NOTES.md, "The 32 kHz clock").
++reg [15:0] timer;
++reg [15:0] reg_control;
++reg [15:0] reg_compare;
++reg [11:0] osc1_prescaler = 0;
++reg [6:0] osc2_prescaler = 0;
++wire enabled_l = reg_control[2];
++wire mode16    = reg_control[7];
++`endif
+ assign osc256 = (osc2_prescaler[6:0] == 7'h7F);
+ assign tout = ~enabled_l ? 0: (
+     mode16 ?
+@@ -37,15 +47,19 @@ assign tout = ~enabled_l ? 0: (
+ 
+ reg [7:0]  reg_scale;
+ reg [1:0]  reg_osc_control;
++`ifndef MISTER_DE25
+ reg [15:0] timer;
+ 
+ reg [15:0] reg_control;
+ reg [15:0] reg_compare;
++`endif
+ reg [15:0] reg_preset;
+ 
+ wire reset_l   = reg_control[1];
++`ifndef MISTER_DE25
+ wire enabled_l = reg_control[2];
+ wire mode16    = reg_control[7];
++`endif
+ wire reset_h   = reg_control[9];
+ wire enabled_h = reg_control[10];
+ wire [2:0] prescale_l = reg_scale[2:0];
+@@ -186,9 +200,15 @@ begin
+     endcase
+ end
+ 
++`ifdef MISTER_DE25
++wire rt_clk_edge = clk_rt_ce;
++`else
+ reg rt_clk_latch;
+ wire rt_clk_edge = (clk_rt_ce & ~rt_clk_latch);
++`endif
++`ifndef MISTER_DE25
+ reg [11:0] osc1_prescaler;
++`endif
+ always_ff @ (posedge clk)
+ begin
+     // @note: It's important to zero irqs, only when clk_ce_cpu, otherwise the
+@@ -200,7 +220,9 @@ begin
+     if(clk_ce)
+     begin
+         osc1_prescaler <= osc1_prescaler + 1;
++`ifndef MISTER_DE25
+         rt_clk_latch   <= clk_rt_ce & clk_rt;
++`endif
+ 
+         if(reset_l)
+             timer <= reg_preset;
+@@ -279,8 +301,12 @@ begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++always_ff @ (posedge clk)
++`else
+ reg [6:0] osc2_prescaler;
+ always_ff @ (posedge clk_rt)
++`endif
+ begin
+     if(clk_rt_ce) osc2_prescaler <= osc2_prescaler + 1;
+ end

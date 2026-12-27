@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/WonderSwan_MiSTer",
+  "commit": "c964245dcc99e430c38bbdc39de6db840a691f75"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "17ad5ca2c0ac2236a8bfea5ef83c00eb89f21f5c"
+}

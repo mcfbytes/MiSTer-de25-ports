@@ -1,0 +1,242 @@
+diff --git a/rtl/core/vm80a.v b/rtl/core/vm80a.v
+index d6783b99b65d36b6eafc8ef80349aa7d5a6bd938..685ea6ab594cf4a24049d311e43180e43058fb93 100644
+--- a/rtl/core/vm80a.v
++++ b/rtl/core/vm80a.v
+@@ -8,6 +8,7 @@
+ // extra high-speed clock should be provided to operate, F1 and F2
+ // phases serve as clock enable gates
+ //
++`ifndef MISTER_DE25
+ module vm80a
+ (
+    input          pin_clk,       // global module clock (no in original 8080)
+@@ -64,10 +65,14 @@ vm80a_core core
+    .pin_wr_n   (pin_wr_n)
+ );
+ endmodule
++`endif
+ 
+ module vm80a_core
+ (
+    input          pin_clk,       // global module clock (no in original 8080)
++`ifdef MISTER_DE25
++   input          pin_cen,       // clock enable: the DE10 stops pin_clk instead
++`endif
+    input          pin_f1,        // clock phase 1 (used as clock enable)
+    input          pin_f2,        // clock phase 2 (used as clock enable)
+    input          pin_reset,     // module reset
+@@ -160,6 +165,10 @@ reg            psw_ld, psw_wr, t2046, t2133, t2175;
+ //_____________________________________________________________________________
+ //
+ assign clk        = pin_clk;
++`ifdef MISTER_DE25
++wire   cen;
++assign cen        = pin_cen;
++`endif
+ assign f1         = pin_f1;
+ assign f2         = pin_f2;
+ 
+@@ -248,7 +257,11 @@ assign d[0]    = ~reset & ~alu_zrd &
+                | alu_frd & psw_c
+                | alu_srd & s[0] );
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f2 & db_stb) db <= d;
+    if (f2) abufena <=  (~twt2 | ~thalt) & ~hlda_pin;
+@@ -261,7 +274,11 @@ end
+ //
+ // reset input buffer
+ //
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1) t404  <= pin_reset;
+    if (f2) reset <= t404;
+@@ -275,7 +292,11 @@ assign pin_hlda = hlda_pin;
+ assign hlda = hold & (t773 | (t3 & sy_wo_n) | (~m1 & sy_hlta) | t735);
+ assign h889 = t2f1 | twf1;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1)  t712 <= ~sy_wo_n & t3;
+    if (f2)  t735 <= t712;
+@@ -286,7 +307,11 @@ begin
+    if (f1)  hlda_pin <= hlda;
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (reset)
+       hold <= 1'b0;
+@@ -308,7 +333,11 @@ assign pin_dbin   = dbin_pin;
+ assign pin_wr_n   = wr_n;
+ assign pin_sync   = sync;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    dbin_ext <= (f2 | dbin_pin) & ((t1124 & (m1f1 | ~sy_hlta)) | dbin_ext);
+ 
+@@ -368,7 +397,11 @@ assign      mxr3     = (t1513 | t1514) & (~i14 & ~i25);
+ assign      mxr4     = t1467 | (t1513 & i14 & i25);
+ assign      mxr5     = ~(t1467 | t1513 | t1514 | t1519 | mxr0);
+ 
++`ifdef MISTER_DE25
++always @ (posedge clk) if (cen)
++`else
+ always @ (posedge clk)
++`endif
+ begin
+       if (f1) t3144 <= t4 | t5 | (m4 & ~id02);
+       xchg_tt <= id_xchg & t2;
+@@ -386,7 +419,11 @@ case ({mxr0, mxr1, mxr2, mxr3, mxr4, mxr5})
+    default:    mxo = 16'h0000;
+ endcase
+ 
++`ifdef MISTER_DE25
++always @ (posedge clk) if (cen)
++`else
+ always @ (posedge clk)
++`endif
+ if (f2)
+ begin
+    if (mxwadr) a <= mxo;
+@@ -434,7 +471,11 @@ assign sy_inta = inta;
+ assign sy_memr = sy_wo_n & ~sy_inp & ~minta;
+ assign sy_wo_n  = m1 | m2 | m3 | (((m4 & ~id86) | (m5 & ~id85)) & ~ready_int);
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1)
+       begin
+@@ -450,7 +491,11 @@ end
+ assign twt2    = (t2f1 | twf1) & ~start;
+ assign thalt   = ~m1 & sy_hlta;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1)
+       begin
+@@ -486,7 +531,11 @@ assign start = ~m839
+ assign ms0 = ~reset & m839 & ~(sy_stack & ~t1f1) & ~(eom & ~m836);
+ assign ms1 = ~reset & m839 & ~(sy_stack & ~t1f1) & ~(m871 & ~m836) & eom;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1)
+       begin
+@@ -511,7 +560,11 @@ end
+ //
+ // processor cycles state machine
+ //
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1)
+       begin
+@@ -538,7 +591,11 @@ end
+ assign irq = intr & inte & ~reset & ~hold;
+ assign pin_inte = inte;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f2) intr <= pin_int;
+    if (f2) mstart <= ~ms0 & ~ms1;
+@@ -553,7 +610,11 @@ begin
+          inta <= 0;
+          inte <= 0;
+       end
++`ifdef MISTER_DE25
++   else if (cen)
++`else
+    else
++`endif
+       begin
+          if (f1)
+             begin
+@@ -587,7 +648,11 @@ assign jmpflag =    (psw_c &  i14 & ~i25)    // Intel original: d[0] instead of
+                   | (psw_z & ~i14 & ~i25)    // Intel original: d[6] instead of psw_z
+                   | (psw_s &  i14 &  i25);   // Intel original: d[7] instead of psw_s
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    //
+    // Simplify the D-bus multiplexer and feed the I-register by input pins directly
+@@ -613,7 +678,11 @@ assign t1460   = (t1 & ((m2 & id00)
+                | t3 & ( (m4 & (id04 | id_sphl)))
+                | t5 & ( (m1 & (id04 | id_sphl)))) & ~(~jmptake & id_cxx & t5);
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f2 & t4f1)
+       begin
+@@ -854,7 +923,11 @@ assign alu_frd = t2046; /* | t4f1 & (id_11x & ~id_out);
+ 
+ assign a398 = t1993 & ((t1994 & id08) | id_opa | id_stlda | id_lsax | id_io);
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f1)
+       begin
+@@ -892,7 +965,11 @@ begin
+       end
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (cen)
++`else
+ always @(posedge clk)
++`endif
+ begin
+    if (f2)
+       begin

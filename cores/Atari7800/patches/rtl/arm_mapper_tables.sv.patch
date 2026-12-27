@@ -1,0 +1,48 @@
+diff --git a/rtl/arm_mapper_tables.sv b/rtl/arm_mapper_tables.sv
+index 56554d917d5fa646a4c9d9fed3840da2e81ba6a9..a88122283641e5e4ea7fb043b5427369a99a98f6 100644
+--- a/rtl/arm_mapper_tables.sv
++++ b/rtl/arm_mapper_tables.sv
+@@ -154,6 +154,37 @@ module arm_mapper_tables
+ 	assign increment_addr_sys = sys_increment_write ? sys_increment_index :
+ 		(sys_map_write_valid ? 6'd16 + sys_map_index : increment_lookup_index);
+ 
++`ifdef MISTER_DE25
++	// one-clock RAMs on clk_arm (de25/rtl/cart_ram_tdp_a5.sv)
++	wire [2:0] phase;
++	a78_arm_phase arm_phase(.clk_sys(clk_sys), .clk_arm(clk_arm), .phase(phase));
++
++	a78_stream_table pointer_ram (
++		.clk_arm   (clk_arm),
++		.phase     (phase),
++		.sys_addr  (pointer_addr_sys),
++		.sys_write (sys_pointer_write),
++		.sys_wdata (sys_pointer_wdata),
++		.sys_q     (pointer),
++		.arm_addr  (arm_pointer_index),
++		.arm_write (arm_pointer_write),
++		.arm_wstrb (arm_wstrb),
++		.arm_wdata (arm_wdata)
++	);
++
++	a78_stream_table increment_ram (
++		.clk_arm   (clk_arm),
++		.phase     (phase),
++		.sys_addr  (increment_addr_sys),
++		.sys_write (sys_increment_write || sys_map_write_valid),
++		.sys_wdata (sys_map_write_valid ? sys_map_wdata : sys_increment_wdata),
++		.sys_q     (increment),
++		.arm_addr  (arm_map_write ? arm_map_index : arm_increment_index),
++		.arm_write (arm_increment_write || arm_map_write),
++		.arm_wstrb (arm_wstrb),
++		.arm_wdata (arm_wdata)
++	);
++`else
+ 	cache_ram_tdp_dc_be #(.ADDR_WIDTH(6), .DATA_WIDTH(32)) pointer_ram (
+ 		.clk_a_i     (clk_sys),
+ 		.addr_a_i    (pointer_addr_sys),
+@@ -183,4 +214,5 @@ module arm_mapper_tables
+ 		.wdata_b_i   (arm_wdata),
+ 		.q_b_o       (increment_arm_unused)
+ 	);
++`endif
+ endmodule

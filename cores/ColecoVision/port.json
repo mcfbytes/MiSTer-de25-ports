@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/ColecoVision_MiSTer",
+  "commit": "af4d36f3440a2b77f75944ad931f8f58622d12a6"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "4c9a8855da25ff727a267fed3c3e141e0f662c21"
+}

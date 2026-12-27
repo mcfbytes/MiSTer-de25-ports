@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/eseRam.sv b/rtl/msx/msx_slots/mappers/eseRam.sv
+index afc9ceceb12ee0945393019ea838e68350ee7036..3f369711bb674376f6ec3c99988a9d61ab585096 100644
+--- a/rtl/msx/msx_slots/mappers/eseRam.sv
++++ b/rtl/msx/msx_slots/mappers/eseRam.sv
+@@ -38,6 +38,9 @@
+ //
+ 
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_eseRam (
+     cpu_bus_if.device_mp        cpu_bus,       
+     output MSX::mapper_out_t out,           

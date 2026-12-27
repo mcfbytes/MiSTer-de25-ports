@@ -1,0 +1,98 @@
+diff --git a/rtl/sgb.v b/rtl/sgb.v
+index ee13111be9ceda51ebd6ea5a844ac4d3f5d9db50..7947c47f3d8568ce92b41f551d67b1f3e3a1bde3 100644
+--- a/rtl/sgb.v
++++ b/rtl/sgb.v
+@@ -44,6 +44,15 @@ module sgb (
+ 	output reg        sgb_lcd_freeze,
+ 	output reg        sgb_lcd_vsync
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++wire [3:0] joy_data;
++wire [7:0] joystick;
++reg pal_set_wait, pal_set_busy, pal_wr, pal_cancel_mask, pal_clear;
++reg attr_cancel_mask;
++reg [11:0] tile_rd_addr;
++reg [15:0] tile_data;
++`endif
+ 
+ localparam CMD_PAL01    = 5'h00;
+ localparam CMD_PAL23    = 5'h01;
+@@ -379,6 +388,15 @@ assign joy_do = (sgb_en & p15 & p14) ? ~{2'b00,joypad_id} : joy_data;
+ 
+ wire [3:0] joy_dir     = ~{ joystick[2], joystick[3], joystick[1], joystick[0] } | {4{p14}};
+ wire [3:0] joy_buttons = ~{ joystick[7], joystick[6], joystick[5], joystick[4] } | {4{p15}};
++`ifdef MISTER_DE25
++assign joy_data = joy_dir & joy_buttons;
++assign joystick =
++				(~sgb_en | ~mlt_ctrl[0]) ? (joystick_0 | joystick_1) :
++				(joypad_id == 2'd0) ? joystick_0 :
++				(joypad_id == 2'd1) ? joystick_1 :
++				(joypad_id == 2'd2) ? joystick_2 :
++				                      joystick_3;
++`else
+ wire [3:0] joy_data = joy_dir & joy_buttons;
+ 
+ wire [7:0] joystick =
+@@ -387,6 +405,7 @@ wire [7:0] joystick =
+ 				(joypad_id == 2'd1) ? joystick_1 :
+ 				(joypad_id == 2'd2) ? joystick_2 :
+ 				                      joystick_3;
++`endif
+ 
+ wire lcd_off = !lcd_on || (lcd_mode == 2'd01);
+ reg old_lcd_off;
+@@ -518,6 +537,17 @@ wire tile_ram_download = (border_download && ioctl_wr && ioctl_addr < TILE_RAM_S
+ wire [11:0] tile_ram_wr_addr = tile_ram_download ? ioctl_addr[12:1] : {char_trn_tile,tile_addr};
+ wire [15:0] tile_ram_wr_data = tile_ram_download ? ioctl_dout : trn_data;
+ 
++`ifdef MISTER_DE25
++gb_a5_sdp #(12,16) tile_ram (
++	.wclk       ( clk_sys ),
++	.wa         ( tile_ram_wr_addr ),
++	.we         ( (trn_data_wr && cmd == CMD_CHR_TRN) || tile_ram_download ),
++	.d          ( tile_ram_wr_data ),
++	.rclk       ( clk_vid ),
++	.ra         ( tile_rd_addr ),
++	.q          ( tile_data )
++);
++`else
+ dpram #(12,16) tile_ram (
+ 	.clock_a    ( clk_sys ),
+ 	.address_a  ( tile_ram_wr_addr ),
+@@ -531,11 +561,14 @@ dpram #(12,16) tile_ram (
+ 	.data_b     (),
+ 	.q_b        ( tile_data )
+ );
++`endif
+ 
+ reg [14:0] sys_pal_data, pal_wr_data;
+ reg [1:0] pal_wr_no, pal_wr_col_no;
+ reg [0:59] palette[4];
++`ifndef MISTER_DE25
+ reg pal_set_wait, pal_set_busy, pal_wr, pal_cancel_mask, pal_clear;
++`endif
+ reg [3:0] pal_set_cnt, pal_set_cnt_r;
+ reg [10:0] sys_pal_ram_addr;
+ reg output_sgb_pal;
+@@ -617,7 +650,9 @@ reg attr_set_busy, attr_blk_busy, attr_lin_busy, attr_div_busy, attr_chr_busy;
+ reg [8:0] attr_set_cnt, attr_set_cnt_r;
+ reg [10:0] attr_file_ram_addr;
+ reg [5:0] attr_file_idx;
++`ifndef MISTER_DE25
+ reg attr_cancel_mask;
++`endif
+ 
+ reg [8:0] attr_tile_no, attr_tile_no_wr;
+ reg [4:0] attr_tile_cnt_x, attr_tile_cnt_y;
+@@ -846,8 +881,10 @@ endfunction
+ 
+ reg [15:0] bg_map_data;
+ reg [1:0] bg_pal_no;
++`ifndef MISTER_DE25
+ reg [11:0] tile_rd_addr;
+ reg [15:0] tile_data;
++`endif
+ reg [7:0] tile_plane_0, tile_plane_1, tile_plane_2, tile_plane_3;
+ reg [7:0] tile_out_0, tile_out_1, tile_out_2, tile_out_3;
+ reg [2:0] tile_fetch_cnt;

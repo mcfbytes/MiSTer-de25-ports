@@ -1,0 +1,85 @@
+diff --git a/rtl/tg68k/tg68k.v b/rtl/tg68k/tg68k.v
+index c7a40ac8cd7c30d2b8ba992985594bdf136c18d0..25e4f35ca718ae9142604f0096b36e41c829f9f6 100644
+--- a/rtl/tg68k/tg68k.v
++++ b/rtl/tg68k/tg68k.v
+@@ -36,6 +36,10 @@ module tg68k (
+ );
+ 
+ wire  [1:0] tg68_busstate;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg   [2:0] s_state;
++`endif
+ wire        tg68_clkena = phi1 && (s_state == 7 || tg68_busstate == 2'b01);
+ wire [31:0] tg68_addr;
+ wire [15:0] tg68_din;
+@@ -61,8 +65,17 @@ assign      uds_n = uds_n_r;
+ assign      lds_n = lds_n_r;
+ assign      rw_n = rw_r;
+ 
++`ifndef MISTER_DE25
+ reg   [2:0] s_state;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire xVma;
++wire busreq_ack;
++wire busrel_ack;
++reg bgack, bus_granted, bus_acked, bus_acked_d;
++`endif
+ always @(posedge clk) begin
+ 	if (reset) begin
+ 		s_state <= 0;
+@@ -128,12 +141,20 @@ reg Vpai;
+ assign vma_n = rVma;
+ 
+ // Internal stop just one cycle before E falling edge
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg en_E;
++assign xVma = ~rVma & (eCntr == 8) & en_E;
++`else
+ wire xVma = ~rVma & (eCntr == 8) & en_E;
++`endif
+ 
+ assign E_PosClkEn = (phi2 & (eCntr == 5) & en_E);
+ assign E_NegClkEn = (phi2 & (eCntr == 9) & en_E);
+ 
++`ifndef MISTER_DE25
+ reg en_E;
++`endif
+ 
+ always @( posedge clk) begin
+ 	if (reset) begin
+@@ -172,10 +193,17 @@ assign bg_n = bg_n_r;
+ 
+ // process the bus request at the start of any bus cycle
+ // (start at only instruction fetch doesn't work well with ACSI DMA)
++`ifdef MISTER_DE25
++assign busreq_ack = !br_n /*&& tg68_busstate == 0*/ && s_state == 0;
++assign busrel_ack = bus_acked && !bgack;
++`else
+ wire busreq_ack = !br_n /*&& tg68_busstate == 0*/ && s_state == 0;
+ wire busrel_ack = bus_acked && !bgack;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg bgack, bus_granted, bus_acked, bus_acked_d;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (reset) begin
+@@ -203,7 +231,12 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++TG68KdotC_Kernel #(.SR_Read(2), .VBR_Stackframe(2), .extAddr_Mode(2), .MUL_Mode(2), .DIV_Mode(2), .BitField(2),
++	.BarrelShifter(2), .MUL_Hardware(1)) tg68k (
++`else
+ TG68KdotC_Kernel #(2,2,2,2,2,2,2,1) tg68k (
++`endif
+ 	.clk            ( clk           ),
+ 	.nReset         ( ~reset        ),
+ 	.clkena_in      ( tg68_clkena   ),

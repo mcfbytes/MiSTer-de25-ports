@@ -1,0 +1,64 @@
+diff --git a/rtl/3DO/MADAM.sv b/rtl/3DO/MADAM.sv
+index b6a7fca9f5ee8b3a8cd19d728c1b47ecf41c3ffd..f38c2487509edecf88c32eaff5135f1cb201c25a 100644
+--- a/rtl/3DO/MADAM.sv
++++ b/rtl/3DO/MADAM.sv
+@@ -90,6 +90,13 @@ module MADAM
+ 	output reg         DBG_HOOK
+ `endif
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit  [31: 0] MATRIX_DO;
++	bit  [31: 0] VECTOR0_DO;
++	bit  [31: 0] VECTOR1_DO;
++	bit  [31: 0] MATH_OUT0_DO,MATH_OUT1_DO;
++`endif
+ 
+ 	import P3DO_PKG::*; 
+ 
+@@ -346,24 +353,35 @@ module MADAM
+ 		end
+ 	end
+ 	
++`ifdef MISTER_DE25
++	// the result is read 6 CE_R after MATH_DIV_Z is loaded; this one takes the 12 clocks (de25/rtl/p3do_math_a5.sv)
++	p3do_math_div div (.clk(CLK), .start(MATH_ST == MATH_MATRIX_WAIT1 && CE_R), .numer(MATH_DIV_N), .denom(MATH_DIV_Z), .quotient(MATH_DIV_RES));
++`else
+ 	madam_div div (/*.clock(CLK),*/ .numer(MATH_DIV_N), .denom(MATH_DIV_Z), .quotient(MATH_DIV_RES));
++`endif
+ 	
+ //	wire         MATH_VECTOR_BANK = 0;//MATH_CTRL[4];
+ 	
+ 	wire         MATRIX_WE = REG_MATRIX_SEL && A[7:0] <= 8'h3F && nRW && MCLK_PH2;
+ 	wire [ 3: 0] MATRIX_RA = {MATH_MROW,MATH_MCOL};
++`ifndef MISTER_DE25
+ 	bit  [31: 0] MATRIX_DO;
++`endif
+ 	MADAM_MATH_MATRIX MATH_MATRIX (.CLK(CLK), .WA(A[5:2]), .DIN(CPU_DI), .WE(MATRIX_WE & CE_R), .RA(MATRIX_RA), .DOUT(MATRIX_DO));
+ 	
+ 	bit  [ 1: 0] VECTOR_N;
+ 	
+ 	wire         VECTOR_WE = REG_MATRIX_SEL && A[7:0] >= 8'h40 && A[7:0] <= 8'h4F && nRW && MCLK_PH2;
+ 	wire [ 1: 0] VECTOR0_RA = !MATH_WORK_BANK && MATH_ON ? MATH_MCOL : A[3:2];
++`ifndef MISTER_DE25
+ 	bit  [31: 0] VECTOR0_DO;
++`endif
+ 	MADAM_MATH_VECTOR MATH_VECTOR0 (.CLK(CLK), .WA(A[3:2]), .DIN(CPU_DI), .WE(VECTOR_WE & ~MATH_BANK & CE_R), .RA(VECTOR0_RA), .DOUT(VECTOR0_DO));
+ 	
+ 	wire [ 1: 0] VECTOR1_RA =  MATH_WORK_BANK && MATH_ON ? MATH_MCOL : A[3:2];
++`ifndef MISTER_DE25
+ 	bit  [31: 0] VECTOR1_DO;
++`endif
+ 	MADAM_MATH_VECTOR MATH_VECTOR1 (.CLK(CLK), .WA(A[3:2]), .DIN(CPU_DI), .WE(VECTOR_WE &  MATH_BANK & CE_R), .RA(VECTOR1_RA), .DOUT(VECTOR1_DO));
+ 	
+ 	wire [ 1: 0] MATH_OUT_WA = MATH_RES_ROW;
+@@ -371,7 +389,9 @@ module MADAM
+ 	wire         MATH_OUT_WE = MATH_RES_DONE;
+ 	wire [ 1: 0] MATH_OUT0_RA = !MATH_WORK_BANK && MATH_ON ? MATH_MROW : A[3:2];
+ 	wire [ 1: 0] MATH_OUT1_RA =  MATH_WORK_BANK && MATH_ON ? MATH_MROW : A[3:2];
++`ifndef MISTER_DE25
+ 	bit  [31: 0] MATH_OUT0_DO,MATH_OUT1_DO;
++`endif
+ 	MADAM_MATH_VECTOR MATH_OUT0 (.CLK(CLK), .WA(MATH_OUT_WA), .DIN(MATH_OUT_DIN), .WE(MATH_OUT_WE & ~MATH_WORK_BANK & CE_R), .RA(MATH_OUT0_RA), .DOUT(MATH_OUT0_DO));
+ 	MADAM_MATH_VECTOR MATH_OUT1 (.CLK(CLK), .WA(MATH_OUT_WA), .DIN(MATH_OUT_DIN), .WE(MATH_OUT_WE &  MATH_WORK_BANK & CE_R), .RA(MATH_OUT1_RA), .DOUT(MATH_OUT1_DO));
+ 	

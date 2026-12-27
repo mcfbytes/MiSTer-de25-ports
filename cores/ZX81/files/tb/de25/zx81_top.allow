@@ -1,0 +1,32 @@
+# Findings of zx81_top.sh that are no fault: TOOL ; regular expression, one file and one name ; reason
+yosys ; conflicting drivers for (a5_tdp\$emu\.(chroma81|qschrs|ram)\.g_ram\.ram\.\\i|emu\.\\(chroma81|qschrs|ram)\.g_ram\.ram\.i) \[\d+\] ; ram_a5.sv: `i`, the loop variable that a5_tdp's two always blocks share, set before each use; no hardware
+slang ; ^sys/hps_io\.sv:\d+:.*'(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before its declaration ; framework text, which the released cores build with
+verilator ; PINMISSING: ZX81\.sv:.*pin: '(joystick_[0-5]_(rumble|ffb))' ; hps_io: the core has no rumble; reads 0, as upstream
+verilator ; PINMISSING: ZX81\.sv:.*pin: '(ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use))' ; hps_io: PS/2 to the host, not used; reads 0, as upstream
+verilator ; PINMISSING: ZX81\.sv:.*pin: '(sd_(lba|blk_cnt|rd|wr|buff_din))' ; hps_io: the core has no disk; reads 0, as upstream
+verilator ; PINMISSING: ZX81\.sv:.*pin: '(status_(in|set)|info(_req)?|new_vmode|video_rotated)' ; hps_io: the core sends no status, message or mode; reads 0, as upstream
+verilator ; PINMISSING: ZX81\.sv:.*pin: 'ioctl_(upload_req|upload_index|din|wait)' ; hps_io: no upload, and a byte is taken every clock; reads 0, as upstream
+verilator ; PINMISSING: ZX81\.sv:.*pin: 'EXT_BUS' ; hps_io: an inout for core modules on the bus, none here, as upstream
+verilator ; PINMISSING: ZX81\.sv:.*pin: 'save_idle' ; hps_io: the LW save word, not set (MISTER_LW_SAVE_STAT); reads 0, "not known"
+verilator ; PINMISSING: de25/rtl/ram_a5\.sv:.*pin: '(address_b|clock1)' ; the one-port form (operation_mode SINGLE_PORT) has no port b; the core uses no RAM of this form
+verilator ; ZX81\.sv:.*Operator SUB expects 12 bits .*'ar' generates 2 ; ARX: ar - 1 from 0 up, widened with zeros
+verilator ; ZX81\.sv:.*Operator COND expects 12 bits .*CONST '10'h(0|d8|10e)' ; CROP_SIZE: a constant widened with zeros
+verilator ; ZX81\.sv:.*connection 'SCALE' expects 3 bits .* 2 bits ; video_freak: values 0 to 3, widened with zeros
+verilator ; ZX81\.sv:.*connection 'joystick_[01]' expects 32 bits .* 5 bits ; the core reads 5 of a pad's 32 bits, as upstream
+verilator ; ZX81\.sv:.*connection 'status' expects 128 bits .* 32 bits ; the menu uses bits 0 to 27, as upstream
+verilator ; ZX81\.sv:.*connection 'status_menumask' expects 16 bits .* 2 bits ; masks 0 and 1 exist, the rest is 0, as upstream
+verilator ; ZX81\.sv:.*connection 'ioctl_addr' expects 27 bits .* 25 bits ; files of 16 KB at most, as upstream
+verilator ; ZX81\.sv:.*connection 'ioctl_index' expects 16 bits .* 8 bits ; Main's file and extension number fit 8 bits, as upstream
+verilator ; ZX81\.sv:.*Operator ADD expects 14 bits .*CONST '4'h8' ; ram_a: tape_addr + 8, widened with zeros
+verilator ; ZX81\.sv:.*Operator (AND|NOT) expects 4 bits on .* 1 bits ; rom_a: a 1-bit term added to addr[12:9]; the AND with 1-bit signals leaves bit 0 only
+verilator ; ZX81\.sv:.*Operator COND expects 2 bits .* 1 bits ; rom's address: bits 13:12 are 0 and rom_a[12] for the ZX81
+verilator ; ZX81\.sv:.*Operator ASSIGNDLY expects 8 bits .* 4 bits ; ch81_dat from a .col file: its upper half is cleared, as upstream
+verilator ; ZX81\.sv:.*Operator COND expects 14 bits .*REPLICATE generates 10 ; chroma81's address in a refresh: the colour table's 1 KB, as upstream
+verilator ; rtl/ym2149\.sv:.*Operator ASSIGN expects 8 bits .* [45] bits ; dout: registers of 4 or 5 bits read back with zeros above
+slang ; ^sys/(scandoubler\.v|hq2x\.sv|video_mixer\.sv):\d+:.*'[AD]WIDTH' used before its declaration ; framework text: a localparam of the module's own port list, which NES and SNES build with
+slang ; ^sys/(scandoubler\.v:\d+:.*'hbo'|hq2x\.sv:\d+:.*'nextpatt'|gamma_corr\.sv:\d+:.*'gamma(_index)?') used before its declaration ; framework text: registers, not nets; the NES and SNES synthesis reports have no 16746 or 16788 for them
+verilator ; CASEINCOMPLETE: rtl/keyboard\.sv: ; keyboard.sv: scan codes that are no ZX key, in clocked blocks (`keys`, `mod`): the registers hold
+verilator ; PINCONNECTEMPTY: ZX81\.sv:.*'freeze_sync' ; video_mixer: an output the core does not use, as upstream
+verilator ; PINCONNECTEMPTY: ZX81\.sv:.*'adc_(sync|data)' ; ltc2308_tape: two outputs the core does not use
+yosys ; Wire emu\.\\hps_io\.(EXT_BUS|save_idle|joystick_\d_(rumble|ffb)|ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use)|sd_(lba|blk_cnt|rd|wr|buff_din)|status_(in|set)|info(_req)?|new_vmode|video_rotated|ioctl_(upload_req|upload_index|din|wait))(\[\d+\])*( \[\d+\])? is used but has no driver ; the open inputs of hps_io listed above, seen again when flat; 0, as upstream
+yosys ; Wire emu\.\\video_mixer\.sd\.Hq2x\.mono is used but has no driver ; scandoubler.v leaves hq2x's `mono` open: framework text, read only with HALF_DEPTH

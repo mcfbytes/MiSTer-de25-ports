@@ -1,0 +1,40 @@
+diff --git a/rtl/MCPU.v b/rtl/MCPU.v
+index 2ecaeef1ceca322decf0990cfe3f7c5bc2761467..d9822121c3d6ea0fcc2b75c58e7346281b2ffe2e 100644
+--- a/rtl/MCPU.v
++++ b/rtl/MCPU.v
+@@ -25,6 +25,9 @@ module MCPU(
+   output RDEn,
+   output RWBn,
+   output E
++`ifdef MISTER_DE25
++  ,output E_FALL // one CLKSYS long, valid at its falling edge
++`endif
+ );
+ 
+ reg [7:0] D;
+@@ -57,10 +60,14 @@ assign RDEn  = ~(x74244_Y[6] & x74244_Y[5]);
+ 
+ assign Z80 = ~(Q ^ E);
+ 
++`ifdef MISTER_DE25
++assign REFGRVTn = 1'b1; // no reader
++`else
+ assign REFGRVTn = ~(~m16_6 & ff_q);
+ 
+ always @(posedge QB)
+   ff_q <= Z80W;
++`endif
+ 
+ x74244 x74244_i1(
+   .A  ( x74244_A        ),
+@@ -73,6 +80,10 @@ x74244 x74244_i1(
+ 
+ mc6809s mc6809s_i0 (
+   .CLK4     ( MCPUCLK      ),
++`ifdef MISTER_DE25
++  .CLKSYS   ( CLKSYS       ),
++  .E_FALL   ( E_FALL       ),
++`endif
+   .D        ( MDATABUS_in  ),
+   .E        ( E            ),
+   .Q        ( Q            ),

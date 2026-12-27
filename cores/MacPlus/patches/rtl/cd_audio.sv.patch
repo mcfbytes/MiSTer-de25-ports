@@ -1,0 +1,37 @@
+diff --git a/rtl/cd_audio.sv b/rtl/cd_audio.sv
+index c5e1344fa2a4884df7459681be5232c95e3d0282..fee7912119dc30185664a48bb3f685538c06fdd0 100644
+--- a/rtl/cd_audio.sv
++++ b/rtl/cd_audio.sv
+@@ -1084,6 +1084,10 @@ localparam F_IDLE = 2'd0, F_REQ = 2'd1, F_WAIT = 2'd2;
+ wire       sample_consume;             // = frame_done
+ wire       sample_half = fr_half_r;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg        frame_done_half_r;   // WHICH half just finished (captured pre-flip)
++`endif
+ always @(posedge clk) begin
+ 	if (rst) begin
+ 		fst <= F_IDLE; fr_cap <= 0; fr_valid <= 2'b00; fr_half_w <= 0;
+@@ -1138,7 +1142,9 @@ reg [31:0] acc;
+ reg [10:0] widx;
+ reg  [1:0] sph;
+ reg        frame_done_r;
++`ifndef MISTER_DE25
+ reg        frame_done_half_r;   // WHICH half just finished (captured pre-flip)
++`endif
+ assign frame_done = frame_done_r;
+ 
+ // The 44.1 kHz targets are linearly interpolated on the way out, since
+@@ -1249,7 +1255,11 @@ module cd_sdp #(parameter DW = 16, AW = 12)
+ );
+ // forced M10K with no_rw_check, write and read in separate always blocks
+ // (AUTO turned the 2 Kbit planes into registers)
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [DW-1:0] ram [0:(1<<AW)-1];
++`else
+ (* ramstyle = "M10K,no_rw_check" *) reg [DW-1:0] ram [0:(1<<AW)-1];
++`endif
+ always @(posedge clock) if (wr) ram[waddr] <= wdata;
+ always @(posedge clock) q <= ram[raddr];
+ endmodule

@@ -1,0 +1,35 @@
+diff --git a/rtl/bupchip_peripheral.sv b/rtl/bupchip_peripheral.sv
+index cf4f89487d7e6067261b22233e0dc73a6e1fe09a..45dc71b36c9989a60018a2c99e130772ab89f075 100644
+--- a/rtl/bupchip_peripheral.sv
++++ b/rtl/bupchip_peripheral.sv
+@@ -98,6 +98,22 @@ module bupchip_peripheral #(
+ 	// Port A writes, port B reads. The head is presented one cycle after the
+ 	// pointer moves, which is invisible here: frames are consumed once every
+ 	// clk_arm/48000 cycles, over a thousand apart.
++`ifdef MISTER_DE25
++	cache_ram_dp #(
++		.ADDR_WIDTH (PCM_AW),
++		.DATA_WIDTH (32)
++	) pcm_fifo (
++		.clk_i     (clk),
++		.addr_a_i  (pcm_wr[PCM_AW-1:0]),
++		.wren_a_i  (pcm_push && !pcm_full),
++		.wdata_a_i (reg_wdata),
++		.q_a_o     (),
++		.addr_b_i  (pcm_rd[PCM_AW-1:0]),
++		.wren_b_i  (1'b0),
++		.wdata_b_i (32'b0),
++		.q_b_o     (pcm_head)
++	);
++`else
+ 	cache_ram_tdp_dc #(
+ 		.ADDR_WIDTH (PCM_AW),
+ 		.DATA_WIDTH (32)
+@@ -113,6 +129,7 @@ module bupchip_peripheral #(
+ 		.wdata_b_i (32'b0),
+ 		.q_b_o     (pcm_head)
+ 	);
++`endif
+ 
+ 	always_ff @(posedge clk) begin
+ 		if (reset) begin

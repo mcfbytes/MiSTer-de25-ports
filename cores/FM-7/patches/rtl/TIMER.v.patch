@@ -1,0 +1,63 @@
+diff --git a/rtl/TIMER.v b/rtl/TIMER.v
+index 16fff9c12f0e1748fd353b3064db7906e5c2d5fe..9f40ece4e979f6037979e3e7d2b5c004804fb795 100644
+--- a/rtl/TIMER.v
++++ b/rtl/TIMER.v
+@@ -17,6 +17,9 @@ module TIMER(
+   input BREAKn,
+   input EXTDETn,
+   input CLK0_3,
++`ifdef MISTER_DE25
++  input EV0_3, // one CLKSYS long, valid at its falling edge: CLK0_3 rises there
++`endif
+   output SOUND,
+   output SCLKNMIn,
+   output DMAn,
+@@ -37,7 +40,14 @@ reg _20MS;
+ wire s0 = ~(WFD03n|BUZZERn);
+ 
+ wire reset = ~RESETBn;
++`ifdef MISTER_DE25
++wire s0_rise, ev_20ms;
++de25_ev ev_s0(.clk(CLKSYS), .s(s0), .rise(s0_rise), .fall());
++de25_ev ev_20(.clk(CLKSYS), .s(_20MS), .rise(ev_20ms), .fall());
++always @(negedge CLKSYS) if (EV0_3 | s0_rise | reset) begin
++`else
+ always @(posedge CLK0_3, posedge s0, posedge reset) begin
++`endif
+   if (reset) begin
+     speaker <= 1'b0;
+     single <= 1'b0;
+@@ -56,13 +66,21 @@ always @(posedge CLK0_3, posedge s0, posedge reset) begin
+   end
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_20ms) begin
++`else
+ always @(posedge _20MS) begin
++`endif
+   if (~speaker) _1s <= 5'd0;
+   else _1s <= _1s + 5'd1;
+ end
+ 
+ // 300kHz / 250 = 1200Hz
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (EV0_3) begin
++`else
+ always @(posedge CLK0_3) begin
++`endif
+   cnt1 <= cnt1 + 7'd1;
+   if (cnt1 == 7'd125) begin
+     cnt1 <= 7'd0;
+@@ -70,7 +88,11 @@ always @(posedge CLK0_3) begin
+   end
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (EV0_3 | reset) begin
++`else
+ always @(posedge CLK0_3, posedge reset) begin
++`endif
+   if (reset) begin
+     cnt2 <= 13'd0;
+     _20MS <= 1'b0;

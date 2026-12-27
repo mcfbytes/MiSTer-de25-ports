@@ -1,0 +1,193 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index cd38e2f2dbd7a4505c76be4a9f00596e61705071..07de8fa096e3f0a2886b1bfc6d12c3ad5fc73f1a 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -33,7 +33,11 @@
+  
+ module sdram (
+ 	// interface to the MT48LC16M16 chip
++`ifdef MISTER_DE25
++	inout [15:0] 		SDRAM_DQ,    	// 16 bit bidirectional data bus
++`else
+ 	inout reg [15:0] 	SDRAM_DQ,    	// 16 bit bidirectional data bus
++`endif
+ 	output reg [12:0]	SDRAM_A,    	// 13 bit multiplexed address bus
+ 	output 	      	SDRAM_DQMH,    // two byte masks
+ 	output 	      	SDRAM_DQML,    // two byte masks
+@@ -47,6 +51,10 @@ module sdram (
+ 	// cpu/chipset interface
+ 	input 		 		init,				// init signal after FPGA config to initialize RAM
+ 	input					clk,  			// sdram is accessed at up to 128MHz
++`ifdef MISTER_DE25
++	input					clk_ph,			// clk at SDRAM_CLK's phase (the core's pll, de25/core_mhz)
++	output				ready,			// the chip is started: a request before that is lost
++`endif
+ 	input 		 		refresh,			// some clock input to start regular refresh cycle (> 128 kHz)
+ 	
+ 	input [15:0]  		din,				// data input from chipset/cpu
+@@ -93,11 +101,21 @@ typedef enum reg [3:0] {
+ 
+ reg doRefresh;
+ reg [8:0]  save_col;
++`ifdef MISTER_DE25
++reg [23:0] cache_addr = 24'hFFFFFF;	// empty: no address of the core, whose top three bits are 0
++`else
+ reg [23:0] cache_addr /* synthesis noprune */;
++`endif
+ reg [15:0] cache_data /* synthesis noprune */;
+ 
+ localparam REFRESH_CYCLES = 6;		// tRFC = 60ns = 5 cycles @ 84Mhz
+ 
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [7:0] waitCycles;
++sd_state_t waitState;
++sd_state_t q = STATE_IDLE;
++`endif
+ task doWait(input [7:0] cycles, input sd_state_t state);
+ 	begin
+ 		waitCycles <= cycles;
+@@ -106,13 +124,28 @@ task doWait(input [7:0] cycles, input sd_state_t state);
+ 	end
+ endtask
+ 	
++`ifndef MISTER_DE25
+ reg [7:0] waitCycles;
+ sd_state_t waitState;
++`endif
+ 
+ // ---------------------------------------------------------------------
+ // --------------------------- startup/reset ---------------------------
+ // ---------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// From init falling: 201 us of NOP, PRECHARGE ALL, 8 AUTO REFRESH, LOAD MODE, 10 clocks apart (de25/NOTES.md, "SDRAM").
++reg [14:0] reset  = 15'd17000;
++reg  [1:0] init_s = 2'b11;
++assign ready = (reset == 0);
++always @(posedge clk) begin
++	init_s <= {init_s[0], init};		// init is ~locked: asynchronous
++	if (init_s[1])
++		reset <= 15'd17000;
++	else if (reset != 0)
++		reset <= reset - 1'd1;
++end
++`else
+ reg [5:0] reset;
+ always @(posedge clk) begin
+ 	if (init)
+@@ -121,6 +154,7 @@ always @(posedge clk) begin
+ 	end else if (reset != 0)
+ 		reset <= reset - 6'd1;
+ end
++`endif
+ 
+ // ---------------------------------------------------------------------
+ // ------------------ generate ram control signals ---------------------
+@@ -139,7 +173,11 @@ typedef enum reg [3:0] {
+ 	CMD_LOAD_MODE       = 4'b0000
+ } sd_cmd_t;
+ 
++`ifdef MISTER_DE25
++sd_cmd_t sd_cmd = CMD_INHIBIT;   // current command sent to sd ram
++`else
+ sd_cmd_t sd_cmd;   // current command sent to sd ram
++`endif
+ 
+ // drive control signals according to current command
+ assign SDRAM_nCS  = sd_cmd[3];
+@@ -154,14 +192,28 @@ assign {SDRAM_DQMH,SDRAM_DQML} = SDRAM_A[12:11];	// For SDRAM v1 compatibility I
+ // RAM: B01 B00 R12 R11 R10 R09 R08 R07 R06 R05 R04 R03 R02 R01 R00 C08 C07 C06 C05 C04 C03 C02 C01 C00 DQMH/L 
+ //     | Banks | Rows                                              | Columns                           | H/L
+ 
++`ifdef MISTER_DE25
++// The data pins' registers load in every clock. Upstream drives the bus two clocks before WRITE and lets go one
++// clock before it; here data and WRITE reach the pins together, in the clock of upstream's WRITE.
++reg [15:0] wdata;
++reg [15:0] dq_out;
++reg        dq_oe = 1'b0;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'hZZZZ;
++`else
+ sd_state_t q /* synthesis noprune */;
++`endif
+ always @(posedge clk)
+ begin
+ 	reg [1:0] dqm;		// Captures UDS/LDS as the DQM lines are multiplexed and can only be asserted later
+ 	reg [15:0] dq_reg;
+ 	
+ 	sd_cmd <= CMD_INHIBIT;
++`ifdef MISTER_DE25
++	dq_out <= wdata;
++	dq_oe <= (reset == 0) && (q == STATE_WRITE_CMD);
++`else
+ 	SDRAM_DQ <= 16'bZ;
++`endif
+ 	dq_reg <= SDRAM_DQ;
+ 
+ 	if (reset != 0) 
+@@ -169,16 +221,28 @@ begin
+ 		// Reset sequence. Somewhat relaxed timing
+ 		SDRAM_BA <= 2'b00;
+ 			
++`ifdef MISTER_DE25
++		if (reset == 100)
++`else
+ 		if (reset == 24)
++`endif
+ 		begin
+ 			SDRAM_A <= 13'b0010000000000;			// Precharge all banks
+ 			sd_cmd <= CMD_PRECHARGE;
+ 		end
++`ifdef MISTER_DE25
++		else if (reset == 90 || reset == 80 || reset == 70 || reset == 60 || reset == 50 || reset == 40 || reset == 30 || reset == 20)
++`else
+ 		else if (reset == 10 || reset == 20)
++`endif
+ 		begin
+ 			sd_cmd <= CMD_AUTO_REFRESH;			// Do auto-refresh (2x)
+ 		end
++`ifdef MISTER_DE25
++		else if (reset == 10)
++`else
+ 		else if (reset == 2)
++`endif
+ 		begin
+ 			SDRAM_A <= MODE;
+ 			sd_cmd <= CMD_LOAD_MODE;				// Finally, load mode
+@@ -285,11 +349,19 @@ begin
+ 					cache_addr <= addr;				// Cache data in case of a read-back of the same
+ 					cache_data <= din;
+ 				end else begin
++`ifdef MISTER_DE25
++					cache_addr <= 24'hFFFFFF;		// Byte access: empty. Upstream's 0 is a real address
++`else
+ 					cache_addr <= 0;					// Byte access, just invalidate cache
++`endif
+ 				end
+ 			
+ 				dqm <= {!uds, !lds};					// We've already asserted dtack, these will be invalid soon
++`ifdef MISTER_DE25
++				wdata <= din;
++`else
+ 				SDRAM_DQ <= din;
++`endif
+ 				q <= STATE_WRITE_RASCAS_2;			// Wait tRCD = 18ns (2 cycles up to 111Mhz)						
+ 			end
+ 			
+@@ -312,6 +384,9 @@ begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(clk_ph), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -336,5 +411,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

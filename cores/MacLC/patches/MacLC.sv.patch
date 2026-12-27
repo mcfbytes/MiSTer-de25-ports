@@ -1,0 +1,603 @@
+diff --git a/MacLC.sv b/MacLC.sv
+index 8e213c50538a044b558ff83807270997dd637149..f747d7f786aa29b3868e1e9b9a0a4edeed9e0562 100644
+--- a/MacLC.sv
++++ b/MacLC.sv
+@@ -23,6 +23,62 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire [28:0] pds_mem_addr;
++wire [7:0] pds_mem_burst, pds_mem_be;
++wire pds_mem_rd, pds_mem_we;
++wire [63:0] pds_mem_wdata;
++wire clk_sys, clk_mem, clk_sdram;
++wire [31:0] status;
++wire [1:0] buttons;
++wire clk_vid, pll_video_locked;
++wire [7:0] uart_mode;
++wire v8_hsync, v8_vsync, v8_hblank, v8_vblank, v8_de;
++wire v8_ce_pix;
++wire [7:0] v8_vga_r, v8_vga_g, v8_vga_b;
++wire [15:0] mt32_i2s_l, mt32_i2s_r;
++wire mt32_midi_rx;
++wire mt32_use;
++wire mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
++reg mt32_info_req;
++reg [3:0] mt32_info_disp;
++reg mt32_lcd_on;
++wire clk8_en_p, clk8_en_n;
++wire pds_card_sel, pds_card_ack, pds_irq;
++wire tg68_rw;
++wire tg68_as_n;
++wire tg68_uds_n;
++wire tg68_lds_n;
++wire tg68_E_rising;
++wire tg68_E_falling;
++wire tg68_vma_n;
++wire tg68_fc0;
++wire tg68_fc1;
++wire tg68_fc2;
++wire [15:0] tg68_dout;
++wire [31:0] tg68_a;
++wire tg68_reset_n;
++wire icache_hit;
++wire [1:0] diskMotor, diskAct;
++reg [3:0] v8_monitor_id = 4'h6;
++wire ariel_written;
++wire [7:0] pvia_video_config;
++wire signed [15:0] asc_sample_l;
++wire signed [15:0] asc_sample_r;
++reg disk_act;
++wire dio_download;
++wire [7:0] dio_index;
++reg dsk_int_ds;
++reg dsk_int_mfm;
++reg dsk_int_hd;
++wire flp_int_media_ds;
++wire flp_int_wr_ack;
++wire [15:0] sdram_do;
++wire [15:0] sdram_out;
++wire sdram_cpu_done;
++wire [15:0] cpu_dout_patched;
++`endif
+ 	assign ADC_BUS  = 'Z;
+ 	// USER_OUT is driven by the mt32pi instance (user-port MIDI + I2C);
+ 	// unused user-port pins are held at '1 inside sys/mt32pi.sv.
+@@ -37,10 +93,12 @@ module emu
+ 	assign DDRAM_BE       = pds_mem_be;
+ 	assign DDRAM_RD       = pds_mem_rd;
+ 	assign DDRAM_WE       = pds_mem_we;
++`ifndef MISTER_DE25
+ 	wire [28:0] pds_mem_addr;
+ 	wire  [7:0] pds_mem_burst, pds_mem_be;
+ 	wire        pds_mem_rd, pds_mem_we;
+ 	wire [63:0] pds_mem_wdata;
++`endif
+ 	assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
+ 	assign LED_USER  = dio_download || (disk_act ^ |diskMotor);
+@@ -78,7 +136,15 @@ module emu
+ 	
+ 	`include "build_id.v"
+ 	localparam CONF_STR = {
++`ifdef MISTER_DE25
++`ifdef MISTER_DE25_UART
++		"MACLC;", `SYS_LW_CAPS "UART57600:115200,MIDI;",
++`else
++		"MACLC;", `SYS_LW_CAPS ";",   // no serial lane yet: no UART entry (de25/NOTES.md, "Waiting for others")
++`endif
++`else
+ 		"MACLC;UART57600:115200,MIDI;",
++`endif
+ 		// Layout follows the computer-core OSD standard (danifunker/
+ 		// hp9000-715_MiSTer docs/osd-standard.md). Status bits are unchanged
+ 		// from the flat layout, so saved .CFG files still apply.
+@@ -91,11 +157,19 @@ module emu
+ 		"F0,ROM,Load ROM;",
+ 		"-;",
+ 		"O4,Memory,2 MB,10 MB;",
++`ifdef MISTER_DE25
++`ifdef MACLC_DE25_ENET
+ 		"o45,Network interface,eth0,tap0,macvlan,eth1;",
++`endif
++`else
++		"o45,Network interface,eth0,tap0,macvlan,eth1;",
++`endif
+ 		"-;",
+ 		"P1,Machine;",
+ 		"P2,Video;",
++`ifndef MISTER_DE25
+ 		"P4,Audio;",
++`endif
+ 		"P5,Advanced;",
+ 		"-;",
+ 		"h0-,Changes pending;",
+@@ -110,6 +184,7 @@ module emu
+ 		"P2O78,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 		"P2OCD,Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+ 
++`ifndef MISTER_DE25
+ 		"P4-,MT32-pi;",
+ 		"P4OO,Use MT32-pi,Yes,No;",
+ 		"H1P4OQ,Synthesizer,Munt,FluidSynth;",
+@@ -119,6 +194,7 @@ module emu
+ 		"h1P4-;",
+ 		"H1P4OMN,Show info,No,Yes,LCD-On,LCD-Auto;",
+ 		"h1P4-;",
++`endif
+ 
+ 		"P5SC2,NVR,PRAM image;",
+ 		"P5-;",
+@@ -131,8 +207,16 @@ module emu
+ 		"P5-;",
+ 		// Ethernet defaults OFF: with an older ethernet Main a card-ON boot
+ 		// hangs. ena_osd below is the matching un-inverted cfg[19].
++`ifdef MISTER_DE25
++`ifdef MACLC_DE25_ENET
+ 		"P5OJ,Ethernet,Off,On;",
+ 		"P5o03,MAC suffix,0,1,2,3,4,5,6,7,8,9,A,B,C,D,E,F;",
++`endif
++`else
++		"P5OJ,Ethernet,Off,On;",
++		"P5o03,MAC suffix,0,1,2,3,4,5,6,7,8,9,A,B,C,D,E,F;",
++`endif
++`ifndef MISTER_DE25
+ 		"I,",
+ 		"MT32-pi: SoundFont #0,",
+ 		"MT32-pi: SoundFont #1,",
+@@ -146,14 +230,32 @@ module emu
+ 		"MT32-pi: MT-32 v2,",
+ 		"MT32-pi: CM-32L,",
+ 		"MT32-pi: Unknown mode;",
++`endif
+ 		"V,v",`BUILD_DATE
+ 	};
+ 
+ 	////////////////////   CLOCKS   ///////////////////
+ 
++`ifdef MISTER_DE25
++`ifndef MISTER_DE25
++	wire clk_sys, clk_mem, clk_sdram;
++`endif
++`else
+ 	wire clk_sys, clk_mem;
++`endif
+ 	wire pll_locked;
+ 
++`ifdef MISTER_DE25
++	pll pll
++	(
++		.refclk(CLK_50M),
++		.rst(1'b0),
++		.outclk_0(clk_mem),
++		.outclk_1(clk_sys),
++		.outclk_2(clk_sdram),   // clk_mem at SDRAM_CLK's phase
++		.locked(pll_locked)
++	);
++`else
+ 	pll pll
+ 	(
+ 		.refclk(CLK_50M),
+@@ -161,6 +263,7 @@ module emu
+ 		.outclk_1(clk_sys),
+ 		.locked(pll_locked)
+ 	);
++`endif
+ 
+ 	// pll_locked is asynchronous to clk_sys — synchronize it before the reset
+ 	// logic / PRAM FSM consume it. (The sdram controller keeps the raw signal:
+@@ -250,8 +353,10 @@ module emu
+ 	// neither hazard exists and the stock Main is enough.
+ 
+ 	// the status register is controlled by the on screen display (OSD)
++`ifndef MISTER_DE25
+ 	wire [31:0] status;
+ 	wire  [1:0] buttons;
++`endif
+ 
+ 	// hps_io block-device buses (all VDNUM devices)
+ 	wire [31:0] sd_lba[VDNUM];
+@@ -688,7 +793,44 @@ module emu
+ 	// The static config is C0=12 (58.74 MHz) so STA constrains the clk_vid
+ 	// domain at the FASTEST runtime rate; the FSM retargets the OSD-selected
+ 	// monitor right after first lock (video is reset-held until locked).
++`ifndef MISTER_DE25
+ 	wire clk_vid, pll_video_locked;
++`endif
++`ifdef MISTER_DE25
++	// One PLL for each rate and a glitch-free selector (de25/rtl/pll_video.sv). The Portrait rate has no monitor setting.
++	reg pix_alt = 1'b0;                    // 1 = the 12" monitor's 15.66 MHz
++	pll_video pllv
++	(
++		.refclk(PLL_REFCLK),
++		.rst(PLL_REFRST),
++		.clk_fab(CLK_50M),
++		.alt(pix_alt),
++		.outclk_0(clk_vid),
++		.locked(pll_video_locked)
++	);
++
++	// upstream's quiet window: the picture is off from the change for ~84 ms. The rate moves 5 us after the picture went off
++	reg        pix_quiet = 1'b0;
++	reg        pix_want = 1'b0;            // the monitor setting, a register of clk_sys
++	reg        pix_alt_s1 = 1'b0, pix_alt_s2 = 1'b0, pix_alt_cur = 1'b0;
++	reg [21:0] pix_settle = 22'd0;
++	always @(posedge clk_sys) pix_want <= (v8_monitor_id == 4'h2);
++	always @(posedge CLK_50M) begin
++		pix_alt_s1 <= pix_want;
++		pix_alt_s2 <= pix_alt_s1;
++		if (pix_alt_s2 != pix_alt_cur) begin
++			pix_alt_cur <= pix_alt_s2;
++			pix_settle  <= 22'h3FFFFF;
++			pix_quiet   <= 1'b1;
++		end else if (pix_settle != 0) begin
++			pix_settle  <= pix_settle - 1'd1;
++			if (pix_settle == 22'h3FFF00) pix_alt <= pix_alt_cur;
++		end else begin
++			pix_quiet   <= 1'b0;
++		end
++	end
++
++`else
+ 	wire [63:0] reconfig_to_pll, reconfig_from_pll;
+ 	pll_video pllv
+ 	(
+@@ -778,6 +920,7 @@ module emu
+ 		end
+ 	end
+ 
++`endif
+ 	// Video-domain reset: hold scanout in reset until its PLL locks, released
+ 	// synchronously in clk_vid. (*_meta = 2FF first stage, false-pathed in
+ 	// MacLC.sdc.)
+@@ -846,12 +989,16 @@ module emu
+ 	wire serialIn;
+ 	wire serialCTS = 1'b1; // Idle/deasserted when no serial device connected
+ 	wire serialRTS;
++`ifndef MISTER_DE25
+ 	wire [7:0] uart_mode;  // OSD "UART mode" from hps_io (3 = MIDI)
++`endif
+ 
+ 	// V8 Video system wires
++`ifndef MISTER_DE25
+ 	wire v8_hsync, v8_vsync, v8_hblank, v8_vblank, v8_de;
+ 	wire v8_ce_pix;
+ 	wire [7:0] v8_vga_r, v8_vga_g, v8_vga_b;
++`endif
+ 	wire [7:0] ariel_pixel_addr;
+ 	wire [23:0] ariel_palette_data;
+ 	wire [7:0] ariel_reg_dout;
+@@ -903,16 +1050,33 @@ module emu
+ 	// Audio page settings (cfg[31:24]) apply on reset. "Show info"
+ 	// (cfg[23:22]) selects the readout: 1=Yes → framework OSD info popup,
+ 	// 2/3=LCD-On/LCD-Auto → LCD overlay.
++`ifndef MISTER_DE25
+ 	wire [15:0] mt32_i2s_l, mt32_i2s_r;
++`endif
+ 	wire        mt32_available;
++`ifndef MISTER_DE25
+ 	wire        mt32_midi_rx;
++`endif
+ 	wire        mt32_disable = cfg[24];                    // "Use MT32-pi" = No
+ 	wire        mt32_mute    = mt32_available & mt32_disable;
++`ifdef MISTER_DE25
++	assign mt32_use = mt32_available & ~mt32_disable;
++`else
+ 	wire        mt32_use     = mt32_available & ~mt32_disable;
++`endif
+ 	wire  [1:0] mt32_info    = cfg[23:22];                 // Show info: No/Yes/LCD-On/LCD-Auto
+ 	wire  [7:0] mt32_mode, mt32_rom, mt32_sf;
+ 	wire        mt32_newmode;
++`ifndef MISTER_DE25
+ 	wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
++`endif
++`ifdef MISTER_DE25
++	// no user port on this board: sys/mt32pi.sv's outputs with no Pi attached
++	assign {mt32_i2s_l, mt32_i2s_r, mt32_mode, mt32_rom, mt32_sf} = '0;
++	assign {mt32_available, mt32_newmode, mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update} = '0;
++	assign mt32_midi_rx = 1'b1;
++	assign USER_OUT = '1;
++`else
+ 	mt32pi mt32pi
+ 	(
+ 		.CLK_AUDIO(CLK_AUDIO),
+@@ -939,14 +1103,17 @@ module emu
+ 		.mt32_lcd_pix(mt32_lcd_pix),
+ 		.mt32_lcd_update(mt32_lcd_update)
+ 	);
++`endif
+ 
+ 	// "Show Info = Yes": on a Pi-acknowledged mode change (mt32_newmode
+ 	// toggles), flash the mode name via the framework info popup (hps_io
+ 	// info_req/info -> CONF_STR "I," strings). Block is ao486-verbatim;
+ 	// mt32_newmode/mode/rom/sf come from the CLK_AUDIO domain but change
+ 	// rarely and are edge-detected, same as ao486.
++`ifndef MISTER_DE25
+ 	reg       mt32_info_req;
+ 	reg [3:0] mt32_info_disp;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg old_mode;
+ 
+@@ -965,7 +1132,9 @@ module emu
+ 	// (VGA) or 15.664 MHz (12") — the 58.74 MHz static config is STA-only —
+ 	// so 50M ticks ~= 2.0 s / 3.2 s. Purely cosmetic timer; a monitor-mode
+ 	// PLL retarget mid-count merely stretches the fade.
++`ifndef MISTER_DE25
+ 	reg mt32_lcd_on;
++`endif
+ 	always @(posedge clk_vid) begin
+ 		int to;
+ 		reg old_update;
+@@ -988,7 +1157,9 @@ module emu
+ 	// interconnects
+ 	// CPU
+ 	wire clk8, _cpuReset, _cpuReset_o, _cpuUDS, _cpuLDS, _cpuRW, _cpuAS;
++`ifndef MISTER_DE25
+ 	wire clk8_en_p, clk8_en_n;
++`endif
+ 	wire clk16_en_p, clk16_en_n;
+ 	// V8 SCSI_PCLK / SCC RTxC source — see rtl/v8_clocks.sv and plan_040526.md Step 5.
+ 	wire scsi_pclk_en;
+@@ -1016,6 +1187,9 @@ module emu
+ 	wire cpuBusControl;
+ 	wire flp_guard;
+ 	wire [22:0] memoryAddr;  // 23-bit SDRAM word address from address controller
++`ifdef MISTER_DE25
++	wire [22:0] flpAddr;     // memoryAddr in a floppy window, with no path from the CPU's address
++`endif
+ 	wire [15:0] memoryDataOut;
+ 	wire memoryLatch;
+ 	// peripherals
+@@ -1168,7 +1342,9 @@ module emu
+ 	// windows) ONLY when Main's mac_eth service has published MAGIC — otherwise
+ 	// slot space keeps the hardware-validated open-bus $FFFF ack below. Card
+ 	// cycles complete via stretched async DTACK (never VPA), like SCSI DMA.
++`ifndef MISTER_DE25
+ 	wire        pds_card_sel, pds_card_ack, pds_irq;
++`endif
+ 	wire        pds_dbg_present, pds_dbg_cmdq, pds_dbg_wd;
+ 	wire  [3:0] pds_dbg_kind;
+ 	wire [15:0] pds_dbg_rdata;
+@@ -1188,7 +1364,15 @@ module emu
+ 		.eth_din   (pds_eth_din),
+ 		.eth_ack   (pds_eth_ack),
+ 		.eth_dout  (pds_eth_dout),
++`ifdef MISTER_DE25
++`ifdef MACLC_DE25_ENET
++		.ena_osd   (cfg[19]),      // OJ list is Off,On -> bit SET = On (default Off)
++`else
++		.ena_osd   (1'b0),         // the host does not map the card's window yet (de25/NOTES.md, "Waiting for others")
++`endif
++`else
+ 		.ena_osd   (cfg[19]),      // OJ list is Off,On -> bit SET = On (default Off)
++`endif
+ 		.cpuAddr   (cpuAddr),
+ 		.cpuDataIn (cpuDataOut),
+ 		._cpuAS    (_cpuAS),
+@@ -1293,6 +1477,7 @@ module emu
+ 	assign      cpuAddr[31:1] = tg68_a[31:1];
+ 	assign      cpuDataOut    = tg68_dout;
+ 
++`ifndef MISTER_DE25
+ 	wire        tg68_rw;
+ 	wire        tg68_as_n;
+ 	wire        tg68_uds_n;
+@@ -1305,8 +1490,11 @@ module emu
+ 	wire        tg68_fc2;
+ 	wire [15:0] tg68_dout;
+ 	wire [31:0] tg68_a;
++`endif
+ 	wire [31:0] tg68_a_early;   // pre-AS address for the fetch cache
++`ifndef MISTER_DE25
+ 	wire        tg68_reset_n;
++`endif
+ 	wire        tg68_longword;   // 32-bit access flag — drives SCSI pseudo-DMA byte packing
+ 
+ 	// BERR: autovector path only for now. Unmapped-BERR disabled — see
+@@ -1342,7 +1530,9 @@ module emu
+ 	//      verilator/tb_icache_seam.v, which runs the REAL controller).
+ 	// Any new agent that can abandon a bus request re-opens class 2 — run
+ 	// that TB (normal + negative control) before trusting it.
++`ifndef MISTER_DE25
+ 	wire        icache_hit;
++`endif
+ 	wire [15:0] icache_data;
+ 	wire        icache_hit_now;   // per-access request-suppression verdict
+ 	fetch_cache #(.LOG2_WORDS(9)) icache (
+@@ -1486,6 +1676,9 @@ module emu
+ 		                                   // only ever saw the 2MB board. Mirrors sim.v.
+ 		.ram_configured(pvia_ram_configured),
+ 		.memoryAddr(memoryAddr),
++`ifdef MISTER_DE25
++		.flpAddr(flpAddr),
++`endif
+ 		.memoryLatch(memoryLatch),
+ 		._memoryUDS(_memoryUDS),
+ 		._memoryLDS(_memoryLDS),
+@@ -1528,7 +1721,9 @@ module emu
+ 
+ 
+ 	wire [1:0] diskEject;
++`ifndef MISTER_DE25
+ 	wire [1:0] diskMotor, diskAct;
++`endif
+ 	
+ 	// Video Mode Selection Logic
+ 	// 0=1bpp, 1=2bpp, 2=4bpp, 3=8bpp, 4=16bpp
+@@ -1556,7 +1751,9 @@ module emu
+ 	// configs still apply on first load: the HPS delivers status while
+ 	// n_reset is held, so the latch captures it before first release.
+ 	// (verilator/sim.v hardwires 4'h6 — no sim-side counterpart needed.)
++`ifndef MISTER_DE25
+ 	reg [3:0] v8_monitor_id = 4'h6;  // 640x480 VGA until first reset sample
++`endif
+ 	always @(posedge clk_sys) begin
+ 		if (~n_reset) v8_monitor_id <= status[10] ? 4'h2 :  // 512x384 12" RGB
+ 		                                            4'h6;   // 640x480 VGA
+@@ -1581,9 +1778,13 @@ module emu
+ 		.rgb_out(ariel_palette_data),
+ 		.ariel_written(ariel_written)
+ 	);
++`ifndef MISTER_DE25
+ 	wire ariel_written;
++`endif
+ 
++`ifndef MISTER_DE25
+ 	wire [7:0] pvia_video_config;
++`endif
+ 	wire [7:0] asc_data_out;
+ 	wire asc_irq;
+ 
+@@ -2149,8 +2350,10 @@ module emu
+ 	);
+ 
+ 	// ASC sample outputs (Commit C will route to AUDIO_L/R)
++`ifndef MISTER_DE25
+ 	wire signed [15:0] asc_sample_l;
+ 	wire signed [15:0] asc_sample_r;
++`endif
+ 	wire               asc_sample_tick;
+ 
+ 	// V8 schematic SND[0:2]/DFAC_CLK/CULTDAC0: see rtl/asc.sv / rtl/ariel_ramdac.sv
+@@ -2475,8 +2678,23 @@ module emu
+ 		.dbg_flp_media(dbg_flp_media)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	reg disk_act;
++`endif
++`ifdef MISTER_DE25
++	integer disk_timeout = 0;
++`endif
+ 	always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++		if(disk_timeout) begin
++			disk_timeout <= disk_timeout - 1;
++			disk_act <= 1;
++		end else begin
++			disk_act <= 0;
++		end
++
++		if(|diskAct) disk_timeout <= 500000;
++`else
+ 		integer timeout = 0;
+ 
+ 		if(timeout) begin
+@@ -2487,15 +2705,20 @@ module emu
+ 		end
+ 
+ 		if(|diskAct) timeout <= 500000;
++`endif
+ 	end
+ 
+ 	//////////////////////// DOWNLOADING ///////////////////////////
+ 
+ 	// Download handler: ROM (boot0.rom, 512KB) and floppy disk images
+ 	// MiSTer loads boot0.rom with ioctl_index=0, F1/F2 mounts use index 1/2
++`ifndef MISTER_DE25
+ 	wire dio_download;
++`endif
+ 	wire [23:0] dio_addr = ioctl_addr[24:1];  // word address from byte address
++`ifndef MISTER_DE25
+ 	wire  [7:0] dio_index;
++`endif
+ 	// dio_menu is GONE with the block-device conversion. It existed because
+ 	// Main encodes the MATCHED EXTENSION of a multi-extension F entry in the
+ 	// upper bits of ioctl_index (.dsk = 8'h01, .img = 8'h41) while the mount
+@@ -2505,10 +2728,14 @@ module emu
+ 	// multiple extensions is added back, compare dio_index[5:0].
+ 
+ 	// good floppy image sizes are 819200 bytes and 409600 bytes
++`ifndef MISTER_DE25
+ 	reg dsk_int_ds;
++`endif
+ 	reg dsk_int_ss;   // single sided image inserted
++`ifndef MISTER_DE25
+ 	reg dsk_int_mfm;  // MFM-format image (ISM/SWIM path): 720K or 1.44MB
+ 	reg dsk_int_hd;   // 1.44MB HD (vs 720K DD)
++`endif
+ 
+ 	// DiskCopy 4.2 (.dsk/.image) support: an 84-byte (42-word) header precedes
+ 	// the raw logical-order sector data (tags trail the data; they land past
+@@ -2558,7 +2785,9 @@ module emu
+ 	// The medium's own sidedness, sniffed at mount and held by the loader
+ 	// until the next one. Used directly rather than re-latched: it must
+ 	// survive a REMOUNT, and the geometry regs below are cleared at every one.
++`ifndef MISTER_DE25
+ 	wire        flp_int_media_ds;
++`endif
+ 	wire [63:0] flp_int_size;
+ 	wire  [7:0] flp_int_fmt;
+ 	// The read (floppy_loader) and write (floppy_sd_writer) halves of this slot
+@@ -2821,7 +3050,11 @@ module emu
+ 	wire [15:0] dl_data_mux = dio_download ? dio_data :
+ 	                          dl_wc_sel    ? wc_data  : flp_int_wr_data;
+ 
++`ifdef MISTER_DE25
++	assign flp_int_wr_ack = sdram_dl_ack && dl_ldr_sel;
++`else
+ 	wire flp_int_wr_ack = sdram_dl_ack && dl_ldr_sel;
++`endif
+ 	assign wc_ack       = sdram_dl_ack && dl_wc_sel;
+ 
+ 	// (Floppy-download acceptance counters removed 2026-07-16 with their PFL1
+@@ -2882,7 +3115,11 @@ module emu
+ 	// of cpuDataOut, so swapping it to the floppy byte for the duration of
+ 	// every fetch window handed the CPU floppy data whenever a window landed
+ 	// inside a (no-longer-slot-aligned) demand access.
++`ifdef MISTER_DE25
++	assign sdram_do = cpu_dout_patched;
++`else
+ 	wire [15:0] sdram_do   = cpu_dout_patched;
++`endif
+ 	// during rom/disk download ffff is returned so the screen is black during download
+ 	// "extra rom" is used to hold the disk image. It's expected to be byte wide and
+ 	// we thus need to properly demultiplex the word returned from sdram in that case
+@@ -2906,7 +3143,9 @@ module emu
+ 	always @(posedge clk_sys) sdram_dskodd_q <= dsk_byte_odd;
+ 	assign extra_rom_data_demux = sdram_dskodd_q?
+ 							 {sdram_out[7:0],sdram_out[7:0]}:{sdram_out[15:8],sdram_out[15:8]};
++`ifndef MISTER_DE25
+ 	wire [15:0] sdram_out;
++`endif
+ 
+ 	// --- Warm-boot path RESTORED (force-cold ROM patch removed 2026-08-24) ------
+ 	// History: the ROM chooses warm-vs-cold start with a `bne.w` at ROM byte
+@@ -2922,8 +3161,12 @@ module emu
+ 	//     ? 16'h6000 : sdram_cpu_dout
+ 	// (see git history of this block; keep in sync with verilator/sim.v).
+ 	wire [15:0] sdram_cpu_dout;
++`ifdef MISTER_DE25
++	assign cpu_dout_patched = sdram_cpu_dout;
++`else
+ 	wire        sdram_cpu_done;
+ 	wire [15:0] cpu_dout_patched = sdram_cpu_dout;
++`endif
+ 
+ 	// ── Phase C fix (2026-08-18): pipeline the SDRAM request in clk_sys ──────
+ 	// STA on the post-fit netlist (scratch/sta_sdram_summary.txt) measured the
+@@ -3011,6 +3254,9 @@ module emu
+ 		.clk_64         ( clk_mem                  ),
+ 		.clk_8          ( clk8                     ),
+ 
++`ifdef MISTER_DE25
++		.clk_sd         ( clk_sdram                ),
++`endif
+ 		.sd_clk         ( SDRAM_CLK                ),
+ 		.sd_data        ( SDRAM_DQ                 ),
+ 		.sd_addr        ( SDRAM_A                  ),
+@@ -3042,7 +3288,11 @@ module emu
+ 		// dio in slot 2 during downloads (oe forced 0). Floppy pending state
+ 		// persists and is served after the download.
+ 		.flp_win        ( (dskReadAckInt || dskReadAckExt) && !dio_download ),
++`ifdef MISTER_DE25
++		.flp_addr       ( {1'b0, flpAddr}          ),
++`else
+ 		.flp_addr       ( sdram_addr[23:0] ),
++`endif
+ 		.flp_guard      ( sdram_flpguard_q         ),
+ 
+ 		// download port (see the root-cause note in rtl/sdram.v)

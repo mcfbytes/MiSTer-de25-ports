@@ -1,0 +1,20 @@
+diff --git a/readme.md b/readme.md
+index c1b75843eea9a7197dc7d775cee7a1dc0d7079c8..e2a2751c5b2f68700fa701a9eb7f0b88dc24fc39 100644
+--- a/readme.md
++++ b/readme.md
+@@ -4,6 +4,15 @@ This is a port of the [Plus Too core](https://github.com/mist-devel/mist-binarie
+ 
+ I've tried to optimize the code by converting to synchronous style and fixing some glitches and instabilities.
+ 
++## DE25-Nano
++
++Status: **ported, not built, not run on a board.** The project is `MacPlus_DE25`; the DE10-Nano build and its text are unchanged.
++
++- Every model, processor, drive and option is there, at the same speed. Not yet: the modem port's link to the HPS, which the framework does not have on this board. Analog and direct video do not exist on it.
++- The design elaborates, and its simulations beside the DE10-Nano's text pass. Open: the first Quartus Prime Pro build, and the SDRAM clock phase, which only a board can settle.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Usage
+ 
+ * Copy the [*.rbf](https://github.com/MiSTer-devel/MacPlus_MiSTer/tree/master/releases) onto the root of SD card

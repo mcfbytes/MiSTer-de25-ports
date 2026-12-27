@@ -1,0 +1,97 @@
+diff --git a/rtl/acia.v b/rtl/acia.v
+index c697e6142b566cc5288a4c534b8c7ce3f5dfccc8..5810e812faba3086eed5e74b78349687cd13cb01 100644
+--- a/rtl/acia.v
++++ b/rtl/acia.v
+@@ -26,10 +26,19 @@ assign dout_strobe = clk_en && sel && ~rw && rs;
+ // the control register
+ reg [7:0] serial_cr;
+  
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire serial_irq;
++`endif
+ assign irq = serial_irq;
+ 
+ // ---------------- CPU read interface ------------
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [7:0] serial_status;
++reg [7:0] serial_rx_data;  
++`endif
+ always @(sel, rw, rs, serial_status, serial_rx_data) begin
+ 	dout = 8'h00;
+ 
+@@ -40,11 +49,31 @@ always @(sel, rw, rs, serial_status, serial_rx_data) begin
+ end
+ 
+ // ------------------------------ serial UART ---------------------------------
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg serial_rx_data_available;
++reg serial_tx_empty;
++`endif
++`ifdef MISTER_DE25
++assign serial_irq = (serial_cr[7] && serial_rx_data_available) ||    
++	((serial_cr[6:5] == 2'b01) && serial_tx_empty);
++`else
+ wire serial_irq = (serial_cr[7] && serial_rx_data_available) ||    // rx irq
+ 	((serial_cr[6:5] == 2'b01) && serial_tx_empty);               // tx irq
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg serial_rx_frame_error;
++reg serial_rx_overrun;
++`endif
++`ifdef MISTER_DE25
++assign serial_status = { serial_irq, 1'b0 /* parity err */, serial_rx_overrun, serial_rx_frame_error,
++									2'b00 /* CTS & DCD */, serial_tx_empty, serial_rx_data_available};
++`else
+ wire [7:0] serial_status = { serial_irq, 1'b0 /* parity err */, serial_rx_overrun, serial_rx_frame_error,
+ 									2'b00 /* CTS & DCD */, serial_tx_empty, serial_rx_data_available};
++`endif
+ 
+ // implemented bitrates:
+ // - 500kHz/64 = 7812.5 bps (ST iKBD)
+@@ -59,11 +88,19 @@ always @(posedge clk)
+ // --------------------------- serial receiver -----------------------------
+ reg [7:0] serial_rx_cnt;         // bit + sub-bit counter
+ reg [7:0] serial_rx_shift_reg;   // shift register used during reception
++`ifndef MISTER_DE25
+ reg [7:0] serial_rx_data;  
++`endif
+ reg [3:0] serial_rx_filter;      // filter to reduce noise
++`ifndef MISTER_DE25
+ reg serial_rx_frame_error;
++`endif
++`ifndef MISTER_DE25
+ reg serial_rx_overrun;
++`endif
++`ifndef MISTER_DE25
+ reg serial_rx_data_available;
++`endif
+ reg serial_in_filtered;
+ 
+ always @(posedge clk) begin
+@@ -140,12 +177,20 @@ always @(posedge clk) begin
+ end   
+ 
+ // --------------------------- serial transmitter -----------------------------
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [10:0] serial_tx_shift_reg;
++`endif
+ assign tx = serial_tx_empty ? 1'b1: serial_tx_shift_reg[0];
++`ifndef MISTER_DE25
+ reg serial_tx_empty;
++`endif
+ reg [7:0] serial_tx_cnt;
+ reg [7:0] serial_tx_data;
+ reg serial_tx_data_valid;
++`ifndef MISTER_DE25
+ reg [10:0] serial_tx_shift_reg;
++`endif
+ 
+ always @(posedge clk) begin
+ 

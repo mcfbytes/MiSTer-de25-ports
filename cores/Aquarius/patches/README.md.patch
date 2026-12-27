@@ -1,0 +1,18 @@
+diff --git a/README.md b/README.md
+index 8c12f77377df0124052eb6de49c37a0de195848d..1aba0aed88fb83b80891c8ed9a5fa883326d0652 100644
+--- a/README.md
++++ b/README.md
+@@ -21,5 +21,13 @@ F1-F6 are mapped to K1-K6. TAB - switch between joysticks 1/2.
+ 
+ Additionally, keyboard and gamepads can be programmed to any mapping.
+ 
++### DE25-Nano
++Status: **ported and simulated, built, starts on a board** (branch `de25`).
++
++The core also has a project for the Terasic DE25-Nano (Agilex 5, Quartus Prime Pro 26.3): `Aquarius_DE25.qpf`. See [de25/README.md](de25/README.md) for the build and [de25/NOTES.md](de25/NOTES.md) for the decisions, the open checks and the test plan. With `MISTER_DE25` not set, the core's own source is upstream's, but `sys/` is a newer version than in release 20260603, so a DE10-Nano build from this branch is a `sys` update and needs its own test.
++
++- Every feature and menu option of the DE10-Nano core is there. The core uses no SDRAM and no DDR memory.
++- The clock is the DE10-Nano's exactly: 50 MHz x 63 / 55.
++
+ ---
+ Sorgelig

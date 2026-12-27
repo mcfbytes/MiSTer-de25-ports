@@ -1,0 +1,63 @@
+# FILE|WARNING|TEXT|reason: what tb/de25/o2_elab.sh lets pass in the core. An entry that hits nothing fails.
+Odyssey2.sv|WIDTHTRUNC|Conditional Test's VARREF 'osd_scale' generates 3 bits|upstream's text: a 3-bit menu value tested for not zero, no bit is lost
+Odyssey2.sv|WIDTHTRUNC|LHS's VARREF 'osd_scale' generates 3 bits|upstream's text: a 3-bit menu value tested for not zero, no bit is lost
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_0_rumble'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_1_rumble'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_2_rumble'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_3_rumble'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_4_rumble'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_5_rumble'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_0_ffb'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_1_ffb'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_2_ffb'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_3_ffb'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_4_ffb'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'joystick_5_ffb'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ps2_kbd_clk_in'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ps2_kbd_data_in'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ps2_kbd_led_status'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ps2_kbd_led_use'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ps2_mouse_clk_in'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ps2_mouse_data_in'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'video_rotated'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'new_vmode'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ioctl_upload_req'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ioctl_upload_index'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+Odyssey2.sv|PINMISSING|missing pin: 'ioctl_din'|upstream's text: an hps_io input the core does not use, open on the DE10 too
+# EARLY: a name that a framework file (152b982, not the core's to change) uses before its declaration.
+sys/ddr_svc.sv|EARLY|ram_address|framework text of 152b982; declared later in the same module
+sys/ddr_svc.sv|EARLY|ram_burst|framework text of 152b982; declared later in the same module
+sys/ddr_svc.sv|EARLY|ram_q|framework text of 152b982; declared later in the same module
+sys/ddr_svc.sv|EARLY|ready|framework text of 152b982; declared later in the same module
+sys/de25/ddr_axi4.sv|EARLY|c_pub|framework text of 152b982; declared later in the same module
+sys/de25/ddr_axi4.sv|EARLY|c_trust|framework text of 152b982; declared later in the same module
+sys/de25/ddr_axi4.sv|EARLY|k_pub|framework text of 152b982; declared later in the same module
+sys/de25/ddr_axi4.sv|EARLY|k_trust|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|AW|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|DW|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|VD|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|byte_cnt|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|fp_dout|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|gamma_en|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_ccnt|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_de_h|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_de_v|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_fclks|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_hcnt|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_htime|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_int|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_pix|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_pixrep|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_vcnt|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_vtime|framework text of 152b982; declared later in the same module
+sys/hps_io.sv|EARLY|vid_vtime_hdmi|framework text of 152b982; declared later in the same module
+sys/hq2x.sv|EARLY|AWIDTH|framework text of 152b982; declared later in the same module
+sys/hq2x.sv|EARLY|DWIDTH|framework text of 152b982; declared later in the same module
+sys/hq2x.sv|EARLY|nextpatt|framework text of 152b982; declared later in the same module
+sys/iir_filter.v|EARLY|inp|framework text of 152b982; declared later in the same module
+sys/iir_filter.v|EARLY|tap0|framework text of 152b982; declared later in the same module
+sys/iir_filter.v|EARLY|x1|framework text of 152b982; declared later in the same module
+sys/iir_filter.v|EARLY|y|framework text of 152b982; declared later in the same module
+sys/scandoubler.v|EARLY|DWIDTH|framework text of 152b982; declared later in the same module
+sys/scandoubler.v|EARLY|hbo|framework text of 152b982; declared later in the same module
+sys/video_mixer.sv|EARLY|DWIDTH|framework text of 152b982; declared later in the same module

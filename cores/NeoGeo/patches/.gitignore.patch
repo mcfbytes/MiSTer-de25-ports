@@ -1,0 +1,20 @@
+diff --git a/.gitignore b/.gitignore
+index 062c6e056b86fdab0730b8ebe54d93aa7040b66d..b09ec17e20758fc98225e1eea8dbf7e72231fc09 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -41,3 +41,15 @@ c5_pin_model_dump.txt
+ *_netlist
+ *.cdf
+ !releases/*
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++# the core-local IP RTL quartus_ipgenerate writes (de25/ip_core/*.ip are committed)
++/de25/ip_core/*/
++/de25/tools/__pycache__/
++/tb/out/

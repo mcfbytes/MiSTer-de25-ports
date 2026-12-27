@@ -1,0 +1,29 @@
+diff --git a/rtl/mouse/jt6805/6805.vh b/rtl/mouse/jt6805/6805.vh
+index 946b6f8e0bafb2e7ba2bba17a7ecd4c8bb561639..56c88894fcf31dbc0fb8f74ba28235618e2f221f 100644
+--- a/rtl/mouse/jt6805/6805.vh
++++ b/rtl/mouse/jt6805/6805.vh
+@@ -30,7 +30,12 @@ initial begin
+     $readmemb("6805.uc",ucode_rom);
+ end
+ 
++`ifdef MISTER_DE25
++reg  [38:0] ucode_q = 39'd0;   // a block RAM's output: jt6805_ctrl.v reads the ROM at uaddr's next value
++assign ucode_data = ucode_q;
++`else
+ assign ucode_data = ucode_rom[uaddr];
++`endif
+ 
+ assign branch     = ucode_data[ 4+:1];
+ assign brlatch    = ucode_data[ 5+:1];
+@@ -39,7 +44,11 @@ assign fetch      = ucode_data[17+:1];
+ assign ni         = ucode_data[26+:1];
+ assign op0inv     = ucode_data[27+:1];
+ assign inc_pc     = ucode_data[30+:1];
++`ifdef MISTER_DE25
++assign wr         = ucode_data[35+:1] & ~rst;   // ucode_q follows the reset one clock later
++`else
+ assign wr         = ucode_data[35+:1];
++`endif
+ assign swi        = ucode_data[36+:1];
+ assign md_shift   = ucode_data[37+:1];
+ assign stop       = ucode_data[38+:1];

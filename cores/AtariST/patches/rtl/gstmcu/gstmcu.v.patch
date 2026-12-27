@@ -1,0 +1,497 @@
+diff --git a/rtl/gstmcu/gstmcu.v b/rtl/gstmcu/gstmcu.v
+index 033adcafd5b9300f8fdc2c8aba69a989d522d5f9..f2a2d853d36555d16588d58ae7b0e87ec5b45b91 100644
+--- a/rtl/gstmcu/gstmcu.v
++++ b/rtl/gstmcu/gstmcu.v
+@@ -126,6 +126,15 @@ module gstmcu (
+ // The DMA and Video address should return dmma and vid if we want to be faithful to the original ASIC
+ // however there are plenty of time after the address change until RAS_N is asserted, so
+ // it's much better to use the registered values
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire ixdmab;
++wire addrselb;
++wire refb,frame,vidb,viden,sndclk_loc,sload_n_loc,snden,vos;
++reg  [23:1] vid, vid_reg;
++reg [21:1] snd;
++reg  [23:1] dmaa, dma_reg;
++`endif
+ always @(*) begin
+     casez ({ addrselb, ixdmab, snden, refb })
+         4'b00??: ADDR = dma_reg; // DMA_ADDR
+@@ -140,9 +149,22 @@ assign REF = addrselb & ~refb;
+ 
+ /////// BUS INTERFACE //////////
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire aso;
++reg    ixdma;   // p9021
++`endif
+ wire         ias  = ixdma ? aso : ~AS_N;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg drw;
++`endif
+ wire         irwz = ixdma ? drw : RW;
+ wire         irwb = ~irwz;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire dso;
++`endif
+ wire         iuds = ixdma ? dso : ~UDS_N;
+ wire         ilds = ixdma ? dso : ~LDS_N;
+ wire         ivma = ~VMA_N;
+@@ -185,6 +207,10 @@ wire irom0 = rom & ias & ~tos192k & A[23:18] == { 4'hE, 2'b10 }; // E8xxxx-EBxxx
+ wire irom1 = rom & ias & ~tos192k & A[23:18] == { 4'hE, 2'b01 }; // E4xxxx-E7xxxx
+ wire irom2 = (ias & rvec & A[23:16] == 8'h00) |                 // 0-7
+              (rom & ias & ((~tos192k & A[23:18] == { 4'hE, 2'b00 }) | (tos192k & A[23:18] == { 4'hF, 2'b11 } & A[19:16] != 4'hF))); // E0xxxx-E3xxxx / FC0000-FEFFFF
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire gamecart;
++`endif
+ wire irom3 = (rom & ias & ~gamecart & A[23:16] == 8'hFB) | (rom & ias & gamecart & A[23:18] == { 4'hD, 2'b11 });
+ wire irom4 = (rom & ias & ~gamecart & A[23:16] == 8'hFA) | (rom & ias & gamecart & A[23:18] == { 4'hD, 2'b10 });
+ wire irom5 = rom & ias & A[23:18] == { 4'hD, 2'b01 };
+@@ -264,11 +290,19 @@ wire wdmam    = ~(regs & dma & regwr & A[3:1] == 3'd5);
+ wire rdmalb   = ~(regs & dma & regrd & A[3:1] == 3'd6);   // FF860C-D
+ wire wdmal    = ~(regs & dma & regwr & A[3:1] == 3'd6);
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire srgackb;
++`endif
+ wire regxackb = ~((regs & (A[9] | ~A[10]) & (~dma | A[3]) & A[7:4] == 4'h0) | ~srgackb);
+ 
+ // sound regs
+ 
++`ifdef MISTER_DE25
++assign srgackb = ~(idev & ias & A[15:5] == { 8'h89, 3'b000 }) | st;
++`else
+ wire srgackb = ~(idev & ias & A[15:5] == { 8'h89, 3'b000 }) | st; // FF890x-FF891x
++`endif
+ wire smapb   = ~(idev & A[15:5] == { 8'h89, 3'b001 }) | st;       // FF892x-FF893x - sound regs in shifter
+ 
+ wire rscntlb = ~(idev & ias & ilds & irwz & A[15:1] == { 12'h890, 3'd0 }) | st;
+@@ -291,20 +325,47 @@ wire wsftlb  = ~(idev & ias & ilds & irwb & A[15:1] == { 12'h891, 3'd1 }) | st;
+ 
+ /////////// DATA BUS INTERFACE /////////////
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [9:8] idout_h;
++`endif
+ assign DOUT[15:8] = { 6'b111111, idout_h };
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] vid_o;
++reg [7:0] snd_o;
++reg [7:0] dma_o;
++`endif
+ assign DOUT[ 7:0] = vid_o & snd_o & dma_o;
+ 
+ /////// SYNC and INTERRUPT INTERFACE ///////
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg        iihsync;
++`endif
+ assign HSYNC_N = resb & iihsync;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg        iivsync;
++`endif
+ assign VSYNC_N = resb & iivsync;
+ assign IPL0_N = 1'b1;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire hintb;
++wire vintb;
++`endif
+ assign IPL1_N = MFPINT_N & (hintb | ~vintb);
+ assign IPL2_N = MFPINT_N & vintb;
+ 
++`ifndef MISTER_DE25
+ wire hintb;
++`endif
+ register hintb_r(clk32, ~(resb & porb & hclrb), 1'b0, iihsync, 1'b0, hintb);
++`ifndef MISTER_DE25
+ wire vintb;
++`endif
+ register vintb_r(clk32, ~(resb & porb & vclrb), 1'b0, iivsync, 1'b0, vintb);
+ 
+ //////// BUS ERROR GENERATION //////////////
+@@ -320,7 +381,9 @@ end
+ 
+ //////// DMA/VIDEO REGISTERS ///////////////
+ 
++`ifndef MISTER_DE25
+ wire gamecart;
++`endif
+ register gamecart_r(clk32, 1'b0, ~(resb & porb), irwb & cartsel & iuds, id[8], gamecart);
+ wire noscroll;
+ stlatch noscroll_l(clk32, ~(resb & porb), 1'b0, scrlsel, ~|id[3:0], noscroll);
+@@ -333,7 +396,9 @@ register pal_r(clk32, 1'b0, ~(resb & porb), ~(irwb & syncsel & iuds), id[9], pal
+ wire ntsc = ~pal;
+ assign PAL = pal;
+ 
++`ifndef MISTER_DE25
+ reg drw;
++`endif
+ always @(posedge clk32, negedge resb, negedge porb) begin : drw_block
+ 	reg dmadirb_d;
+ 
+@@ -359,7 +424,9 @@ always @(posedge clk32) begin
+     else if (JOYWL) JOYWE_N <= 0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [9:8] idout_h;
++`endif
+ always @(*) begin
+ 	idout_h = 2'b11;
+ 	if (cartsel & irwz & iuds) idout_h = { 1'b0, gamecart };
+@@ -379,6 +446,10 @@ always @(posedge clk32) begin
+ end
+ 
+ wire [23:1] vld;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [23:1] lvd;
++`endif
+ assign vld[23:22] = extra_ram ? ((~wlochb | wlochb_rs)? id[7:6] : lvd[23:22]) : 2'b00;
+ assign vld[21:16] = (~wlochb | wlochb_rs) ? id[5:0] : lvd[21:16];
+ assign vld[15: 8] = (~wlocmb | wlocmb_rs) ? id[7:0] : lvd[15: 8];
+@@ -386,7 +457,9 @@ assign vld[ 7: 1] = (~wloclb | wloclb_rs) ? id[7:1] : lvd[ 7: 1];
+ 
+ wire [7:0] hoff;
+ stlatch #(.WIDTH(8)) hoff_l(clk32, 1'b0, ~(resb & porb), ~whoffb, id[7:0], hoff);
++`ifndef MISTER_DE25
+ wire [23:1] lvd;
++`endif
+ stlatch #(.WIDTH(7)) lvd_ll(clk32, 1'b0, ~(resb & porb & wvidbmb & wvidbhb), ~wvidblb, id[7:1], lvd[ 7: 1]);
+ stlatch #(.WIDTH(8)) lvd_ml(clk32, 1'b0, ~(resb & porb), ~wvidbmb, id[7:0], lvd[15: 8]);
+ stlatch #(.WIDTH(8)) lvd_hl(clk32, 1'b0, ~(resb & porb), ~wvidbhb, id[7:0], lvd[23:16]);
+@@ -396,7 +469,9 @@ stlatch #(.WIDTH(4)) conf_l(clk32, 1'b0, ~porb, ~wconfigb, id[3:0], conf_reg[3:0
+ wire rs2b = ~conf_reg[2];
+ wire rs3b = ~conf_reg[3];
+ 
++`ifndef MISTER_DE25
+ reg [7:0] vid_o;
++`endif
+ 
+ always @(*) begin
+ 	vid_o = 8'hff;
+@@ -422,6 +497,10 @@ stlatch #(.WIDTH(7)) sfb_ll(clk32, 1'b0, (~resb & porb), ~wsfblb, id[7:1], sfb[
+ stlatch #(.WIDTH(8)) sfb_ml(clk32, 1'b0, (~resb & porb), ~wsfbmb, id[7:0], sfb[15: 8]);
+ stlatch #(.WIDTH(6)) sfb_hl(clk32, 1'b0, (~resb & porb), ~wsfbhb, id[5:0], sfb[21:16]);
+ stlatch #(.WIDTH(3)) sctl_l(clk32, 1'b0, (~resb & porb), ~wscntlb, id[3:1], snd_ctrl);
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire stoff, sframe;
++`endif
+ stlatch #(.WIDTH(1)) sndon_l(clk32, 1'b0, (~resb & porb) | stoff, ~wscntlb, id[0], sndon);
+ 
+ // latch sft register writes
+@@ -433,7 +512,9 @@ stlatch #(.WIDTH(6)) sft_hll(clk32, 1'b0, (~resb & porb), ~wsfthb, id[5:0], sft_
+ //stlatch #(.WIDTH(21)) sft_ll(clk32, 0, ~porb, ~sframe, sft_l, sft);
+ always @(posedge clk32) if (~porb) sft <= 0; else if (~sframe) sft <= sft_l;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] snd_o;
++`endif
+ 
+ always @(*) begin
+ 	snd_o = 8'hff;
+@@ -506,6 +587,10 @@ wire fcsackb;
+ register fcsackb_r(clk32, ~(porb & ias), 1'b0, ready, ifcsb, fcsackb);
+ 
+ reg dtack_d;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire dtack;
++`endif
+ always @(posedge clk32, negedge porb) begin
+ 	if (!porb) dtack_d <= 0;
+ 	else if (MHZ8_EN2) dtack_d <= dtack & ~DTACK_N_I;
+@@ -523,17 +608,41 @@ always @(posedge clk32, negedge porb, negedge ixdma) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign aso = p8008_s | ~p8010_s;
++`else
+ wire   aso   = p8008_s | ~p8010_s;
++`endif
++`ifdef MISTER_DE25
++assign dso = (p8008_s & p8001_s) | (p8008_s & drw) | ~p8010_s;
++`else
+ wire   dso   = (p8008_s & p8001_s) | (p8008_s & drw) | ~p8010_s;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire cmpcycb, ramcycb;
++`endif
++`ifdef MISTER_DE25
++assign dtack = sndack | ~ramcycb | ~cmpcycb | ~romxb | ~regxackb | cartsel | syncsel | butr | joysel | padr | penr | ~fcsackb;
++`else
+ wire   dtack   = sndack | ~ramcycb | ~cmpcycb | ~romxb | ~regxackb | cartsel | syncsel | butr | joysel | padr | penr | ~fcsackb;
++`endif
+ assign DTACK_N_O = ~dtack;
+ 
+ /////////////// BUS ARBITRATION //////////////////
+ 
++`ifdef MISTER_DE25
++assign ixdmab = ~ixdma;
++`else
+ wire   ixdmab    = ~ixdma;
++`endif
+ wire   br_n      = BR_N_I & BR_N_O;
+ wire   bgack_n   = BGACK_N_I & BGACK_N_O;
+ assign BGACK_N_O = ixdmab;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg    br_o;    // p9011
++`endif
+ assign BR_N_O    = ~br_o;
+ 
+ // asunc
+@@ -564,9 +673,13 @@ end
+ `endif
+ 
+ // sync to clk32
++`ifndef MISTER_DE25
+ reg    ixdma;   // p9021
++`endif
+ reg    p9033;
++`ifndef MISTER_DE25
+ reg    br_o;    // p9011
++`endif
+ 
+ wire   p9033_i   = (ready & ~ias) | (p9033 & ias);
+ wire   ixdma_i   = ixdma | (~ias & ~BG_N);
+@@ -598,28 +711,50 @@ wire ram2 = rs3b ? ramaaa[3] & ramaaa[2] & ramaaa[1] & ~ramaaa[0] : ~ADDR[21];
+ wire ram1a, ram2a;
+ wire udsl, ldsl;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire clk,clk4,m2clock,m2clock_en_p,m2clock_en_n;
++`endif
+ stlatch ram1a_l(clk32, 1'b0, !porb, turbo ? MHZ8 : clk4, ram1, ram1a);
+ stlatch ram2a_l(clk32, 1'b0, !porb, turbo ? MHZ8 : clk4, ram2, ram2a);
+ stlatch ldsl_l (clk32, 1'b0, !porb, turbo ? MHZ8 : clk4, ilds, ldsl);
+ stlatch udsl_l (clk32, 1'b0, !porb, turbo ? MHZ8 : clk4, iuds, udsl);
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire time0_s,time1_s,time2_s,time3_s,time4_s,time5_s,time6_s,time7_s;
++wire clk4_t,time0_t,time1_t,time2_t,time3_t,time4_t,time5_t,time6_t,time7_t,latch_t;
++`endif
+ wire rascyc = turbo ? ~time3_t : time0_s;
+ assign RAS0_N = ~( (rascyc & addrselb & (~refb | (ram1a & vos))) | (~rascyc & ~addrselb & ram1a & ~ramcycb) );
+ assign RAS1_N = ~( (rascyc & addrselb & (~refb | (ram2a & vos))) | (~rascyc & ~addrselb & ram2a & ~ramcycb) );
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire time2;
++wire lcycsel;
++`endif
+ assign CAS0L_N = ~( (time2 & ~lcycsel & ram1a & vos) | (~time2 & lcycsel & ram1a & ~ramcycb & ldsl) );
+ assign CAS0H_N = ~( (time2 & ~lcycsel & ram1a & vos) | (~time2 & lcycsel & ram1a & ~ramcycb & udsl) );
+ assign CAS1L_N = ~( (time2 & ~lcycsel & ram2a & vos) | (~time2 & lcycsel & ram2a & ~ramcycb & ldsl) );
+ assign CAS1H_N = ~( (time2 & ~lcycsel & ram2a & vos) | (~time2 & lcycsel & ram2a & ~ramcycb & udsl) );
+ 
+ // not original signals
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire time0;
++`endif
+ assign RAM_LDS = (time0 & addrselb & (ram1a | ram2a) & vos) | (~time0 & ~addrselb & (ram1a | ram2a) & ~ramcycb & ldsl);
+ assign RAM_UDS = (time0 & addrselb & (ram1a | ram2a) & vos) | (~time0 & ~addrselb & (ram1a | ram2a) & ~ramcycb & udsl);
+ 
+ /////////// CLOCK AND TIMING GENERATOR /////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk,clk4,m2clock,m2clock_en_p,m2clock_en_n;
++`endif
++`ifndef MISTER_DE25
+ wire time0_s,time1_s,time2_s,time3_s,time4_s,time5_s,time6_s,time7_s;
++`endif
+ wire latch_s;
+ 
+ assign bus_cycle = { ~time4_s, ~time0_s };
+@@ -652,7 +787,9 @@ clockgen clockgen_s (
+     .latch(latch_s)
+ );
+ 
++`ifndef MISTER_DE25
+ wire clk4_t,time0_t,time1_t,time2_t,time3_t,time4_t,time5_t,time6_t,time7_t,latch_t;
++`endif
+ // turbo timings
+ clockgen clockgen_t (
+     .clk32(clk32),
+@@ -681,21 +818,49 @@ clockgen clockgen_t (
+ );
+ 
+ assign LATCH = turbo ? latch_t : latch_s;
++`ifdef MISTER_DE25
++assign time0 = turbo ? time0_t : time0_s;
++`else
+ wire time0 = turbo ? time0_t : time0_s;
++`endif
+ wire time1 = turbo ? time1_t : time1_s;
++`ifdef MISTER_DE25
++assign time2 = turbo ? time2_t : time2_s;
++`else
+ wire time2 = turbo ? time2_t : time2_s;
++`endif
+ wire time4 = turbo ? time4_t : time4_s;
++`ifdef MISTER_DE25
++assign addrselb = turbo ? ~time4_t : ~time5_s;
++`else
+ wire addrselb = turbo ? ~time4_t : ~time5_s;
++`endif
++`ifdef MISTER_DE25
++assign lcycsel = turbo ? time4_t : time7_s;
++`else
+ wire lcycsel = turbo ? time4_t : time7_s;
++`endif
+ wire cycsel_en = turbo ? (time3_t & ~time4_t) : (time6_s & ~time7_s);
+ 
+ ////////////////// MCU CONTROL /////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire stoff, sframe;
++`endif
++`ifndef MISTER_DE25
+ wire refb,frame,vidb,viden,sndclk_loc,sload_n_loc,snden,vos;
++`endif
++`ifndef MISTER_DE25
+ wire cmpcycb, ramcycb;
++`endif
+ wire dcyc_n_loc;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire ivsync;
++wire ideb;
++reg        hde, hde1;
++`endif
+ mcucontrol mcucontrol (
+     .clk32(clk32),
+     .porb(porb),
+@@ -753,7 +918,11 @@ assign SLOAD_N = sload_n_loc | (time1_s & turbo);
+ /////// HORIZONTAL SYNC GENERATOR ////////
+ 
+ wire ihsync = ~(iihsync & resb);
++`ifdef MISTER_DE25
++assign ivsync = ~(iivsync & resb);
++`else
+ wire ivsync = ~(iivsync & resb);
++`endif
+ wire vertclk;
+ 
+ // async
+@@ -781,7 +950,9 @@ wire [6:0] hsc_load_val_st  = mde1 ? 7'h48 : ntsc ? 7'h1 : 7'h0;
+ reg        hsc_load; // vertclkb
+ wire       hsc_reload = (hsc == 127);
+ 
++`ifndef MISTER_DE25
+ reg        iihsync;
++`endif
+ wire [6:0] ihsync_set = mde1 ? 7'd121 : 7'd101;
+ wire [6:0] ihsync_res = mde1 ? 7'd127 : 7'd111;
+ 
+@@ -804,7 +975,11 @@ end
+ 
+ ///////// HORIZONTAL DE GENERATOR ///////
+ 
++`ifdef MISTER_DE25
++assign ideb = ~DE;
++`else
+ wire ideb = ~DE;
++`endif
+ wire cpal = ~mde1 & ~ntsc;
+ wire cntsc = ~mde1 & ntsc;
+ // async
+@@ -838,7 +1013,9 @@ reg        hblank;
+ wire       hblank_set = (cntsc & hdec == 8'd8 ) |  (cpal & hdec == 8'd9);
+ wire       hblank_reset = mde1 | hdec == 8'd114;
+ 
++`ifndef MISTER_DE25
+ reg        hde, hde1;
++`endif
+ wire       hde_set_ste = (cntsc & hdec == 8'd11) | (cpal & hdec == 8'd12) | (mde1 & hdec == 8'd2);
+ wire       hde_set_st  = (cntsc & hdec == 8'd15) | (cpal & hdec == 8'd16) | (mde1 & hdec == 8'd3);
+ wire       hde_reset   = (cntsc & hdec == 8'd95) | (cpal & hdec == 8'd96) | (mde1 & hdec == 8'd43);
+@@ -878,6 +1055,10 @@ always @(posedge clk32, negedge porb) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg vde, vblank;
++`endif
+ always @(posedge clk32, negedge porb) begin
+ 	if (!porb) begin
+ 		BLANK_N <= 1;
+@@ -916,7 +1097,9 @@ wire [9:0] vsc_load_val_ste = mde1 ? (MDE60 ? 10'd939 : 9'd12) : cpal ? 10'd200
+ wire [9:0] vsc_load_val_st  = mde1 ? (MDE60 ? 10'd939 : 9'd11) : cpal ? 10'd199 : 10'd249;
+ reg        vsc_load;
+ 
++`ifndef MISTER_DE25
+ reg        iivsync;
++`endif
+ wire [8:0] ivsync_set = mde1 ? 9'd510 : 9'd508;
+ 
+ always @(posedge clk32, negedge resb) begin
+@@ -945,7 +1128,9 @@ end
+ 
+ ///////////// VERTICAL DE GENERATOR ////////////
+ 
++`ifndef MISTER_DE25
+ reg vde, vblank;
++`endif
+ //async
+ `ifdef VERILATOR
+ 
+@@ -1020,7 +1205,9 @@ vidcnt vidcnt (
+ `endif
+ 
+ //sync to clk32
++`ifndef MISTER_DE25
+ reg  [23:1] vid, vid_reg;
++`endif
+ reg vid_r_d, vidclk_d, vidb_d;
+ 
+ reg pf071, pf071_reg;
+@@ -1074,7 +1261,9 @@ sndcnt sndcnt (
+ `endif
+ 
+ //sync to clk32
++`ifndef MISTER_DE25
+ reg [21:1] snd;
++`endif
+ 
+ always @(posedge clk32) begin
+     if (!(porb & resb)) snd <= 0;
+@@ -1085,7 +1274,9 @@ end
+ //////// DMA ADDRESS COUNTER ////////
+ 
+ wire        dmaclk = ~(dso & ixdma);
++`ifndef MISTER_DE25
+ reg  [23:1] dmaa, dma_reg;
++`endif
+ reg         dmaclk_d;
+ 
+ always @(*) begin
+@@ -1103,7 +1294,9 @@ always @(posedge clk32) begin
+ 	dma_reg <= dmaa;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] dma_o;
++`endif
+ 
+ always @(*) begin
+ 	dma_o = 8'hff;

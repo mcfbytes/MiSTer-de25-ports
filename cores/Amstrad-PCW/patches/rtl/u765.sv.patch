@@ -1,0 +1,101 @@
+diff --git a/rtl/u765.sv b/rtl/u765.sv
+index ebbbb80df85be6207e3f09d80d094753eec146d8..f0b63addfdc3c00f93dd136a305b796b7d1e0170 100644
+--- a/rtl/u765.sv
++++ b/rtl/u765.sv
+@@ -209,6 +209,9 @@ u765_dpram sbuf
+ 
+ //track offset buffer
+ //single port buffer in RAM
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)   // the word read during a write is not needed
++`endif
+ logic [15:0] image_track_offsets[1024]; //offset of tracks * 256 * 2 drives
+ reg    [8:0] image_track_offsets_addr = 0;
+ reg          image_track_offsets_wr;
+@@ -245,19 +248,30 @@ assign activity_led = (phase == PHASE_EXECUTE);
+ 
+ 
+ 
++`ifdef MISTER_DE25
++// at module scope: inside the always block Quartus Prime Pro applies these values in every clock
++reg       image_ready[2] = '{ 0, 0 };
++reg [1:0] image_scan_state[2] = '{ 0, 0 };
++reg [7:0] status[4] = '{0, 0, 0, 0}; //st0-3
++reg       i_scan_lock = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 
+    //prefix internal CE protected registers with i_, so it's easier to write constraints
+ 
+ 	//per-drive data
+ 	reg[31:0] image_size[2];
++`ifndef MISTER_DE25
+ 	reg       image_ready[2] = '{ 0, 0 };
++`endif
+ 	reg [7:0] image_tracks[2];
+ 	reg       image_sides[2]; //1 side - 0, 2 sides - 1
+ 	reg [1:0] image_wp;
+ 	reg       image_trackinfo_dirty[2];
+ 	reg       image_edsk[2]; //DSK - 0, EDSK - 1
++`ifndef MISTER_DE25
+ 	reg [1:0] image_scan_state[2] = '{ 0, 0 };
++`endif
+ 	reg [1:0] image_density;
+ 	reg [7:0] i_current_track_sectors[2][2] /* synthesis keep */;  //number of sectors on the current track /head/drive
+ 	reg [7:0] i_current_sector_pos[2][2] /* synthesis keep */; //sector where the head currently positioned
+@@ -288,7 +302,9 @@ always @(posedge clk_sys) begin
+ 	reg [19:0] i_timeout;
+ 	reg [7:0] i_head_timer;
+ 	reg i_rtrack, i_write, i_rw_deleted;
++`ifndef MISTER_DE25
+ 	reg [7:0] status[4] = '{0, 0, 0, 0}; //st0-3
++`endif
+ 	reg [23:0] scan_timer;
+ 	reg        scan_failed;
+ 	reg        scan_equal;
+@@ -297,7 +313,11 @@ always @(posedge clk_sys) begin
+ 	reg  [1:0] scan_mode;
+ 	state_t state;
+ 	state_t i_command;
++`ifdef MISTER_DE25
++   reg i_current_drive;
++`else
+    reg i_current_drive, i_scan_lock = 0;
++`endif
+ 	reg [3:0] i_srt; //stepping rate
+ 	reg [3:0] i_hut; //head unload time
+ 	reg [6:0] i_hlt; //head load time
+@@ -1460,11 +1480,27 @@ module u765_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=12)
+ 	input	[ADDRWIDTH-1:0] address_a,
+ 	input	[DATAWIDTH-1:0] data_a,
+ 	input	                wren_a,
++`ifdef MISTER_DE25
++	output [DATAWIDTH-1:0] q_a,
++`else
+ 	output reg [DATAWIDTH-1:0] q_a,
++`endif
+ 
+ 	input	[ADDRWIDTH-1:0] address_b,
+ 	input	[DATAWIDTH-1:0] data_b,
+ 	input	                wren_b,
++`ifdef MISTER_DE25
++	output [DATAWIDTH-1:0] q_b
++);
++
++// The framework's M20K form (de25/rtl/ram_a5.sv). A read of the word the other port writes is undefined for
++// that clock: the FDC uses no output while a block is on its way, and q_b is read again in the next clock.
++a5_tdp #(.ABITS(ADDRWIDTH), .BYTES(1), .BSIZE(DATAWIDTH)) ram (
++	.clock(clock),
++	.address_a(address_a), .data_a(data_a), .wren_a(wren_a), .byteena_a(1'b1), .q_a(q_a),
++	.address_b(address_b), .data_b(data_b), .wren_b(wren_b), .byteena_b(1'b1), .q_b(q_b)
++);
++`else
+ 	output reg [DATAWIDTH-1:0] q_b
+ );
+ 
+@@ -1488,4 +1524,5 @@ always_ff@(posedge clock) begin
+ 	end
+ end
+ 
++`endif
+ endmodule

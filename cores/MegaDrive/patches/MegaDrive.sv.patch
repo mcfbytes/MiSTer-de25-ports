@@ -1,0 +1,757 @@
+diff --git a/MegaDrive.sv b/MegaDrive.sv
+index 7cb93119591f1b3b9774a4a1a8a14f67dda64e12..65275a4255b8aeebfe6e0dc16132e7c6fdb33414 100644
+--- a/MegaDrive.sv
++++ b/MegaDrive.sv
+@@ -24,6 +24,10 @@ module emu
+ 
+ assign ADC_BUS  = 'Z;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg osd_btn = 0;
++`endif
+ assign BUTTONS   = osd_btn;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ // DDRAM driven by mdp_audio for CDDA PCM streaming
+@@ -33,6 +37,14 @@ assign LED_POWER = 0;
+ 
+ // MD+ debug: sticky latch — LED stays on after first MD+ command received
+ reg mdp_cmd_seen;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire clk_sys;
++reg sys_reset;
++wire        mdp_track_request;
++wire        mdp_stop_request;
++wire        mdp_resume_request;
++`endif
+ always @(posedge clk_sys) begin
+ 	if (sys_reset)
+ 		mdp_cmd_seen <= 0;
+@@ -40,6 +52,11 @@ always @(posedge clk_sys) begin
+ 		mdp_cmd_seen <= 1;
+ end
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire cart_download;
++reg sav_pending = 0;
++`endif
+ assign LED_USER  = cart_download | sav_pending | mdp_cmd_seen;
+ 
+ assign VGA_SCALER= 0;
+@@ -50,18 +67,31 @@ assign HDMI_FREEZE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire[127:0] status;
++`endif
+ wire  [1:0] ar = status[49:48];
+ 
+ wire       vcrop_en = status[34];
+ wire [3:0] vcopt    = status[53:50];
+ reg        en216p;
+ reg  [4:0] voff;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire        forced_scandoubler;
++wire [2:0] scale;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= ((HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scale);
+ 	voff <= (vcopt < 6) ? {vcopt,1'b0} : ({vcopt,1'b0} - 5'd24);
+ end
+ 
+ wire vga_de;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire[11:0] arx,ary;
++`endif
+ video_freak video_freak
+ (
+ 	.*,
+@@ -75,7 +105,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"MegaDrive;", `SYS_LW_CAPS ";",
++`else
+ 	"MegaDrive;UART31250,MIDI;",
++`endif
+ 	"FS1,BINGENMD ;",
+ 	"FS2,SMS;",
+ 	"-;",
+@@ -124,8 +158,10 @@ localparam CONF_STR = {
+ 	"P2O[41:40],Gun Control,Disabled,Joy1,Joy2,Mouse;",
+ 	"D4P2O[42],Gun Fire,Joy,Mouse;",
+ 	"D4P2O[44:43],Cross,Small,Medium,Big,None;",
++`ifndef MISTER_DE25
+ 	"P2-;",
+ 	"P2O[63:62],SNAC,Off,Port 1,Port 2,Port 3;",
++`endif
+ 
+ 	"-;",
+ 	"O[61],Pause When OSD is Open,No,Yes;",
+@@ -140,6 +176,31 @@ localparam CONF_STR = {
+ 
+ wire clk_53m, clk_107m, clk_53m_v, pll_locked;
+ 
++`ifdef MISTER_DE25
++// two fixed PLLs, NTSC and PAL, and the switch between them with the machine held (de25/NOTES.md, "Clocks")
++wire PAL;
++wire clk_ph;             // the SDRAM chip's clock
++wire hold, hold_s, stopped, quiesce, parked;
++pll pll
++(
++	.refclk(PLL_UPCLK),
++	.permit_cal(PLL_UPLOCKED),
++	.refclk_ntsc(PLL_REFCLK),
++	.rst_ntsc(PLL_REFRST),
++	.clk_fab(CLK_50M),
++	.rst(1'b0),
++	.pal(PAL),
++	.stopped(stopped),
++	.parked(parked),
++	.hold(hold),
++	.quiesce(quiesce),
++	.outclk_0(clk_53m),
++	.outclk_1(clk_107m),
++	.outclk_2(clk_ph),
++	.locked(pll_locked),
++	.status()
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -208,15 +269,26 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
+ 
++`ifdef MISTER_DE25
++assign clk_sys = clk_53m;
++`else
+ wire clk_sys     = clk_53m;
++`endif
+ wire clk_ram     = clk_107m;
+ wire clk_md      = clk_107m;
++`ifdef MISTER_DE25
++assign CLK_VIDEO = clk_sys;
++`else
+ assign CLK_VIDEO = clk_53m_v;
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire[127:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire [11:0] joystick_0,joystick_1,joystick_2,joystick_3,joystick_4;
+ wire  [7:0] joy0_x,joy0_y,joy1_x,joy1_y;
+@@ -239,7 +311,9 @@ wire        img_mounted;
+ wire        img_readonly;
+ wire [63:0] img_size;
+ 
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
+ wire [10:0] ps2_key;
+ wire [2:0]  ps2_kbd_led_status;
+ wire [2:0]  ps2_kbd_led_use = 3'b111;
+@@ -250,6 +324,16 @@ wire [15:0] sdram_sz;
+ 
+ wire [35:0] EXT_BUS;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [1:0] gun_mode;
++reg tmss_loaded = 0;
++reg new_vmode;
++reg  [1:0] region_req;
++reg        region_set = 0;
++reg bk_ena = 0;
++wire        gg_available;
++`endif
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -302,10 +386,18 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ 	.EXT_BUS(EXT_BUS)
+ );
+ 
++`ifdef MISTER_DE25
++assign gun_mode = status[41:40];
++`else
+ wire [1:0] gun_mode = status[41:40];
++`endif
+ wire       gun_btn_mode = status[42];
+ 
++`ifdef MISTER_DE25
++assign cart_download = ioctl_download & (ioctl_index[4:0] == 1 || ioctl_index[4:0] == 2);
++`else
+ wire cart_download = ioctl_download & (ioctl_index[4:0] == 1 || ioctl_index[4:0] == 2);
++`endif
+ wire code_download = ioctl_download & &ioctl_index;
+ wire tmss_download = ioctl_download & !ioctl_index;
+ 
+@@ -320,11 +412,20 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg osd_btn = 0;
++`endif
++`ifdef MISTER_DE25
++integer timeout = 0;
++reg     has_bootrom = 0;
++reg     last_rst = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
+ 	reg     has_bootrom = 0;
+ 	reg     last_rst = 0;
++`endif
+ 
+ 	if (RESET) last_rst <= 0;
+ 	if (status[0]) last_rst <= 1;
+@@ -342,22 +443,40 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg        region_set_rst = 0;
++`endif
+ wire reset   = status[0] | buttons[1] | region_set_rst;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg  bk_loading = 0;
++`endif
+ wire loading = cart_download | bk_loading | RESET;
+ 
+ reg        btn_reset;
+ reg        md_reset;
+ reg        s_reset;
+ reg [15:1] ram_rst_a;
++`ifdef MISTER_DE25
++reg [4:0] cnt = 0;
++reg old_reset = 0;
++`endif
+ always @(posedge clk_md) begin
++`ifndef MISTER_DE25
+ 	reg [4:0] cnt = 0;
+ 	reg old_reset = 0;
++`endif
+ 	
+ 	ram_rst_a <= ram_rst_a + 1'd1;
+ 	if(&ram_rst_a & ~&cnt) cnt <= cnt + 1'd1;
+ 
+ 	old_reset <= reset;
++`ifdef MISTER_DE25
++	if(loading | (~old_reset & reset) | (hold_s & md_reset)) cnt <= 0; // no reset ends while the clocks change
++`else
+ 	if(loading | (~old_reset & reset)) cnt <= 0;
++`endif
+ 
+ 	s_reset <= (cnt < 3);
+ 	
+@@ -368,7 +487,9 @@ always @(posedge clk_md) begin
+ 	else if(&cnt)          btn_reset <= 0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg sys_reset;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [1:0] sreset;
+ 	
+@@ -379,6 +500,11 @@ end
+ 
+ reg vclk_en, zclk_en, clk_en;
+ reg vclk_r = 0, zclk_r = 0;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire        VCLK, ZCLK;
++wire        VCLK_next, ZCLK_next;
++`endif
+ always @(posedge clk_md) begin
+ 	clk_en <= ~cart_download;
+ 
+@@ -390,10 +516,22 @@ always @(posedge clk_md) begin
+ 	zclk_r <= ZCLK_next & zclk_en;
+ end
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire        cart_cs, cart_oe, cart_lwr, cart_uwr, cart_time, cart_dma;
++reg         dma_68k_req;
++reg         dma_z80_req;
++wire        dma_z80_ack;
++wire        res_z80;
++`endif
+ always @(posedge clk_md) begin
+ 	reg pause_req;
+ 
++`ifdef MISTER_DE25
++	pause_req <= (OSD_STATUS & status[61]) | hold_s;
++`else
+ 	pause_req <= OSD_STATUS & status[61];
++`endif
+ 
+ 	if(pause_req & ~md_reset & ~btn_reset & ~cart_download) begin
+ 		dma_z80_req <= 1;
+@@ -407,13 +545,36 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign PAL = status[7];
++`else
+ wire        PAL = status[7];
++`endif
+ wire        JAP = !status[7:6];
+ 
+ wire [23:1] cart_addr;
++`ifndef MISTER_DE25
+ wire        cart_cs, cart_oe, cart_lwr, cart_uwr, cart_time, cart_dma;
++`endif
+ wire [15:0] cart_data_wr;
+ 
++`ifdef MISTER_DE25
++// the region switch: up when nobody has used the cartridge bus for 1023 clocks
++md_hold md_hold
++(
++	.clk(clk_md),
++	.hold(hold),
++	.hold_s(hold_s),
++	.md_reset(md_reset),
++	.bus_req(dma_68k_req),
++	.cart_dma(cart_dma),
++	.cart_oe(cart_oe),
++	.cart_lwr(cart_lwr),
++	.cart_uwr(cart_uwr),
++	.stopped(stopped)
++);
++
++`endif
+ // Cartridge module outputs (before MD+ overlay mux)
+ wire [15:0] cart_data_rom;
+ wire        cart_data_en_rom;
+@@ -425,12 +586,18 @@ wire [15:0] mdp_data_out;
+ wire        mdp_dtack;
+ wire        mdp_active;
+ wire [15:0] mdp_last_cmd;
++`ifndef MISTER_DE25
+ wire        mdp_track_request;
++`endif
+ wire  [7:0] mdp_track_num;
+ wire        mdp_track_loop;
++`ifndef MISTER_DE25
+ wire        mdp_stop_request;
++`endif
+ wire  [7:0] mdp_fade_sectors;
++`ifndef MISTER_DE25
+ wire        mdp_resume_request;
++`endif
+ wire  [7:0] mdp_volume;
+ wire        mdp_volume_request;
+ 
+@@ -473,19 +640,33 @@ wire [15:0] m68k_bus_do;
+ wire [15:0] z80_addr;
+ wire  [7:0] z80_bus_do;
+ 
++`ifndef MISTER_DE25
+ reg         dma_68k_req;
+ reg         dma_z80_req;
+ wire        dma_z80_ack;
+ wire        res_z80;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        VCLK, ZCLK;
+ wire        VCLK_next, ZCLK_next;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg tmss_enable = 0;
++wire        ym2612_quirk;
++reg [15:0] m68k_data;
++reg [7:0] z80_data;
++`endif
+ md_board md_board
+ (
+ 	.MCLK2(clk_md),
+ 
+ 	.ext_reset(md_reset),
++`ifdef MISTER_DE25
++	.ext_vres(1'b0), .ext_zres(1'b0),
++`endif
+ 	.reset_button(btn_reset), // edge triggered, requires some activity time to get detected.
+ 
+ 	// ram
+@@ -582,6 +763,49 @@ md_board md_board
+ 	.res_z80(res_z80)
+ );
+ 
++`ifdef MISTER_DE25
++md_a5_lanes #(.AW(15), .WIDE_A(1)) ram_68k
++(
++	.clk(clk_md),
++
++	.addr_a(ram_68k_address),
++	.d_a(ram_68k_data),
++	.be_a(ram_68k_byteena),
++	.we_a(ram_68k_wren),
++	.q_a(ram_68k_o),
++
++	.addr_b(ram_rst_a),
++	.d_b(16'd0),
++	.we_b(md_reset),
++	.q_b()
++);
++
++md_a5_tdp #(.AW(13), .DW(8)) ram_z80k
++(
++	.clk(clk_md),
++
++	.addr_a(ram_z80_address),
++	.d_a(ram_z80_data),
++	.we_a(ram_z80_wren),
++	.q_a(ram_z80_o),
++
++	.addr_b(ram_rst_a[13:1]),
++	.d_b(8'hC7), // reset instruction to fix Titan 2 bug
++	.we_b(md_reset),
++	.q_b()
++);
++
++md_a5_sdp2 #(.AW(10), .DW(16)) rom_tmss
++(
++	.wclk(clk_sys),
++	.waddr(ioctl_addr[10:1]),
++	.d({ioctl_data[7:0],ioctl_data[15:8]}),
++	.we(ioctl_wr && tmss_download && !ioctl_addr[24:11]),
++	.rclk(clk_md),
++	.raddr(tmss_address),
++	.q(tmss_data)
++);
++`else
+ dpram #(15,16) ram_68k
+ (
+ 	.clock(clk_md),
+@@ -621,9 +845,12 @@ dpram_difclk #(10,16,10,16) rom_tmss
+ 	.wren_b(ioctl_wr && tmss_download && !ioctl_addr[24:11]),
+ 	.data_b({ioctl_data[7:0],ioctl_data[15:8]})
+ );
++`endif
+ 
++`ifndef MISTER_DE25
+ reg tmss_enable = 0;
+ reg tmss_loaded = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(ioctl_wr & tmss_download) tmss_loaded <= 1;
+ 	if(sys_reset) tmss_enable <= status[12];
+@@ -632,14 +859,27 @@ end
+ wire [13:0] sms_fm_audio;
+ wire        gun_type;
+ wire  [7:0] gun_sensor_delay;
++`ifndef MISTER_DE25
+ wire        ym2612_quirk;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [15:0] jcart_data;
++wire        jcart_th;
++wire bk_change;
++`endif
+ cartridge cartridge
+ (
+ 	.clk(clk_sys),
+ 	.clk_ram(clk_ram),
+ 	.reset(sys_reset),
+ 	.reset_sdram(~pll_locked),
++`ifdef MISTER_DE25
++	.clk_ph(clk_ph),
++	.quiesce(quiesce),
++	.parked(parked),
++`endif
+ 
+ 	.SDRAM_CLK(SDRAM_CLK),
+ 	.SDRAM_CKE(SDRAM_CKE),
+@@ -799,7 +1039,9 @@ mdp_audio mdp_audio
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg new_vmode;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_pal;
+ 	int to;
+@@ -821,7 +1063,9 @@ wire       f1;
+ wire       interlace;
+ wire       vblank_c, hblank_c, hs_c, vs_c;
+ wire [7:0] r_c, g_c, b_c;
++`ifndef MISTER_DE25
+ wire[11:0] arx,ary;
++`endif
+ 
+ // CLK_VIDEO is clk_md/2 at a phase the PLL leaves open: hold the VDP video for two clk_md,
+ // loading on the clocks vdp_hclk1 changes on, so video_cond sees each value once at either phase.
+@@ -874,7 +1118,11 @@ video_cond video_cond
+ 	.vbl_out(vblank_c)
+ );
+ 
++`ifdef MISTER_DE25
++assign scale = status[3:1];
++`else
+ wire [2:0] scale = status[3:1];
++`endif
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+ 
+ // A monitor that needs forced_scandoubler cannot show 15 kHz: there the interlaced
+@@ -886,6 +1134,10 @@ assign VGA_SL = {~int15k,~int15k}&sl[1:0];
+ assign VGA_F1 = f1;
+ 
+ wire vs_mix;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [2:0] lg_target;
++`endif
+ video_mixer #(.LINE_LENGTH(400), .GAMMA(1)) video_mixer
+ (
+ 	.*,
+@@ -927,7 +1179,11 @@ audio_cond audio_cond
+ (
+ 	.clk(clk_sys),
+ 	.reset(sys_reset),
++`ifdef MISTER_DE25
++	.mute(~clk_en | (dma_z80_req & OSD_STATUS & status[61])),
++`else
+ 	.mute(~clk_en | dma_z80_req),
++`endif
+ 
+ 	.lpf_mode(status[15:14]),
+ 	.fm_mode(status[11]),
+@@ -963,14 +1219,26 @@ assign AUDIO_MIX = status[58:57];
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg  [1:0] region_req;
+ reg        region_set = 0;
+ reg        region_set_rst = 0;
++`endif
+ 
+ wire       pressed = ps2_key[9];
+ wire [8:0] code    = ps2_key[8:0];
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg cart_hdr_ready = 0;
++reg hdr_j=0,hdr_u=0,hdr_e=0;
++`endif
++`ifdef MISTER_DE25
++reg old_state, old_ready = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg old_state, old_ready = 0;
++`endif
+ 	old_state <= ps2_key[10];
+ 
+ 	if(old_state != ps2_key[10]) begin
+@@ -1018,8 +1286,10 @@ end
+ 
+ wire [3:0] hrgn = ioctl_data[3:0] - 4'd7;
+ 
++`ifndef MISTER_DE25
+ reg cart_hdr_ready = 0;
+ reg hdr_j=0,hdr_u=0,hdr_e=0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_download;
+ 	old_download <= cart_download;
+@@ -1056,9 +1326,21 @@ wire [11:0] joy1 = status[4] ? joystick_0[11:0] : joystick_1[11:0];
+ 
+ wire [6:0] md_io_port1, md_io_port2;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] jcart_data;
+ wire        jcart_th;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire       lg_sensor;
++wire       lg_a;
++wire       lg_b;
++wire       lg_c;
++wire       lg_start;
++wire snac_port1;
++wire snac_port2;
++`endif
+ md_io md_io
+ (
+ 	.clk(clk_sys),
+@@ -1160,12 +1442,14 @@ md_io md_io
+ 	.KEYBOARD_OPT(status[22:21])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [2:0] lg_target;
+ wire       lg_sensor;
+ wire       lg_a;
+ wire       lg_b;
+ wire       lg_c;
+ wire       lg_start;
++`endif
+ 
+ lightgun lightgun
+ (
+@@ -1198,6 +1482,12 @@ lightgun lightgun
+ 	.BTN_START(lg_start)
+ );
+ 
++`ifdef MISTER_DE25
++// no USER port on this board: no SNAC
++wire [6:0] SNAC_IN = 7'h7F;
++wire [6:0] SNAC_OUT;
++assign USER_OUT = '1;
++`else
+ wire [6:0] SNAC_IN;
+ wire [6:0] SNAC_OUT;
+ always_comb begin
+@@ -1216,14 +1506,27 @@ always_comb begin
+ 	USER_OUT[6] = SNAC_OUT[5];
+ 	USER_OUT[4] = SNAC_OUT[6];
+ end
++`endif
+ 
++`ifdef MISTER_DE25
++assign snac_port1 = 1'b0;
++`else
+ wire snac_port1 = (status[63:62] == 1);
++`endif
+ assign PA_i = snac_port1 ? SNAC_IN : md_io_port1;
+ 
++`ifdef MISTER_DE25
++assign snac_port2 = 1'b0;
++`else
+ wire snac_port2 = (status[63:62] == 2);
++`endif
+ assign PB_i = snac_port2 ? SNAC_IN : md_io_port2;
+ 
++`ifdef MISTER_DE25
++wire snac_port3 = 1'b0;
++`else
+ wire snac_port3 = (status[63:62] == 3);
++`endif
+ assign PC_i = snac_port3 ? SNAC_IN : (PC_d | PC_o);
+ 
+ assign SNAC_OUT = snac_port1 ? (PA_d | PA_o) : snac_port2 ? (PB_d | PB_o) : snac_port3 ? (PC_d | PC_o) : 7'h7F;
+@@ -1232,13 +1535,25 @@ assign SNAC_OUT = snac_port1 ? (PA_d | PA_o) : snac_port2 ? (PB_d | PB_o) : snac
+ 
+ wire downloading = cart_download;
+ 
++`ifndef MISTER_DE25
+ reg bk_ena = 0;
+ reg sav_pending = 0;
+ wire bk_change;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg  bk_state   = 0;
++`endif
++`ifdef MISTER_DE25
++reg old_downloading = 0;
++reg old_change = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg old_downloading = 0;
+ 	reg old_change = 0;
++`endif
+ 
+ 	old_downloading <= downloading;
+ 	if(~old_downloading & downloading) bk_ena <= 0;
+@@ -1253,12 +1568,21 @@ end
+ 
+ wire bk_load    = status[16];
+ wire bk_save    = status[17] | (sav_pending & OSD_STATUS & status[13]);
++`ifndef MISTER_DE25
+ reg  bk_loading = 0;
+ reg  bk_state   = 0;
++`endif
+ 
++`ifdef MISTER_DE25
++reg old_load = 0, old_save = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_downloading, old_ack;
++`else
+ 	reg old_downloading = 0;
+ 	reg old_load = 0, old_save = 0, old_ack;
++`endif
+ 
+ 	old_downloading <= downloading;
+ 
+@@ -1301,7 +1625,9 @@ end
+ ///////////////////////////////////////////////////
+ // Cheat codes loading for WIDE IO (16 bit)
+ reg [128:0] gg_code;
++`ifndef MISTER_DE25
+ wire        gg_available;
++`endif
+ 
+ // Code layout:
+ // {clock bit, code flags,     32'b address, 32'b compare, 32'b replace}
+@@ -1329,10 +1655,18 @@ always_ff @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] m68k_data;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [15:0] m68k_genie_data;
++`endif
+ always @(posedge clk_md) m68k_data <= m68k_genie_data;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] m68k_genie_data;
++`endif
+ CODES #(.ADDR_WIDTH(24), .DATA_WIDTH(16), .BIG_ENDIAN(1)) codes_68k
+ (
+ 	.clk(clk_sys),
+@@ -1345,10 +1679,18 @@ CODES #(.ADDR_WIDTH(24), .DATA_WIDTH(16), .BIG_ENDIAN(1)) codes_68k
+ 	.data_out(m68k_genie_data)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [7:0] z80_data;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [7:0] z80_genie_data;
++`endif
+ always @(posedge clk_md) z80_data <= z80_genie_data;
+ 
++`ifndef MISTER_DE25
+ wire [7:0] z80_genie_data;
++`endif
+ CODES #(.ADDR_WIDTH(16), .DATA_WIDTH(8)) codes_z80
+ (
+ 	.clk(clk_sys),

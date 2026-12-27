@@ -1,0 +1,25 @@
+diff --git a/rtl/video/linebuffer.v b/rtl/video/linebuffer.v
+index 73c0fe2270f55a58dee408a0e9084c94aa92f637..19b796bfc5ad5fa67b8e3e2caf8a68b7dcae30f2 100644
+--- a/rtl/video/linebuffer.v
++++ b/rtl/video/linebuffer.v
+@@ -72,6 +72,10 @@ module linebuffer(
+ 	// BR: PECU QUNY...
+ 	// TL: BAME CUNU...
+ 	// TR: EGED DUGA...
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg [7:0] ADDR_COUNTER_REG;
++`endif
+ 	assign ADDR_MUX = LOAD ? (ADDR_COUNTER_REG + 1'b1) : ADDR_LOAD;
+ 
+ 	// Address counter update
+@@ -81,7 +85,9 @@ module linebuffer(
+ 	// TR: EPAQ DAFU...
+ 
+ 	reg CK_D;
++`ifndef MISTER_DE25
+ 	reg [7:0] ADDR_COUNTER_REG;
++`endif
+ 	always @(posedge CLK) begin
+ 		CK_D <= CK;
+ 		ADDR_COUNTER_REG <= ADDR_COUNTER;

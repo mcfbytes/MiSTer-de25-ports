@@ -1,0 +1,16 @@
+diff --git a/rtl/peripheral/VIDEO/VDP/vdp_package.sv b/rtl/peripheral/VIDEO/VDP/vdp_package.sv
+index 76544257ff7b07f89a325c9205caca00fdad54f9..e8ede7a56e2c517df23e4176c1dce797122ae5f6 100644
+--- a/rtl/peripheral/VIDEO/VDP/vdp_package.sv
++++ b/rtl/peripheral/VIDEO/VDP/vdp_package.sv
+@@ -164,7 +164,11 @@ package VDP_PACKAGE;
+         return value[10:0];
+     endfunction
+ 
++`ifdef MISTER_DE25
++    function automatic logic signed [10:0] compute_adjusted_value(   // two always_ff call it: a static local has two drivers
++`else
+     function logic signed [10:0] compute_adjusted_value(
++`endif
+         input logic REG_R25_MSK,
+         input logic CENTERYJK_R25_N,
+         input logic REG_R25_YJK,

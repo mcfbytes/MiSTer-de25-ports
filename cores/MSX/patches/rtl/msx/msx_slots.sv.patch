@@ -1,0 +1,49 @@
+diff --git a/rtl/msx/msx_slots.sv b/rtl/msx/msx_slots.sv
+index 796ad62808756a1b88630bc46823977a303d5d22..637b7f2a955d06048083abc1b2ee2f3aeb8c5a75 100644
+--- a/rtl/msx/msx_slots.sv
++++ b/rtl/msx/msx_slots.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module msx_slots (
+     clock_bus_if.base_mp        clock_bus,
+     cpu_bus_if.device_mp        cpu_bus,
+@@ -67,6 +70,10 @@ module msx_slots (
+ 
+     // FFFF of an expanded slot is the subslot register only: neither the memory nor the mapper
+     // below sees the access (openMSX MSXCPUInterface, confirmed on turbo R GT).
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire slot_expander_force_en;
++`endif
+     subslot subslot
+     (
+         .cpu_bus(cpu_bus),
+@@ -131,6 +138,10 @@ module msx_slots (
+     wire [26:0] base_sram  = active_SRAM.addr;
+     wire [15:0] sram_size  = active_SRAM.size;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [7:0] mapper_data;
++`endif
+     assign data       = subslot_output_rq ? subslot_data : mapper_data;
+     assign data_oe_rq = subslot_output_rq;
+ 
+@@ -156,8 +167,12 @@ module msx_slots (
+     assign block_info.main_ram_size = main_ram.en ? main_RAM.size : 17'd0;
+     assign block_info.dram          = dram;
+ 
++`ifndef MISTER_DE25
+     wire [7:0] mapper_data;
++`endif
++`ifndef MISTER_DE25
+     wire slot_expander_force_en;
++`endif
+     mappers mappers_inst (
+         .clock_bus(clock_bus),
+         .cpu_bus(cpu_bus_mappers),

@@ -1,0 +1,239 @@
+diff --git a/rtl/scv/epochtv1/epochtv1.sv b/rtl/scv/epochtv1/epochtv1.sv
+index 943863008eb4ae017869f2d38b7299d406aa1b70..8732b84a30fea4d1e07bc22e43ffda9fada67ebb 100644
+--- a/rtl/scv/epochtv1/epochtv1.sv
++++ b/rtl/scv/epochtv1/epochtv1.sv
+@@ -126,7 +126,12 @@ always @(posedge CLK) begin
+ end
+ 
+ // Copy from shadow to active registers at start of VSYNC.
+-always_ff @(posedge CLK) if (CE) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) if (CE) begin
+   if ((row == FIRST_ROW_VSYNC) & (col == 0)) begin
+     ioreg0 <= ioreg0_p;
+     ioreg1 <= ioreg1_p;
+@@ -199,7 +204,12 @@ always_comb begin
+   end
+ end
+ 
+-always_ff @(posedge CLK) if (CE) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) if (CE) begin
+   row <= row_p;
+   col <= col_p;
+ end
+@@ -230,13 +240,20 @@ end
+ // Separate ports for BGR and CPU allow both processes to access BGM
+ // in the same pixel clock cycle.
+ 
++`ifndef MISTER_DE25
+ reg [31:0] bgm [128];
++`endif
+ 
+ wire       bgm_sel_cpu;
+ reg        bgm_sel_cpu_d;
+ reg [6:0]  bgm_a;
+ wire [6:0] bgm_ra_bgr, bgm_a_cpu;
++`ifdef MISTER_DE25
++wire [31:0] bgm_rbuf;
++reg [31:0] bgm_rbuf_bgr, bgm_rbuf_cpu;
++`else
+ reg [31:0] bgm_rbuf, bgm_rbuf_bgr, bgm_rbuf_cpu;
++`endif
+ reg [3:0]  bgm_we;
+ wire [3:0] bgm_we_cpu;
+ wire [31:0] bgm_wbuf;
+@@ -256,6 +273,16 @@ always @* begin
+   end
+ end
+ 
++`ifdef MISTER_DE25
++scv_a5_spram #(.AW(7), .DW(32), .LANES(4)) bgm
++  (
++   .clk(CLK),
++   .a(bgm_a),
++   .we(bgm_we),
++   .d(bgm_wbuf),
++   .q(bgm_rbuf)
++   );
++`else
+ always_ff @(posedge CLK) begin
+   bgm_rbuf <= bgm[bgm_a];
+   for (int i = 0; i < 4; i++) begin
+@@ -264,6 +291,7 @@ always_ff @(posedge CLK) begin
+     end
+   end
+ end
++`endif
+ 
+ always_ff @(posedge CLK) begin
+   if (bgm_sel_cpu_d)
+@@ -276,12 +304,18 @@ end
+ //////////////////////////////////////////////////////////////////////
+ // Sprite attribute memory, shadow (OAM)
+ 
++`ifndef MISTER_DE25
+ reg [31:0] oam [128];
++`endif
+ 
+ wire [6:0] oam_a;
+ wire       oam_a_sel_cpu;
+ wire [6:0] oam_ra;
++`ifdef MISTER_DE25
++wire [31:0] oam_rbuf;
++`else
+ reg [31:0] oam_rbuf;
++`endif
+ wire [3:0] oam_we;
+ wire [31:0] oam_wbuf;
+ 
+@@ -289,6 +323,16 @@ assign oam_a = oam_a_sel_cpu ? A[8:2] : oam_ra;
+ assign oam_wbuf = {4{DB_I}};
+ assign oam_we = {3'b0, (cpu_sel_oam & cpu_wr)} << A[1:0];
+ 
++`ifdef MISTER_DE25
++scv_a5_spram #(.AW(7), .DW(32), .LANES(4)) oam
++  (
++   .clk(CLK),
++   .a(oam_a),
++   .we(oam_we),
++   .d(oam_wbuf),
++   .q(oam_rbuf)
++   );
++`else
+ always_ff @(posedge CLK) begin
+   oam_rbuf <= oam[oam_a];
+   for (int i = 0; i < 4; i++) begin
+@@ -297,6 +341,7 @@ always_ff @(posedge CLK) begin
+     end
+   end
+ end
++`endif
+ 
+ 
+ //////////////////////////////////////////////////////////////////////
+@@ -345,7 +390,12 @@ end
+ assign boc_region = (row >= FIRST_ROW_BOC) & (row <= LAST_ROW_BOC);
+ assign boc_copy = boc_region & ~boc_dis;
+ 
+-always_ff @(posedge CLK) if (CE) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) if (CE) begin
+   if (~boc_active) begin
+     if ((row == FIRST_ROW_BOC) & (col == 0)) begin
+       boc_active <= boc_copy;
+@@ -452,12 +502,21 @@ always_comb begin
+     cpu_waitb_next = '0;
+ end
+ 
+-always_ff @(posedge CLK) if (CP1_POSEDGE) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) if (CP1_POSEDGE) begin
+   cpu_wait_cnt <= cpu_wait_cnt_next;
+   cpu_waitb <= cpu_waitb_next;
+ end
+ 
++`ifdef MISTER_DE25
++assign DB_O = cpu_do;
++`else
+ assign DB_O = DB_OE ? cpu_do : 8'hzz;
++`endif
+ assign DB_OE = cpu_rd;
+ assign SCPUB = ~cpu_sel_apu;
+ assign WAITB = CSB | cpu_waitb;
+@@ -495,7 +554,11 @@ always @*
+   spr_vram_data = vram_cpu_sel ? '0 : VD_I;
+ 
+ assign VA = va[10:0];
++`ifdef MISTER_DE25
++assign VD_O = vram_cpu_data;
++`else
+ assign VD_O = vram_wr ? vram_cpu_data : 8'hzz;
++`endif
+ assign nVWE = ~(vram_cpu_sel & vram_wr);
+ assign nVCS[0] = va[11];
+ assign nVCS[1] = ~va[11];
+@@ -688,7 +751,12 @@ assign spr_2clr_en = sp_2clrm & oam_idx[5];
+ assign spr_skip_dl = spr_half_w & spr_oa_draw.link_x;
+ assign spr_skip_dt = spr_half_h & spr_oa_draw.link_y;
+ 
+-always_ff @(posedge CLK) if (sofp_ce) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) if (sofp_ce) begin
+   // spr_nc used in if() to ensure it doesn't stay high after sofp_row_end.
+   if (spr_vram_re | spr_nc)
+     spr_nc <= ~spr_nc;
+@@ -832,10 +900,31 @@ wire        olb_re;
+ wire        olb_rce;
+ genvar      olb_gi;
+ 
++`ifdef MISTER_DE25
++wire [31:0] olb_rbuf [2];
++`else
+ reg [31:0]  olb_rbuf [2];
++`endif
+ 
+ // Declare one array per 2-row. Each array should infer a simple
+ // dual-port RAM.
++`ifdef MISTER_DE25
++// Eight 4-bit lanes to a row pair: written by the sprites, or read and cleared, as in the DE10 text below.
++generate
++  for (olb_gi = 0; olb_gi < 2; olb_gi++) begin :olb_row
++    wire olb_wr = (olb_wa[6] == (olb_gi == 1));
++
++    scv_a5_spram #(.AW(6), .DW(32), .LANES(8)) mem
++      (
++       .clk(CLK),
++       .a(olb_wr ? olb_wa[5:0] : olb_ra[5:0]),
++       .we(olb_wr ? olb_we : {8{olb_rce}}),
++       .d(olb_wr ? olb_wd : 32'd0),
++       .q(olb_rbuf[olb_gi])
++       );
++  end
++endgenerate
++`else
+ generate
+   for (olb_gi = 0; olb_gi < 2; olb_gi++) begin :olb_row
+ 
+@@ -869,6 +958,7 @@ generate
+     end
+   end
+ endgenerate
++`endif
+ 
+ always_ff @(posedge CLK) if (CE) begin
+   if (olb_re) begin
+@@ -959,7 +1049,12 @@ always @* begin
+   end
+ end
+ 
+-always_ff @(posedge CLK) if (sofp_ce) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) if (sofp_ce) begin
+   sofp_st <= sofp_st_next;
+ 
+   if (sofp_row_start) begin

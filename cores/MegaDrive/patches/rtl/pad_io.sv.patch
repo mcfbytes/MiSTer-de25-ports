@@ -1,0 +1,49 @@
+diff --git a/rtl/pad_io.sv b/rtl/pad_io.sv
+index 5acebd4a74772a7a9bf5b090a81dbb7f045ae553..deca228787af9bd907cc0d47d7d053d0925c9463 100644
+--- a/rtl/pad_io.sv
++++ b/rtl/pad_io.sv
+@@ -55,6 +55,12 @@ module pad_io
+ 	input  [6:0] port_dir
+ );
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg  [5:0] pdata;
++reg   [4:0] mdata;
++wire [6:0] gdata;
++`endif
+ assign port_out = (~port_dir & port_in) | (port_dir & (GUN_EN ? gdata : MOUSE_EN ? {2'b00,mdata} : {1'b1, pdata}));
+ 
+ // GAMEPAD ------------------------------------------------------
+@@ -88,7 +94,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [5:0] pdata;
++`endif
+ always @(posedge clk) begin
+ 	priority casex({SMS,JCNT,TH})
+ 		4'b1XXX: pdata <= { ~P_C,     ~P_B, ~P_RIGHT, ~P_LEFT, ~P_DOWN, ~P_UP}; 
+@@ -103,7 +111,9 @@ end
+ // MOUSE ------------------------------------------------------
+ 
+ reg   [8:0] dx,dy;
++`ifndef MISTER_DE25
+ reg   [4:0] mdata;
++`endif
+ reg  [10:0] curdx,curdy;
+ wire [10:0] newdx = curdx + {{3{MOUSE[4]}},MOUSE[15:8]};
+ wire [10:0] newdy = MOUSE_FLIPY ? (curdy - {{3{MOUSE[5]}},MOUSE[23:16]}) : (curdy + {{3{MOUSE[5]}},MOUSE[23:16]});
+@@ -177,7 +187,11 @@ reg gth;
+ reg jth;
+ reg mth;
+ 
++`ifdef MISTER_DE25
++assign gdata = GUN_TYPE ? {gth & jth, jdo} : {gth & mth, mdo};
++`else
+ wire [6:0] gdata = GUN_TYPE ? {gth & jth, jdo} : {gth & mth, mdo};
++`endif
+ wire [6:4] gdi   = port_in[6:4] | port_dir[6:4];
+ 
+ always @(posedge clk) begin

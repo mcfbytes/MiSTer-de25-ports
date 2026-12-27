@@ -1,0 +1,20 @@
+diff --git a/rtl/3DO_CDROM.sv b/rtl/3DO_CDROM.sv
+index 4404f65054cff9f1988adc9cb83170df72a6e16a..62d74e40ce21a00a3cc5dbf123aeaf63a0f98075 100644
+--- a/rtl/3DO_CDROM.sv
++++ b/rtl/3DO_CDROM.sv
+@@ -54,9 +54,15 @@ module P3DO_CDROM
+ //	bit         CDD_STAT_RECEIV;
+ 	bit         CDD_COMM_SEND;
+ 	bit         CD_IN_MSB = 0;
++`ifdef MISTER_DE25
++	bit         cd_out64_last = 1;
++	bit [ 3: 0] WAIT_CNT = '0;
++`endif
+ 	always @(posedge CLK) begin
++`ifndef MISTER_DE25
+ 		bit         cd_out64_last = 1;
+ 		bit [ 3: 0] WAIT_CNT = '0;
++`endif
+ 	
+ //		CDD_STAT_RECEIV <= 0;
+ 		if (!RST_N) begin

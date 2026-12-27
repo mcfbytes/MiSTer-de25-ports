@@ -1,0 +1,43 @@
+diff --git a/rtl/fetch_cache.sv b/rtl/fetch_cache.sv
+index 302a8fb1679915a1e98036ac6386dd0c2c6aafde..2725b63a629ed01beb8d1895ead58b03d119f341 100644
+--- a/rtl/fetch_cache.sv
++++ b/rtl/fetch_cache.sv
+@@ -81,14 +81,24 @@ module fetch_cache #(
+ 	// move on clk edges that also move `hit`.
+ 	output wire        hit_now
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire tag_we;
++wire [LOG2_WORDS-1:0] tag_waddr;
++`endif
+ 
+ 	localparam WORDS = 1 << LOG2_WORDS;
+ 	localparam TAGW  = 23 - LOG2_WORDS;   // of the 23-bit word address
+ 	localparam GENW  = 16;
+ 
+ 	// {gen, tag} per entry; gen 0 = never-match (snoop kill / power-up zeros)
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *) reg [GENW+TAGW-1:0] tag_ram  [0:WORDS-1];
++	(* ramstyle = "M20K" *) reg [15:0]          data_ram [0:WORDS-1];
++`else
+ 	(* ramstyle = "M10K" *) reg [GENW+TAGW-1:0] tag_ram  [0:WORDS-1];
+ 	(* ramstyle = "M10K" *) reg [15:0]          data_ram [0:WORDS-1];
++`endif
+ 
+ 	wire [LOG2_WORDS-1:0] idx = cpuAddr[LOG2_WORDS:1];
+ 	wire [TAGW-1:0]       tag = cpuAddr[23:LOG2_WORDS+1];
+@@ -184,8 +194,13 @@ module fetch_cache #(
+ 	// opposite AS edges and can never coincide, so mux them onto one port.
+ 	// Two separate write statements made Quartus fall back to a register
+ 	// array — 6.3k ALUTs / 15.5k FFs, the 2026-07-07 fitter overflow.
++`ifdef MISTER_DE25
++	assign tag_we = !reset && (write_start || (as_rise && miss_pend));
++	assign tag_waddr = write_start ? idx : miss_idx;
++`else
+ 	wire                  tag_we    = !reset && (write_start || (as_rise && miss_pend));
+ 	wire [LOG2_WORDS-1:0] tag_waddr = write_start ? idx : miss_idx;
++`endif
+ 	wire [GENW+TAGW-1:0]  tag_wdata = write_start ? {(GENW+TAGW){1'b0}}
+ 	                                              : {gen, miss_tag};
+ 

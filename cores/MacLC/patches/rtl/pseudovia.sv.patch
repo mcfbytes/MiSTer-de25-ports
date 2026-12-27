@@ -1,0 +1,25 @@
+diff --git a/rtl/pseudovia.sv b/rtl/pseudovia.sv
+index fc5b5d43d1f8ad3db19f1f11b9bbadb9586f5a3e..3b6e8164faed0252a77dbfd6babc9ea00a7ac493 100644
+--- a/rtl/pseudovia.sv
++++ b/rtl/pseudovia.sv
+@@ -64,6 +64,10 @@ module pseudovia(
+     // boot RAM-bank probe never finds a (phantom) bank at $0.
+     output reg ram_configured
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg [7:0] ram_cfg;
++`endif
+ 
+ // RAM config output: expose current value for address controller
+ assign ram_config_out = ram_cfg;
+@@ -72,7 +76,9 @@ assign ram_config_out = ram_cfg;
+ // Group 0: port_b, ram_cfg, slot_status, ifr
+ // Group 1: video_cfg, (unused), slot_ier, ier
+ reg [7:0] port_b;
++`ifndef MISTER_DE25
+ reg [7:0] ram_cfg;      // Writable RAM config register
++`endif
+ reg [7:0] ifr;          // Interrupt flag register
+ reg [7:0] slot_ier;     // Slot interrupt enable register
+ reg [7:0] ier;          // IER (shared between native $13 and compat reg 14, per MAME RBV)

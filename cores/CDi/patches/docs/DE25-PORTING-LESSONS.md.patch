@@ -1,0 +1,14 @@
+diff --git a/docs/DE25-PORTING-LESSONS.md b/docs/DE25-PORTING-LESSONS.md
+index 7a1cb1ddc3df34348e50e876526bdacf02bf2214..843acf14f000509cbf2274282efbc9d5e94a0001 100644
+--- a/docs/DE25-PORTING-LESSONS.md
++++ b/docs/DE25-PORTING-LESSONS.md
+@@ -143,9 +143,6 @@ In order. Each step names where its rule is written and what went wrong when a p
+    - With `_LL`, BUSY depends on RD and WE. Make RD and WE from registers, never from BUSY without one.
+    - **Hold a block request still.** `sd_lba`, `sd_blk_cnt` and the direction must not change from the rise of `sd_rd` or
+      `sd_wr` to `sd_ack`. The mailbox asks again if they do, at the cost of a refused frame; SPI may serve either value.
+-     On SPI it is not harmless either: when a new command moves `sd_lba` while the host still answers the old request, the old
+-     answer's `sd_ack` counts for the new one. The link is slower than the DE10's, so the case is common here. `sys/sd_card.sv` holds
+-     all this itself; a core with a block device of its own needs the same: start a request only after `sd_ack` of the last one has fallen.
+    - More than seven block slots: the host's mount word is 8 bits today, so slot 7 always arrives read-only and a read-only
+      slot 8 as slot 7 ([DE25.md](DE25.md#the-guarded-shared-file-sites), site U).
+ 10. **Edit the shared text under guards.** Move initial values out of `always` blocks (Warning 16754) and declare

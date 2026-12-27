@@ -1,0 +1,51 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/SharpMZ_MiSTer",
+  "commit": "67d5d92fdb9e1ed3b973e94c17d598b6dce7adb7"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "f8fa0edd45d7144412aaa7ccd6056c8b5e225678",
+ "derived": {
+  "de25/rtl/init/ascii_conv.hex": {
+   "from": "rtl/software/mif/ascii_conv.mif",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "size": 512,
+   "case": "x"
+  },
+  "de25/rtl/init/combined_cgrom.hex": {
+   "from": "rtl/software/mif/combined_cgrom.mif",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "size": 32768,
+   "case": "x"
+  },
+  "de25/rtl/init/combined_keymap.hex": {
+   "from": "rtl/software/mif/combined_keymap.mif",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "size": 8192,
+   "case": "x"
+  },
+  "de25/rtl/init/combined_mainmemory.hex": {
+   "from": "rtl/software/mif/combined_mainmemory.mif",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "size": 65536,
+   "case": "x"
+  },
+  "de25/rtl/init/combined_mrom.hex": {
+   "from": "rtl/software/mif/combined_mrom.mif",
+   "form": "rows",
+   "row": 1,
+   "bits": 8,
+   "size": 131072,
+   "case": "x"
+  }
+ }
+}

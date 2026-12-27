@@ -1,0 +1,515 @@
+diff --git a/CoCo3.sv b/CoCo3.sv
+index 7e73b871b9139c696aa3c8663cf623682a56e308..0ff36c9ab6905651d6cb6926b3dd15b2937ea00f 100644
+--- a/CoCo3.sv
++++ b/CoCo3.sv
+@@ -7,6 +7,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -160,6 +163,7 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
+ //`define SOUND_DBG
+@@ -176,6 +180,10 @@ assign BUTTONS = 0;
+ 
+ assign VGA_F1    = 0;
+ //assign USER_OUT  = '1;
++`ifdef MISTER_DE25
++// Declared before their first use here and in the blocks like this one: Quartus Prime Pro needs that (Warning 16788).
++wire        ioctl_download;
++`endif
+ assign LED_USER  = ioctl_download;
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+@@ -185,6 +193,9 @@ assign HDMI_FREEZE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ 
++`ifdef MISTER_DE25
++wire [63:0] status;
++`endif
+ wire [1:0] ar = status[9:8];
+ 
+ assign VIDEO_ARX = (!ar) ? 12'd4 : (ar - 1'd1);
+@@ -196,7 +207,15 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
+ `include "build_id_num.v"
+ 
+ localparam  CONF_STR = {
++`ifdef MISTER_DE25
++`ifdef MISTER_DE25_UART
++        "COCO3;", `SYS_LW_CAPS "UART19200:9600:4800:2400:1200:300;",
++`else
++        "COCO3;", `SYS_LW_CAPS ";",
++`endif
++`else
+         "COCO3;UART19200:9600:4800:2400:1200:300;",
++`endif
+         "-;",
+         "OCD,Multi-Pak,(Slot 2) CoCoSDC,(Slot3) ECB /Cart,(Slot 4) Disk;",
+         "H3-;",
+@@ -241,8 +260,14 @@ localparam  CONF_STR = {
+         "P2-, -= Debug Menu =-;",
+         "P2-;",
+         "P2F3,BIN,Load COCO Font;", 
++`ifdef MISTER_DE25
++`ifdef MISTER_DE25_UART
++        "P2OG,Swap MiSTer Uart,RS CART,Default;",
++`endif
++`else
+         "P2OG,Swap MiSTer Uart,RS CART,Default;",
+         "P2OU,Swap Uart to IO,RS IO,MiSTer;",
++`endif
+         "P2OT,Display Debug,Off,On;",
+         "-;",
+         "ON,D-Pad Joystick emu,No,Yes;",
+@@ -280,13 +305,40 @@ localparam  CONF_STR = {
+ 
+ wire clk_sys;
+ 
++`ifdef MISTER_DE25
++wire CLK_114, CLK_57, CLK_28, CLK_14;
++`endif
+ assign clk_sys=CLK_57;
+ 
+ wire pll_locked, pll2_locked;
++`ifndef MISTER_DE25
+ wire CLK_114, CLK_57, CLK_28, CLK_14;
++`endif
+ 
+ assign VGA_DISABLE = 1'b0;
+ 
++`ifdef MISTER_DE25
++// One fixed IOPLL (de25/core_mhz). CLK_28 has no user; the fourth output is CLK_114 at SDRAM_CLK's phase.
++wire clk_sdram;
++assign CLK_28 = 1'b0;
++assign pll_locked = pll2_locked;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(CLK_114),
++	.outclk_1(CLK_57),
++	.outclk_2(CLK_14),
++	.outclk_3(clk_sdram),
++	.locked(pll2_locked)
++);
++
++de25_sdram_clk sdram_clk_out(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++
++// Reset on clk_sys: the shell's RESET, and the PLL until it has locked (upstream leaves `locked` unused)
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET | ~pll_locked), .q(reset_sys));
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -297,10 +349,13 @@ pll pll
+ 	.outclk_3(CLK_14),
+ 	.locked(pll2_locked)
+ );
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire [63:0] status_in = 63'd0;
+ wire        status_set;
+ 
+@@ -308,7 +363,9 @@ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+@@ -328,6 +385,24 @@ wire [64:0] RTC;
+ wire [15:0] sdram_sz;
+ 
+ // SD - 7 drives [4 fdc, 2 sdc and 1 cass_wr] 512 size blocks [the wd1793 translates to a 256 byte sector size]	
++`ifdef MISTER_DE25
++wire	[6:0]  		img_mounted;
++wire			    img_readonly;
++wire	[63:0] 		img_size;
++wire	[5:0] 		sd_blk_cnt[7];
++wire	[6:0]		sd_rd;
++wire	[6:0]		sd_wr;
++wire	[6:0]		sd_ack;
++reg		[31:0] 		sd_lba_h[7];
++wire  	[8:0]       sd_buff_addr;
++wire  	[7:0]       sd_buff_dout;
++wire 	[7:0]       sd_buff_din[7];
++wire        		sd_buff_wr;
++wire ps2_kbd_clk;
++wire ps2_kbd_data;
++wire	[24:0]	ps2_mouse;
++wire [1:0] mpi;
++`endif
+ hps_io #(.CONF_STR(CONF_STR),.PS2DIV(2400), .VDNUM(7), .BLKSZ(2)) hps_io
+ (
+       .clk_sys(clk_sys),
+@@ -359,8 +434,13 @@ hps_io #(.CONF_STR(CONF_STR),.PS2DIV(2400), .VDNUM(7), .BLKSZ(2)) hps_io
+       .img_readonly(img_readonly), 	// mounted as read only. valid only for active bit in img_mounted
+       .img_size(img_size),			// size of image in bytes. 
+ 
++`ifdef MISTER_DE25
++      .sd_lba(sd_lba_h),
++      .sd_blk_cnt(sd_blk_cnt),
++`else
+       .sd_lba(sd_lba),
+       .sd_blk_cnt(sd_blk_cnt), 		// number of blocks-1, total size ((sd_blk_cnt+1)*(1<<(BLKSZ+7))) must be <= 16384!
++`endif
+ 
+       .sd_rd(sd_rd),
+       .sd_wr(sd_wr),
+@@ -387,22 +467,38 @@ hps_io #(.CONF_STR(CONF_STR),.PS2DIV(2400), .VDNUM(7), .BLKSZ(2)) hps_io
+ );
+ 
+ // SD block level interface
++`ifndef MISTER_DE25
+ wire	[6:0]  		img_mounted;
+ wire			    img_readonly;
+ wire	[63:0] 		img_size;
++`endif
+ 
+ wire	[31:0] 		sd_lba[7];
++`ifndef MISTER_DE25
+ wire	[5:0] 		sd_blk_cnt[7];
++`endif
+ 
++`ifndef MISTER_DE25
+ wire	[6:0]		sd_rd;
+ wire	[6:0]		sd_wr;
+ wire	[6:0]		sd_ack;
++`endif
++`ifdef MISTER_DE25
++
++// The block address holds from the request to the end of the acknowledge (de25/NOTES.md, "Disks")
++always @(posedge clk_sys) begin : lba_hold
++	integer i;
++	for (i = 0; i < 7; i = i + 1) if (!(sd_rd[i] | sd_wr[i] | sd_ack[i])) sd_lba_h[i] <= sd_lba[i];
++end
++`endif
+ 
+ // SD byte level access. Signals for 2-PORT altsyncram.
++`ifndef MISTER_DE25
+ wire  	[8:0]       sd_buff_addr;
+ wire  	[7:0]       sd_buff_dout;
+ wire 	[7:0]       sd_buff_din[7];
+ wire        		sd_buff_wr;
++`endif
+ 
+ 
+ wire [9:0] center_joystick_y1   =  8'd128 + joya1[15:8];
+@@ -419,10 +515,14 @@ wire [15:0] coco_ajoy2 = status[6] ? {center_joystick_x1[7:0],center_joystick_y1
+ 
+ 
+ 
++`ifndef MISTER_DE25
+ wire ps2_kbd_clk;
+ wire ps2_kbd_data;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire	[24:0]	ps2_mouse;
++`endif
+ 
+ wire hblank, vblank;
+ wire hs, vs;
+@@ -438,6 +538,11 @@ assign VGA_SL = sl[1:0];
+ wire freeze_sync;
+ 
+ 
++`ifdef MISTER_DE25
++wire [7:0] r;
++wire [7:0] g;
++wire [7:0] b;
++`endif
+ video_mixer #(.GAMMA(1)) video_mixer
+ (
+    .*,
+@@ -464,6 +569,10 @@ video_mixer #(.GAMMA(1)) video_mixer
+ wire	Programmed_RESET_N;
+ wire	Programmed_EE;
+ 
++`ifdef MISTER_DE25
++wire easter_egg;
++wire AMW_ACK;
++`endif
+ EE_Cold_Bt COCO3_EE_Cold_Bt (
+ 	.CLK(CLK_14),
+ 	.RESET(1'b0),
+@@ -478,16 +587,25 @@ EE_Cold_Bt COCO3_EE_Cold_Bt (
+ 
+ 
+ wire [15:0] audio_left;
++`ifdef MISTER_DE25
++wire casdout;
++`endif
+ assign AUDIO_L = { audio_left[15:14],  audio_left[13] ^ (status[17] ?  casdout : 1'b0),audio_left[12:0]};
+ //assign AUDIO_R = AUDIO_L;
+ assign AUDIO_S = 0;
+ assign AUDIO_MIX = 0;
+ 
++`ifndef MISTER_DE25
+ wire [7:0] r;
+ wire [7:0] g;
+ wire [7:0] b;
++`endif
+ 
++`ifdef MISTER_DE25
++assign easter_egg = status[10];
++`else
+ wire easter_egg = status[10];
++`endif
+ wire	[6:0]	probe_o;
+ wire	[6:0]	probe_i;
+ 
+@@ -498,6 +616,35 @@ wire [71:0]	Config_Data;
+ 
+ assign Config_Data = {`BUILD_DATE, `BUILD_NUMBER};
+ 
++`ifdef MISTER_DE25
++wire [2:0] turbo_speed;
++wire [2:0] assigned_turbo_speed;
++wire [1:0] Auto_Mode;
++wire PHASE;
++wire coldboot;
++wire F_Turbo;
++wire [2:0]	Mem_Size;
++wire SWAP_M_J;
++wire display_debug;
++wire digitalJoy;
++reg mpi_reset = 1'b0;
++reg mem_reset = 1'b0;
++wire [9:0] switch;
++wire reset;
++wire clk_Q_out;
++wire [24:0] sdram_cpu_addr;
++wire [15:0]	sdram_dout;
++wire [7:0] sdram_cpu_din;
++wire sdram_cpu_req, sdram_cpu_rnw;
++wire sdram_cpu_ack, sdram_vid_ack;
++wire sdram_cpu_ready;
++wire [24:0] sdram_vid_addr;
++wire sdram_vid_req;
++wire sdram_vid_ready;
++wire sdram_busy;
++wire sdram_cpu_soon;
++wire cas_relay;
++`endif
+ coco3fpga coco3 (
+   //	CLOCKS
+ 
+@@ -595,8 +742,13 @@ coco3fpga coco3 (
+   .sdram_vid_ack(sdram_vid_ack),
+   .sdram_vid_ready(sdram_vid_ready),
+ 
++`ifdef MISTER_DE25
++  .sdram_busy(sdram_busy),
++  .sdram_cpu_soon(sdram_cpu_soon),
++`else
+   .sdram_busy(sdram_busy),
+   
++`endif
+   .turbo_speed(turbo_speed),
+   .assigned_turbo_speed(assigned_turbo_speed),
+ 
+@@ -627,34 +779,82 @@ assign status_set = 1'b0;
+ 
+ //wire [5:0] cocosound;
+ 
++`ifdef MISTER_DE25
++assign turbo_speed = status[34:32];
++`else
+ wire [2:0] turbo_speed = status[34:32];
+ wire [2:0] assigned_turbo_speed;
++`endif
+ wire [1:0] art = status[38:37];
++`ifdef MISTER_DE25
++assign Auto_Mode = status[41:40];
++`else
+ wire [1:0] Auto_Mode = status[41:40];
++`endif
+ 
++`ifndef MISTER_DE25
+ wire AMW_ACK;
++`endif
+ 
+ //wire cpu_speed = status[11];
+ 
++`ifdef MISTER_DE25
++assign mpi = status[13:12] + 1'b1;
++`else
+ wire [1:0] mpi = status[13:12] + 1'b1;
++`endif
+ //wire video=status[14];
+ wire CASS_REW_RECORD=status[14];
+ wire rs_swap=status[16];
+ wire sg4v6 = status[21];
+ 
++`ifdef MISTER_DE25
++assign PHASE = status[18];
++`else
+ wire PHASE = status[18];
++`endif
+ 
++`ifdef MISTER_DE25
++assign coldboot = status[22];
++`else
+ wire coldboot = status[22];
++`endif
+ 
++`ifdef MISTER_DE25
++assign F_Turbo = status[24];
++`else
+ wire F_Turbo = status[24];
++`endif
++`ifdef MISTER_DE25
++assign Mem_Size = status[27:25];
++`else
+ wire [2:0]	Mem_Size = status[27:25];
++`endif
++`ifdef MISTER_DE25
++assign SWAP_M_J = status[28];
++`else
+ wire SWAP_M_J = status[28];
++`endif
++`ifdef MISTER_DE25
++assign display_debug = status[29];
++`else
+ wire display_debug = status[29];
++`endif
++`ifdef MISTER_DE25
++wire UART_INPUT = 1'b0;   // no user port here; a saved setting must not select it
++`else
+ wire UART_INPUT = status[30];
++`endif
++`ifdef MISTER_DE25
++assign digitalJoy = status[23];
++`else
+ wire digitalJoy = status[23];
++`endif
+ reg	[2:0] mpi_d	= 2'b00;
+ reg first_mpi_chg = 1'b0;
++`ifndef MISTER_DE25
+ reg mpi_reset = 1'b0;
++`endif
+ 
+ always @ (negedge CLK_14)
+ begin
+@@ -671,7 +871,9 @@ end
+ 
+ reg	[2:0] Mem_Size_d	= 3'b000;
+ reg first_mem_chg = 1'b0;
++`ifndef MISTER_DE25
+ reg mem_reset = 1'b0;
++`endif
+ 
+ always @ (negedge CLK_14)
+ begin
+@@ -687,33 +889,67 @@ begin
+ end
+ 
+ //	Set bit 9 to swap serial ports...
++`ifdef MISTER_DE25
++assign switch = { 1'b0,UART_INPUT,art,sg4v6,rs_swap,CASS_REW_RECORD,mpi,1'b0};
++`else
+ wire [9:0] switch = { 1'b0,UART_INPUT,art,sg4v6,rs_swap,CASS_REW_RECORD,mpi,1'b0};
++`endif
+ 
+ 
++`ifdef MISTER_DE25
++assign reset = reset_sys | status[0] | buttons[1];
++`else
+ wire reset = RESET | status[0] | buttons[1];
++`endif
+ //wire reset = buttons[1];
+ 
++`ifndef MISTER_DE25
+ wire clk_Q_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [24:0] sdram_cpu_addr;
++`endif
+ //wire [31:0]	sdram_ldout;
++`ifndef MISTER_DE25
+ wire [15:0]	sdram_dout;
+ wire [7:0] sdram_cpu_din;
+ wire sdram_cpu_req, sdram_cpu_rnw;
+ wire sdram_cpu_ack, sdram_vid_ack;
+ wire sdram_cpu_ready;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [24:0] sdram_vid_addr;
+ wire sdram_vid_req;
+ wire sdram_vid_ready;
+ wire sdram_busy;
++`endif
++`ifdef MISTER_DE25
++`endif
+ 
+ 
+ sdram_32r8w coco3_sdram
+ (
++`ifdef MISTER_DE25
++	.SDRAM_DQ(SDRAM_DQ),
++	.SDRAM_A(SDRAM_A),
++	.SDRAM_DQML(SDRAM_DQML),
++	.SDRAM_DQMH(SDRAM_DQMH),
++	.SDRAM_BA(SDRAM_BA),
++	.SDRAM_nCS(SDRAM_nCS),
++	.SDRAM_nWE(SDRAM_nWE),
++	.SDRAM_nRAS(SDRAM_nRAS),
++	.SDRAM_nCAS(SDRAM_nCAS),
++	.SDRAM_CKE(SDRAM_CKE),
++	.init(RESET | ~pll_locked),   // not the menu's reset: that would stop the refresh
++	.clk(CLK_114),
++	.cpu_soon(sdram_cpu_soon),
++`else
+ 	.*,
+ 	.init(reset),
+ 	.clk(CLK_114),
++`endif
+ 	.sdram_cpu_addr(sdram_cpu_addr[24:0]),
+ //	.sdram_ldout(sdram_ldout),
+ 	.sdram_dout(sdram_dout),
+@@ -732,15 +968,22 @@ sdram_32r8w coco3_sdram
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire casdout;
+ wire cas_relay;
++`endif
+ wire load_tape = ioctl_index == 2;
+ 
+ wire	[15:0]	ram_addr;
+ wire	[7:0]	ram_data_o;
+ wire	ram_rd;
++`ifdef MISTER_DE25
++reg		ram_wr;
++reg		[15:0]	ram_ad_buf;
++`else
+ wire	ram_wr;
+ wire	[15:0]	ram_ad_buf;
++`endif
+ 
+ always @(posedge clk_sys)
+ begin

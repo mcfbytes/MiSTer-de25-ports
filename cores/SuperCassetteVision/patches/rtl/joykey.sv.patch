@@ -1,0 +1,14 @@
+diff --git a/rtl/joykey.sv b/rtl/joykey.sv
+index fc7aed1f6596417147881c552864fa1ef0e4825c..58666b4b6b57d20fedfd819b03fe427fcfc7b7d4 100644
+--- a/rtl/joykey.sv
++++ b/rtl/joykey.sv
+@@ -24,7 +24,9 @@ reg  ps2_toggle_d;
+ hmi_t kbd;
+ 
+ initial begin
++`ifndef MISTER_DE25
+   HMI = 0;
++`endif
+   kbd = 0;
+   ps2_toggle_d = 0;
+ end

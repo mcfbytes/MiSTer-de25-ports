@@ -1,0 +1,54 @@
+diff --git a/rtl/core/frequency_divider.v b/rtl/core/frequency_divider.v
+index 6e04a06f4209a8620e94ff6487013c07afc2ec9e..a40fd87e448ac10975ca698fa85ccd50db683c12 100644
+--- a/rtl/core/frequency_divider.v
++++ b/rtl/core/frequency_divider.v
+@@ -1,6 +1,10 @@
+ module frequency_divider(
+   input	 clk_in,
+   input	 rst,
++`ifdef MISTER_DE25
++  input  cen,
++  output rise,        // one clock of clk_in, the first after clk_out goes high
++`endif
+   output clk_out
+ );
+ 
+@@ -16,10 +20,17 @@ module frequency_divider(
+           cnt_pos		<=	10'd0;
+           clk_pos	<=	1'd0;
+         end
++`ifdef MISTER_DE25
++      else if (cen)
++        begin
++          if(N==2)
++            clk_pos <= ~clk_pos;
++`else
+       else
+         begin
+           if(N==2)
+             clk_pos <= ~clk_pos;
++`endif
+           else
+             if(cnt_pos <= ((N-1'd1)/2)- 1'd1)
+               begin
+@@ -41,6 +52,13 @@ module frequency_divider(
+     end
+ 
+ 
++`ifdef MISTER_DE25
++  // Without the falling-edge half: logic on clk_in's rising edge sees the same level (de25/NOTES.md, "Clock enables").
++  reg clk_pos_d;
++  always @(posedge clk_in) if (cen) clk_pos_d <= clk_pos;
++  assign clk_out = clk_pos;
++  assign rise = clk_pos & ~clk_pos_d;
++`else
+   reg clk_neg;
+   reg [WIDTH:0] cnt_neg;
+   always @(negedge clk_in or posedge rst)
+@@ -75,5 +93,6 @@ module frequency_divider(
+     end	
+ 
+   assign	clk_out = clk_pos | clk_neg;	
++`endif
+ 
+ endmodule

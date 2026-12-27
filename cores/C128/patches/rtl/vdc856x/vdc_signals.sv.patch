@@ -1,0 +1,87 @@
+diff --git a/rtl/vdc856x/vdc_signals.sv b/rtl/vdc856x/vdc_signals.sv
+index f2e9f8953df552601580caffd42db227518baf96..b5e1b9b287bfc0f23eaab8264ea0f76119f58d56 100644
+--- a/rtl/vdc856x/vdc_signals.sv
++++ b/rtl/vdc856x/vdc_signals.sv
+@@ -33,12 +33,32 @@ module vdc_signals (
+ 	input      [7:0] reg_deb,        // R34        7D 125     Display enable begin
+ 	input      [7:0] reg_dee,        // R35        64 100     Display enable end
+ 
++`ifdef MISTER_DE25
++	output           fetchFrame,     // pulses at the start of a new frame
++	output           fetchRow,       // pulses at the start of a new visible row
++	output           fetchLine,      // pulses at the start of a new visible line
++	output           cursorV,
++`else
+ 	output reg       fetchFrame,     // pulses at the start of a new frame
+ 	output reg       fetchRow,       // pulses at the start of a new visible row
+ 	output reg       fetchLine,      // pulses at the start of a new visible line
+ 	output reg       cursorV,
++`endif
+ 
+ 	output           lastRow,
++`ifdef MISTER_DE25
++	output           newCol,         // pulses on first pixel of a column
++	output           endCol,         // pulses on the last pixel of a column
++
++	output     [7:0] col,            // current column
++	output     [7:0] row,            // current row
++	output     [3:0] pixel,          // current column pixel
++	output     [4:0] line,           // current row line
++
++	output           hVisible,       // visible column
++	output           vVisible,       // visible line
++	output           hdispen,        // horizontal display enable
++`else
+ 	output reg       newCol,         // pulses on first pixel of a column
+ 	output reg       endCol,         // pulses on the last pixel of a column
+ 
+@@ -50,12 +70,22 @@ module vdc_signals (
+ 	output reg       hVisible,       // visible column
+ 	output reg       vVisible,       // visible line
+ 	output reg       hdispen,        // horizontal display enable
++`endif
+ 	output reg [1:0] blink,          // blink state. blink[0]=1/16, blink[1]=1/30
+ 
++`ifdef MISTER_DE25
++	output           hsync,          // horizontal sync
++	output           vsync           // vertical sync
++`else
+ 	output reg       hsync,          // horizontal sync
+ 	output reg       vsync           // vertical sync
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire hSyncStart;
++`endif
+ vdc_signals_h signals_h (
+ 	.clk(clk),
+ 	.reset(reset),
+@@ -92,11 +122,26 @@ wire lineStart    = newCol && col==0;
+ wire displayStart = endCol && col==7;
+ wire half1End     = endCol && col==(reg_ht/2)-1;
+ wire half2Start   = newCol && col==reg_ht/2;
++`ifdef MISTER_DE25
++assign hSyncStart = endCol && col==hp;
++`else
+ wire hSyncStart   = endCol && col==hp;
++`endif
++`ifdef MISTER_DE25
++// the same remainder from 9 bits (the sum is 381 at most): the 32-bit divider of the text below is too slow here
++wire [8:0] f1_sum = 9'(hp + (reg_ht>>1) - 1);
++wire [8:0] f1_rem = reg_ht ? 9'(f1_sum % reg_ht) : f1_sum;
++wire vSyncStartF1 = endCol && col==f1_rem;
++`else
+ wire vSyncStartF1 = endCol && col==(hp + (reg_ht>>1) - 1) % reg_ht;
++`endif
+ wire lineEnd      = endCol && col==reg_ht;
+ 
++`ifdef MISTER_DE25
++wire updateBlink;
++`else
+ reg  updateBlink;
++`endif
+ 
+ vdc_signals_v signals_v (
+ 	.clk(clk),

@@ -1,0 +1,45 @@
+diff --git a/rtl/ep.v b/rtl/ep.v
+index dee7c78db74672c9c3fc0c117ee9270d9e775eb6..a339eb15a8ff863400bec4cbcae28d475c5be77c 100644
+--- a/rtl/ep.v
++++ b/rtl/ep.v
+@@ -80,6 +80,13 @@ module ep
+ );
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire iorq, mreq, irq, rd, wr;
++wire[15:0] a;
++wire[ 7:0] d;
++wire[ 7:0] q;
++`endif
+ wire ioB4 = !iorq && a[7:0] == 8'hB4;
+ wire ioB5 = !iorq && a[7:0] == 8'hB5;
+ wire ioB6 = !iorq && a[7:0] == 8'hB6;
+@@ -93,7 +100,13 @@ reg ne28M;
+ reg ne14M;
+ 
+ reg[2:0] ce56 = 1'd1;
++`ifdef MISTER_DE25
++reg[1:0] pwr56 = 2'b00;                      // power is on clock32: two flops
++always @(negedge clock56) pwr56 <= { pwr56[0], power };
++always @(negedge clock56) if(pwr56[1]) begin
++`else
+ always @(negedge clock56) if(power) begin
++`endif
+ 	ce56 <= ce56+1'd1;
+ 	ne28M <= ~ce56[0];
+ 	ne14M <= ~ce56[0] & ~ce56[1];
+@@ -127,10 +140,12 @@ assign cep2x = ne28M;
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ wire iorq, mreq, irq, rd, wr;
+ wire[15:0] a;
+ wire[ 7:0] d;
+ wire[ 7:0] q;
++`endif
+ 
+ cpu cpu
+ (

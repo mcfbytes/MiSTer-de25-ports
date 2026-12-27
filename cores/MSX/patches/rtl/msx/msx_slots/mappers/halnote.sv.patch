@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/halnote.sv b/rtl/msx/msx_slots/mappers/halnote.sv
+index 2a48a799532f6b43eb7102ed9348c3f0fec0eff9..b7007e55c53ccb9b250580cdd644985ac7ffcc4a 100644
+--- a/rtl/msx/msx_slots/mappers/halnote.sv
++++ b/rtl/msx/msx_slots/mappers/halnote.sv
+@@ -21,6 +21,9 @@
+ //   bit 7 of 4FFF: 16 KB SRAM in 0000-3FFF
+ //   bit 7 of 6FFF: sub-mapper in 7000-7FFF, two 2 KB pages (77FF, 7FFF) from ROM 80000h
+ // 0000-3FFF without the SRAM and C000-FFFF are unmapped. Reset: block 0 everywhere.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_halnote (
+     cpu_bus_if.device_mp    cpu_bus,
+     output MSX::mapper_out_t out,           // Mapper output, merged in mappers.sv

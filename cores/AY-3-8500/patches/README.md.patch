@@ -1,0 +1,15 @@
+diff --git a/README.md b/README.md
+index 879dda88d2308cb7ab0de20ca0be9ca1c26089fa..7088fb8741c872b219016cdef6f71d75aec0f783 100644
+--- a/README.md
++++ b/README.md
+@@ -48,3 +48,10 @@ Gitlab: https://gitlab.com/TheProgrammerIncarnate
+ **Thanks to:** Sean Riddle for die photos, Alan S. and @MisterAddons for donating some MiSTer hardware
+ 
+ **Patreon supporters:** Suverman, Erika, Ewen McNeill, Dylan Lipsitz, Ewen McNeill, Alan Steremberg, and JM Blandin
++
++## DE25-Nano
++
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported and simulated, built, starts on a board.** The core's own DE10-Nano sources are unchanged; `sys/` is the framework's, taken from a newer Template (d6324f2) than upstream's release.
++
++- Quartus Prime Pro 26.3 project: `AY-3-8500_DE25`. How to build: `de25/README.md`. Decisions, size estimate, checks and the board test plan: `de25/NOTES.md`.
++- Same games, options and clock (48 MHz, exact) as on the DE10-Nano. The board has no analog video output.

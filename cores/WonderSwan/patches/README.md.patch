@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index 9bcfcdd895b862e664e15ef9e1c1b61cc6069d1c..9aaa4eaa5fbcb47840d46ee9a5e6f924c37ec981 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,18 @@
+ # [WonderSwan](https://en.wikipedia.org/wiki/WonderSwan) for [MiSTer Platform](https://github.com/MiSTer-devel/Main_MiSTer/wiki)
+ 
+ 
++# DE25-Nano
++Status: **ported and simulated, built, starts on a board.** The project is `WonderSwan_DE25`.
++The core's own DE10-Nano text is unchanged but for the port list of `emu`; `sys/` is the Template's newer one, so the DE10-Nano build must be made and checked again too.
++
++- The console runs at the DE10-Nano's exact rate, with savestates, rewind, fast forward, CPU turbo and the video options.
++- Missing: the link cable (this board has no user port, and no UART between core and Linux) and analog video.
++- No SDRAM module is needed: the core uses the memory on the board.
++- The two boot ROMs need Main v0.7.8 or later.
++- The elaboration and the core's simulations pass. Open: the first Quartus Prime Pro build, and the SDRAM clock phase, which must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ # HW Requirements
+ SDRam module of any size is required
+ 

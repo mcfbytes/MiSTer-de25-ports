@@ -1,0 +1,83 @@
+diff --git a/rtl/hps_cd_sector_cache.sv b/rtl/hps_cd_sector_cache.sv
+index 974e36e88feeca29f23a83f09159bb2bcd5e29d5..18e813d123d287336b6a25033a28f9f75e8aa953 100644
+--- a/rtl/hps_cd_sector_cache.sv
++++ b/rtl/hps_cd_sector_cache.sv
+@@ -3,7 +3,11 @@ module hps_cd_sector_cache (
+     input reset,
+ 
+     // HPS IO for CD data
++`ifdef MISTER_DE25
++    output [31:0] cd_hps_lba,
++`else
+     output bit [31:0] cd_hps_lba,
++`endif
+     output bit cd_hps_req,
+     input cd_hps_ack,
+     input cd_hps_data_valid,
+@@ -47,6 +51,11 @@ module hps_cd_sector_cache (
+         .q(cache_readout)
+     );
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit empty_fifo_latch;
++`endif
++
+     always_ff @(posedge clk) begin
+         if (reset || empty_fifo_latch) begin
+             cache_wrpos <= 0;
+@@ -76,6 +85,20 @@ module hps_cd_sector_cache (
+     // Used to detect edges of cd_hps_ack
+     bit cd_hps_ack_q = 0;
+ 
++`ifdef MISTER_DE25
++    // The mailbox sends a request with its LBA once. A seek under it changes lba only: the host serves the old sector,
++    // which empty_fifo_latch throws away as it does on the DE10 (de25/NOTES.md, "Links").
++    bit [31:0] lba;
++    bit [31:0] lba_held;
++    bit lba_hold = 0;
++    assign cd_hps_lba = lba_hold ? lba_held : lba;
++
++    always_ff @(posedge clk) begin
++        lba_hold <= cd_hps_req || cd_hps_ack;
++        if (!lba_hold) lba_held <= lba;
++    end
++`endif
++
+     wire at_least_one_sector_in_cache = sector_size_calibrated && cache_level >= ADDR_WIDTH'(sector_size);
+ `ifdef VERILATOR
+     // During simulation, data flow is guaranteed. Use the cache when at least one sector has been loaded
+@@ -107,7 +130,9 @@ module hps_cd_sector_cache (
+ 
+     // When seeking, we want to reset this cache
+     // All active transactions, reading from HPS or writing to CDIC have to be finished first
++`ifndef MISTER_DE25
+     bit empty_fifo_latch;
++`endif
+ 
+     always_ff @(posedge clk) begin
+         cd_hps_ack_q <= cd_hps_ack;
+@@ -128,7 +153,11 @@ module hps_cd_sector_cache (
+             empty_fifo_latch <= 0;
+         end else begin
+             if (cd_hps_ack_q && !cd_hps_ack && !seek_lba_valid && !empty_fifo_latch) begin
++`ifdef MISTER_DE25
++                lba <= lba + 1;
++`else
+                 cd_hps_lba <= cd_hps_lba + 1;
++`endif
+             end
+ 
+             if (cd_hps_ack_q && !cd_hps_ack && !sector_size_calibrated) begin
+@@ -141,7 +170,11 @@ module hps_cd_sector_cache (
+             if (seek_lba_valid) begin
+                 empty_fifo_latch <= 1;
+                 seeking_time_cnt <= config_disable_seek_time ? 1 : kSeekTime;
++`ifdef MISTER_DE25
++                lba <= seek_lba;
++`else
+                 cd_hps_lba <= seek_lba;
++`endif
+                 reading_active <= 1;
+             end else if (sector_tick && seeking_time_cnt != 0) begin
+ 

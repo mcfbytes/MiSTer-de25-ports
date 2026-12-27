@@ -1,0 +1,11 @@
+diff --git a/de25/de10_revision b/de25/de10_revision
+index 2e883a48ff813cd0bfc3911880e28102a4f2f0ed..1843535c65d87096f0f6772ce46faa2dcc2b447c 100644
+--- a/de25/de10_revision
++++ b/de25/de10_revision
+@@ -1,4 +1,3 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The DE10 project this port is of: the revision (X of X.qsf) the DE10 release is built from. port-check.py compares
+-# its SDC files and macros with the DE25 build's. A "source <file>" line below it names a Tcl file whose name the qsf computes.
+-Template
++# The DE10 project this port is of: the revision (X of X.qsf) the DE10 release is built from.
++AY-3-8500

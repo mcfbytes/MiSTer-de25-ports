@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/AY-3-8500-MiSTer",
+  "commit": "258823577868d6b039cd2d2f226cc08898ac5f5a"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "e15e60bb30beb17d464e0fa6200e97876ee82389"
+}

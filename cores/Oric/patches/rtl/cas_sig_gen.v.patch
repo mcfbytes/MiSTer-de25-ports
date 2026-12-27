@@ -1,0 +1,104 @@
+diff --git a/rtl/cas_sig_gen.v b/rtl/cas_sig_gen.v
+index ab1183fab54f38ac0d1369c7fbdadb383d7ef969..1aec1cabbe950bb3537b6427469c0306e8a81aff 100644
+--- a/rtl/cas_sig_gen.v
++++ b/rtl/cas_sig_gen.v
+@@ -4,7 +4,11 @@ module cas_sig_gen(
+   input start,
+   input gap,
+   input [7:0] din,
++`ifdef MISTER_DE25
++  output done,
++`else
+   output reg done,
++`endif
+   output dout
+ );
+ 
+@@ -18,11 +22,16 @@ reg [3:0] nbit;
+ reg [3:0] parity;
+ reg [13:0] data;
+ reg [7:0] gap_bit_cnt;
++`ifdef MISTER_DE25
++reg done_r;
++`endif
+ reg en, tape_bit;
+ wire emit_bit;
+ 
++`ifndef MISTER_DE25
+ wire pulse;
+ 
++`endif
+ initial begin
+   en = 0;
+   nbit = 0;
+@@ -30,11 +39,22 @@ initial begin
+ end
+ 
+ 
++`ifdef MISTER_DE25
++// `start` lasts one clock. Upstream loads on it at once, asynchronously; here on the next edge, with both outputs masked until then.
++assign dout = (en & ~start) ? (data[0] ? (div >= 4354) : (div >= 6530)) : 1'b0;
++assign done = done_r & ~start;
++
++`else
+ assign dout = en ? (data[0] ? (div >=0 && div < 4354  ? 1'b0 : 1'b1) : (div >=0 && div < 6530 ? 1'b0 : 1'b1)) : 1'b0;
+ 
++`endif
+ assign emit_bit = (nbit == 4'd9 && ~gap) ? parity[0] : data[0];
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) begin
++`else
+ always @(posedge clk or posedge start) begin
++`endif
+ 	if (start) div <= 14'd0;
+ 	else if (en) begin
+ 		if((emit_bit && div == 8707) || (~emit_bit && div == 15238)) div <= 14'd0;
+@@ -42,12 +62,21 @@ always @(posedge clk or posedge start) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clk or posedge reset) begin
++`else
+ always @(posedge clk or posedge start or posedge reset) begin
++`endif
+ 	if(reset) begin
+ 		en <= 1'b0;
++`ifdef MISTER_DE25
++		done_r <= 1'b0;
++		parity <= 4'd1;
++`else
+ 		done <= 1'b0;
+ 		parity <= 4'd1;
+ 		parity <= 4'd1;
++`endif
+ 		nbit <= 4'd0;
+ 		data <= 14'd0;
+ 		gap_bit_cnt <= 8'h00;
+@@ -55,8 +84,13 @@ always @(posedge clk or posedge start or posedge reset) begin
+ 	
+ 	else begin
+ 		if(start) begin
++`ifdef MISTER_DE25
++			en <= 1'b1;
++			done_r <= 1'b0;
++`else
+ 			en <= 1'b1;
+ 			done <= 1'b0;
++`endif
+ 			parity <= 4'd1;
+ 			nbit <= 4'd0;
+ 			data <= gap ? 14'h3FFF : { 5'b11111, din, 1'b0};
+@@ -75,7 +109,11 @@ always @(posedge clk or posedge start or posedge reset) begin
+ 				end
+ 				if (nbit == 4'd13 || (gap_bit_cnt == 8'd100)) begin
+ 				  en <= 1'b0;
++`ifdef MISTER_DE25
++				  done_r <= 1'b1;
++`else
+ 				  done <= 1'b1;
++`endif
+ 				end
+ 			end
+ 		end

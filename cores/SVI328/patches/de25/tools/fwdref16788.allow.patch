@@ -1,0 +1,10 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..2905bcca29ca16b2d7129ef3bcd5163ed9415a17 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,5 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# Svi328.sv: the 12 MHz accumulator's bit 0 is constant (its steps are even), as on the DE10
++Svi328.sv acc[0]

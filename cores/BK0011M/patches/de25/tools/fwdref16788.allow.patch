@@ -1,0 +1,13 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..f6d5829d27cfa4ba64781c2b49f3d82faeffdc7b 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,8 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# Bits of registers that no text writes: they stay at their initial value, 0, as on the DE10
++BK0011M.sv mouse_state[4]
++keyboard.sv reg660[15]
++keyboard.sv reg662[15]
++video.sv reg664[15]

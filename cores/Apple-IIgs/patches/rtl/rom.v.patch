@@ -1,0 +1,25 @@
+diff --git a/rtl/rom.v b/rtl/rom.v
+index b818bc852e4e04b2aa351b32b9ea876a4c4d643f..17e25172d5ca5e40b3c4ab70bf61b7834c031191 100644
+--- a/rtl/rom.v
++++ b/rtl/rom.v
+@@ -14,6 +14,10 @@ module rom
+ 	output reg [DW-1:0] q,
+ 	input  wire[AW-1:0] address
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++reg[DW-1:0] d[(2**AW)-1:0];
++`endif
+ //-------------------------------------------------------------------------------------------------
+ 
+     initial begin
+@@ -21,7 +25,9 @@ module rom
+         $readmemh(memfile, d);
+     end
+ 
++`ifndef MISTER_DE25
+ reg[DW-1:0] d[(2**AW)-1:0];
++`endif
+ 
+ // Synchronous read (FPGA compatible - 1 cycle latency)
+ // VGC must pre-fetch ROM data to compensate for this latency

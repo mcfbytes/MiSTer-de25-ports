@@ -1,0 +1,109 @@
+diff --git a/rtl/3DO/CLIO_mem.sv b/rtl/3DO/CLIO_mem.sv
+index 97b913c4d19c2ad04ca5f9ac2d5c9d515d20c65c..7beda36f6d19e8dd69f9fcfb085b16278e3b1fec 100644
+--- a/rtl/3DO/CLIO_mem.sv
++++ b/rtl/3DO/CLIO_mem.sv
+@@ -1,6 +1,8 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 
+ module CLIO_DMA_FIFO (
+ 	input	        CLK,
+@@ -64,7 +66,11 @@ module CLIO_DMA_FIFO (
+ 											  	
+ `else 
+ 	
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),
+@@ -144,7 +150,11 @@ module CLIO_DSP_NRAM
+ 
+ 	wire [15: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (WD),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -218,7 +228,11 @@ module CLIO_DSP_EIRAM (
+ 
+ 	wire [15: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (WD),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -293,7 +307,11 @@ module CLIO_DSP_EORAM (
+ 
+ 	wire [15: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (WD),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -394,7 +412,11 @@ module CLIO_DSP_FIFO (
+ `else 
+ 	
+ 	wire [15: 0] sub_wire0;
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),
+@@ -447,9 +469,11 @@ module CLIO_COL_TBL (
+ 	output    [ 7: 0] DOUT
+ );
+ 	
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 	
+ `ifdef SIM
+ 
+@@ -472,7 +496,11 @@ module CLIO_COL_TBL (
+ 
+ 	wire [ 7: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),
+@@ -546,7 +574,11 @@ module CLIO_DSP_IRAM (
+ 
+ 	wire [15: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (WD),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),

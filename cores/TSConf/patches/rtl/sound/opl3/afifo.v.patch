@@ -1,0 +1,11 @@
+diff --git a/rtl/sound/opl3/afifo.v b/rtl/sound/opl3/afifo.v
+index 78863247ffdbbbe9ffb027db27f6224b3f613781..ddd810f156fe42e5b13fa26c9f8326324dc6dbf4 100644
+--- a/rtl/sound/opl3/afifo.v
++++ b/rtl/sound/opl3/afifo.v
+@@ -813,3 +813,6 @@ module afifo #(
+ `endif
+ // }}}
+ endmodule
++`ifdef MISTER_DE25
++`default_nettype wire     // for the files read after this one
++`endif

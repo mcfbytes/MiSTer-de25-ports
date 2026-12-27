@@ -1,0 +1,40 @@
+diff --git a/rtl/es5503.v b/rtl/es5503.v
+index 430432ec9a8215a8d3f424a5460100baf14f6bec..4a36a6af59ca696cdca8c6324a87237da1a7e95c 100644
+--- a/rtl/es5503.v
++++ b/rtl/es5503.v
+@@ -51,6 +51,15 @@ module es5503
+    reg        current_refresh;
+    reg        scan_off;
+ 
++`ifdef MISTER_DE25
++   (* ramstyle = "M20K, no_rw_check" *) reg [7:0]  mem_freq_low    [0:31];
++   (* ramstyle = "M20K, no_rw_check" *) reg [7:0]  mem_freq_high   [0:31];
++   (* ramstyle = "M20K, no_rw_check" *) reg [7:0]  mem_volume      [0:31];
++   (* ramstyle = "M20K, no_rw_check" *) reg [7:0]  mem_sample_data [0:31];
++   (* ramstyle = "M20K, no_rw_check" *) reg [7:0]  mem_table_ptr   [0:31];
++   (* ramstyle = "M20K, no_rw_check" *) reg [7:0]  mem_table_size  [0:31];
++   (* ramstyle = "M20K, no_rw_check" *) reg [23:0] mem_accumulator [0:31];
++`else
+    (* ramstyle = "M10K, no_rw_check" *) reg [7:0]  mem_freq_low    [0:31];
+    (* ramstyle = "M10K, no_rw_check" *) reg [7:0]  mem_freq_high   [0:31];
+    (* ramstyle = "M10K, no_rw_check" *) reg [7:0]  mem_volume      [0:31];
+@@ -58,6 +67,7 @@ module es5503
+    (* ramstyle = "M10K, no_rw_check" *) reg [7:0]  mem_table_ptr   [0:31];
+    (* ramstyle = "M10K, no_rw_check" *) reg [7:0]  mem_table_size  [0:31];
+    (* ramstyle = "M10K, no_rw_check" *) reg [23:0] mem_accumulator [0:31];
++`endif
+ 
+    reg [31:0] v_f0, v_f1, v_vol, v_sdata, v_tptr, v_tsize, v_acc;
+    reg [7:0]  r_control [31:0];
+@@ -254,7 +264,11 @@ module es5503
+       end
+    endfunction
+ 
++`ifdef MISTER_DE25
++   (* ramstyle = "M20K" *) reg signed [17:0] vol_rom [0:255];
++`else
+    (* ramstyle = "M10K" *) reg signed [17:0] vol_rom [0:255];
++`endif
+    integer vi;
+    initial begin
+       for (vi = 0; vi < 256; vi = vi + 1)

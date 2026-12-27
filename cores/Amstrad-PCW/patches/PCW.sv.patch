@@ -1,0 +1,130 @@
+diff --git a/PCW.sv b/PCW.sv
+index 0434b1c545f251a684c87edc0e7b2818e6e7e8c1..b62cc253983688d4ac432c63a9d3a18c32b00bba 100644
+--- a/PCW.sv
++++ b/PCW.sv
+@@ -8,6 +8,16 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [63:0] status;
++wire        ioctl_download;
++wire        LED;
++wire        ce_pix;
++wire [23:0] RGB;
++wire        HSync,VSync,HBlank,VBlank;
++wire [13:0] audiomix_l, audiomix_r;
++`endif
+ assign VGA_F1=0;
+ assign VGA_SCALER = 0;
+ assign VGA_DISABLE = 0;
+@@ -20,7 +30,9 @@ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign USER_OUT = '1;
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ assign ADC_BUS  = 'Z;
++`ifndef MISTER_DE25
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign BUTTONS = 0;
+ 
+@@ -53,7 +65,11 @@ video_freak video_freak
+ //	"O89,Clockspeed (MHz),4.00(1x),8.00(2x),16.00(4x),32.00(x8);",
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Amstrad PCW;", `SYS_LW_CAPS ";",
++`else
+ 	"Amstrad PCW;;",
++`endif
+ 	"S0,DSK,Mount A:;",
+ 	"S1,DSK,Mount B:;",
+ 	"-;",
+@@ -85,6 +101,18 @@ localparam CONF_STR = {
+ 
+ wire locked;
+ (* preserve *) wire clk_sys;
++`ifdef MISTER_DE25
++wire clk_sdram;   // clk_sys at SDRAM_CLK's phase (de25/core_mhz)
++pll pll
++(
++	.refclk   (CLK_50M),
++	.rst      (1'b0),
++	.outclk_0 (clk_sys), // 64 MHz
++	.outclk_1 (clk_sdram),
++	.locked   (locked)
++);
++de25_sdram_clk sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ pll pll
+ (
+ 	.refclk   (CLK_50M),
+@@ -92,10 +120,15 @@ pll pll
+ 	.outclk_0 (clk_sys), // 32 MHz
+ 	.locked	  (locked)
+ );
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [15:0] ioctl_addr;
+ wire  [7:0] ioctl_data;
+@@ -122,7 +155,9 @@ wire [24:0] ps2_mouse;
+ wire [21:0] gamma_bus;
+ 
+ wire [15:0] joystick_0, joystick_1;
++`ifndef MISTER_DE25
+ wire LED;
++`endif
+ wire        freeze_sync;
+ 
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(0), .VDNUM(2)) hps_io
+@@ -169,7 +204,19 @@ assign sd_lba[1]=sd_lba_0;
+ 
+ 
+ wire palette_download = ioctl_download && (ioctl_index == 3);
++`ifdef MISTER_DE25
++// a register, as it clears flops asynchronously in ce_generator, psg and T80; RESET is on the link's clock
++wire      reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++reg [1:0] lock_s = 2'b00;
++reg       reset = 1'b1;
++always @(posedge clk_sys) begin
++	lock_s <= {lock_s[0], locked};
++	reset  <= reset_sys | ~lock_s[1] | status[0] | buttons[1];
++end
++`else
+ wire reset = RESET | ~locked | status[0] | buttons[1];
++`endif
+ 
+ // Palette download
+ reg [127:0] palette = 128'h00000032cd320000ff00ffff00000000;
+@@ -238,9 +285,11 @@ pcw_core pcw_core
+ );
+ 
+ ///////////////////////////////////////////////////
++`ifndef MISTER_DE25
+ wire        ce_pix;
+ wire [23:0] RGB;
+ wire        HSync,VSync,HBlank,VBlank;
++`endif
+ 
+ wire  [2:0] scale = status[3:1];
+ wire  [2:0] sl = scale > 1'd1 ? scale - 1'd1 : 3'd0;
+@@ -263,7 +312,9 @@ video_mixer #( .GAMMA(1)) video_mixer
+ 	.R({RGB[23:16]})
+ );
+ 
++`ifndef MISTER_DE25
+ wire  [13:0] audiomix_l, audiomix_r;
++`endif
+ // Unsigned samples, as in the original core: the whole 14-bit range fits shifted by two,
+ // so there is no overflow and no 6 dB loss. The framework removes the DC offset.
+ assign AUDIO_L={audiomix_l,2'b00};

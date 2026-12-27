@@ -1,0 +1,18 @@
+diff --git a/Readme.md b/Readme.md
+index a9ba787bfabfe66b0135daae7051fb24a37f33bf..55917bcbaf542d5b929ae878406e96be698b135d 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -12,4 +12,11 @@ The screen of the Adventure Vision was a strip of 40 LEDs that reflected off a r
+  2   4  JS  4   2
+    3          3
+ ```
+-There are two sets of buttons, intended for multiplayer, which have slightly different layouts. On the core, both the first and second player controllers will have full access to the controls.
+\ No newline at end of file
++There are two sets of buttons, intended for multiplayer, which have slightly different layouts. On the core, both the first and second player controllers will have full access to the controls.
++
++## DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported, simulated, not built, not run on a board.** The DE10-Nano text of the core is unchanged, but `sys/` on this branch is the DE25 framework's and expects a newer `emu` port list: build DE10-Nano images from the upstream repository, not from this branch.
++
++- Quartus Prime Pro 26.3 project: `AdventureVision_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, checks, risks and the board test plan: `de25/NOTES.md`.
++- The same clocks as on the DE10-Nano (11 and 44 MHz, exact), and every option of the menu.
++- The core does not use the SDRAM or DDR memory. There is no analog video on this board.

@@ -1,0 +1,323 @@
+diff --git a/rtl/ddram.sv b/rtl/ddram.sv
+index f2cea30c39511bc0f7dee48ab50f614ef6ceb697..7577e96f9f253e7e4888c0951375789738ce8720 100644
+--- a/rtl/ddram.sv
++++ b/rtl/ddram.sv
+@@ -22,22 +22,38 @@ module ddram
+ 	output         io_busy,
+ 	
+ 	input  [14: 1] nvram_addr,
++`ifdef MISTER_DE25
++	output logic [15: 0] nvram_dout,
++`else
+ 	output [15: 0] nvram_dout,
++`endif
+ 	input  [15: 0] nvram_din,
+ 	input          nvram_rd,
+ 	input          nvram_wr,
++`ifdef MISTER_DE25
++	output logic   nvram_busy,
++`else
+ 	output         nvram_busy,
++`endif
+ 
+ 	input          sclk,
+ 	input  [19: 2] laddr,
+ 	input  [15: 0] ldin,
++`ifdef MISTER_DE25
++	output logic [15: 0] ldout,
++`else
+ 	output [15: 0] ldout,
++`endif
+ 	input          lras,
+ 	input  [ 1: 0] lwe,
+ 	input          lrd,
+ 	input  [19: 2] raddr,
+ 	input  [15: 0] rdin,
++`ifdef MISTER_DE25
++	output logic [15: 0] rdout,
++`else
+ 	output [15: 0] rdout,
++`endif
+ 	input          rras,
+ 	input  [ 1: 0] rwe,
+ 	input          rrd,
+@@ -50,11 +66,20 @@ module ddram
+ 	input          brwr,
+ 	input          brrd,
+ 	input          bfw,
++`ifdef MISTER_DE25
++	output logic [ 9: 2] ba,
++`else
+ 	output [ 9: 2] ba,
++`endif
+ 	input  [63: 0] bin,
+ 	output [63: 0] bout,
++`ifdef MISTER_DE25
++	output logic   blte,
++	output logic   brte,
++`else
+ 	output         blte,
+ 	output         brte,
++`endif
+ 	output         bbusy
+ );
+ 
+@@ -91,6 +116,10 @@ module ddram
+ 	reg  [  3:  0] io_write_be;
+ 	reg  [ 21:  2] io_read_addr;
+ 	reg  [ 31:  0] io_rbuf;
++`ifdef MISTER_DE25
++	reg  [ 63:  0] io_rword;              // the memory word at io_read_addr: its other half needs no second read
++	reg            io_rword_v = 0;
++`endif
+ 	reg  [ 14:  1] nvram_write_addr;
+ 	reg  [ 15:  0] nvram_write_data;
+ 	reg  [ 14:  1] nvram_read_addr;
+@@ -109,6 +138,24 @@ module ddram
+ 	reg            vram_fw_brd,vram_fw_bwr;
+ 	wire [ 19:  3] vram_fw_raddr1 = rwe || rrd ? raddr[19:3] : laddr[19:3];
+ 	wire           vram_fw_q1;
++`ifdef MISTER_DE25
++	// de25/rtl/p3do_vram_a5.sv: a single clear whose word is not on the RAM's output holds state 0 for one clock
++	reg            vram_fw_burst;
++	wire           vram_fw_hold;
++	VRAM_FW #(18) vram_fw
++	(
++		.CLK(clk),
++		.ADDR1(vram_fw_brd || vram_fw_bwr ? vram_fw_baddr : vram_fw_raddr1),
++		.WREN1(vram_fw_bwr),
++		.BLIND1(vram_fw_burst),
++		.Q1(vram_fw_q1),
++		.HOLD(vram_fw_hold),
++		
++		.ADDR2(rst ? vram_fw_init_addr : bladdr[19:7]),
++		.DATA2(rst ? 16'h0000 : 16'hFFFF),
++		.WREN2(bfw)
++	);
++`else
+ 	VRAM_FW #(18) vram_fw
+ 	(
+ 		.CLK1(clk),
+@@ -123,6 +170,7 @@ module ddram
+ 		.WREN2(bfw),
+ 		.Q2()
+ 	);
++`endif
+ 	
+ 	wire [ 31:  0] vram_fw_data;
+ 	wire [ 31:  0] vram_color_q;
+@@ -182,6 +230,9 @@ module ddram
+ 		
+ 		if (rst) begin
+ 			read_lbusy <= 0;
++`ifdef MISTER_DE25
++			read_laddr <= '1;          // no line: the last 16 KB is block RAM and never looked up here
++`endif
+ 		end else if (lrd && !old_lrd && lras && old_lras) begin
+ 			read_laddr <= laddr;
+ 			if (read_laddr[19:7] != laddr[19:7]) begin
+@@ -190,6 +241,9 @@ module ddram
+ 		end
+ 		if (rst) begin
+ 			read_rbusy <= 0;
++`ifdef MISTER_DE25
++			read_raddr <= '1;
++`endif
+ 		end else if (rrd && !old_rrd && rras && old_rras) begin
+ 			read_raddr <= raddr;
+ 			if (read_raddr[19:7] != raddr[19:7]) begin
+@@ -243,6 +297,16 @@ module ddram
+ 		
+ 		old_io_rd <= io_rd;
+ 		old_io_we <= |io_we;
++`ifdef MISTER_DE25
++		// a reset takes no accepted request back: the transfer it began ends, and its word must have an owner
++		if (io_rd && !old_io_rd) begin
++			io_read_addr <= io_addr;
++			if (!io_rword_v || io_read_addr[21:3] != io_addr[21:3]) io_read_busy <= 1;
++		end
++		if (|io_we && !old_io_we) io_write_busy <= 1;
++		// without the last term every write goes out twice, and a word that comes behind a held second one is lost
++		if (io_write_busy && !io_write_pend && !io_write_pend2) begin
++`else
+ 		if (rst && !old_rst) begin
+ 			io_read_busy <= 0;
+ 		end else if (io_rd && !old_io_rd) begin
+@@ -255,6 +319,7 @@ module ddram
+ 			io_write_busy <= 1;
+ 		end
+ 		if (io_write_busy && !io_write_pend) begin
++`endif
+ 			io_write_pend <= 1;
+ 		end
+ 		if (io_write_pend && !io_write_pend2) begin
+@@ -267,15 +332,23 @@ module ddram
+ 		
+ 		old_nvram_rd <= nvram_rd;
+ 		old_nvram_wr <= nvram_wr;
++`ifdef MISTER_DE25
++		if (nvram_rd && !old_nvram_rd) begin
++`else
+ 		if (rst && !old_rst) begin
+ 			nvram_read_busy <= 0;
+ 		end else if (nvram_rd && !old_nvram_rd) begin
++`endif
+ 			nvram_read_addr <= nvram_addr;
+ 			nvram_read_busy <= 1;
+ 		end
++`ifdef MISTER_DE25
++		if (nvram_wr && !old_nvram_wr) begin
++`else
+ 		if (rst && !old_rst) begin
+ 			nvram_write_busy <= 0;
+ 		end else if (nvram_wr && !old_nvram_wr) begin
++`endif
+ 			nvram_write_addr <= nvram_addr;
+ 			nvram_write_data <= nvram_din;
+ 			nvram_write_busy <= 1;
+@@ -283,21 +356,45 @@ module ddram
+ 		
+ 		{blte,brte} <= '0;
+ 		{lcache_load,rcache_load} <= '0;
++`ifdef MISTER_DE25
++		{lcache_wren,rcache_wren} <= '0;   // one clock: a BUSY in state 6 would write the next strobe's masked bytes too
++`endif
+ 		vram_fw_bwr <= 0;
++`ifdef MISTER_DE25
++		// a reset does not cut a transfer: sys/de25/ddr_ll.sv waits for every beat of a write burst, with no way out
++		// read data comes when it comes: DDRAM_BUSY holds commands and write beats only
++		if (DDRAM_BUSY && !(DDRAM_DOUT_READY && (state == 4'd2 || state == 4'd7 || state == 4'd9 || state == 4'd11))) begin
++			// a write that DDRAM_BUSY keeps from being taken at once holds the bus, or the next one would replace it
++			if (write_lpend && !rst) write_lbusy <= 1;
++			if (write_rpend && !rst) write_rbusy <= 1;
++`else
+ 		if (rst && !old_rst) begin
+ 			state <= 0;
+ 		end else if (DDRAM_BUSY) begin
++`endif
+ 			case (state)
+ 				4'd1: if (blte || brte) begin
+ 					bin_save		<= bin;
+ 					burst_interrupted <= 1;
+ 				end
+ 			endcase
++`ifdef MISTER_DE25
++		end else begin
++			if (!DDRAM_BUSY) begin
++				ram_write <= 0;
++				ram_read  <= 0;
++			end
++			case (state)
++				0: if (!vram_fw_hold) begin
++					vram_fw_burst <= burst_write_lbusy | burst_write_rbusy;
++					if (rst) wpos <= '0;       // a row cut after its first half: the next one starts at its first half
++`else
+ 		end else if (!DDRAM_BUSY) begin
+ 			ram_write <= 0;
+ 			ram_read  <= 0;
+ 			case (state)
+ 				0: begin
++`endif
+ 					if (burst_write_lbusy) begin 
+ 						burst_lact <= 1;
+ 						if (burst_write_rbusy && burst_raddr == burst_laddr) burst_ract <= 1;
+@@ -447,6 +544,9 @@ module ddram
+ 					ram_din		<= burst_interrupted ? bin_save : bin;
+ 					ram_write 	<= 1;
+ 					ram_ba      <= {{2{burst_lact}},{2{burst_ract}},{2{burst_lact}},{2{burst_ract}}};
++`ifdef MISTER_DE25
++					if (rst) ram_ba <= '0;     // the rest of a cut burst writes nothing
++`endif
+ 					burst_interrupted <= 0;
+ 					
+ 					vram_fw_baddr <= vram_fw_baddr + 17'h00001;
+@@ -456,6 +556,9 @@ module ddram
+ 						blte <= burst_lact;
+ 						brte <= burst_ract;
+ 						vram_fw_bwr <= 1;
++`ifdef MISTER_DE25
++						if (rst) vram_fw_bwr <= 0;
++`endif
+ 					end
+ 					wpos <= wpos + 8'd1;
+ 					if (wpos == 8'd127) begin
+@@ -536,7 +639,12 @@ module ddram
+ 				end
+ 				
+ 				4'd9: if (DDRAM_DOUT_READY) begin
++`ifdef MISTER_DE25
++					io_rword <= DDRAM_DOUT;
++					io_rword_v <= 1;
++`else
+ 					io_rbuf <= !io_read_addr[2] ? DDRAM_DOUT[63:32] : DDRAM_DOUT[31:0];
++`endif
+ 					io_read_busy <= 0;
+ 					state <= 4'd0;
+ 				end
+@@ -553,6 +661,9 @@ module ddram
+ 				end
+ 			endcase
+ 		end
++`ifdef MISTER_DE25
++		if (rst || io_write_busy || nvram_write_busy) io_rword_v <= 0;
++`endif
+ 	end
+ 	
+ 	wire [ 63:  0] dout = vram_fw_q1 ? {2{vram_fw_data}} : dout_buf;
+@@ -575,10 +686,19 @@ module ddram
+ 	
+ 	
+ 	assign bout = dout;
++`ifdef MISTER_DE25
++	// also a posted write that is not taken at this clock: the next strobe would replace it
++	assign busy = write_lbusy | write_rbusy | read_lbusy | read_rbusy | ((write_lpend | write_rpend) & (DDRAM_BUSY | (|state) | vram_fw_hold));
++`else
+ 	assign busy = write_lbusy | write_rbusy | read_lbusy | read_rbusy;
++`endif
+ 	assign bbusy = burst_read_lbusy | burst_read_rbusy | burst_write_lbusy | burst_write_rbusy;
+ 	
++`ifdef MISTER_DE25
++	assign io_dout = !io_read_addr[2] ? io_rword[63:32] : io_rword[31:0];
++`else
+ 	assign io_dout = io_rbuf;
++`endif
+ 	assign io_busy = io_read_busy | io_write_busy;
+ 	
+ 	always_comb begin
+@@ -592,7 +712,11 @@ module ddram
+ 	assign DDRAM_CLK      = clk;
+ 	assign DDRAM_BURSTCNT = ram_burst;
+ 	assign DDRAM_BE       = ram_ba;
++`ifdef MISTER_DE25
++	assign DDRAM_ADDR     = {4'b0000, ram_address[27:3]}; // DDRAM2: the memory is the core's own
++`else
+ 	assign DDRAM_ADDR     = {4'b0011, ram_address[27:3]}; // RAM at 0x30000000
++`endif
+ 	assign DDRAM_RD       = ram_read;
+ 	assign DDRAM_DIN      = ram_din;
+ 	assign DDRAM_WE       = ram_write;
+@@ -616,7 +740,11 @@ module ddr_cache_ram #(parameter wa = 3) (
+ 
+ 	wire [31:0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (data),
+ 				.inclock (clock),
+ 				.rdaddress (rdaddress),
+@@ -657,6 +785,7 @@ module ddr_cache_ram #(parameter wa = 3) (
+ 	
+ endmodule
+ 
++`ifndef MISTER_DE25
+ module VRAM_FW 
+ #( parameter addr_width = 18 )
+ (
+@@ -791,3 +920,4 @@ module VRAM_COLOR #(parameter addr_width = 18)
+ 	assign Q = sub_wire0;
+ 	
+ endmodule
++`endif

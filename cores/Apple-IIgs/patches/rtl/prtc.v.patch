@@ -1,0 +1,16 @@
+diff --git a/rtl/prtc.v b/rtl/prtc.v
+index e37da7a5756bf3a53c5fd95372012a5eb8b5b23f..34041462f1a20f3b148f44c3d8c01221f53b52be 100644
+--- a/rtl/prtc.v
++++ b/rtl/prtc.v
+@@ -25,7 +25,11 @@ module prtc(
+   output       pram_dirty_stb
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] pram [0:255];
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] pram [0:255];
++`endif
+ reg [7:0]  pram_q;
+ reg [7:0]  bk_q_reg;
+ reg [31:0] clock_data;

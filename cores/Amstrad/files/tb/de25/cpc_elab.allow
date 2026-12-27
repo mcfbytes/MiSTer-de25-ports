@@ -1,0 +1,57 @@
+# file|tag|a regular expression for the message|reason. An entry that fits nothing fails.
+Amstrad.sv|PINCONNECTEMPTY|'DataBusOut'|an output of the Dandanator
+Amstrad.sv|PINCONNECTEMPTY|'nNMI'|an output of the Dandanator
+Amstrad.sv|PINCONNECTEMPTY|'CHG_Rxd'|an output of the Dandanator
+Amstrad.sv|PINCONNECTEMPTY|'freeze_sync'|an output of video_mixer
+rtl/Amstrad_motherboard.v|PINCONNECTEMPTY|'CCLK'|an output of the gate array
+rtl/Amstrad_motherboard.v|PINCONNECTEMPTY|'CASAD_N'|an output of the gate array
+rtl/Amstrad_motherboard.v|PINCONNECTEMPTY|'MWE_N'|an output of the gate array
+rtl/Amstrad_motherboard.v|PINCONNECTEMPTY|'RAMRD_N'|an output of the gate array
+rtl/Amstrad_motherboard.v|PINCONNECTEMPTY|'SYNC_N'|an output of the gate array
+rtl/Amstrad_motherboard.v|PINCONNECTEMPTY|'opb'|an output of the 8255
+rtl/u765/u765.sv|PINCONNECTEMPTY|'q_a'|an output of the track information RAM
+Amstrad.sv|PINMISSING|'EXT_BUS' \(inout\)|hps_io, for cores with a second host port
+Amstrad.sv|PINMISSING|'info' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'info_req' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ioctl_din' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ioctl_upload_index' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ioctl_upload_req' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'new_vmode' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'video_rotated' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'save_idle' \(input\)|hps_io, for the DE25's save word: open reads 0, not known to the host
+Amstrad.sv|PINMISSING|'sd_blk_cnt' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ps2_kbd_clk_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ps2_kbd_data_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ps2_kbd_led_status' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ps2_kbd_led_use' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ps2_mouse_clk_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'ps2_mouse_data_in' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_0_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_0_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_1_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_1_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_2_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_2_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_3_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_3_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_4_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_4_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_5_ffb' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|PINMISSING|'joystick_5_rumble' \(input\)|hps_io: a feature this core has not; it reads 0, as on the DE10
+Amstrad.sv|WIDTHEXPAND|Output port connection 'sd_buff_addr' expects 14 bits .* generates 9 bits|hps_io: the upper bits are not used, as on the DE10
+Amstrad.sv|WIDTHEXPAND|Output port connection 'joystick_0' expects 32 bits .* generates 7 bits|hps_io: the upper bits are not used, as on the DE10
+Amstrad.sv|WIDTHEXPAND|Output port connection 'joystick_1' expects 32 bits .* generates 7 bits|hps_io: the upper bits are not used, as on the DE10
+Amstrad.sv|WIDTHEXPAND|Output port connection 'status' expects 128 bits .* generates 64 bits|hps_io: the upper bits are not used, as on the DE10
+Amstrad.sv|WIDTHEXPAND|Output port connection 'ioctl_addr' expects 27 bits .* generates 25 bits|hps_io: the upper bits are not used, as on the DE10
+Amstrad.sv|WIDTHEXPAND|Output port connection 'ioctl_index' expects 16 bits .* generates 8 bits|hps_io: the upper bits are not used, as on the DE10
+Amstrad.sv|SYNCASYNCNET|emu.gamma_bus'|the framework's bus from hps_io to video_mixer: clock and data in one vector
+Amstrad.sv|SYNCASYNCNET|emu.reset'|a register of clk_sys; the asynchronous resets that it feeds are in the same clock, as on the DE10
+rtl/YM2149.sv|SYNCASYNCNET|psg_left__RESET'|PlayCity's reset, from registers of the same clock, as on the DE10
+rtl/hid.sv|UNSIGNED|Comparison is constant due to unsigned arithmetic|upstream text of a mouse that never moves here: its ps2_mouse is tied to 0 (the mice are in Amstrad.sv)
+cpc_dandanator.vhd|ghdl|port "nNMI" is never assigned|the core leaves this output open
+sys/hps_io.sv|slang|identifier '(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before its declaration|framework text, which the released cores build with
+rtl/progressbar.v|WIDTHTRUNC|expects 4 bits on the Assign RHS, but Assign RHS's SUB generates 11 bits|osd_vcnt: read only in the bar's 8 lines, as on the DE10
+sys/gamma_corr.sv|slang|identifier '(gamma|gamma_index)' used before its declaration|framework text, which the released SNES builds with (it uses the same video_mixer)
+sys/hq2x.sv|slang|identifier '(DWIDTH|AWIDTH|nextpatt)' used before its declaration|framework text, which the released SNES builds with (it uses the same video_mixer)
+sys/scandoubler.v|slang|identifier '(DWIDTH|hbo)' used before its declaration|framework text, which the released SNES builds with (it uses the same video_mixer)
+sys/video_mixer.sv|slang|identifier 'DWIDTH' used before its declaration|framework text, which the released SNES builds with (it uses the same video_mixer)

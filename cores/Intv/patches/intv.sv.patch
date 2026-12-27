@@ -1,0 +1,193 @@
+diff --git a/intv.sv b/intv.sv
+index 67604ab2ba0f25806d327df027bea73340616f63..bab72699bff7d8776772354c6a09041160fc4bea 100644
+--- a/intv.sv
++++ b/intv.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+     //Master input clock
+     input         CLK_50M,
+ 
+@@ -135,6 +138,7 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -143,7 +147,9 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifndef MISTER_DE25
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_F1 = 0;
+@@ -164,6 +170,10 @@ assign BUTTONS = 0;
+ 
+ //////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [63:0] status;
++`endif
+ wire [1:0] ar = status[4:3];
+ 
+ wire [12:0] arx = (!ar) ? 12'd760 : (ar - 1'd1);
+@@ -179,7 +189,11 @@ wire [12:0] ary = (!ar) ? 12'd561 : 12'd0;
+ // XX XXXXXXXXXXXXXXXXXXXXXXX
+ 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "Intellivision;", `SYS_LW_CAPS ";",
++`else
+     "Intellivision;;",
++`endif
+     "-;",
+     "F1,ROMINTBIN,Cartridge;",
+     "OM,Format,Raw & Intellicart,CFG mapping;",
+@@ -205,7 +219,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire [63:0] status_in;
+ 
+ wire        ecsjlp_set;
+@@ -237,6 +253,13 @@ wire [31:0] joystick_0,joystick_1,joystick_2,joystick_3;
+ wire [15:0] joystick_analog_0,joystick_analog_1,joystick_analog_2,joystick_analog_3;
+ wire [21:0] gamma_bus;
+ wire clk_sys,pll_locked;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [3:0] menumask;
++wire       format;
++reg        en216p;
++reg        poreset = 1'b1;
++`endif
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ (
+@@ -262,7 +285,11 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+     .ioctl_wr(ioctl_wr),
+     .ioctl_addr(ioctl_addr),
+     .ioctl_dout(ioctl_dout),
++`ifdef MISTER_DE25
++    .ioctl_wait(ioctl_wait | poreset),   // no byte is taken while the clocks change
++`else
+     .ioctl_wait(ioctl_wait),
++`endif
+ 
+     .img_mounted(img_mounted),
+     .img_size(img_size),
+@@ -287,10 +314,18 @@ wire jlp     =!status[24];
+ wire osd_pause = OSD_STATUS && status[23];
+ wire [1:0] voice_gain = 2'd2; // *4
+ 
++`ifdef MISTER_DE25
++assign menumask = {!format,format,jlp,en216p};
++`else
+ wire [3:0] menumask = {!format,format,jlp,en216p};
++`endif
+ 
+ wire [3:0] mapp    = status[8:5];
++`ifdef MISTER_DE25
++assign     format  = status[22]; // 0=AUTO+ICART 1=CFG
++`else
+ wire       format  = status[22]; // 0=AUTO+ICART 1=CFG
++`endif
+ 
+ assign status_in = {status[63:25],!jlp_up,status[23:10],ecs_up,status[8:0]};
+ 
+@@ -298,11 +333,21 @@ wire [7:0] CORE_R,CORE_G,CORE_B;
+ wire       CORE_HS,CORE_VS,CORE_DE,CORE_CE;
+ wire       CORE_HBLANK,CORE_VBLANK;
+ 
++`ifdef MISTER_DE25
++wire       clk_sdr;                    // the SDRAM chip's clock
++reg  [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) begin
++	pll_lock_s <= {pll_lock_s[0], pll_locked};
++	poreset    <= RESET | !pll_lock_s[1];
++end
++de25_sdram_clk sdram_clk_out(.clk(clk_sdr), .SDRAM_CLK(SDRAM_CLK));
++`else
+ wire       poreset;
+ 
+ always @(posedge clk_sys) begin
+ 	poreset <= RESET | !pll_locked;
+ end
++`endif
+ 
+ intv_core intv_core
+ (
+@@ -332,7 +377,11 @@ intv_core intv_core
+     .sdram_nras(SDRAM_nRAS),
+     .sdram_ncas(SDRAM_nCAS),
+     .sdram_cke(SDRAM_CKE),
++`ifdef MISTER_DE25
++    .sdram_clk(),
++`else
+     .sdram_clk(SDRAM_CLK),
++`endif
+ 
+     .vga_clk(CLK_VIDEO),
+     .vga_ce(CORE_CE),
+@@ -384,7 +433,9 @@ assign VGA_SL = sl[1:0];
+ 
+ wire       vcrop_en = status[17];
+ wire [3:0] vcopt    = status[21:18];
++`ifndef MISTER_DE25
+ reg        en216p;
++`endif
+ reg  [4:0] voff;
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= ((HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scale);
+@@ -408,6 +459,9 @@ video_mixer #(.LINE_LENGTH(520), .GAMMA(1)) video_mixer
+     .scandoubler(scale || forced_scandoubler),
+     .hq2x(scale==1),
+     .gamma_bus(gamma_bus),
++`ifdef MISTER_DE25
++    .HDMI_FREEZE(1'b0),
++`endif
+ 
+     .CLK_VIDEO(CLK_VIDEO),
+     .ce_pix(CORE_CE),
+@@ -428,6 +482,21 @@ video_mixer #(.LINE_LENGTH(520), .GAMMA(1)) video_mixer
+     .VGA_DE(vga_de)
+ );
+ 
++`ifdef MISTER_DE25
++// two fixed PLLs and a selector: a change of region drops `locked` as the DE10's retune does (de25/rtl/pll.sv)
++pll pll
++(
++    .refclk(CLK_50M),
++    .rst(1'b0),
++    .refclk_pal(PLL_REFCLK),
++    .rst_pal(PLL_REFRST),
++    .pal(pal),
++    .outclk_0(clk_sys),
++    .outclk_1(clk_sdr),
++    .locked(pll_locked),
++    .status()
++);
++`else
+ pll pll
+ (
+     .refclk(CLK_50M),
+@@ -514,5 +583,6 @@ always @(posedge CLK_50M) begin
+           endcase
+      end
+ end
++`endif
+ 
+ endmodule

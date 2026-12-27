@@ -1,0 +1,42 @@
+diff --git a/rtl/scv/cart_ram.sv b/rtl/scv/cart_ram.sv
+index ecc64e1ad00101d88c47e2435a4c52821ec04e4b..13ffb3bf777d1725ef41ac773ced03b996f86fa5 100644
+--- a/rtl/scv/cart_ram.sv
++++ b/rtl/scv/cart_ram.sv
+@@ -20,6 +20,18 @@ module cart_ram
+    input        nOE
+    );
+ 
++`ifdef MISTER_DE25
++wire [7:0]  dor;
++
++scv_a5_spram #(.AW(13), .DW(8), .LANES(1)) ram
++  (
++   .clk(CLK),
++   .a(A),
++   .we(~(nCE | nWE)),
++   .d(DI),
++   .q(dor)
++   );
++`else
+ logic [7:0] mem [1 << 13];
+ logic [7:0]  dor;
+ 
+@@ -28,6 +40,7 @@ always @(posedge CLK) begin
+   if (~(nCE | nWE))
+     mem[A] <= DI;
+ end
++`endif
+ 
+ //always @(posedge CLK) begin
+ //  if (INIT_VALID) begin
+@@ -35,6 +48,10 @@ end
+ //  end
+ //end
+ 
++`ifdef MISTER_DE25
++assign DO = dor;
++`else
+ assign DO = (nCE | nOE) ? 8'hxx : dor;
++`endif
+ 
+ endmodule

@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 664e6f63a0b932cecdbed278b27e16bad8ae5f19..f2ae284447b15d7157339e8633e55623e56bc8a3 100644
+--- a/README.md
++++ b/README.md
+@@ -361,6 +361,16 @@ focused benches. `rtl/KFPC-XT/TESTBENCH/` covers, among other things, the CPU
+ bus, memory refresh collisions, splash pause handling and the missing-BIOS
+ startup hold.
+ 
++## DE25-Nano
++
++Status: **ported, elaborated and simulated, built, starts on a board.** The project is `PCXT_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3); the DE10-Nano text of the core is unchanged, but `sys/` is newer.
++
++- The full profile: PCXT, Tandy 1000 and PCjr, CGA, Hercules and EGA, all sound cards, at the same clock rates.
++- COM2 to Linux and USB MIDI: in the build, not tried on a board; they need the kernel's part, which is not merged.
++- Not on this board: MT32-pi (no user port) and the second SD card, whose menu lines are hidden, and analog video. The CRT options stay and act on the HDMI picture.
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Repository layout
+ 
+ * `PCXT.sv`, `config.tcl`, `PCXT.qsf` — MiSTer top level, feature profile and Quartus project

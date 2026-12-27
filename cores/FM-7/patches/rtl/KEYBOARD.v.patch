@@ -1,0 +1,26 @@
+diff --git a/rtl/KEYBOARD.v b/rtl/KEYBOARD.v
+index 9d9420d50fc6352ab5699d75b701ea16f2f3145f..bbbe849a9b88367eb5e81ea0845faaa2a7a30e06 100644
+--- a/rtl/KEYBOARD.v
++++ b/rtl/KEYBOARD.v
+@@ -14,6 +14,9 @@ module KEYBOARD(
+   input SEB,
+   input SCLK2,
+   input WFD02n,
++`ifdef MISTER_DE25
++  input E_FALL, // the main CPU's E falls at this falling edge of CLKSYS: it ends WFD02n
++`endif
+   output KSTROBEn,
+   output BREAKn,
+   input fm8_switch,
+@@ -961,7 +964,11 @@ end
+ // P4-16. Only bit 0 is changed here; LPMASKn and TMMASK keep their old reset
+ // value, since nothing has been measured about those.
+ wire s0 = ~RESETBn;
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if ((~WFD02n & E_FALL) | s0) begin
++`else
+ always @(posedge WFD02n, posedge s0) begin
++`endif
+   // 3'b000, not 3'b110: with bits 1 and 2 now read as enables (see the TMMASK
+   // and LPMASKn assigns), a reset of 0 leaves the timer and printer sources
+   // masked -- which is what CSP resets to (`irqmask_timer = irqmask_printer =

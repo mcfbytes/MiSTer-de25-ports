@@ -1,0 +1,72 @@
+diff --git a/rtl/video/video_scandoubler.v b/rtl/video/video_scandoubler.v
+index 1d4ac4625daed8dd531aecbcd90ad5fa4dec838e..9b01aba4cbe3f48c06eac149f0875fd03b7f3acd 100644
+--- a/rtl/video/video_scandoubler.v
++++ b/rtl/video/video_scandoubler.v
+@@ -73,7 +73,11 @@ module video_scandoubler #(
+     wire de_negedge = ce_pix && de_pix_r && ~display_enable_in;
+ 
+     // Two line buffers with M10K preference.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg [PIXEL_WIDTH-1:0] linebuf[0:(2<<PTR_W)-1];    // {half, column}
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg [PIXEL_WIDTH-1:0] linebuf[0:1][0:H_TOTAL_MAX-1];
++`endif
+ 
+     reg                    buf_wr = 1'b0;
+     reg [PTR_W-1:0]        hcount_slow = {PTR_W{1'b0}};
+@@ -84,7 +88,24 @@ module video_scandoubler #(
+     reg [PTR_W:0]          de_start = {(PTR_W+1){1'b0}};
+     reg [PTR_W:0]          de_end = {(PTR_W+1){1'b0}};
+ 
++`ifdef MISTER_DE25
++    // a plain clocked read for the RAM; pixel_on gives the zero after a clear
++    reg [PIXEL_WIDTH-1:0]  pixel_q;
++    reg                    pixel_on = 1'b0;
++    wire [PIXEL_WIDTH-1:0] pixel_sd = pixel_on ? pixel_q : {PIXEL_WIDTH{1'b0}};
++    always @(posedge clk) begin
++        if (scandouble_en && ce_pix)
++            linebuf[{buf_wr, hcount_slow}] <= pixel_in;
++        if (scandouble_en && ce_2x && !hsync_negedge)
++            pixel_q <= linebuf[{~buf_wr, hcount_fast}];
++        if (!scandouble_en)
++            pixel_on <= 1'b0;
++        else if (ce_2x && !hsync_negedge)
++            pixel_on <= 1'b1;
++    end
++`else
+     reg [PIXEL_WIDTH-1:0]  pixel_sd = {PIXEL_WIDTH{1'b0}};
++`endif
+     reg                    hsync_sd = 1'b0;
+     reg                    vsync_sd = 1'b0;
+     reg                    vblank_sd = 1'b0;
+@@ -131,7 +152,9 @@ module video_scandoubler #(
+             de_start <= {(PTR_W+1){1'b0}};
+             de_end <= {(PTR_W+1){1'b0}};
+ 
++`ifndef MISTER_DE25
+             pixel_sd <= {PIXEL_WIDTH{1'b0}};
++`endif
+             hsync_sd <= 1'b0;
+             vsync_sd <= 1'b0;
+             vblank_sd <= 1'b0;
+@@ -154,8 +177,10 @@ module video_scandoubler #(
+                     hcount_slow <= hcount_slow + 1'b1;
+             end
+ 
++`ifndef MISTER_DE25
+             if (ce_pix)
+                 linebuf[buf_wr][hcount_slow] <= pixel_in;
++`endif
+ 
+             if (de_posedge)
+                 de_start <= {1'b0, hcount_slow};
+@@ -178,7 +203,9 @@ module video_scandoubler #(
+                     hcount_fast <= {PTR_W{1'b0}};
+                 end
+ 
++`ifndef MISTER_DE25
+                 pixel_sd <= linebuf[~buf_wr][hcount_fast];
++`endif
+                 hsync_sd <= hs_active;
+                 de_sd <= de_active;
+                 vsync_sd <= vsync_in;

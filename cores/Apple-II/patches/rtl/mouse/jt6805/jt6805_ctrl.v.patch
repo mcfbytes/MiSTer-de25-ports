@@ -1,0 +1,28 @@
+diff --git a/rtl/mouse/jt6805/jt6805_ctrl.v b/rtl/mouse/jt6805/jt6805_ctrl.v
+index cd5c3b0447b562e5bb03301580b2c373e72b1f60..edda7fc208fd9a096de2958d494a8b9111827d00 100644
+--- a/rtl/mouse/jt6805/jt6805_ctrl.v
++++ b/rtl/mouse/jt6805/jt6805_ctrl.v
+@@ -55,6 +55,23 @@ wire       halt, swi, ni;
+ reg  [2:0] iv_sel;
+ reg        irq_l, pendng;
+ wire [3:0] nx_ualo = uaddr[3:0] + 1'd1;
++`ifdef MISTER_DE25
++// uaddr's next value: the same conditions, in the same order, as the always block below (de25/NOTES.md, "The 6805")
++reg [11:0] uaddr_nx;
++always @* begin
++    uaddr_nx = uaddr;
++    if( rst ) uaddr_nx = IVRD_SEQA;
++    else if( cen ) begin
++        if(~halt&~stop) uaddr_nx[3:0] = nx_ualo;
++        if( ni | halt | stop) begin
++            uaddr_nx = { md[7:0], 4'd0 };
++            if( ~i && (pendng || tirq) ) uaddr_nx = ISRV_SEQA;
++        end
++        if( jsr_en ) uaddr_nx = jsr_ua;
++    end
++end
++always @(posedge clk) ucode_q <= ucode_rom[uaddr_nx];
++`endif
+ 
+ always @(posedge clk, posedge rst) begin
+     if( rst ) begin

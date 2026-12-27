@@ -1,0 +1,12 @@
+write_data_early|s/dq_oe <= (reset == 0) \&\& (q == STATE_WRITE_CMD);/dq_oe <= (reset == 0) \&\& (q == STATE_WRITE_RASCAS_2);/
+write_data_late|s/dq_oe <= (reset == 0) \&\& (q == STATE_WRITE_CMD);/dq_oe <= (reset == 0) \&\& (q == STATE_WRITE_DELAY_1);/
+short_start_up|s/15'd17000/15'd200/
+two_start_up_refreshes|s/reset == 90 || reset == 80 || reset == 70 || reset == 60 || reset == 50 || reset == 40 || //
+short_refresh|s/REFRESH_CYCLES = 6/REFRESH_CYCLES = 5/
+read_one_clock_early|s/^			q <= STATE_READ_RASCAS_2;/			q <= STATE_READ_CMD;/
+capture_late|s/dq_reg <= SDRAM_DQ;/dq_reg <= dq_l; dq_l <= SDRAM_DQ;/;s/^	reg \[15:0\] dq_reg;/	reg [15:0] dq_reg, dq_l;/
+no_auto_precharge|s/{4'b0010, cache_addr/{4'b0000, cache_addr/
+no_write_recovery|s/^			q <= STATE_WRITE_DELAY_2;/			q <= STATE_IDLE;/
+power_up_command|s/sd_cmd = CMD_INHIBIT;/sd_cmd = CMD_LOAD_MODE;/
+byte_write_empties_with_0|s/cache_addr <= 24'hFFFFFF;/cache_addr <= 0;/
+cache_full_at_power_up|s/cache_addr = 24'hFFFFFF;/cache_addr = 0;/

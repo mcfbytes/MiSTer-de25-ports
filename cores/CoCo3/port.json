@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/CoCo3_MiSTer",
+  "commit": "8b8cf72d1fb4de1d05345de8d5b92ec2d500fcd2"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "24a398b4b936d51212c4790d76e5a9ece7e57879"
+}

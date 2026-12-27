@@ -1,0 +1,66 @@
+diff --git a/rtl/arcade.sv b/rtl/arcade.sv
+index 6d95a87e2fca34cdef6013b468ca28ffd32ccb40..fb9b03aced8136dd426f2cbeeb7537cfcad54cef 100644
+--- a/rtl/arcade.sv
++++ b/rtl/arcade.sv
+@@ -26,10 +26,18 @@ module ARCADE_CARD
+ 	input         RD_N,
+ 	input  [20:0] A,
+ 	input   [7:0] DI,
++`ifdef MISTER_DE25
++	output logic [7:0] DO,
++`else
+ 	output  [7:0] DO,
++`endif
+ 	output        SEL_N,
+ 	
++`ifdef MISTER_DE25
++	output logic  RAM_CS_N,
++`else
+ 	output        RAM_CS_N,
++`endif
+ 	output [20:0] RAM_A
+ );
+ 
+@@ -40,11 +48,18 @@ typedef struct packed
+ 	reg [15:0] offset;
+ 	reg [15:0] increment;
+ 	reg  [6:0] control;
++`ifndef MISTER_DE25
+ 	reg [20:0] addr;
++`endif
+ } port_t;
+ 
+ port_t port[4];
++`ifdef MISTER_DE25
++logic [1:0] p;
++reg  [20:0] port_addr[4];   // the struct's addr on the DE10: one always block may drive a struct
++`else
+ wire [1:0] p;
++`endif
+ 
+ reg        ena;
+ reg [31:0] shift_latch;
+@@ -52,7 +67,11 @@ reg  [7:0] shift_bits;
+ reg  [7:0] rotate_bits;
+ 
+ assign SEL_N = ~(EN && &A[20:13] && (A[12:8] == 'h1A));
++`ifdef MISTER_DE25
++assign RAM_A = port_addr[p];
++`else
+ assign RAM_A = port[p].addr;
++`endif
+ 
+ always_comb begin
+ 	DO = 8'hFF;
+@@ -104,7 +123,11 @@ end
+ 
+ always @(posedge CLK) begin
+ 	for(int i=0; i<4; i++) begin
++`ifdef MISTER_DE25
++		port_addr[i] <= port[i].base[20:0] + (port[i].control[1] ? {{5{port[i].control[3]}}, port[i].offset} : 21'd0);
++`else
+ 		port[i].addr = port[i].base[20:0] + (port[i].control[1] ? {{5{port[i].control[3]}}, port[i].offset} : 21'd0);
++`endif
+ 	end
+ end
+ 

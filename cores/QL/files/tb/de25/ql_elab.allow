@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Findings tb/de25/ql_elab.sh lets pass: tool|file (check, loops: module)|code|names, one by one|the reason.
+# Upstream's text unless said otherwise; the DE10 build has the same ones.
+verilator|QL.sv|PINMISSING|joystick_0_rumble joystick_1_rumble joystick_2_rumble joystick_3_rumble joystick_4_rumble joystick_5_rumble|hps_io inputs of features the core does not have; Quartus ties an open input low
+verilator|QL.sv|PINMISSING|joystick_0_ffb joystick_1_ffb joystick_2_ffb joystick_3_ffb joystick_4_ffb joystick_5_ffb|the same
+verilator|QL.sv|PINMISSING|ps2_kbd_clk_in ps2_kbd_data_in ps2_kbd_led_status ps2_kbd_led_use ps2_mouse_clk_in ps2_mouse_data_in|the same: no PS/2 host, keyboard by ps2_key, mouse by ps2_mouse
+verilator|QL.sv|PINMISSING|video_rotated new_vmode save_idle status_in status_set status_menumask info_req info ioctl_upload_req ioctl_upload_index ioctl_din|the same
+verilator|QL.sv|PINMISSING|sd_blk_cnt|0 means one block a request, which is what sd_card moves
+verilator|QL.sv|PINMISSING|EXT_BUS|hps_io's inout for a second bus, not used
+verilator|QL.sv|PINCONNECTEMPTY|VGA_DE freeze_sync BGn|open outputs: video_freak's, video_mixer's and fx68k's (it never gives the bus away)
+verilator|rtl/fx68k/fx68k.sv|PINCONNECTEMPTY|lineBmap|an open output of onehotEncoder4
+verilator|rtl/zx8302.v|PINMISSING|ps2_kbd_clk ps2_kbd_data|ports of ipc.v that nothing in it reads
+verilator|de25/rtl/ram_a5.sv|PINMISSING|clock1|the framework's single-port form: one clock
+verilator|QL.sv|WIDTHEXPAND|status ioctl_index ioctl_addr joystick_0 joystick_1|hps_io's outputs are wider: the menu uses 15 bits, the pads 5, the index 8, a file 25
+verilator|QL.sv|WIDTHEXPAND|sd_buff_addr|256 words of 16 bits are one block
+verilator|rtl/fx68k/fx68k.sv|WIDTHTRUNC|i|pren: a loop index of 15 to 0
+verilator|rtl/fx68k/fx68k.sv|MULTIDRIVEN|Irdecod|its fields are written by different processes; slang and yosys, which know the fields, look for a doubled one
+verilator|rtl/fx68k/fx68k.sv|ALWCOMBORDER|Irdecod|the same: other fields
+verilator|rtl/fx68k/fx68k.sv|MULTIDRIVEN|regs68L regs68H|the clocked block and the zeros between "synthesis translate off" and "on"
+verilator|QL.sv|SYNCASYNCNET|reset_cnt|the 8049's asynchronous reset; its decode can only glitch while the count runs, inside the reset
+verilator|QL.sv|SYNCASYNCNET|gamma_bus|the framework's bus between hps_io and gamma_corr: clock and data in one vector
+slang|sys/hps_io.sv|early|AW DW VD byte_cnt fp_dout gamma_en vid_ccnt vid_de_h vid_de_v vid_fclks vid_hcnt vid_htime vid_int vid_pix vid_pixrep vid_vcnt vid_vtime vid_vtime_hdmi|framework: parameters in port lists and inout helpers, as in the released cores
+slang|sys/gamma_corr.sv|early|gamma gamma_index|the same
+check|rowDecoder|loop|fx68kAlu.sv:724|`stype`, set and used only in the shift arm of an always_comb: no latch is read; gone in the flattened look
+loops|emu|none|status_in status_set status_menumask info_req info ioctl_upload_req ioctl_upload_index ioctl_din new_vmode video_rotated save_idle sd_blk_cnt EXT_BUS joystick_0_rumble joystick_1_rumble joystick_2_rumble joystick_3_rumble joystick_4_rumble joystick_5_rumble ps2_kbd_led_use ps2_kbd_led_status|hps_io's open inputs again, under their names in the flattened design
+verilator|rtl/keyboard.v|CASEINCOMPLETE|code|in a clocked block: a key without a use keeps the matrix
+verilator|rtl/sdram.sv|CASEINCOMPLETE|q|in a clocked block: 15 of 16 codes are states and q never gets the last
+verilator|rtl/qlromext.v|CASEINCOMPLETE|a spi_state|in clocked blocks: other addresses do nothing; spi_state never gets the codes above its states
+slang|sys/video_mixer.sv|early|DWIDTH|the framework's parameters in port lists and two helpers, as in the released cores
+slang|sys/scandoubler.v|early|DWIDTH hbo|the same
+slang|sys/hq2x.sv|early|AWIDTH DWIDTH nextpatt|the same
+slang|sys/sd_card.sv|early|AW DW SW|the same

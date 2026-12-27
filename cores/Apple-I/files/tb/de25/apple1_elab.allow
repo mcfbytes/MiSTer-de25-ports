@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/apple1_elab.sh lets pass: file|tool or verilator tag|text in the message|reason. An entry nothing matches fails.
+# Inputs of hps_io that the core leaves open, as on the DE10: 0
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_0_rumble'|the core reads no joystick, so it has no rumble
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_1_rumble'|the core reads no joystick, so it has no rumble
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_2_rumble'|the core reads no joystick, so it has no rumble
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_3_rumble'|the core reads no joystick, so it has no rumble
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_4_rumble'|the core reads no joystick, so it has no rumble
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_5_rumble'|the core reads no joystick, so it has no rumble
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_0_ffb'|the core reads no joystick, so it has no force feedback
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_1_ffb'|the core reads no joystick, so it has no force feedback
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_2_ffb'|the core reads no joystick, so it has no force feedback
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_3_ffb'|the core reads no joystick, so it has no force feedback
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_4_ffb'|the core reads no joystick, so it has no force feedback
+boards/MiSTer/Apple-I.sv|PINMISSING|'joystick_5_ffb'|the core reads no joystick, so it has no force feedback
+boards/MiSTer/Apple-I.sv|PINMISSING|'ps2_kbd_clk_in'|PS2WE is 0: hps_io.sv gives ps2_device a 1 instead
+boards/MiSTer/Apple-I.sv|PINMISSING|'ps2_kbd_data_in'|PS2WE is 0: hps_io.sv gives ps2_device a 1 instead
+boards/MiSTer/Apple-I.sv|PINMISSING|'ps2_kbd_led_status'|the core sets no keyboard LED
+boards/MiSTer/Apple-I.sv|PINMISSING|'ps2_kbd_led_use'|the core sets no keyboard LED
+boards/MiSTer/Apple-I.sv|PINMISSING|'ps2_mouse_clk_in'|the core has no mouse; PS2WE is 0
+boards/MiSTer/Apple-I.sv|PINMISSING|'ps2_mouse_data_in'|the core has no mouse; PS2WE is 0
+boards/MiSTer/Apple-I.sv|PINMISSING|'video_rotated'|the core sends the host nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'new_vmode'|the core sends the host nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+boards/MiSTer/Apple-I.sv|PINMISSING|'status_in'|the core sends the host nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'status_set'|the core sends the host nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'info_req'|the core sends the host nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'info'|the core sends the host nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'sd_lba'|the core mounts no image
+boards/MiSTer/Apple-I.sv|PINMISSING|'sd_blk_cnt'|the core mounts no image
+boards/MiSTer/Apple-I.sv|PINMISSING|'sd_rd'|the core mounts no image
+boards/MiSTer/Apple-I.sv|PINMISSING|'sd_wr'|the core mounts no image
+boards/MiSTer/Apple-I.sv|PINMISSING|'sd_buff_din'|the core mounts no image
+boards/MiSTer/Apple-I.sv|PINMISSING|'ioctl_upload_req'|the core uploads nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'ioctl_upload_index'|the core uploads nothing
+boards/MiSTer/Apple-I.sv|PINMISSING|'ioctl_din'|the core uploads nothing
+# Open on purpose
+boards/MiSTer/Apple-I.sv|PINCONNECTEMPTY|'EXT_BUS'|an inout of hps_io for extensions; the core has none
+boards/MiSTer/Apple-I.sv|PINCONNECTEMPTY|'gamma_bus'|an inout of hps_io for video_mixer; the core has none
+boards/MiSTer/Apple-I.sv|PINCONNECTEMPTY|'uart_tx'|an output; the board has no serial pins, the transmitter only paces the 6502 (de25/NOTES.md)
+boards/MiSTer/Apple-I.sv|PINCONNECTEMPTY|'uart_cts'|an output nothing reads
+boards/MiSTer/Apple-I.sv|PINCONNECTEMPTY|'pc_monitor'|an output for debugging
+# Outputs onto narrower nets, as upstream has them
+boards/MiSTer/Apple-I.sv|WIDTHEXPAND|VARREF 'status'|32 of 128 bits: the core's menu uses bits 0 to 2
+boards/MiSTer/Apple-I.sv|WIDTHEXPAND|VARREF 'ioctl_addr'|16 of 27 bits: the text buffer has 64 KB; longer files wrap (de25/NOTES.md, "Upstream's", 1)
+boards/MiSTer/Apple-I.sv|WIDTHEXPAND|VARREF 'ioctl_index'|8 of 16 bits: only a test for not 0; the menu has one file line
+boards/MiSTer/Apple-I.sv|WIDTHEXPAND|VARREF 'joystick_0'|nothing reads joystick_0
+boards/MiSTer/Apple-I.sv|WIDTHEXPAND|VARREF 'joystick_1'|nothing reads joystick_1
+boards/MiSTer/Apple-I.sv|WIDTHTRUNC|Logical operator LOGAND expects 1 bit on the RHS, but RHS's VARREF 'ioctl_index'|a test for not 0, nothing is cut
+# Framework text (152b982) that names a parameter or net above its declaration; not the core's
+sys/hps_io.sv|slang|'VD' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'AW' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'DW' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'fp_dout' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'byte_cnt' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'gamma_en' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_int' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_hcnt' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_vcnt' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_htime' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_vtime' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_pix' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_vtime_hdmi' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_ccnt' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_pixrep' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_de_h' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_de_v' used before its declaration|framework text, the same in every core
+sys/hps_io.sv|slang|'vid_fclks' used before its declaration|framework text, the same in every core

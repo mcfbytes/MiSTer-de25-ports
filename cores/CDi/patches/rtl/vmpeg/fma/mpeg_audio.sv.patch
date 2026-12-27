@@ -1,0 +1,162 @@
+diff --git a/rtl/vmpeg/fma/mpeg_audio.sv b/rtl/vmpeg/fma/mpeg_audio.sv
+index 9c7de41ec2ec0f3d189c2ae89f176854f79ac892..e690ac3457deb7666cf35580e19de7de8a6b8ef4 100644
+--- a/rtl/vmpeg/fma/mpeg_audio.sv
++++ b/rtl/vmpeg/fma/mpeg_audio.sv
+@@ -31,6 +31,30 @@ module mpeg_audio (
+     // 8kB of MPEG stream memory to fill from outside
+     wire [31:0] mpeg_in_fifo_out;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit  [27:0] mpeg_stream_fifo_write_adr;
++    wire [31:0] imem_cmd_payload_address;
++    bit  [31:0] imem_rsp_payload_word;
++    wire        dmem_cmd_valid;
++    bit         dmem_cmd_ready;
++    wire        dmem_cmd_payload_write;
++    wire [31:0] dmem_cmd_payload_address;
++    wire [31:0] dmem_cmd_payload_data;
++    wire [ 3:0] dmem_cmd_payload_mask;
++    bit [31:0] mac_vector_addr;
++    enum bit {
++        IDLE,
++        FETCH
++    } mac_state;
++    bit [31:0] dmem_cmd_payload_address_q;
++    bit dmem_cmd_valid_q;
++    bit dmem_cmd_ready_q;
++    bit dmem_cmd_payload_write_q;
++    wire [1:0] fifo_nearly_full;
++    bit [31:0] soft_state = 0;
++`endif
++
+     mpeg_input_stream_fifo_8k in_fifo (
+         .clk,
+         // In, invert endianness at the same time
+@@ -42,7 +66,9 @@ module mpeg_audio (
+         .q(mpeg_in_fifo_out)
+     );
+ 
++`ifndef MISTER_DE25
+     bit  [27:0] mpeg_stream_fifo_write_adr;
++`endif
+     bit  [31:0] mpeg_stream_bit_index;
+     wire [28:0] mpeg_stream_byte_index = mpeg_stream_bit_index[31:3];
+     wire [27:0] mpeg_stream_fifo_read_adr = mpeg_stream_byte_index[27:0];
+@@ -55,10 +81,12 @@ module mpeg_audio (
+         event_frame_decoded <= 0;
+         event_underflow <= 0;
+ 
++`ifndef MISTER_DE25
+         if (fifo_full) begin
+             $display("AUDIO FIFO FULL");
+             $finish();
+         end
++`endif
+ 
+         if (reset || reset_input_fifo) begin
+             mpeg_stream_fifo_write_adr <= 0;
+@@ -126,25 +154,41 @@ module mpeg_audio (
+     wire        imem_cmd_valid;
+     bit         imem_cmd_ready;
+     wire [ 0:0] imem_cmd_payload_id;
++`ifndef MISTER_DE25
+     wire [31:0] imem_cmd_payload_address;
++`endif
+     bit         imem_rsp_valid;
+     bit  [ 0:0] imem_rsp_payload_id;
++`ifdef MISTER_DE25
++    wire        imem_rsp_payload_error = 1'b0;
++`else
+     bit         imem_rsp_payload_error;
++`endif
++`ifndef MISTER_DE25
+     bit  [31:0] imem_rsp_payload_word;
+     wire        dmem_cmd_valid;
+     bit         dmem_cmd_ready;
++`endif
+     wire [ 0:0] dmem_cmd_payload_id;
++`ifndef MISTER_DE25
+     wire        dmem_cmd_payload_write;
+     wire [31:0] dmem_cmd_payload_address;
+     wire [31:0] dmem_cmd_payload_data;
++`endif
+     wire [ 1:0] dmem_cmd_payload_size;
++`ifndef MISTER_DE25
+     wire [ 3:0] dmem_cmd_payload_mask;
++`endif
+     wire        dmem_cmd_payload_io;
+     wire        dmem_cmd_payload_fromHart;
+     wire [15:0] dmem_cmd_payload_uopId;
+     bit         dmem_rsp_valid;
+     bit  [ 0:0] dmem_rsp_payload_id;
++`ifdef MISTER_DE25
++    wire        dmem_rsp_payload_error = 1'b0;
++`else
+     bit         dmem_rsp_payload_error;
++`endif
+     bit  [31:0] dmem_rsp_payload_data;
+ 
+     /*verilator tracing_off*/
+@@ -196,14 +240,18 @@ module mpeg_audio (
+     // shared with CPU bus. Careful!
+     wire signed [31:0] mac_vector_temp2 = reverse_endian_32(memory_out);
+ 
++`ifndef MISTER_DE25
+     bit [31:0] mac_vector_addr;
++`endif
+     bit [8:0] mac_vector_index;
+     bit [7:0] mac_vector_cnt;
+     bit perform_calc;
++`ifndef MISTER_DE25
+     enum bit {
+         IDLE,
+         FETCH
+     } mac_state;
++`endif
+ 
+     always_ff @(posedge clk) begin
+         perform_calc <= 0;
+@@ -296,10 +344,12 @@ module mpeg_audio (
+     end
+ `endif
+ 
++`ifndef MISTER_DE25
+     bit [31:0] dmem_cmd_payload_address_q;
+     bit dmem_cmd_valid_q;
+     bit dmem_cmd_ready_q;
+     bit dmem_cmd_payload_write_q;
++`endif
+ 
+     always_ff @(posedge clk) begin
+         imem_rsp_valid <= 0;
+@@ -311,7 +361,9 @@ module mpeg_audio (
+         dmem_cmd_payload_write_q <= dmem_cmd_payload_write;
+ 
+         if (dmem_cmd_payload_write && dmem_cmd_valid) begin
++`ifndef MISTER_DE25
+             if (dmem_cmd_payload_address == 32'h1000000c) $finish();
++`endif
+             if (dmem_cmd_payload_address == 32'h10000030) soft_state <= dmem_cmd_payload_data;
+             if (dmem_cmd_payload_address == 32'h10000000)
+                 $display("Debug out %x", dmem_cmd_payload_data);
+@@ -348,7 +400,9 @@ module mpeg_audio (
+     wire fifo_out_valid  /*verilator public_flat_rd*/ = xa_fifo_out[0].strobe;
+ `endif
+ 
++`ifndef MISTER_DE25
+     wire [1:0] fifo_nearly_full;
++`endif
+     wire [1:0] fifo_half_full;
+ 
+     mpeg_audiofifo fifo_left (
+@@ -371,7 +425,9 @@ module mpeg_audio (
+     wire [15:0] sample  /*verilator public_flat_rd*/ = dmem_cmd_payload_data[15:0];
+     wire sample_left_write /*verilator public_flat_rd*/ = (dmem_cmd_payload_address == 32'h10003000 && dmem_cmd_payload_write && dmem_cmd_valid && dmem_cmd_ready) ;
+     wire sample_right_write /*verilator public_flat_rd*/ = (dmem_cmd_payload_address == 32'h10004000 && dmem_cmd_payload_write && dmem_cmd_valid && dmem_cmd_ready) ;
++`ifndef MISTER_DE25
+     bit [31:0] soft_state = 0;
++`endif
+ 
+     always_comb begin
+         xa_fifo_in[0].sample = sample;

@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/zemina90.sv b/rtl/msx/msx_slots/mappers/zemina90.sv
+index 91086998b04b96c4c27353e0bf63832cb7bba356..67564c6ade7f0850a901718be49abdbe37a6c496 100644
+--- a/rtl/msx/msx_slots/mappers/zemina90.sv
++++ b/rtl/msx/msx_slots/mappers/zemina90.sv
+@@ -28,6 +28,9 @@
+ //      11 = same page at 4000-7FFF and 8000-BFFF, but 8000-BFFF has high 8KB
+ //           and low 8KB swapped (Namco mode)
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_zemina90 (
+     cpu_bus_if.device_mp    cpu_bus,         // Interface for CPU communication
+     input  MSX::block_info_t block_info,      // Active block (slot layout entry)

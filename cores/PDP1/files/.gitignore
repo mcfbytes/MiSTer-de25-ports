@@ -1,0 +1,9 @@
+# Quartus Prime Pro (the DE25 build, de25/README.md) and the DE10 build's output
+/output_files/
+/gen/
+/dni/
+/qdb/
+/tmp-clearbox/
+/.quartus-run/
+/tb/out/
+/de25/tools/__pycache__/

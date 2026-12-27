@@ -1,0 +1,52 @@
+diff --git a/rtl/MB60H010.v b/rtl/MB60H010.v
+index 5e9de79954176323e3689d6eb9ee1e9a12eb56d7..da507135e21bc3e1e05e11826f978ee05ae6fd9b 100644
+--- a/rtl/MB60H010.v
++++ b/rtl/MB60H010.v
+@@ -56,6 +56,13 @@ module MB60H010(
+ );
+ 
+ wire _16128KHz; // bad name, it's a 16MHz clock
++`ifdef MISTER_DE25
++`include "clocks.svh" // Quartus Prime Pro compiles each file alone: its constants are not visible here otherwise
++reg [9:0] xx; // before its first use
++wire ev_sft;  // _16128KHz rose at the last rising edge of CLKSYS
++de25_ev ev_16m(.clk(CLKSYS), .s(_16128KHz), .rise(ev_sft), .fall());
++assign SCSYNCn = 1'b1; // no driver in upstream's text, and no reader
++`endif
+ 
+ clk_en #(CORE_CLK_8) u_ck1_en(.ref_clk(CLKSYS), .clk(SCLK1));
+ clk_en #(CORE_CLK_4) u_ck2_en(.ref_clk(CLKSYS), .clk(SCLK2));
+@@ -143,7 +150,9 @@ always @(posedge CLKSYS) begin
+ end
+ 
+ 
++`ifndef MISTER_DE25
+ reg [9:0] xx;
++`endif
+ reg [8:0] yy;
+ 
+ wire [6:0] char_x = AV_MODE_320 ? {1'b0, xx[9:4]} : xx[9:3];
+@@ -192,7 +201,11 @@ assign SVRADRS1 = SCASSEL ? SVRADRS : (AV_MODE_320 ? SRA1 : SRA);
+ // the extension: SBLANKn clears the shift registers at xx=640, but those pixels
+ // are by then already latched in qh/grb, downstream of the clear.
+ reg [2:0] hblank_disp_sr;
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft) begin
++`else
+ always @(posedge _16128KHz) begin
++`endif
+   if (~SRESETn) hblank_disp_sr <= 3'b111;
+   else          hblank_disp_sr <= { hblank_disp_sr[1:0], ~HBLANKn };
+ end
+@@ -259,7 +272,11 @@ always @(posedge CLKSYS)
+   sftlodn_d <= AV_MODE_320 ? |xx[3:0] : |xx[2:0];
+ assign SFTLODn = sftlodn_d;
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft) begin
++`else
+ always @(posedge _16128KHz) begin
++`endif
+ `ifdef DEBUG_MB60H010
+   // One line per pixel clock -- 16M lines per simulated second.
+   // vsim: enable with `make DEBUG_VIDEO=1`.

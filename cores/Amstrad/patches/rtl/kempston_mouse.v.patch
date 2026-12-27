@@ -1,0 +1,27 @@
+diff --git a/rtl/kempston_mouse.v b/rtl/kempston_mouse.v
+index 7169794bdb3d3841e880f8f4f8d683e50534b941..9a92444af354992be0cc47ee214ce05ecd4f11a6 100644
+--- a/rtl/kempston_mouse.v
++++ b/rtl/kempston_mouse.v
+@@ -30,6 +30,11 @@ module kempston_mouse
+ 	output       sel,
+ 	output [7:0] dout
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg  [7:0] data;
++reg        port_sel;
++`endif
+ 
+ assign dout = data;
+ assign sel  = port_sel;
+@@ -37,8 +42,10 @@ assign sel  = port_sel;
+ reg [11:0] dx;
+ reg [11:0] dy;
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] data;
+ reg        port_sel;
++`endif
+ always @* begin
+ 	port_sel = 1;
+ 	casex(addr)

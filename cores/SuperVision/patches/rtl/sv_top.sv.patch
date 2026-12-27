@@ -1,0 +1,96 @@
+diff --git a/rtl/sv_top.sv b/rtl/sv_top.sv
+index 64ee7c42534d63fab293de644ba5063e1bf0826c..d99d7e9c58c68fdef341dd23a166a1c8781626a5 100644
+--- a/rtl/sv_top.sv
++++ b/rtl/sv_top.sv
+@@ -34,7 +34,12 @@ reg [7:0] irq_timer_len;
+ reg [7:0] sys_ctl;
+ 
+ wire irq_adma_n;
++`ifdef MISTER_DE25
++wire [7:0] cpu_dout, wram_dout, vram_dout;
++logic [7:0] sys_dout;
++`else
+ wire [7:0] cpu_dout, wram_dout, vram_dout, sys_dout;
++`endif
+ wire dma_en;
+ wire dma_dir;
+ wire adma_read;
+@@ -49,6 +54,12 @@ wire cpu_rwn;
+ wire phi1 = sys_div == 2'b00;
+ wire phi2 = sys_div == 2'b10;
+ 
++`ifdef MISTER_DE25
++// declared before their first use: Quartus Prime Pro makes a new, undriven net there otherwise
++wire [15:0] AB;
++wire [7:0] DII;
++`endif
++
+ // Chip Selects
+ wire wram_cs = AB[15:13] == 3'b000;           // Work ram from 0000 to 1FFF
+ wire sys_cs  = AB[15:6]  == 10'b0010_0000_00; // System Registers from 2000 to 3FFF (open bus above 202F)
+@@ -68,19 +79,32 @@ wire irq_adma_masked = ~irq_adma_n & sys_ctl[2];
+ wire nmi_masked = (nmi | nmi_latch) & sys_ctl[0]; // the CPU misses nmi's when paused in this implementation so we have to latch it
+ 
+ // (A)DMA bus multiplexing
+-wire [15:0] AB = adma_read ? adma_addr : (dma_en ? dma_addr : cpu_addr);
++`ifdef MISTER_DE25
++assign AB =
++`else
++wire [15:0] AB =
++`endif
++	adma_read ? adma_addr : (dma_en ? dma_addr : cpu_addr);
+ wire cpu_rdy = ~dma_en && ~adma_read;
+ wire [7:0] DO = dma_en ? (dma_dir ? DII : vram_dout) : cpu_dout;
+ wire cpu_we = adma_read ? 1'b0 : dma_en ? ~dma_dir : ~cpu_rwn;
+ 
+ // Read Data Bus
++`ifdef MISTER_DE25
++assign DII =
++`else
+ wire [7:0] DII =
++`endif
+ 	sys_cs ? sys_dout :
+ 	wram_cs ? wram_dout :
+ 	vram_cs ? vram_dout :
+ 	rom_cs ? rom_dout :
+ 	open_bus;
+ 
++`ifdef MISTER_DE25
++assign {audio_right[5:4], audio_left[5:4]} = 4'd0; // audio's CH1 and CH2 are 4 bits
++`endif
++
+ // Top Level assignments
+ assign addr_bus = large_rom ? magnum_addr : {2'b11, b, AB[13:0]};
+ assign rom_read = rom_cs & ~phi1;
+@@ -222,8 +246,13 @@ audio audio
+ 	.adma_read      (adma_read),
+ 	.adma_bank      (adma_bank),
+ 	.adma_addr      (adma_addr),
++`ifdef MISTER_DE25
++	.CH1            (audio_right[3:0]),
++	.CH2            (audio_left[3:0])
++`else
+ 	.CH1            (audio_right),
+ 	.CH2            (audio_left)
++`endif
+ );
+ 
+ lcd lcd
+@@ -254,9 +283,17 @@ r65c02_tc cpu3
+ 	.ce             (phi1 && cpu_rdy),
+ 	.irq_n_i        (~(irq_timer_masked | irq_adma_masked)),
+ 	.nmi_n_i        (~nmi_masked),
++`ifdef MISTER_DE25
++	.rdy_i          (1'b1),
++`else
+ 	.rdy_i          (1), // This system seems to halt the clock for dma rather than use traditional rdy
++`endif
+ 	.rst_rst_n_i    (~reset),
++`ifdef MISTER_DE25
++	.so_n_i         (1'b1),
++`else
+ 	.so_n_i         (1),
++`endif
+ 	.a_o            (cpu_addr),
+ 	.d_o            (cpu_dout),
+ 	.rd_o           (),

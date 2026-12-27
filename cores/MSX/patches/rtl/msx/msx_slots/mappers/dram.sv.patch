@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/dram.sv b/rtl/msx/msx_slots/mappers/dram.sv
+index 331f0e658621b3d43d376818e998b849e7b9bf69..28d0da33b5e651d99371869820f6cfb771005c15 100644
+--- a/rtl/msx/msx_slots/mappers/dram.sv
++++ b/rtl/msx/msx_slots/mappers/dram.sv
+@@ -20,6 +20,9 @@
+ // page (offset_ram). DRAM mode (S1990 register 6 bit 6 = 0): the page reads the main RAM at
+ // size - 64 KB + (mapper_param + offset_ram) x 16 KB, where the BIOS put its copy of the ROM
+ // (FS-A1ST: BIOS 0-1, Sub ROM 2, Kanji driver 3). Writes are ignored in both modes.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_dram (
+     cpu_bus_if.device_mp    cpu_bus,
+     input  MSX::block_info_t block_info,    // Active block (slot layout entry)

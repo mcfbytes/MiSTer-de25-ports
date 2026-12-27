@@ -1,0 +1,18 @@
+diff --git a/rtl/Amstrad_MMU.v b/rtl/Amstrad_MMU.v
+index 75a7fd03658a6dd31df71fa3e49661e9b8938b78..7c6292bdc23238f1e4687a37990de8eae353051b 100644
+--- a/rtl/Amstrad_MMU.v
++++ b/rtl/Amstrad_MMU.v
+@@ -45,8 +45,13 @@ reg [2:0] RAMmap;
+ reg [4:0] RAMpage;
+ reg [7:0] ROMbank;
+ 
++`ifdef MISTER_DE25
++reg old_wr = 0;
++`endif
+ always @(posedge CLK) begin
++`ifndef MISTER_DE25
+ 	reg old_wr = 0;
++`endif
+ 
+ 	if (reset) begin
+ 		ROMbank    <=0;

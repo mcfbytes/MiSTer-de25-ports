@@ -1,0 +1,43 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..6819fcd26695a257776fe2c1bef3883e08587528 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,32 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The BK0011M core's files on the DE25-Nano, in place of files.qip. Not listed: rtl/pll* and rtl/sdram.sv (Cyclone V parts;
++# de25/rtl/pll.sv and sdram_a5.sv stand in), rtl/VM1/vm1_plm.v (tb/de25/bk_plm.py makes vm1_plm_a5.v from it).
++# the shared video files that de25.qip does not list (video_mixer and video_freak)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++# the CPU
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/vm1_plm_a5.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/VM1/vm1_qbus_se.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/VM1/vm1_se.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/VM1/vm1_tve.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/VM1/vm1_vic.v ]
++# the core
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/bios_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sdram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ym2149.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/video.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/translate.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/memory.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/keyboard.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/disk.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fdd/vp1_128.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/fdd/fdd4.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ide/smk_ide.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../BK0011M.sv ]
++set_global_assignment -name SDC_FILE           [file join $::quartus(qip_path) ../BK0011M_DE25.sdc ]

@@ -1,0 +1,267 @@
+diff --git a/rtl/sdram.v b/rtl/sdram.v
+index add47b7da18262e7ee627d8c1f452ad77238ae7a..b895a80871faeca94843a196bc96ee95fbef3c7e 100644
+--- a/rtl/sdram.v
++++ b/rtl/sdram.v
+@@ -29,11 +29,22 @@ module sdram
+ (
+ 	// interface to the MT48LC16M16 chip
+ 	input            sd_clk,	  // sdram is accessed at 128MHz
++`ifdef MISTER_DE25
++	input            sd_clk_ph,	  // sd_clk at SDRAM_CLK's phase (the core's pll, de25/core_mhz)
++`endif
+ 	input            sd_rst,	  // reset the sdram controller.
+ 	output           sd_cke,	  // clock enable.
++`ifdef MISTER_DE25
++	inout     [15:0] sd_dq,		  // 16 bit bidirectional data bus
++`else
+ 	inout  reg[15:0] sd_dq,		  // 16 bit bidirectional data bus
++`endif
+ 	output reg[12:0] sd_addr,	  // 13 bit multiplexed address bus
++`ifdef MISTER_DE25
++	output reg[1:0]  sd_dqm,	  // two byte masks
++`else
+ 	output    [1:0]  sd_dqm,	  // two byte masks
++`endif
+ 	output reg[1:0]  sd_ba,		  // two banks
+ 	output           sd_cs_n,	  // a single chip select
+ 	output           sd_we_n,	  // write enable
+@@ -62,7 +73,11 @@ localparam ACCESS_TYPE    = 1'b0;   // 0=sequential, 1=interleaved
+ localparam CAS_LATENCY    = 3'd3;   // 2/3 allowed
+ localparam OP_MODE        = 2'b00;  // only 00 (standard operation) allowed
+ localparam NO_WRITE_BURST = 1'b1;   // 0= write burst enabled, 1=only single access write
++`ifdef MISTER_DE25
++localparam RFC_DELAY      = 4'd10;  // REFRESH to ACTIVE is RFC_DELAY+1 clocks: 87.3 ns (this board's chip: tRFC 80 ns)
++`else
+ localparam RFC_DELAY      = 4'd7;   // tRFC=66ns -> 9 cycles@128MHz
++`endif
+ 
+ // all possible commands
+ localparam CMD_NOP             = 4'b0111;
+@@ -76,7 +91,9 @@ localparam CMD_LOAD_MODE       = 4'b0000;
+ 
+ localparam MODE = { 3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_LENGTH}; 
+ 
++`ifndef MISTER_DE25
+ reg  [8:0] reset = 0;
++`endif
+ reg [15:0] sd_dat[8]; // data output to chipset/cpu
+ 
+ reg        sd_done = 1'b0;
+@@ -108,6 +125,188 @@ localparam CYCLE_RFSH_END   = CYCLE_RFSH_START + RFC_DELAY;
+ localparam RAM_CLK          = 126000000;
+ localparam REFRESH_PERIOD   = (RAM_CLK / (16 * 8192));
+ 
++`ifdef MISTER_DE25
++// Upstream's schedule clock for clock, and four differences (de25/NOTES.md, "SDRAM"): tRFC and the start-up follow the
++// chip's data sheet, a request is sampled two clocks after clk_sys's edge, and a refresh comes early when it is free.
++localparam [14:0] INIT_PRE  = 15'h6400;   // 25600 clocks of NOP, 203 us; then a slot every 16 clocks:
++localparam [14:0] INIT_LAST = 15'h64A0;   // PRECHARGE ALL, 8 AUTO REFRESH, LOAD MODE, ready
++localparam  [9:0] EARLY_REFRESH = 10'd480;
++
++reg [14:0] reset = 15'd0;
++reg  [1:0] rst_s = 2'b11;                 // sd_rst is ~locked: asynchronous
++reg        sd_newreq = 1'b0;
++reg  [3:0] sd_cycle  = CYCLE_IDLE;        // at module scope: Pro applies an initial value in a block in every clock
++reg  [2:0] word = 3'd0;
++reg [15:0] sd_dq_reg;
++
++// ph2 is high at the second sd_clk edge after each wb_clk edge: there, and only there, the wb_ signals are read
++reg wb_t = 1'b0;
++always @(posedge wb_clk) wb_t <= ~wb_t;
++reg wb_t1 = 1'b0, ph2 = 1'b0;
++reg         req_seen = 1'b0, we_l = 1'b0;
++reg  [23:2] adr_l;
++reg  [31:0] dat_l;
++reg   [3:0] sel_l;
++wire        newreq_now = sd_newreq | (ph2 & sd_req & ~req_seen);
++wire        req_now = ph2 ? sd_req   : req_seen;
++wire        we_now  = ph2 ? wb_we    : we_l;
++wire [23:2] adr_now = ph2 ? wb_adr   : adr_l;
++wire [31:0] dat_now = ph2 ? wb_dat_i : dat_l;
++wire  [3:0] sel_now = ph2 ? wb_sel   : sel_l;
++
++// what the open cycle does, taken at CAS0; row_open: an ACTIVE whose request was withdrawn (a reset) before CAS0
++reg op_rd = 1'b0, op_wr = 1'b0, row_open = 1'b0, after_rd = 1'b0;
++
++// The pins' registers load in every clock: no enable, and none feeds back into itself.
++reg [15:0] dq_o;
++reg        dq_oe = 1'b0;
++reg  [1:0] ba_l;                          // the bank, held from ACTIVE
++assign sd_dq = dq_oe ? dq_o : 16'hZZZZ;
++initial begin
++	sd_cmd   = CMD_NOP;
++	sd_ready = 1'b0;
++end
++
++always @(posedge sd_clk) begin
++	sd_cmd  <= CMD_NOP;
++	sd_addr <= 13'd0;
++	sd_ba   <= 2'd0;
++	sd_dqm  <= 2'b00;
++	dq_o    <= (sd_cycle == CYCLE_CAS1) ? dat_now[31:16] : dat_now[15:0];
++	dq_oe   <= 1'b0;
++	sd_dq_reg <= sd_dq;
++
++	wb_t1 <= wb_t;
++	ph2   <= wb_t ^ wb_t1;
++	if (ph2) begin
++		req_seen <= sd_req;
++		we_l     <= wb_we;
++		adr_l    <= wb_adr;
++		dat_l    <= wb_dat_i;
++		sel_l    <= wb_sel;
++		if (sd_req & ~req_seen) sd_newreq <= 1'b1;
++	end
++
++	if (sd_cycle != CYCLE_IDLE) sd_cycle <= sd_cycle + 4'd1;
++	sd_refresh <= sd_refresh + 10'd1;
++	after_rd   <= 1'b0;
++
++	rst_s <= {rst_s[0], sd_rst};
++	if (rst_s[1]) begin
++		reset    <= 15'd0;
++		sd_ready <= 1'b0;
++	end
++	else if (reset != INIT_LAST) begin
++		reset           <= reset + 1'd1;
++		sd_ready        <= 1'b0;
++		word            <= 3'd0;
++		sd_cycle        <= CYCLE_IDLE;
++		sd_auto_refresh <= 1'b0;
++		sd_refresh      <= 10'd0;
++		row_open        <= 1'b0;
++
++		if (reset[14:8] == INIT_PRE[14:8] && reset[3:0] == 4'd0) begin
++			if (reset[7:4] == 4'd0) begin
++				sd_cmd  <= CMD_PRECHARGE;
++				sd_addr <= 13'b0010000000000; // precharge all banks
++			end
++			else if (reset[7:4] <= 4'd8) sd_cmd <= CMD_AUTO_REFRESH;
++			else begin
++				sd_cmd  <= CMD_LOAD_MODE;
++				sd_addr <= MODE;
++			end
++		end
++	end
++	else begin
++		sd_ready <= 1'b1;
++
++		if (word) begin
++			word         <= word + 1'd1;
++			sd_dat[word] <= sd_dq_reg;
++		end
++
++		if (sd_auto_refresh) begin
++			if (sd_cycle >= CYCLE_RFSH_END) begin
++				sd_auto_refresh <= 1'b0;
++				sd_cycle        <= CYCLE_IDLE;
++			end
++		end
++		else begin
++			case (sd_cycle)
++			CYCLE_IDLE: begin
++				// 8192 refreshes in 64 ms; and one ahead of its time behind a burst read when nothing waits
++				if (sd_refresh > REFRESH_PERIOD || (after_rd && !newreq_now && sd_refresh > EARLY_REFRESH)) begin
++					sd_auto_refresh <= 1'b1;
++					sd_refresh      <= 10'd0;
++					sd_cmd          <= CMD_AUTO_REFRESH;
++					sd_cycle        <= CYCLE_IDLE + 4'd1;
++				end
++				else if (newreq_now) begin
++					sd_cmd          <= CMD_ACTIVE;
++					sd_addr         <= {1'b0, adr_now[21:10]};
++					sd_ba           <= adr_now[23:22];
++					ba_l            <= adr_now[23:22];
++					row_open        <= 1'b1;
++					sd_cycle        <= CYCLE_IDLE + 4'd1;
++				end
++			end
++
++			// always on a 32 bit boundary: the read bursts 8 with auto precharge, the write is two words
++			CYCLE_CAS0: begin
++				sd_ba   <= ba_l;
++				sd_addr <= {2'b00, ~we_now, 1'b0, adr_now[9:2], 1'b0};
++				op_rd   <= req_now & ~we_now;
++				op_wr   <= req_now &  we_now;
++				if (req_now & ~we_now) begin
++					sd_cmd   <= CMD_READ;
++					row_open <= 1'b0;
++				end
++				if (req_now & we_now) begin
++					sd_cmd   <= CMD_WRITE;
++					sd_dqm   <= ~sel_now[1:0];
++					dq_oe    <= 1'b1;
++				end
++			end
++
++			CYCLE_CAS1: if (op_wr) begin
++				sd_ba     <= ba_l;
++				sd_addr   <= {4'b0010, adr_now[9:2], 1'b1};  // auto precharge
++				sd_cmd    <= CMD_WRITE;
++				sd_dqm    <= ~sel_now[3:2];
++				dq_oe     <= 1'b1;
++				row_open  <= 1'b0;
++				sd_done   <= ~sd_done;
++				sd_newreq <= 1'b0;
++			end
++
++			CYCLE_READ0: begin
++				if (op_rd) begin
++					sd_dat[0] <= sd_dq_reg;
++					word      <= 3'd1;
++				end
++				else if (op_wr) sd_cycle <= CYCLE_IDLE;
++				else if (row_open) begin
++					sd_cmd    <= CMD_PRECHARGE;
++					sd_addr   <= 13'b0010000000000;
++					row_open  <= 1'b0;
++				end
++			end
++
++			CYCLE_READ1: begin
++				sd_done   <= ~sd_done;
++				sd_newreq <= 1'b0;
++			end
++
++			CYCLE_READ5: begin
++				sd_cycle  <= CYCLE_IDLE;
++				after_rd  <= 1'b1;
++			end
++			default: ;
++			endcase
++		end
++	end
++end
++`else
+ always @(posedge sd_clk) begin 
+ 	reg        sd_reqD, sd_reqD2;
+ 	reg        sd_newreq;
+@@ -233,6 +432,7 @@ always @(posedge sd_clk) begin
+ 		end
+ 	end
+ end
++`endif
+ 
+ always @(posedge wb_clk) begin 
+ 	reg sd_doneD;
+@@ -266,8 +466,13 @@ assign sd_cs_n  = 0;
+ assign sd_ras_n = sd_cmd[2];
+ assign sd_cas_n = sd_cmd[1];
+ assign sd_we_n  = sd_cmd[0];
++`ifndef MISTER_DE25
+ assign sd_dqm   = sd_addr[12:11];
++`endif
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(sd_clk_ph), .SDRAM_CLK(sd_clk_out));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -292,5 +497,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

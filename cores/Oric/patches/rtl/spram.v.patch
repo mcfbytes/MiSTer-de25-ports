@@ -1,0 +1,32 @@
+diff --git a/rtl/spram.v b/rtl/spram.v
+index c58c677306d727b97a5725769d244c5db78fac44..2fabe05c6ea04281ba97993907b5e7ad9dd4715e 100644
+--- a/rtl/spram.v
++++ b/rtl/spram.v
+@@ -31,9 +31,20 @@ module spram #(
+ 	input	wire									wren,
+ 	input	wire	[address_width-1:0]		address,
+ 	input	wire	[data_width-1:0]			data,
++`ifdef MISTER_DE25
++	output	wire	[data_width-1:0]	q
++`else
+ 	output	reg		[data_width-1:0]	q
++`endif
+ );
+  
++`ifdef MISTER_DE25
++// The framework's M20K form, unregistered output as below. `q` is undefined after a write; Oric.sv masks it for the main RAM.
++a5_spram_sz #(.addr_width(address_width), .data_width(data_width), .numwords(numwords)) ram
++(
++	.clock(clock), .address(address), .data(data), .enable(1'b1), .wren(wren), .q(q), .cs(1'b1)
++);
++`else
+ reg [data_width-1:0] mem [numwords-1:0];
+ 
+ always @(posedge clock) begin
+@@ -43,5 +54,6 @@ always @(posedge clock) begin
+ 		mem[address] <= data;
+ 	end
+ end
++`endif
+ 
+ endmodule

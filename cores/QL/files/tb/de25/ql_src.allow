@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/ql_src.py lets pass: text in the finding|the reason. A line nothing matches fails.
+de25/rtl/dpram_a5.sv: dpram.q is used and nothing drives it|altera_syncram drives it, a vendor block this reader does not know
+de25/rtl/dpram_a5.sv: dpram: nothing drives the output q|the same
+rtl/sdram.sv: sdram.q is driven and declared nowhere|an enum type of the module; declared under MISTER_DE25 above doWait
+rtl/sdram.sv: sdram.sd_cmd is driven and declared nowhere|an enum type of the module
+ipc.ps2_kbd_clk, an input, is open|upstream: ipc never reads it
+ipc.ps2_kbd_data, an input, is open|upstream: ipc never reads it
+QL.sv: emu.ioctl_wait is used and nothing drives it|upstream: a register that only has its value 0; no download has to wait

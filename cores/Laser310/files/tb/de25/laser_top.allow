@@ -1,0 +1,78 @@
+# CODE FILE text # reason   (laser_top.py; text is a part of the message)
+# hps_io inputs this core does not use, open in upstream too: Quartus ties an open input to 0, the idle level of each
+PINMISSING Laser310.sv missing pin: 'joystick_0_rumble' # no rumble
+YOSYS emu hps_io.joystick_0_rumble # no rumble
+PINMISSING Laser310.sv missing pin: 'joystick_1_rumble' # no rumble
+YOSYS emu hps_io.joystick_1_rumble # no rumble
+PINMISSING Laser310.sv missing pin: 'joystick_2_rumble' # no rumble
+YOSYS emu hps_io.joystick_2_rumble # no rumble
+PINMISSING Laser310.sv missing pin: 'joystick_3_rumble' # no rumble
+YOSYS emu hps_io.joystick_3_rumble # no rumble
+PINMISSING Laser310.sv missing pin: 'joystick_4_rumble' # no rumble
+YOSYS emu hps_io.joystick_4_rumble # no rumble
+PINMISSING Laser310.sv missing pin: 'joystick_5_rumble' # no rumble
+YOSYS emu hps_io.joystick_5_rumble # no rumble
+PINMISSING Laser310.sv missing pin: 'ps2_kbd_led_status' # no keyboard lights
+YOSYS emu hps_io.ps2_kbd_led_status # no keyboard lights
+PINMISSING Laser310.sv missing pin: 'ps2_kbd_led_use' # 0: the lights are not driven
+YOSYS emu hps_io.ps2_kbd_led_use # 0: the lights are not driven
+PINMISSING Laser310.sv missing pin: 'video_rotated' # no rotation
+YOSYS emu hps_io.video_rotated # no rotation
+PINMISSING Laser310.sv missing pin: 'new_vmode' # the size of the picture is measured without it
+YOSYS emu hps_io.new_vmode # the size of the picture is measured without it
+PINMISSING Laser310.sv missing pin: 'status_in' # read only with status_set
+YOSYS emu hps_io.status_in # read only with status_set
+PINMISSING Laser310.sv missing pin: 'status_set' # 0: the core never sets the menu
+YOSYS emu hps_io.status_set # 0: the core never sets the menu
+PINMISSING Laser310.sv missing pin: 'ioctl_upload_req' # 0: no upload
+YOSYS emu hps_io.ioctl_upload_req # 0: no upload
+PINMISSING Laser310.sv missing pin: 'ioctl_upload_index' # read only with an upload
+YOSYS emu hps_io.ioctl_upload_index # read only with an upload
+PINMISSING Laser310.sv missing pin: 'ioctl_din' # read only in an upload
+YOSYS emu hps_io.ioctl_din # read only in an upload
+PINMISSING Laser310.sv missing pin: 'EXT_BUS' # no extension
+YOSYS emu hps_io.EXT_BUS # no extension
+PINMISSING Laser310.sv missing pin: 'joystick_0_ffb' # no force feedback
+PINMISSING Laser310.sv missing pin: 'joystick_1_ffb' # no force feedback
+PINMISSING Laser310.sv missing pin: 'joystick_2_ffb' # no force feedback
+PINMISSING Laser310.sv missing pin: 'joystick_3_ffb' # no force feedback
+PINMISSING Laser310.sv missing pin: 'joystick_4_ffb' # no force feedback
+PINMISSING Laser310.sv missing pin: 'joystick_5_ffb' # no force feedback
+PINMISSING Laser310.sv missing pin: 'save_idle' # the save word is not served: 0 is "not known" to the host
+YOSYS emu hps_io.save_idle # the same
+PINMISSING Laser310.sv missing pin: 'ioctl_wait' # 0: the core takes a byte in every clock
+PINMISSING Laser310.sv missing pin: 'ps2_kbd_clk_in' # masked by PS2WE = 0 in hps_io
+PINMISSING Laser310.sv missing pin: 'ps2_kbd_data_in' # masked by PS2WE = 0 in hps_io
+PINMISSING Laser310.sv missing pin: 'ps2_mouse_clk_in' # masked by PS2WE = 0 in hps_io
+PINMISSING Laser310.sv missing pin: 'ps2_mouse_data_in' # masked by PS2WE = 0 in hps_io
+# open outputs
+PINMISSING rtl/LASER310_TOP.v missing pin: 'RESET_AHEAD_N' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/LASER310_TOP.v empty reference: 'da0' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/LASER310_TOP.v empty reference: 'cvbs' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/LASER310_TOP.v empty reference: 'loaded' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/LASER310_TOP.v empty reference: 'track0' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/LASER310_TOP.v empty reference: 'track1' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/LASER310_TOP.v empty reference: 'sectors_written' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY Laser310.sv empty reference: 'AUD_ADCDAT' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY Laser310.sv empty reference: 'UART_TXD' # an output nobody reads, open in upstream too
+# framework files
+PINMISSING de25/rtl/ram_a5.sv missing pin: 'clock1' # SINGLE_PORT altera_syncram: port B does not exist
+PINMISSING de25/rtl/ram_a5.sv missing pin: 'address_b' # SINGLE_PORT altera_syncram: port B does not exist
+YOSYS emu video_mixer.sd.Hq2x.mono # sys/hq2x.sv, read only with HALF_DEPTH 1
+YOSYS emu LASER310_TOP.floppy.mem.hi. # a5_tdp's loop variable i of two always blocks; no hardware
+YOSYS emu LASER310_TOP.floppy.mem.lo. # a5_tdp's loop variable i of two always blocks; no hardware
+# widths of upstream's own lines, the same value in both texts
+WIDTHEXPAND rtl/z80_regset.sv expects 212 bits on the Assign RHS, but Assign RHS's REPLICATE generates 211 # the top bit is IFF2: 0 is right (NOTES.md)
+WIDTHEXPAND rtl/vz_floppy.sv but RHS's VARREF 'w_i' generates 8 # an unsigned offset added to the 18-bit file offset
+WIDTHEXPAND rtl/6847/mc6847.v expects 4 bits on the RHS, but RHS's CONST '2'h3' # line - 3, unsigned
+WIDTHTRUNC rtl/6847/mc6847.v expects 3 bits on the Assign RHS, but Assign RHS's SUB generates 4 # char_a_b, read by nothing since the 4K character ROM
+WIDTHEXPAND Laser310.sv expects 23 bits on the Assign RHS, but Assign RHS's CONST '6'h3f' # idle SDRAM pins: the six command and mask bits 1, the rest 0
+WIDTHTRUNC Laser310.sv VARREF 'scale' generates 3 # scale != 0
+WIDTHTRUNC Laser310.sv VARREF 'ar' generates 2 # ar == 0
+WIDTHEXPAND Laser310.sv VARREF 'ar' generates 2 # ar - 1 with ar 1 to 3
+WIDTHTRUNC Laser310.sv VARREF 'ioctl_index' generates 8 # ioctl_index == 0
+WIDTHEXPAND Laser310.sv Output port connection 'joystick_0' # pads have 16 buttons at most here, bits 5:0 are read
+WIDTHEXPAND Laser310.sv Output port connection 'joystick_1' # the same
+WIDTHEXPAND Laser310.sv Output port connection 'ioctl_addr' # bits 15:0: the longest file is 64 KB, as upstream
+WIDTHEXPAND Laser310.sv Output port connection 'ioctl_index' # bits 7:0, as upstream
+WIDTHTRUNC Laser310.sv Input port connection 'key_code' # bit 8 is the E0 prefix, dropped by upstream

@@ -1,0 +1,25 @@
+diff --git a/README.md b/README.md
+index fbe6f69795e48178af490c6db6f8a698cd0fa1a4..cddeda3ac36dbfa1587fb1a2b60a9fcde07023df 100644
+--- a/README.md
++++ b/README.md
+@@ -34,6 +34,20 @@ Implemented and actively maintained:
+ - MGL launcher samples for TAP files and snapshots.
+ - Pravezt 8D DOS support
+ 
++## DE25-Nano
++
++Status: **ported, built, starts on a board.** The project is `Oric_DE25`; the DE10-Nano build and its text are unchanged.
++
++- Everything the DE10-Nano build offers, at the same speed, except what
++  the board has no output for: analog video, S/PDIF. Savestate and disk files are the same on both boards.
++- Disks load more slowly for now, over the serial link: after mounting a Microdisc image, wait for the disk LED to go out (up to 4 seconds) before a reset.
++  Pravetz disks: seeks take longer, and do not format one that matters (de25/NOTES.md, "Pravetz disks"). Disk images of 512 KB and more get their second side, which the DE10-Nano build does not read.
++- Tape input from the ADC: J5 pin 2, ground pin 10, never above 3.4 V. Not tried on a board yet.
++- The core elaborates, and in simulation it runs in step with the DE10-Nano's text. Open: the first Quartus Prime Pro build and every test on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++(The `docs/` directory holds the framework's documents; the core's own named below are not in this repository.)
++
+ ## Repository Layout
+ 
+ - `rtl/` - VHDL/Verilog implementation modules.

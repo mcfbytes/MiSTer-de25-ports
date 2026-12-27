@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/FM-7_MiSTer",
+  "commit": "edf37e26673854c47e7ace5ce76052c04d1c1dec"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "6a5be909ada50ebba51a5e35f21e62d9b28d3d21"
+}

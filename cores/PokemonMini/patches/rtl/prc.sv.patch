@@ -1,0 +1,62 @@
+diff --git a/rtl/prc.sv b/rtl/prc.sv
+index 093dc3a2f359a6eff09273e6dcf31b29e723eead..311fa55bb4ebd9fb926d625c9831f8cd6db85d9d 100644
+--- a/rtl/prc.sv
++++ b/rtl/prc.sv
+@@ -63,6 +63,9 @@ module prc
+ //     }
+ //
+ 
++`ifdef MISTER_DE25
++`include "de25/rtl/pm_defs.vh"
++`endif
+ reg [7:0] data_out;
+ reg [7:0] reg_data_out;
+ assign bus_data_out = bus_ack? data_out: reg_data_out;
+@@ -165,6 +168,14 @@ begin
+     endcase
+ end
+ 
++`ifdef MISTER_DE25
++reg [6:0] xC;
++reg [4:0] current_sprite_id;
++reg [6:0] sprite_x;
++reg [6:0] sprite_y;
++reg [3:0] sprite_info;
++reg [15:0] column_buffer;
++`endif
+ reg [2:0] frame_copy_state;
+ reg [2:0] sprite_draw_state;
+ reg [2:0] sprite_draw_state_current;
+@@ -228,16 +239,22 @@ end
+ wire [7:0] sprite_row_x = {1'b0, sprite_abs_x} + {1'b0, xC};
+ 
+ reg [3:0] yC;
++`ifndef MISTER_DE25
+ reg [6:0] xC;
++`endif
+ reg top_or_bottom;
+ reg [7:0] column_data;
+ reg [7:0] sprite_data;
+ reg [7:0] sprite_mask;
++`ifndef MISTER_DE25
+ reg [4:0] current_sprite_id;
+ reg [6:0] sprite_x;
+ reg [6:0] sprite_y;
++`endif
+ reg [7:0] sprite_tile_address;
++`ifndef MISTER_DE25
+ reg [3:0] sprite_info;
++`endif
+ 
+ wire sprite_enabled = sprite_info[3];
+ wire [7:0] sprite_tile_offset = {5'd0, sprite_tile_index[1], 2'd0} + {7'd0, sprite_tile_index[0]};
+@@ -279,7 +296,9 @@ end
+ reg [6:0] reg_counter_old;
+ reg [31:0] cycle_count;
+ 
++`ifndef MISTER_DE25
+ reg [15:0] column_buffer;
++`endif
+ wire [15:0] column_buffer_new = {bus_data_in, column_buffer[15:8]};
+ wire [15:0] column_buffer_scrolled = column_buffer_new >> map_y[2:0];
+ wire [7:0] column = reg_mode[0]?

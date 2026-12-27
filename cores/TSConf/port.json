@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/TSConf_MiSTer",
+  "commit": "a625a30910bea31baaa3511d74ceec070547e8eb"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "fc03c1046c4fffb717471a536f657b2bc3ed4cdb"
+}

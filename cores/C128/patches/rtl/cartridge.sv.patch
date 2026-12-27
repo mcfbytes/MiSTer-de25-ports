@@ -1,0 +1,71 @@
+diff --git a/rtl/cartridge.sv b/rtl/cartridge.sv
+index 4d5cd84d1abb5ce25b2a37e97271647770e45bbc..658ae096825c534b136cc08b74986036cf5a22c6 100644
+--- a/rtl/cartridge.sv
++++ b/rtl/cartridge.sv
+@@ -167,10 +167,15 @@ reg  [7:0] last_ioe;
+ // 0018 - EXROM line status
+ // 0019 - GAME line status
+ 
++`ifdef MISTER_DE25
++reg init_n = 0, allow_freeze = 0, saved_d6 = 0;
++`endif
+ always @(posedge clk32) begin
++`ifndef MISTER_DE25
+ 	reg        init_n = 0;
+ 	reg        allow_freeze = 0;
+ 	reg        saved_d6 = 0;
++`endif
+ 	reg [15:0] count;
+ 	reg        count_ena;
+ 	reg [15:0] old_id;
+@@ -717,7 +722,11 @@ always @(posedge clk32) begin
+ 						game_overide  <= ~cart_boot;
+ 						bank_lo <= lobanks[0];
+ 						bank_hi <= hibanks[0];
++`ifdef MISTER_DE25
++						bank_no <= 0;
++`else
+ 						bank_no = 0;
++`endif
+ 						ezrom_en <= 1;
+ 					end
+ 
+@@ -918,6 +927,10 @@ ez_rom ez_rom
+ wire [24:0] ezmem_addr = {5'(CRT_ADDR>>20), ezrom_addr[19] ? hibanks[ezrom_addr[18:13]] : lobanks[ezrom_addr[18:13]], ezrom_addr[12:0]};
+ wire        ezmem_we   = ezrom_we & (romH ? hibanks_map[ezrom_addr[18:13]] : lobanks_map[ezrom_addr[18:13]]);
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [24:0] addr_out;
++`endif
+ assign mem_addr = (ezmem_oe) ? ezmem_addr : addr_out;
+ assign mem_out  = (ezmem_oe) ?  ezmem_out : data_in;
+ 
+@@ -934,7 +947,11 @@ assign mem_ce_out = mem_ce | (cs_ioe & stb_ioe) | (cs_iof & stb_iof);
+ 
+ //RAM banks are mapped to 0x040000 (64K max)
+ //CRT/EFR banks are mapped to 0x200000 (2MB max)
++`ifdef MISTER_DE25
++function automatic [11:0] get_bank;
++`else
+ function [11:0] get_bank;
++`endif
+ 	input [7:0] bank;
+ 	input       ram;
+ 	input       addr13;
+@@ -943,9 +960,15 @@ begin
+ end
+ endfunction
+ 
++`ifndef MISTER_DE25
+ reg [24:0] addr_out;
++`endif
+ 
++`ifdef MISTER_DE25
++always_comb begin
++`else
+ always begin
++`endif
+ 	IOE_rd = 0;
+ 	IOF_rd = 0;
+ 	IO_data = 8'hFF;

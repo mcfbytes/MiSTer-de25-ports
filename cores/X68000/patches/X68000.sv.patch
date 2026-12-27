@@ -1,0 +1,485 @@
+diff --git a/X68000.sv b/X68000.sv
+index ba99ca74c2bab10984e827a9fefdca3ed67d0b31..faae75286205b9b37b958abf39173d86f43cd3ad 100644
+--- a/X68000.sv
++++ b/X68000.sv
+@@ -42,10 +42,25 @@ assign LED_POWER = 0;
+ assign BUTTONS = 0;
+ 
+ //////////////////////////////////////////////////////////////////
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++reg disk_mode_r = 0;
++wire fdd_active;
++wire [1:0] fdd_drive_led_state;
++wire no_sasi_loaded;
++`endif
+ assign LED_USER = (disk_mode_r && no_sasi_loaded) ? fdd_drive_led_state[0] : fdd_active;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire hdd_active;
++`endif
+ assign LED_DISK = (disk_mode_r && no_sasi_loaded) ? {1'b1, fdd_drive_led_state[1]}
+                                                    : {1'b1, hdd_active};
+  
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire [127:0] status;
++`endif
+ wire [1:0] ar = status[5:4];
+ 
+ assign AUDIO_MIX = status[3:2];
+@@ -59,7 +74,16 @@ assign AUDIO_MIX = status[3:2];
+ 
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	// the serial lane is not in the framework yet: X68000_DE25_SERIAL gives the MIDI entries back
++`ifdef X68000_DE25_SERIAL
++	"X68000;", `SYS_LW_CAPS "UART115200,MIDI;",
++`else
++	"X68000;", `SYS_LW_CAPS ";",
++`endif
++`else
+ 	"X68000;UART115200,MIDI;",
++`endif
+ 	"-;",
+ 	"P1,Floppy Disk;",
+ 	"P1S0,D88XDFDIMHDM,FDD0;",
+@@ -115,7 +139,13 @@ parameter CONF_STR = {
+ 	"o24,KBD layout,MiSTer,JP Func.,JP Pos.,US Std,US Alt;",
+ 	"-;",
+ 	"o0,CPU speed,Normal,Turbo;",
++`ifdef MISTER_DE25
++`ifdef X68000_DE25_SERIAL
+ 	"O[67],MIDI Board,Off,On;",
++`endif
++`else
++	"O[67],MIDI Board,Off,On;",
++`endif
+ 	"R7,NMI Button;",
+ 	"R8,Power Button;",
+ 	"R0,Reset;",
+@@ -147,6 +177,35 @@ wire pll_locked;
+ wire clk_scan, scan_ready, scan_reset_n;
+ wire [3:0] scan_mode;
+ 
++`ifdef MISTER_DE25
++// de25/rtl/pll.sv. clk_sdram is SDRAM_CLK, its phase in de25/core_mhz; clk_vref only feeds the cascaded video PLL.
++wire clk_sdram, clk_vref, pll_locked_a, pll_core_rst;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_ram),   // 80 MHz
++	.outclk_1(clk_sys),   // 40 MHz
++	.outclk_2(clk_sdram), // 80 MHz, phase-shifted
++	.outclk_3(clk_vref),  // 123.08 MHz
++	.locked(pll_locked_a),
++	.iopll_rst(pll_core_rst)
++);
++
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] pll_locked_s = 2'b00;
++always @(posedge clk_sys) pll_locked_s <= {pll_locked_s[0], pll_locked_a};
++assign pll_locked = pll_locked_s[1];
++
++// de25/rtl/x68k_video_clock_a5.sv: four fixed rates and a selector
++wire [3:0] rt_mode; // declared before its first use (16788)
++x68k_video_clock video_clock (
++	.refclk(PLL_REFCLK), .refrst(PLL_REFRST), .clk_fab(CLK_50M),
++	.casc_ref(clk_vref), .casc_rst(pll_core_rst), .casc_permit(pll_locked_a),
++	.mgmt_clk(clk_sys), .reset_n(pll_locked),
++	.mode(rt_mode), .v60(status[33]), .clk_video(clk_scan),
++	.ready(scan_ready), .active_mode(scan_mode)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -162,12 +221,16 @@ x68k_video_clock video_clock (
+     .mode(rt_mode), .v60(status[33]), .clk_video(clk_scan),
+     .ready(scan_ready), .active_mode(scan_mode)
+ );
++`endif
+ 
+ // Video oscillators
+ // 40.00000 - CPU/Main Oscillator
+ // 69.55199 - Video clock
+ // 38.86363 - Also attached to video circuits
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk (.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -192,10 +255,13 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire        ioctl_download;
+@@ -235,6 +301,14 @@ wire [21:0] gamma_bus;
+ wire  [7:0] uart1_mode;
+ wire [31:0] uart1_speed;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire mt32_newmode;
++wire mt32_available;
++reg mt32_info_req;
++reg [3:0] mt32_info_disp;
++reg ldr_wr = 0;
++`endif
+ hps_io #(.CONF_STR(CONF_STR), .PS2DIV(2400), .PS2WE(1), .VDNUM(8)) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -311,6 +385,10 @@ reg [3:0] scan_counter = 0;
+ reg [1:0] joyrept_0;
+ reg [1:0] joyrept_1;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire HBlank, VBlank, HSync, VSync, ce_pix, vid_de;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg VBlank_ff;
+ 
+@@ -336,6 +414,12 @@ wire       strB;
+ wire       strB_tristate;
+ reg  [5:0] joyB;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire xe1_trg1;
++wire xe1_trg2;
++wire [3:0] xe1_data;
++`endif
+ always @(posedge clk_sys) begin
+ 	joyA <=   (joy_mode_A == 3'b000) ?		// default 2-button
+ 				~{joy_in_0[5:4], (joy_in_0[0]|joy_in_0[6]), (joy_in_0[1]|joy_in_0[6]), (joy_in_0[2]|joy_in_0[7]), (joy_in_0[3]|joy_in_0[7])} :
+@@ -416,13 +500,23 @@ always @(posedge clk_sys) begin
+ 				6'b111111;
+ end
+ 
++`ifndef MISTER_DE25
+ wire xe1_trg1;
++`endif
++`ifndef MISTER_DE25
+ wire xe1_trg2;
++`endif
+ wire xe1_runbtn;
+ wire xe1_selbtn;
++`ifndef MISTER_DE25
+ wire [3:0] xe1_data;
++`endif
+ 
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++reg reset;
++`endif
+ XE1AP #(40) XE1AP		// for CyberStick - 40 clock cycles per microsecond (40MHz)
+ (
+ 	.reset(reset),
+@@ -466,11 +560,25 @@ assign img_mounted_d[6] = |mount_count[6];
+ assign img_mounted_d[7] = |mount_count[7];
+ 
+ reg reset_n = 0;
++`ifndef MISTER_DE25
+ reg reset;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: at module scope (Quartus Prime Pro applies a block's initial values on every clock, 16754)
++reg init_reset_n = 0;
++reg old_rst = 0;
++reg [7:0] old_im = 8'd0;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire [1:0] fdeject;
++`endif
+ always @(posedge clk_sys) begin : rst_block
++`ifndef MISTER_DE25
+ 	reg init_reset_n = 0;
+ 	reg old_rst = 0;
+ 	reg [7:0] old_im = 8'd0;
++`endif
+ 	reg old_download;
+ 	reg old_reset;
+ 	reg [15:0] reset_delayed;
+@@ -548,8 +656,12 @@ wire  [7:0] mt32_mode, mt32_rom, mt32_sf;
+ wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
+ wire        midi_rx;
+ 
++`ifndef MISTER_DE25
+ wire mt32_newmode;
++`endif
++`ifndef MISTER_DE25
+ wire mt32_available;
++`endif
+ //wire mt32_use  = mt32_available & ~mt32_disable;
+ wire mt32_mute = mt32_available &  mt32_disable;
+ //Mute hanging notes from the MT32-pi after a core reset
+@@ -612,15 +724,37 @@ always @(posedge clk_sys) begin : mt32_quiet
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++`ifdef X68000_DE25_MT32
+ mt32pi mt32pi
+ (
+ 	.*,
+ 	.reset(mt32_reset),
+ 	.midi_tx((inj_act ? inj_txd : UART_TXD) | mt32_mute)
+ );
++`else
++// No user port on this board: the module is out and its menu page stays hidden (mt32_available).
++assign {mt32_newmode, mt32_available, midi_rx} = 3'b001;
++assign {mt32_i2s_l, mt32_i2s_r} = 32'd0;
++assign {mt32_mode, mt32_rom, mt32_sf} = 24'd0;
++assign {mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update} = 3'b000;
++assign USER_OUT = 7'h7F;
++`endif
++`else
++mt32pi mt32pi
++(
++	.*,
++	.reset(mt32_reset),
++	.midi_tx((inj_act ? inj_txd : UART_TXD) | mt32_mute)
++);
++`endif
+ 
++`ifndef MISTER_DE25
+ reg mt32_info_req;
++`endif
++`ifndef MISTER_DE25
+ reg [3:0] mt32_info_disp;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_mode;
+ 
+@@ -674,15 +808,24 @@ wire [15:0] aud_r, aud_l, pcm_r, pcm_l, ym_r, ym_l;
+ wire NMI = status[7];
+ wire POWER = status[8];
+ wire [1:0] fdsync = status[10:9];
++`ifdef MISTER_DE25
++assign fdeject = status[12:11];
++`else
+ wire [1:0] fdeject = status[12:11];
++`endif
+ wire sramld	= status[13];
+ wire sramst = status[14];
+ wire [3:0] vis_mem = status[74:71];
+ wire [2:0] kbdtype = status[36:34];
+ wire sxsi_boot = status[76];
+ reg  sxsi_boot_pulse = 0;
++`ifdef MISTER_DE25
++reg old_boot = 1'b0; // MISTER_DE25: at module scope (16754)
++`endif
+ always @(posedge clk_sys) begin : sxsi_boot_block
++`ifndef MISTER_DE25
+ 	reg old_boot = 1'b0;
++`endif
+ 	old_boot <= sxsi_boot;
+ 	sxsi_boot_pulse <= 0;
+ 	if (~old_boot & sxsi_boot) sxsi_boot_pulse <= 1'b1;
+@@ -696,7 +839,9 @@ assign AUDIO_S = 1;
+ wire disk_led;
+ 
+ wire [7:0] red, green, blue;
++`ifndef MISTER_DE25
+ wire HBlank, VBlank, HSync, VSync, ce_pix, vid_de;
++`endif
+ wire video_31k;
+ 
+ wire snd_clockmode;
+@@ -705,13 +850,18 @@ reg mpu_cep;
+ reg mpu_cen;
+ reg snd_ce;
+ reg [1:0] opm_ce = 0;
++`ifdef MISTER_DE25
++reg turbo = 0; // MISTER_DE25: at module scope (16754)
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg [4:0] div_opm;
+ 	reg [1:0] div_sys;
+ 	reg [3:0] div_snd;
+ 	reg [3:0] div_snd2;
++`ifndef MISTER_DE25
+ 	reg turbo = 0;
++`endif
+ 
+ 	div_sys <= div_sys + 1'd1;
+ 	div_snd <= div_snd + 1'd1;
+@@ -734,7 +884,9 @@ always @(posedge clk_sys) begin
+ 	snd_ce  <= snd_clockmode ? (div_snd2 == 9) : (div_snd == 4);
+ end
+ 
++`ifndef MISTER_DE25
+ reg disk_mode_r = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if ((img_mounted[0] || img_mounted[1]) && |img_size)
+ 		disk_mode_r <= |ioctl_index[7:6];
+@@ -742,6 +894,24 @@ end
+ 
+ wire disk_mode = disk_mode_r & (disk_present[0] | disk_present[1]);
+ 
++`ifdef MISTER_DE25
++// No other user of the shared DDR
++assign DDRAM_CLK = clk_ram;
++assign {DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
++`ifdef X68000_DE25_SERIAL
++wire midi_board_en = status[67];
++`else
++wire midi_board_en = 1'b0; // a saved configuration can still set the bit
++`endif
++`endif
++
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire ldr_ack;
++reg ldr_done = 0;
++wire [1:0] fdd_drive_activity_raw;
++wire [1:0] fdd_eject_latched;
++`endif
+ X68K_top X68K_top
+ (
+ 	.ramclk     (clk_ram),
+@@ -751,6 +921,10 @@ X68K_top X68K_top
+     .scan_reset_out(scan_reset_n),
+ 	.fdcclk     (clk_sys),
+ 	.sndclk     (clk_sys),
++`ifdef MISTER_DE25
++	// MISTER_DE25: the entity's defaults, given: an open pin of a VHDL entity may read 0 from Verilog
++	.ram_ce(1'b1), .fd_ce(1'b1), .CPUS(1'b0), .native_video(1'b0),
++`endif
+ 	
+ 	.sys_ce     (sys_ce),
+ 	.mpu_cep    (mpu_cep),
+@@ -776,6 +950,19 @@ X68K_top X68K_top
+ 	.pMemAdr(SDRAM_A),
+ 	.pMemDat(SDRAM_DQ),
+ 
++`ifdef MISTER_DE25
++	// the text video RAM, alone on the fabric-side LPDDR4
++	.DDRAM_CLK(DDRAM2_CLK),
++	.DDRAM_BURSTCNT(DDRAM2_BURSTCNT),
++	.DDRAM_ADDR(DDRAM2_ADDR),
++	.DDRAM_DIN(DDRAM2_DIN),
++	.DDRAM_BE(DDRAM2_BE),
++	.DDRAM_RD(DDRAM2_RD),
++	.DDRAM_WE(DDRAM2_WE),
++	.DDRAM_DOUT(DDRAM2_DOUT),
++	.DDRAM_DOUT_READY(DDRAM2_DOUT_READY),
++	.DDRAM_BUSY(DDRAM2_BUSY),
++`else
+ 	.DDRAM_CLK(DDRAM_CLK),
+ 	.DDRAM_BURSTCNT(DDRAM_BURSTCNT),
+ 	.DDRAM_ADDR(DDRAM_ADDR),
+@@ -786,6 +973,7 @@ X68K_top X68K_top
+ 	.DDRAM_DOUT(DDRAM_DOUT),
+ 	.DDRAM_DOUT_READY(DDRAM_DOUT_READY),
+ 	.DDRAM_BUSY(DDRAM_BUSY),
++`endif
+ 
+ 	.ldr_addr(ioctl_addr[19:0]),
+ 	.ldr_wdat(ioctl_dout),
+@@ -868,22 +1056,36 @@ X68K_top X68K_top
+ 	.pSndYML(ym_l),
+ 	.pSndYMR(ym_r),
+ 	.pSndPCML(pcm_l),
++`ifdef MISTER_DE25
++	.pSndPCMR(pcm_r),
++`else
+ 	.pSNDPCMR(pcm_r),
++`endif
+ 
+ 	.rstn(reset_n & ~reset),
+ 	.vid_mode(vid_mode),
+ 	.dHMode(status[45:44]),
+ 	.dVMode(status[46]),
+ 	.opm_sel(status[58]),
++`ifdef MISTER_DE25
++	.pMidi_en(midi_board_en),
++`else
+ 	.pMidi_en(status[67]),
++`endif
+ 	.mix_fix(1'b1),
+ 	.sxsi_inject(status[75] | sxsi_boot_pulse),
+ 	.vis_mem(vis_mem)
+ );
+ 
++`ifndef MISTER_DE25
+ wire ldr_ack;
++`endif
++`ifndef MISTER_DE25
+ reg ldr_wr = 0;
++`endif
++`ifndef MISTER_DE25
+ reg ldr_done = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_ack, old_download;
+ 
+@@ -896,13 +1098,27 @@ always @(posedge clk_sys) begin
+ 	if(old_download & ~ioctl_download) ldr_done <= 1;
+ end
+ 
++`ifndef MISTER_DE25
+ wire hdd_active;
++`endif
++`ifndef MISTER_DE25
+ wire fdd_active;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] fdd_drive_activity_raw;
++`endif
+ wire [1:0] fdd_drive_activity;
++`ifndef MISTER_DE25
+ wire [1:0] fdd_eject_latched;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] fdd_drive_led_state;
++`endif
++`ifdef MISTER_DE25
++assign no_sasi_loaded = ~(disk_present[2] | (|disk_present[7:4]));
++`else
+ wire no_sasi_loaded = ~(disk_present[2] | (|disk_present[7:4]));
++`endif
+ reg [24:0] fdd_blink_counter = 0;
+ wire fdd_eject_blink = fdd_blink_counter[24];
+ always @(posedge clk_sys) begin
+@@ -936,7 +1152,13 @@ wire [7:0] vm_r, vm_g, vm_b;
+ wire vm_hs, vm_vs;
+ wire [21:0] vm_gamma_bus;
+ wire rt_tick = ce_pix;
++`ifndef MISTER_DE25
+ wire [3:0] rt_mode;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, 16788)
++wire [7:0] r_mt, g_mt, b_mt;
++`endif
+ wire [7:0] rt_r = r_mt, rt_g = g_mt, rt_b = b_mt;
+ wire rt_hs = HSync, rt_vs = VSync, rt_hb = HBlank, rt_vb = VBlank;
+ wire sd_enable = status[77] & ~video_31k;
+@@ -962,7 +1184,9 @@ video_freak video_freak
+ 	.SCALE(status[28:27])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] r_mt, g_mt, b_mt;
++`endif
+ 
+ assign {r_mt, g_mt, b_mt} = mt32_lcd ? {{2{mt32_lcd_pix}},red[7:2], {2{mt32_lcd_pix}},green[7:2], {2{mt32_lcd_pix}},blue[7:2]} 
+ 	: {red,green,blue};

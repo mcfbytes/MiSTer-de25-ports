@@ -1,0 +1,36 @@
+diff --git a/rtl/KFPC-XT/HDL/Chipset.sv b/rtl/KFPC-XT/HDL/Chipset.sv
+index 1d999aea00c226ba18b05e2043599d49bdae4660..de13c3eacbbb41e88fab269a0e5be4f6fd896e31 100644
+--- a/rtl/KFPC-XT/HDL/Chipset.sv
++++ b/rtl/KFPC-XT/HDL/Chipset.sv
+@@ -38,6 +38,9 @@ module CHIPSET #(
+         output  logic   [5:0]   VGA_G,
+         output  logic   [5:0]   VGA_B,
+         output  logic           VGA_HSYNC,
++`ifdef MISTER_DE25
++        output  logic           VGA_HSYNC_next,
++`endif
+         output  logic           VGA_VSYNC,
+         output  logic           VGA_HBlank,
+         output  logic           VGA_VBlank,
+@@ -132,7 +135,11 @@ module CHIPSET #(
+         output  logic   [1:0]   sdram_ba,
+         input   logic   [15:0]  sdram_dq_in,
+         output  logic   [15:0]  sdram_dq_out,
++`ifdef MISTER_DE25
++        output  logic   [15:0]  sdram_dq_io,
++`else
+         output  logic           sdram_dq_io,
++`endif
+         output  logic           sdram_ldqm,
+         output  logic           sdram_udqm,
+         // EMS
+@@ -313,6 +320,9 @@ module CHIPSET #(
+         .VGA_G                              (VGA_G),
+         .VGA_B                              (VGA_B),
+         .VGA_HSYNC                          (VGA_HSYNC),
++`ifdef MISTER_DE25
++        .VGA_HSYNC_next                     (VGA_HSYNC_next),
++`endif
+         .VGA_VSYNC                          (VGA_VSYNC),
+         .VGA_HBlank                         (VGA_HBlank),
+         .VGA_VBlank                         (VGA_VBlank),

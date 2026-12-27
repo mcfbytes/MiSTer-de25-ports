@@ -1,0 +1,67 @@
+diff --git a/rtl/bupchip_memory.sv b/rtl/bupchip_memory.sv
+index 8d230f44653c09ff83d5f4cbeb9534192b55157a..58ed930f23a56be123ddb1078f858145c8cbace7 100644
+--- a/rtl/bupchip_memory.sv
++++ b/rtl/bupchip_memory.sv
+@@ -82,8 +82,26 @@ module bupchip_memory #(
+ 	logic        ram_wren;
+ 
+ 	assign ram_addr = mem_addr[RAM_AW+1:2];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dec_ram;
++wire dec_bad;
++`endif
+ 	assign ram_wren = accept && dec_ram && !dec_bad && mem_write;
+ 
++`ifdef MISTER_DE25
++	cache_ram_be #(
++		.ADDR_WIDTH (RAM_AW),
++		.DATA_WIDTH (32)
++	) private_ram (
++		.clk_i     (clk),
++		.addr_i    (ram_addr),
++		.wren_i    (ram_wren),
++		.byteena_i (mem_wstrb),
++		.wdata_i   (mem_wdata),
++		.q_o       (ram_q)
++	);
++`else
+ 	cache_ram_tdp_dc_be #(
+ 		.ADDR_WIDTH (RAM_AW),
+ 		.DATA_WIDTH (32)
+@@ -101,6 +119,7 @@ module bupchip_memory #(
+ 		.wdata_b_i   (32'b0),
+ 		.q_b_o       ()
+ 	);
++`endif
+ 
+ 	// The firmware ROM uses the same block-RAM wrapper as every other
+ 	// initialised memory in the core, so it picks up its contents the same way.
+@@ -124,16 +143,27 @@ module bupchip_memory #(
+ 
+ 	// Address decode of the request being offered this cycle.
+ 	wire dec_rom   = mem_addr < (ROM_WORDS * 4);
++`ifdef MISTER_DE25
++	assign dec_ram = mem_addr >= 32'h40000000 &&
++	                 mem_addr <  32'h40000000 + (RAM_WORDS * 4);
++`else
+ 	wire dec_ram   = mem_addr >= 32'h40000000 &&
+ 	                 mem_addr <  32'h40000000 + (RAM_WORDS * 4);
++`endif
+ 	wire dec_asset = mem_addr >= ASSET_BASE && mem_addr < ASSET_BASE + asset_size;
+ 	wire dec_mmio  = mem_addr >= MMIO_BASE && mem_addr < MMIO_BASE + 32'h100;
+ 
+ 	// ROM is immutable to the ARM and the asset window is read-only, so a write
+ 	// to either is a firmware bug and aborts rather than being dropped.
++`ifdef MISTER_DE25
++	assign dec_bad = mem_size == 2'b11 ||
++	               (mem_write && (dec_rom || dec_asset)) ||
++	               !(dec_rom || dec_ram || dec_asset || dec_mmio);
++`else
+ 	wire dec_bad = mem_size == 2'b11 ||
+ 	               (mem_write && (dec_rom || dec_asset)) ||
+ 	               !(dec_rom || dec_ram || dec_asset || dec_mmio);
++`endif
+ 
+ 	// No req_rom: ROM is the default arm of the read mux below, so a flag for
+ 	// it would have no reader. Quartus 10036 caught it after the spram move.

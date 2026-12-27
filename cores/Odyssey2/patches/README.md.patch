@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index d67224b3600af8adb194fa085c6d4adb9d62363d..522aa921c85e9eb719582c0bfd247f2eef1178f4 100644
+--- a/README.md
++++ b/README.md
+@@ -27,6 +27,15 @@ Copy the *.rbf file to `_Console` on your SD card and put cartridge images (\*.B
+ 
+ Most games show "SELECT GAME" first; press 0-9 on the keyboard or a mapped button. The manuals at [videopac.ch](https://videopac.ch/) list the game options. Which joystick is player 1 changes from game to game; use **Swap Joysticks** if needed.
+ 
++## DE25-Nano
++
++Status: **ported, built once with timing met, not run on a board.** The project is `Odyssey2_DE25` (Quartus Prime Pro 26.3); the DE10-Nano build and its text are unchanged.
++
++* One image with all six consoles, The Voice, C7010, C7420 and savestates, as on the DE10-Nano. Nothing is left out.
++* Clocks: exact for the C52 and the Jopac, within 1 ppm for the Odyssey2 and Odyssey3, 5.7 ppm low for the G7000 and G7400.
++
++The decisions, clocks, memories, estimates, risks, open checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Known Issues
+ 
+ * C7010 on the G7000: the board labels can flip to White's view mid-game.

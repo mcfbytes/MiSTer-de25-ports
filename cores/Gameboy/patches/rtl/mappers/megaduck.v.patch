@@ -1,0 +1,55 @@
+diff --git a/rtl/mappers/megaduck.v b/rtl/mappers/megaduck.v
+index 91def659e3d22aa3482671bc97ccec3567baff7a..4b25dac11a0d8778213e5eaf0000ce6d8d369a7d 100644
+--- a/rtl/mappers/megaduck.v
++++ b/rtl/mappers/megaduck.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module megaduck (
+ 	input         enable,
+ 	input         duck_md0_mode,
+@@ -7,7 +8,7 @@ module megaduck (
+ 
+ 	input         savestate_load,
+ 	input [15:0]  savestate_data,
+-	inout [15:0]  savestate_back_b,
++	`MAPPER_INOUT [15:0]  savestate_back_b,
+ 
+ 	input         has_ram,
+ 	input  [1:0]  ram_mask,
+@@ -22,12 +23,12 @@ module megaduck (
+ 	input  [7:0]  cart_di,
+ 
+ 	input  [7:0]  cram_di,
+-	inout  [7:0]  cram_do_b,
+-	inout [16:0]  cram_addr_b,
++	`MAPPER_INOUT  [7:0]  cram_do_b,
++	`MAPPER_INOUT [16:0]  cram_addr_b,
+ 
+-	inout [22:0]  mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT [22:0]  mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -37,12 +38,12 @@ wire [16:0] cram_addr;
+ wire has_battery;
+ wire [15:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 16'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(16'hZ);
+ 
+ 
+ // Megaduck banks are pretty simple. They are broken up into chunks of 0x4000. So bank 0

@@ -1,0 +1,142 @@
+diff --git a/rtl/video_switch.sv b/rtl/video_switch.sv
+index 5751add254b3a14e6b3572aca76d85d31e10a413..4daa5ae3d6c7d5a72608ff756c04bf1ab9bab56d 100644
+--- a/rtl/video_switch.sv
++++ b/rtl/video_switch.sv
+@@ -30,9 +30,20 @@ module video_switch (
+    input  [7:0] vdcG,
+    input  [7:0] vdcB,
+ 
++`ifdef MISTER_DE25
++   // the clocks that CLK_VIDEO is chosen from, each twice its source's clock, and the core PLLs' lock
++   input        clk_vic2x,
++   input        clk_vdc2x,
++   input        src_locked,
++`endif
+    output       clk_video,
++`ifdef MISTER_DE25
++   output reg   ce_pix,
++   output reg   selected = 0,
++`else
+    output       ce_pix,
+    output       selected,
++`endif
+    output       vga_disable,
+    output       hsync,
+    output       vsync,
+@@ -45,6 +56,24 @@ module video_switch (
+    output [7:0] b
+ );
+ 
++`ifdef MISTER_DE25
++// CLK_VIDEO is one of two clocks of the sources' own PLLs, so its phase to the source is constant: the DE10's second
++// fractional PLL, its reconfiguration and its phase tracking have no counterpart (de25/NOTES.md, "The video clock")
++wire       pll_locked_a;
++reg  [1:0] lock_s = 0;
++wire       pll_locked = lock_s[1];
++pll_video pll_video
++(
++   .refclk(CLK_50M),
++   .clk_vic2x(clk_vic2x),
++   .clk_vdc2x(clk_vdc2x),
++   .src_locked(src_locked),
++   .vic(selected),
++   .outclk_0(clk_video),
++   .locked(pll_locked_a)
++);
++always @(posedge clk_video) lock_s <= {lock_s[0], pll_locked_a};
++`else
+ reg  pll_phase_en;
+ reg  pll_updn;
+ wire pll_phase_done;
+@@ -129,6 +158,7 @@ always @(posedge CLK_50M) begin
+       endcase
+    end
+ end
++`endif
+ 
+ wire vicHblank, vicVblank;
+ wire vicHsync_out, vicVsync_out;
+@@ -157,6 +187,10 @@ video_sync videoSyncVIC (
+ );
+ 
+ reg vdcShift;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire vdcHsync_out, vdcVsync_out;
++`endif
+ always @(posedge clk_vdc) begin
+    reg old_vsync;
+ 
+@@ -166,11 +200,21 @@ always @(posedge clk_vdc) begin
+ end
+ 
+ wire vdcHblank, vdcVblank;
++`ifndef MISTER_DE25
+ wire vdcHsync_out, vdcVsync_out;
++`endif
+ wire vdcIlace, vdcF1, vdcValid, vdcCe;
+ 
++`ifdef MISTER_DE25
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] rst_vdc = 3;
++always @(posedge clk_vdc) rst_vdc <= {rst_vdc[0], RESET};
++`endif
+ video_sync videoSyncVDC (
++`ifdef MISTER_DE25
++   .reset(rst_vdc[1]),
++`else
+    .reset(RESET),
++`endif
+    .clk32(clk_vdc),
+    .pause(c64_pause),
+    .hshift_r60(12'((vdcShift ?   0 :  28) + (wide ?  95 : 15))),
+@@ -239,6 +283,43 @@ assign     r = switching ? 8'h00 : ro;
+ assign     g = switching ? 8'h00 : go;
+ assign     b = switching ? (valid[mode] ? 8'h00 : 8'hCF) : bo;
+ 
++`ifdef MISTER_DE25
++wire       ce_pix_in = selected ? vicCe : vdcCe;
++
++always @(posedge clk_video) begin
++   reg              ce_sync;
++   reg        [1:0] ce_cnt;
++   reg        [1:0] old_ce_pix_in;
++   reg              vsync_l;
++
++   vsync_l <= vsync;
++
++   old_ce_pix_in <= {old_ce_pix_in[0], ce_pix_in};
++   ce_cnt <= ce_cnt + 1'd1;
++   ce_pix <= 0;
++
++   if (RESET || !pll_locked || mode_change) begin
++      old_ce_pix_in <= 0;
++      ce_cnt <= 0;
++      ce_sync <= 0;
++      vsync_l <= 0;
++   end
++
++   if (!field1 && !vsync_l && vsync) begin
++      ce_sync <= 0;
++   end
++
++   if (!ce_sync && old_ce_pix_in[1] != old_ce_pix_in[0] && old_ce_pix_in[0] == ce_pix_in) begin
++      ce_cnt <= 0;
++      ce_sync <= 1;
++   end
++
++   if (&ce_cnt) begin
++      ce_pix <= 1;
++      vidout <= vids[selected];
++   end
++end
++`else
+ localparam DRIFT_THRESHOLD = 8;
+ 
+ wire       ce_pix_in = selected ? vicCe : vdcCe;
+@@ -333,5 +414,6 @@ always @(posedge CLK_50M) begin
+             end
+       endcase
+ end
++`endif
+ 
+ endmodule

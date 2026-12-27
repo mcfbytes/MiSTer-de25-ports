@@ -1,0 +1,72 @@
+diff --git a/rtl/iec_drive/c1541_drv.sv b/rtl/iec_drive/c1541_drv.sv
+index 3bd2d77d5c98025b1ea17247a73aa8c2766cb7c5..ba81693f117a7ab885c30d35e3f22f374a2b61c6 100644
+--- a/rtl/iec_drive/c1541_drv.sv
++++ b/rtl/iec_drive/c1541_drv.sv
+@@ -82,6 +82,17 @@ module c1541_drv
+ 	output  [7:0] DDRAM_BE
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire act;
++wire [7:0] dgcr_do,dgcr_di;
++wire dgcr_sync_n, dgcr_byte_n, dgcr_we;
++wire busy_flushing;
++wire busy_flushing_s;
++reg [6:0] track;
++reg save_track = 0;
++reg track_modified = 0;
++`endif
+ assign led       = act;
+ assign out_track = track;
+ assign out_we    = track_modified | busy_flushing_s;
+@@ -184,7 +195,9 @@ end
+ wire       mode; // read/write
+ wire [1:0] stp;
+ wire       mtr;
++`ifndef MISTER_DE25
+ wire       act;
++`endif
+ wire [1:0] freq;
+ 
+ wire wps_n = ~wps_reg;
+@@ -232,9 +245,13 @@ c1541_logic c1541_logic
+ 
+ iecdrv_sync dirty_sync(clk, busy_flushing, busy_flushing_s);
+ wire        we = dgcr_we;
++`ifndef MISTER_DE25
+ wire [7:0]  dgcr_do,dgcr_di;
++`endif
+ wire [63:0] dgcr_sd_buff_dout;
++`ifndef MISTER_DE25
+ wire        dgcr_sync_n, dgcr_byte_n, dgcr_we;
++`endif
+ wire [13:0] dma_buff_addr;
+ wire [63:0] dma_buff_dout;
+ wire        dma_buff_wr;
+@@ -272,8 +289,10 @@ c1541_direct_gcr c1541_direct_gcr
+ 	.sd_buff_wr(dma_buff_wr)
+ );
+ 
++`ifndef MISTER_DE25
+ wire busy_flushing;
+ wire busy_flushing_s;
++`endif
+ 
+ c1541_track c1541_track
+ (
+@@ -313,10 +332,14 @@ c1541_track c1541_track
+ 	.bg_buff_dout(bg_buff_dout)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [6:0] track;
+ reg       save_track = 0;
++`endif
+ reg [23:0] read_timer = 0;
++`ifndef MISTER_DE25
+ reg        track_modified = 0;
++`endif
+ always @(posedge clk) begin
+ 	reg [6:0] track_num;
+ 	reg [1:0] move, stp_old;

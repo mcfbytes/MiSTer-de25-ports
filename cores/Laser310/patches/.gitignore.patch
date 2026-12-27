@@ -1,0 +1,16 @@
+diff --git a/.gitignore b/.gitignore
+index bd4e2404ce2a6d0b816d876214ba71a2c4e78552..7e586a2ef73c9ef16ad5c133f97300d6e35e8711 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -49,3 +49,11 @@ verilator/library_results/
+ verilator/obj_dir/
+ verilator/*.log
+ __pycache__/
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/

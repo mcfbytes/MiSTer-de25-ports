@@ -1,0 +1,16 @@
+diff --git a/rtl/vz_tape.sv b/rtl/vz_tape.sv
+index 6f3c1e893c68b82b649b36ed70a7285a8a3453c8..f8ed730d8dcb47806d7d06c9e231c00e712c3d88 100644
+--- a/rtl/vz_tape.sv
++++ b/rtl/vz_tape.sv
+@@ -173,7 +173,11 @@ module vz_tape #(
+         ready_pulse = 0; bad_pulse = 0; want_next = 0; c_have = 0;
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) begin      // not always_ff: `initial` writes these too
++`else
+     always_ff @(posedge clk) begin
++`endif
+         ready_pulse <= 0; bad_pulse <= 0; gdone <= 0;
+ 
+         // ---- SD transfers

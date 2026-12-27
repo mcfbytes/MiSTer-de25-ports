@@ -1,0 +1,24 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..11f6c4493f35135e178a9ce548a27ca9d7c4451e 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -18,15 +18,10 @@
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
++// CONTRACT. The module SharpMZ.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports. On the
++// DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for de25/core_mhz: outclk_0 is clk_sys, 70.937500 MHz.
++// refclk is CLK_50M, which has no edge before the release: `por` starts at its configuration value and holds the IOPLL
++// in reset until 15 reference cycles after it. A warm reboot does not reset this PLL (as the Template's pll.sv).
+ 
+ module pll
+ (

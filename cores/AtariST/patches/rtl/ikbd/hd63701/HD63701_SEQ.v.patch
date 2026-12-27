@@ -1,0 +1,71 @@
+diff --git a/rtl/ikbd/hd63701/HD63701_SEQ.v b/rtl/ikbd/hd63701/HD63701_SEQ.v
+index e7c6bbe912744acd57913d70fd90cbfbe106f361..f779508d8bb3e760cc54e5704e979e9e6a0c460d 100644
+--- a/rtl/ikbd/hd63701/HD63701_SEQ.v
++++ b/rtl/ikbd/hd63701/HD63701_SEQ.v
+@@ -7,8 +7,14 @@
+ 
+ module HD63701_SEQ
+ (
++`ifdef MISTER_DE25
++	input						CLK,
++	input						en_p,	// the old CLKp edge
++	input						en_n,	// the old CLKn edge
++`else
+ 	input						CLKp,
+ 	input						CLKn,
++`endif
+ 	input						RST,
+ 
+ 	input						NMI,
+@@ -46,13 +52,23 @@ wire [7:0] vINT = NMI ? `vaNMI :        // NMI     $fc
+ 	   8'h00;
+ 
+ reg [5:0] PHASE;
++`ifdef MISTER_DE25
++always @( posedge CLK or posedge RST ) begin
++`else
+ always @( posedge CLKp or posedge RST ) begin
++`endif
+ 	if (RST) begin
+ 		opcode <= 0;
+ 		mcode  <= 0;
++`ifdef MISTER_DE25
++		mcside <= 0;
++	end
++	else if (en_p) begin
++`else
+ 		mcside <= 0;
+ 	end
+ 	else begin
++`endif
+ 
+ 
+ 		case (PHASE)
+@@ -112,9 +128,15 @@ end
+ 
+ // Update Phase
+ wire [2:0] mcph = mcout[6:4];
++`ifdef MISTER_DE25
++always @( posedge CLK or posedge RST ) begin
++	if (RST) PHASE <= 0;
++	else if (en_n) begin
++`else
+ always @( posedge CLKn or posedge RST ) begin
+ 	if (RST) PHASE <= 0;
+ 	else begin
++`endif
+ 		case (mcph)
+ 			`mcpN: PHASE <= PHASE+6'h1;
+ 			`mcp0: PHASE <=`phEXEC;
+@@ -129,7 +151,11 @@ end
+ 
+ // Output MicroCode
+ wire `mcwidth mcoder;
++`ifdef MISTER_DE25
++HD63701_MCROM mcr( CLK, en_p, PHASE, (PHASE==`phEXEC) ? DI : opcode, mcoder );
++`else
+ HD63701_MCROM mcr( CLKp, PHASE, (PHASE==`phEXEC) ? DI : opcode, mcoder );
++`endif
+ assign mcout = mcside ? mcoder : mcode;
+ 
+ assign fncu = ( opcode[7:4]==4'h2)|

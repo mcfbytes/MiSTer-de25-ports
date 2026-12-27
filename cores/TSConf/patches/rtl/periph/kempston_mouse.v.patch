@@ -1,0 +1,28 @@
+diff --git a/rtl/periph/kempston_mouse.v b/rtl/periph/kempston_mouse.v
+index 7cb287651988937b63c92b2344c59621960706db..d280a4dc1aaeb052915a4f323eda829b52f20050 100644
+--- a/rtl/periph/kempston_mouse.v
++++ b/rtl/periph/kempston_mouse.v
+@@ -31,6 +31,12 @@ module kempston_mouse
+ 	output [7:0] dout
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their use, which Quartus Prime Pro needs (16746, 16788)
++reg  [7:0] data;
++reg        port_sel;
++`endif
++
+ assign dout = data;
+ assign sel  = port_sel;
+ 
+@@ -38,8 +44,10 @@ reg [11:0] dx;
+ reg [11:0] dy;
+ reg  [3:0] dz;
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] data;
+ reg        port_sel;
++`endif
+ always @* begin
+ 	port_sel = 1;
+ 	casex(addr)

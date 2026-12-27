@@ -1,0 +1,53 @@
+diff --git a/rtl/sound/opl3/channels.sv b/rtl/sound/opl3/channels.sv
+index 5e48ff2d63dcfcd5a9dfce022f11f74196177a20..803881035d68b26af0fd36d17fb513bf7857da78 100644
+--- a/rtl/sound/opl3/channels.sv
++++ b/rtl/sound/opl3/channels.sv
+@@ -94,6 +94,32 @@ module channels
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    // declared above their first use, which Quartus Prime Pro needs; upstream declares them below the two memories
++    struct packed {
++        logic cnt_second;
++        logic signed [OP_OUT_WIDTH-1:0] operator_out_third;
++        logic signed [OP_OUT_WIDTH-1:0] operator_out_second;
++        logic bank_num;
++        logic [$clog2(NUM_OPERATORS_PER_BANK)-1:0] op_num;
++        logic [$clog2(NUM_CHANNELS_PER_BANK)-1:0] channel_num;
++        logic signed [CHANNEL_ACCUMULATOR_WIDTH-1:0] channel_l_acc_pre_clamp;
++        logic signed [CHANNEL_ACCUMULATOR_WIDTH-1:0] channel_r_acc_pre_clamp;
++    } self = 0, next_self;
++
++    struct packed {
++        logic [$clog2(NUM_OPERATORS_PER_BANK)-1:0] op_mem_op_num;
++        logic op_mem_rd;
++        logic [$clog2(NUM_CHANNELS_PER_BANK)-1:0] ch_abcd_cnt_mem_channel_num;
++        logic signed [CHANNEL_OUT_WIDTH-1:0] channel_out;
++        logic latch_channels;
++        logic add_a;
++        logic add_b;
++        logic add_c;
++        logic add_d;
++    } signals;
++`endif
++
+     mem_multi_bank #(
+         .DATA_WIDTH(REG_FILE_DATA_WIDTH),
+         .DEPTH('h9),
+@@ -146,6 +172,7 @@ module channels
+         DONE
+     } state = IDLE, next_state;
+ 
++`ifndef MISTER_DE25
+     struct packed {
+         logic cnt_second;
+         logic signed [OP_OUT_WIDTH-1:0] operator_out_third;
+@@ -168,6 +195,7 @@ module channels
+         logic add_c;
+         logic add_d;
+     } signals;
++`endif
+ 
+     always_ff @(posedge clk)
+         if (sample_clk_en) begin

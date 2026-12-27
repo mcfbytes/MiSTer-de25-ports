@@ -1,0 +1,53 @@
+diff --git a/rtl/msx/devices/ym2148.sv b/rtl/msx/devices/ym2148.sv
+index 4e332139f9eab8e111f80c3b0a686f2415b4693d..c38be81dc15bdee2547ccd40ad593c5103e316e2 100644
+--- a/rtl/msx/devices/ym2148.sv
++++ b/rtl/msx/devices/ym2148.sv
+@@ -68,6 +68,11 @@ module dev_YM2148 #(parameter COUNT=1) (
+ 
+     wire irq_vector_to_bus = cpu_bus.m1 && cpu_bus.iorq && cpu_bus.int_rq && io_device[0].enable;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire dev_rd;
++    logic [7:0] matrix_data;
++`endif
+     assign data            = irq_vector_to_bus                   ? irq_vector[irq] :
+                              dev_rd && cpu_bus.addr[2:0] == 3'd2 ? io_device[0].param[0] ? 8'hFF : matrix_data : 
+                              dev_rd && cpu_bus.addr[2:0] == 3'd5 ? io_device[0].param[0] ? rx_buffer : 8'hFF :
+@@ -77,8 +82,16 @@ module dev_YM2148 #(parameter COUNT=1) (
+ 
+     wire   dev_en = io_device[0].enable && io_device[0].device_ref == device_bus.device_ref && device_bus.we;
+     wire   dev_wr = dev_en && cpu_bus.req && cpu_bus.wr;
++`ifdef MISTER_DE25
++    assign dev_rd = dev_en && cpu_bus.rd;
++`else
+     wire   dev_rd = dev_en && cpu_bus.rd;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic       kbIRQrq;
++`endif
+     always_ff @(posedge cpu_bus.clk) begin
+         if (cpu_bus.reset) begin
+             rx_buffer  <= '0;
+@@ -202,7 +215,9 @@ module dev_YM2148 #(parameter COUNT=1) (
+     state_t     state;
+     logic       status_note;
+     logic [6:0] note;
++`ifndef MISTER_DE25
+     logic       kbIRQrq;
++`endif
+     logic [7:0] key_matrix[8];
+ 
+     always_ff @(posedge cpu_bus.clk) begin
+@@ -241,7 +256,9 @@ module dev_YM2148 #(parameter COUNT=1) (
+         end
+     end
+ 
++`ifndef MISTER_DE25
+     logic [7:0] matrix_data;
++`endif
+     always_comb begin
+         matrix_data = '1;
+         for (int i = 7; i >= 0; i--) begin

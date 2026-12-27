@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/national.sv b/rtl/msx/msx_slots/mappers/national.sv
+index 75e49c34e7346621192b3bd8775635302dae720b..33887426bb3f634ab46e211c717cb99de9d0512a 100644
+--- a/rtl/msx/msx_slots/mappers/national.sv
++++ b/rtl/msx/msx_slots/mappers/national.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_national (
+     cpu_bus_if.device_mp    cpu_bus,                // Interface for CPU communication
+     input  MSX::block_info_t block_info,             // Active block (slot layout entry)

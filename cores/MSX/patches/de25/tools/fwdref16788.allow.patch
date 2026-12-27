@@ -1,0 +1,15 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..60f72048500641dd98f2abbbf0d919f9da8c030b 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,10 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# The two dividers' steps and wraps are even numbers of Hz, so bit 0 of their sums is never anything but 0
++clockEnabler.sv acc[0]
++msx_midi.sv acc[0]
++# sdram_ready of the slots', mappers' and devices' buses: nothing drives it and nothing reads it (only memory_upload.sv does, its own)
++msx.sv memory_bus_devices.sdram_ready
++msx.sv memory_bus_slots.sdram_ready
++msx_slots.sv memory_bus_mappers.sdram_ready

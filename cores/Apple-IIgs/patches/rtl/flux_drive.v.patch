@@ -1,0 +1,25 @@
+diff --git a/rtl/flux_drive.v b/rtl/flux_drive.v
+index f276da58c82c7d13d473ce3142c7d2d07c6a51d6..1ae459da4c7895e3139babc26bb2bb36866404cf 100644
+--- a/rtl/flux_drive.v
++++ b/rtl/flux_drive.v
+@@ -124,6 +124,10 @@ module flux_drive (
+     input  wire [1:0]  CHUNK_LOADED,       // Which chunk (0-3) is currently in BRAM
+     input  wire        CHUNK_LOADING       // A chunk load is in progress
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++reg         prev_motor_for_position;
++`endif
+ 
+     //=========================================================================
+     // Parameters
+@@ -1236,7 +1240,9 @@ module flux_drive (
+     // If so, a flux transition occurs (FLUX_TRANSITION pulses high for 1 cycle).
+ 
+     // Edge detection for motor-on in rotation block
++`ifndef MISTER_DE25
+     reg         prev_motor_for_position;
++`endif
+ 
+     always @(posedge CLK_14M or posedge RESET) begin
+         if (RESET) begin

@@ -1,0 +1,62 @@
+diff --git a/rtl/common/MSMouseWrapper.v b/rtl/common/MSMouseWrapper.v
+index 02a54ec212936ffce0d0a6eff2a9090e3e94ecde..1805d8a54e4cb2da74b03a9aa48b7bfd13af2ccb 100644
+--- a/rtl/common/MSMouseWrapper.v
++++ b/rtl/common/MSMouseWrapper.v
+@@ -1,5 +1,7 @@
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ //////////////////////////////////////////////////////////////////////////////////
+ /*
+ MIT License
+@@ -67,6 +69,10 @@ localparam MILLIS=(CLKFREQ/1000);
+ `define PS2R_Stop		10
+ `define PS2R_Delay	11
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use, inside `TXIDLE (Quartus Prime Pro)
++reg [3:0]PS2Tr_STM=0;
++`endif
+ reg [3:0]ps2clkbuf=0;
+ reg [3:0]rtsbuf=0;
+ reg [3:0]PS2R_STM=0;
+@@ -168,7 +174,15 @@ end
+ `define STARTBIT			 0
+ `define STOPBIT			 1
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg msbY=0;
++`endif
+ wire [7:0]YC= ~{msbY,PS2R_Byte[7:1]}+1;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg msbX=0;
++`endif
+ wire [7:0]XC= {msbX,PS2R_Byte[7:1]};
+ wire LeftBt=PS2R_Byte[0];
+ wire RightBt=PS2R_Byte[1];
+@@ -180,8 +194,12 @@ reg LBut=0;
+ reg RBut=0;
+ reg Prev_LBut=0;
+ reg Prev_RBut=0;
++`ifndef MISTER_DE25
+ reg msbX=0;
++`endif
++`ifndef MISTER_DE25
+ reg msbY=0;
++`endif
+ reg [1:0]ByteSync=0;
+ reg [7:0]AccX=0;
+ reg [7:0]AccY=0;
+@@ -198,7 +216,9 @@ reg PS2SendRequest=0;
+ reg [7:0]PS2SendData=0;
+ reg [29:0]SerialSendData=0;
+ 
++`ifndef MISTER_DE25
+ reg [3:0]PS2Tr_STM=0;
++`endif
+ reg PS2Tr_PAR=0;
+ 
+ always @(posedge clk)begin

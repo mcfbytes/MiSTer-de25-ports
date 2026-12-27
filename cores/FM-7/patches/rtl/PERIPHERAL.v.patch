@@ -1,0 +1,30 @@
+diff --git a/rtl/PERIPHERAL.v b/rtl/PERIPHERAL.v
+index f02375e8772ddc55888eb6ac0c1ce162e921cc8f..c4d04f91056bf8b568aae1e18c113c60d6eb4041 100644
+--- a/rtl/PERIPHERAL.v
++++ b/rtl/PERIPHERAL.v
+@@ -124,7 +124,13 @@ assign SUBHALTREQn = ~m9[2];
+ wire m39_q11 = ~(CN2[16] & RESETBn);
+ 
+ wire s0 = ~m10[6];
++`ifdef MISTER_DE25
++wire s0_rise;
++de25_ev ev_s0(.clk(CLKSYS), .s(s0), .rise(s0_rise), .fall());
++always @(negedge CLKSYS) if (s0_rise | m39_q11)
++`else
+ always @(posedge s0 or posedge m39_q11)
++`endif
+   if (m39_q11) LPBUSY <= 1'b0;
+   else LPBUSY <= 1'b1;
+ 
+@@ -132,7 +138,11 @@ assign IRQCLRn = RFD03n & RESETBn;
+ wire s1 = ~IRQCLRn;
+ 
+ // m15
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (s1) // CN2[16] never moves
++`else
+ always @(posedge CN2[16] or posedge s1)
++`endif
+   if (s1) LPINTn <= 1'b1;
+   else LPINTn <= LPMASKn;
+ 

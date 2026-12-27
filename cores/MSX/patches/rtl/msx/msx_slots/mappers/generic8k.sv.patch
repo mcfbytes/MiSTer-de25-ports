@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/generic8k.sv b/rtl/msx/msx_slots/mappers/generic8k.sv
+index 4ebbdd22ac4c2df542050fc412938a64a58090c7..979659c9a1db6457e822fa45b1e1daa503c89a47 100644
+--- a/rtl/msx/msx_slots/mappers/generic8k.sv
++++ b/rtl/msx/msx_slots/mappers/generic8k.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_generic8k (
+     cpu_bus_if.device_mp    cpu_bus,       // Interface for CPU communication
+     output MSX::mapper_out_t out,           // Mapper output, merged in mappers.sv

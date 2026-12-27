@@ -1,0 +1,70 @@
+diff --git a/src/pdp1_vga_crt.v b/src/pdp1_vga_crt.v
+index fbb96be1a7894a79266fb68b8d1cf4d1b00d6a47..78d1bfb317121b5debc92b871b6aeab3d04380c5 100644
+--- a/src/pdp1_vga_crt.v
++++ b/src/pdp1_vga_crt.v
+@@ -10,6 +10,10 @@
+    and it's impractical to use as framebuffer (i.e. don't know how at this pixel clock). For more info, see 
+    github page. */
+ 
++`ifdef MISTER_DE25
++`include "definitions.v"
++`endif
++
+ module pdp1_vga_crt (
+   input clk,                                                   /* Clock input, 1280 x 1024 @ 60 Hz is 108 MHz pixel clock */
+ 
+@@ -44,6 +48,10 @@ function automatic [11:0] dim_pixel;
+ endfunction                   
+ 
+ 
++`ifdef MISTER_DE25
++reg inside_visible_area;                                       /* Declared before the task that uses it */
++`endif
++
+ ////////////////////  TASKS  //////////////////////
+ 
+ task output_pixel;                                                                        /* It outputs a pixel and adjusts is color depending on the luminosity */
+@@ -97,7 +105,9 @@ reg [9:0] pixel_1_x, pixel_1_y, pixel_2_x, pixel_2_y,
+ 
+ reg [11:0] luma, luma_1, luma_2, luma_3, luma_4;
+ 
++`ifndef MISTER_DE25
+ integer i;                                                     /* Used in for loop as index */
++`endif
+          
+ reg [31:0] pass_counter = 32'd1;                               /* Counts vertical refresh cycles */
+ reg [9:0]  erase_counter;
+@@ -115,7 +125,9 @@ reg [15:0] pixel_out;
+ 
+ reg prev_wren_i, prev_prev_wren_i, wren;                       /* Store write enable signals to detect a rising edge */
+       
++`ifndef MISTER_DE25
+ reg inside_visible_area;                                       /* Indicate if we are currently within area which is visible */
++`endif
+ 
+ 
+ /////////////////  ASSIGNMENTS  ///////////////////
+@@ -258,7 +270,11 @@ always @(posedge clk) begin
+      /* We have seen our pixel exists in ring buffer on one of the taps. Reset search counter so we don't add another one but wait for it to appear 
+      on the LSFR outputs (in shiftout_? registers). As we buffer 8 lines ahead and have 8 taps per ring buffer, we will "catch" the pixel in time to be output */
+      else 
++`ifdef MISTER_DE25
++         for (int i=8; i>0; i=i-1)
++`else
+          for (i=8; i>0; i=i-1'b1)               
++`endif
+             if ((taps1[i * DATA_WIDTH-1 -: 10] == next_pixel_y && taps1[i * DATA_WIDTH-11 -: 10] == next_pixel_x && taps1[i * DATA_WIDTH-21 -: 8])
+               ||(taps2[i * DATA_WIDTH-1 -: 10] == next_pixel_y && taps2[i * DATA_WIDTH-11 -: 10] == next_pixel_x && taps2[i * DATA_WIDTH-21 -: 8])
+               ||(taps3[i * DATA_WIDTH-1 -: 10] == next_pixel_y && taps3[i * DATA_WIDTH-11 -: 10] == next_pixel_x && taps3[i * DATA_WIDTH-21 -: 8])
+@@ -300,7 +316,11 @@ always @(posedge clk) begin
+    
+    else
+    /* Multi row scanline buffer, look 7 lines ahead and fill corresponding pixels with matches found in the ring buffer */
++`ifdef MISTER_DE25
++   for (int i=8; i>0; i=i-1)
++`else
+    for (i=8; i>0; i=i-1'b1)               
++`endif
+       if (current_y < taps1[i * DATA_WIDTH-1 -: 10] && taps1[i * DATA_WIDTH-1 -: 10] - current_y <= 3'd7 && taps1[i * DATA_WIDTH - 21 -: 8] > 0) 
+          begin  rowbuff_wraddress <= {taps1[i * DATA_WIDTH - 8 -: 3], taps1[i * DATA_WIDTH - 11 -: 10]}; rowbuff_wdata <= taps1[i * DATA_WIDTH - 21 -: 8]; end                        
+       else

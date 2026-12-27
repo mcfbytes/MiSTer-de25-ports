@@ -1,0 +1,510 @@
+diff --git a/rtl/fdc1772/fdc1772.sv b/rtl/fdc1772/fdc1772.sv
+index 5d858084328134ea654620560eadb4d4a39d7c6a..a4bad07ad30ca3e376ef2f58cf14d39ef1559b6f 100644
+--- a/rtl/fdc1772/fdc1772.sv
++++ b/rtl/fdc1772/fdc1772.sv
+@@ -105,6 +105,14 @@ reg  [31:0] sd_lba_sec;
+ reg  [10:0] sector_size;
+ reg         sector_base; // number of first sector on track (archie 0, dos 1)
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire fd_doubleside;
++wire [4:0] fd_spt;
++reg        s_odd; //odd sector
++reg [7:0] track /* verilator public */;
++reg [7:0] sector;
++`endif
+ always @(*) begin
+ 	case (IMG_TYPE)
+ 	IMG_ARCHIE: begin
+@@ -231,6 +239,10 @@ reg irq_set;
+ 
+ // floppy_reset and read of status register/write of command register clears irq
+ reg cpu_rw_cmdstatus;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++localparam FDC_REG_CMDSTATUS    = 0;
++`endif
+ always @(posedge clkcpu)
+   cpu_rw_cmdstatus <= cpu_acc_new && cpu_addr == FDC_REG_CMDSTATUS;
+ 
+@@ -244,6 +256,10 @@ end
+ reg drq_set;
+ 
+ reg cpu_rw_data;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++localparam FDC_REG_DATA         = 3;
++`endif
+ always @(posedge clkcpu)
+ 	cpu_rw_data <= cpu_acc_new && cpu_addr == FDC_REG_DATA;
+ 
+@@ -270,6 +286,13 @@ wire       fdn_dclk[FD_NUM];
+ generate
+ 	genvar i;
+ 	
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [WIDX:0] fdn;
++wire fd_any;
++reg step_in, step_out;
++wire fd_motor;
++`endif
+ 	for(i=0; i < FD_NUM; i = i+1) begin :fdd
+ 
+ 		floppy #(.CLK_EN(CLK_EN)) floppy
+@@ -307,20 +330,34 @@ endgenerate
+ // ----------------------------- floppy demux ------------------------------
+ // -------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [WIDX:0] fdn;
++`endif
++`ifdef MISTER_DE25
++always @(*) begin
++`else
+ always begin
++`endif
+ 	integer i;
+ 	
+ 	fdn = 0;
+ 	for(i = FD_NUM-1; i >= 0; i = i - 1) if(!floppy_drive[i]) fdn = i[WIDX:0];
+ end
+ 
++`ifdef MISTER_DE25
++assign fd_any = ~&floppy_drive;
++`else
+ wire       fd_any         = ~&floppy_drive;
++`endif
+ wire [1:0] sc_is_scp, sc_probing;
+ 
+ wire       fd_mfmt_img    = fd_any && fdn_present[fdn] && fdn_mfmt[fdn];
+ wire       fd_scp         = fd_any && fdn_present[fdn] && sc_is_scp[fdn];
+ wire       fd_mfmt        = fd_mfmt_img | fd_scp;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        mf_sd_busy, mf_sd_rd, mf_cell_stb, mf_cell, mf_index, mf_loaded;
++`endif
+ wire       fd_index       = fd_any ? (fd_mfmt ? !mf_index : fdn_index[fdn]) : 1'b0;
+ wire       fd_ready       = fd_any ? fdn_ready[fdn]       : 1'b0;
+ wire [6:0] fd_track       = fd_any ? fdn_track[fdn]       : 7'd0;
+@@ -367,8 +404,16 @@ end
+ wire       fd_wp_sense    = !fd_any || wpc_busy[fdn] || !fd_present || img_wp[fdn];
+ wire       fd_writeprot   = fd_any ? (img_wp[fdn] | fd_mfmt) : 1'b1;
+ 
++`ifdef MISTER_DE25
++assign fd_doubleside = fdn_doubleside[fdn];
++`else
+ wire       fd_doubleside  = fdn_doubleside[fdn];
++`endif
++`ifdef MISTER_DE25
++assign fd_spt = fdn_spt[fdn];
++`else
+ wire [4:0] fd_spt         = fdn_spt[fdn];
++`endif
+ 
+ assign floppy_ready = fd_ready && fd_present;
+ 
+@@ -387,10 +432,20 @@ localparam MOTOR_IDLE_COUNTER = 4'd10;
+ reg [3:0] motor_timeout_index /* verilator public */;
+ reg indexD;
+ reg busy /* verilator public */;
++`ifndef MISTER_DE25
+ reg step_in, step_out;
++`endif
+ reg [3:0] motor_spin_up_sequence /* verilator public */;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg motor_on /* verilator public */ = 1'b0;
++`endif
++`ifdef MISTER_DE25
++assign fd_motor = EXT_MOTOR ? floppy_motor : motor_on;
++`else
+ wire fd_motor = EXT_MOTOR ? floppy_motor : motor_on;
++`endif
+ 
+ // consider spin up done either if the motor is not supposed to spin at all or
+ // if it's supposed to run and has left the spin up sequence
+@@ -403,6 +458,10 @@ localparam STEP_PULSE_CLKS = STEP_PULSE_LEN * CLK_EN;
+ reg [15:0] step_pulse_cnt;
+ 
+ // the step rate is only valid for command type I
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] cmd /* verilator public */;
++`endif
+ wire [15:0] step_rate_clk = 
+            (cmd[1:0]==2'b00)               ? (16'd6 *CLK_EN-1'd1):   //  6ms
+            (cmd[1:0]==2'b01)               ? (16'd12*CLK_EN-1'd1):   // 12ms
+@@ -430,6 +489,29 @@ reg track_inc_strobe;
+ reg track_dec_strobe;
+ reg track_clear_strobe;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg data_transfer_start;
++reg data_transfer_done;
++localparam MF_OP_RSEC  = 2'd0;
++localparam MF_OP_RADDR = 2'd1;
++localparam MF_OP_RTRK  = 2'd2;
++reg        mf_start;
++reg  [1:0] mf_op;
++reg        mf_done;
++reg        mf_rnf, mf_crc_err, mf_deleted;
++reg  [10:0] fifo_cpuptr;
++localparam SD_IDLE = 0;
++reg [1:0] sd_state;
++reg       sd_card_write;
++reg       sd_card_read;
++reg step_dir;
++wire cmd_type_1;
++wire cmd_type_2;
++wire cmd_type_3;
++wire cmd_type_4;
++reg cmd_rx /* verilator public */;
++`endif
+ always @(posedge clkcpu) begin
+ 	reg [1:0] seek_state;
+ 	reg notready_wait;
+@@ -799,10 +881,16 @@ end
+ 
+ // floppy delivers data at a floppy generated rate (usually 250kbit/s), so the start and stop
+ // signals need to be passed forth and back from cpu clock domain to floppy data clock domain
++`ifndef MISTER_DE25
+ reg data_transfer_start;
++`endif
++`ifndef MISTER_DE25
+ reg data_transfer_done;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        mf_sd_busy, mf_sd_rd, mf_cell_stb, mf_cell, mf_index, mf_loaded;
++`endif
+ wire [31:0] mf_lba;
+ wire  [5:0] mf_blk_cnt;
+ wire        mt_sd_busy, mt_cell_stb, mt_cell, mt_index, mt_loaded;
+@@ -824,6 +912,9 @@ mfmt_track #(
+ ) mfmt_drive (
+ 	.clk            ( clkcpu         ),
+ 	.reset          ( !floppy_reset  ),
++`ifdef MISTER_DE25
++	.sd_free        ( !sc_sd_busy ), // the sector path: `enable`
++`endif
+ 	.enable         ( fd_mfmt_img && sd_state == SD_IDLE ),
+ 	.cyl            ( fd_track       ),
+ 	.head           ( !floppy_side   ),
+@@ -847,6 +938,10 @@ mfmt_track #(
+ reg  [1:0] sc_mount_ok;
+ always @(*) for (int i = 0; i < 2; i++) sc_mount_ok[i] = (i < FD_NUM) && |img_size && !img_mfmt;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [W:0] sd_rd_sec;
++`endif
+ scp_track #(
+ 	.ACC(16000000 / (CLKCPU_KHZ * 25)),
+ 	.INDEX_CLKS(4 * CLKCPU_KHZ),
+@@ -854,6 +949,9 @@ scp_track #(
+ ) scp_drive (
+ 	.clk            ( clkcpu         ),
+ 	.reset          ( !floppy_reset  ),
++`ifdef MISTER_DE25
++	.mt_busy        ( mt_sd_busy ),
++`endif
+ 	.enable         ( fd_scp && sd_state == SD_IDLE ),
+ 	.sd_free        ( sd_state == SD_IDLE && !mt_sd_busy && !(|sd_rd_sec) ),
+ 	.cyl            ( fd_track       ),
+@@ -887,9 +985,15 @@ assign mf_index    = fd_scp ? sc_index    : mt_index;
+ assign mf_loaded   = fd_scp ? sc_loaded   : mt_loaded;
+ assign mf_position = fd_scp ? sc_position : mt_position;
+ 
++`ifndef MISTER_DE25
+ localparam MF_OP_RSEC  = 2'd0;
++`endif
++`ifndef MISTER_DE25
+ localparam MF_OP_RADDR = 2'd1;
++`endif
++`ifndef MISTER_DE25
+ localparam MF_OP_RTRK  = 2'd2;
++`endif
+ 
+ localparam ME_IDLE = 3'd0, ME_ID = 3'd1, ME_IDF = 3'd2, ME_DAM = 3'd3,
+            ME_DATA = 3'd4, ME_TWAIT = 3'd5, ME_TRK = 3'd6, ME_DONE = 3'd7;
+@@ -914,10 +1018,18 @@ mfm_dec mfm_decoder (
+ 	.byte_c2   ( mf_dec_c2      )
+ );
+ 
++`ifndef MISTER_DE25
+ reg        mf_start;
++`endif
++`ifndef MISTER_DE25
+ reg  [1:0] mf_op;
++`endif
++`ifndef MISTER_DE25
+ reg        mf_done;
++`endif
++`ifndef MISTER_DE25
+ reg        mf_rnf, mf_crc_err, mf_deleted;
++`endif
+ reg        mf_byte_stb;
+ reg  [7:0] mf_byte;
+ reg        mf_ra_stb;
+@@ -1088,10 +1200,14 @@ end
+ 
+ // 0.5/1 kB buffer used to receive a sector as fast as possible from from the io
+ // controller. The internal transfer afterwards then runs at 250000 Bit/s
++`ifndef MISTER_DE25
+ reg  [10:0] fifo_cpuptr;
++`endif
+ reg  [9:0] fifo_cpuptr_adj;
+ wire [7:0] fifo_q;
++`ifndef MISTER_DE25
+ reg        s_odd; //odd sector
++`endif
+ reg  [9:0] fifo_sdptr;
+ 
+ always @(*) begin
+@@ -1106,6 +1222,11 @@ always @(*) begin
+ 		fifo_cpuptr_adj = fifo_cpuptr[9:0];
+ end
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg data_in_strobe;
++reg [7:0] data_in;
++`endif
+ fdc1772_dpram #(10) fifo
+ (
+ 	.clock(clkcpu),
+@@ -1122,21 +1243,44 @@ fdc1772_dpram #(10) fifo
+ );
+ 
+ // ------------------ SD card control ------------------------
++`ifndef MISTER_DE25
+ localparam SD_IDLE = 0;
++`endif
+ localparam SD_READ = 1;
+ localparam SD_WRITE = 2;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sd_state;
++`endif
++`ifndef MISTER_DE25
+ reg       sd_card_write;
++`endif
++`ifndef MISTER_DE25
+ reg       sd_card_read;
++`endif
++`ifndef MISTER_DE25
+ reg [W:0] sd_rd_sec;
++`endif
+ 
+ reg [WIDX:0] mf_rd_fdn;
+ always @(posedge clkcpu) if (!mt_sd_busy) mf_rd_fdn <= fdn;
++`ifdef MISTER_DE25
++// a sector's LBA and drive as they were when it was asked for; the request waits for the track loaders to be done
++// (de25/NOTES.md, "Floppy")
++reg [31:0] sd_lba_req;
++reg [WIDX:0] sd_req_fdn;
++reg        sd_pend = 1'b0;
++assign sd_lba     = mt_sd_busy ? mf_lba : sc_sd_busy ? sc_lba : sd_lba_req; // both: scp_track waits for the other
++`else
+ assign sd_lba     = sc_sd_busy ? sc_lba : mt_sd_busy ? mf_lba : sd_lba_sec;
++`endif
+ assign sd_rd      = sd_rd_sec | (mf_sd_rd ? ((W+1)'(1) << mf_rd_fdn) : '0)
+                               | (sc_sd_rd ? ((W+1)'(1) << sc_sd_drive) : '0);
++`ifdef MISTER_DE25
++assign sd_blk_cnt = mt_sd_busy ? mf_blk_cnt : sc_sd_busy ? sc_blk_cnt : 6'd0;
++`else
+ assign sd_blk_cnt = sc_sd_busy ? sc_blk_cnt : mt_sd_busy ? mf_blk_cnt : 6'd0;
++`endif
+ 
+ always @(posedge clkcpu) begin
+ 	reg sd_ackD;
+@@ -1148,37 +1292,77 @@ always @(posedge clkcpu) begin
+ 	sd_ackD <= sd_ack;
+ 	if (sd_ack) {sd_rd_sec, sd_wr} <= 0;
+ 
++`ifdef MISTER_DE25
++	if (sd_pend & ~mf_sd_busy & ~sd_ack & ~sd_ackD) begin
++		sd_pend <= 1'b0;
++		if (sd_state == SD_READ) sd_rd_sec[sd_req_fdn] <= 1;
++		else                     sd_wr[sd_req_fdn] <= 1;
++	end
++
++`endif
+ 	case (sd_state)
+ 	SD_IDLE:
+ 	begin
+ 		s_odd <= 1'b0;
+ 		if (~sd_card_readD & sd_card_read) begin
++`ifdef MISTER_DE25
++			sd_pend <= 1'b1;
++			sd_req_fdn <= fdn;
++			sd_lba_req <= (sector_size_code == 3) ? {sd_lba_sec[31:1], 1'b0} : sd_lba_sec;
++`else
+ 			sd_rd_sec[fdn] <= 1;
++`endif
+ 			sd_state <= SD_READ;
+ 		end
+ 		else if (~sd_card_writeD & sd_card_write) begin
++`ifdef MISTER_DE25
++			sd_pend <= 1'b1;
++			sd_req_fdn <= fdn;
++			sd_lba_req <= (sector_size_code == 3) ? {sd_lba_sec[31:1], 1'b0} : sd_lba_sec;
++`else
+ 			sd_wr[fdn] <= 1;
++`endif
+ 			sd_state <= SD_WRITE;
+ 		end
+ 	end
+ 
+ 	SD_READ:
++`ifdef MISTER_DE25
++	if (sd_ackD & ~sd_ack & ~sd_pend) begin
++`else
+ 	if (sd_ackD & ~sd_ack) begin
++`endif
+ 		if (s_odd || sector_size_code != 3) begin
+ 			sd_state <= SD_IDLE;
+ 		end else begin
++`ifdef MISTER_DE25
++			sd_lba_req[0] <= 1'b1;
++			s_odd <= 1;
++			sd_rd_sec[sd_req_fdn] <= 1;
++`else
+ 			s_odd <= 1;
+ 			sd_rd_sec[fdn] <= 1;
++`endif
+ 		end
+ 	end
+ 
+ 	SD_WRITE:
++`ifdef MISTER_DE25
++	if (sd_ackD & ~sd_ack & ~sd_pend) begin
++`else
+ 	if (sd_ackD & ~sd_ack) begin
++`endif
+ 		if (s_odd || sector_size_code != 3) begin
+ 			sd_state <= SD_IDLE;
+ 		end else begin
++`ifdef MISTER_DE25
++			sd_lba_req[0] <= 1'b1;
++			s_odd <= 1;
++			sd_wr[sd_req_fdn] <= 1;
++`else
+ 			s_odd <= 1;
+ 			sd_wr[fdn] <= 1;
++`endif
+ 		end
+ 	end
+ 
+@@ -1187,7 +1371,9 @@ always @(posedge clkcpu) begin
+ end
+ 
+ // -------------------- CPU data read/write -----------------------
++`ifndef MISTER_DE25
+ reg data_in_strobe;
++`endif
+ reg data_in_valid;
+ 
+ function [15:0] crc;
+@@ -1207,6 +1393,11 @@ function [15:0] crc;
+ 	end
+ endfunction
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] data_out;
++reg data_lost;
++`endif
+ always @(posedge clkcpu) begin
+ 	reg        data_transfer_startD;
+ 	reg [10:0] data_transfer_cnt;
+@@ -1311,26 +1502,62 @@ wire [7:0] status = { (MODEL == 1 || MODEL == 3) ? !floppy_ready : motor_on,
+ 		      cmd_type_1?~fd_index:drq,            // index mark/drq
+ 		      busy } /* synthesis keep */;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] track /* verilator public */;
++`endif
++`ifndef MISTER_DE25
+ reg [7:0] sector;
++`endif
++`ifndef MISTER_DE25
+ reg [7:0] data_in;
++`endif
++`ifndef MISTER_DE25
+ reg [7:0] data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg step_dir;
++`endif
++`ifndef MISTER_DE25
+ reg motor_on /* verilator public */ = 1'b0;
++`endif
++`ifndef MISTER_DE25
+ reg data_lost;
++`endif
+ 
+ // ---------------------------- command register -----------------------   
++`ifndef MISTER_DE25
+ reg [7:0] cmd /* verilator public */;
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_1 = (cmd[7] == 1'b0);
++`else
+ wire cmd_type_1 = (cmd[7] == 1'b0);
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_2 = (cmd[7:6] == 2'b10);
++`else
+ wire cmd_type_2 = (cmd[7:6] == 2'b10);
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_3 = (cmd[7:5] == 3'b111) || (cmd[7:4] == 4'b1100);
++`else
+ wire cmd_type_3 = (cmd[7:5] == 3'b111) || (cmd[7:4] == 4'b1100);
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_4 = (cmd[7:4] == 4'b1101);
++`else
+ wire cmd_type_4 = (cmd[7:4] == 4'b1101);
++`endif
+ 
++`ifndef MISTER_DE25
+ localparam FDC_REG_CMDSTATUS    = 0;
++`endif
+ localparam FDC_REG_TRACK        = 1;
+ localparam FDC_REG_SECTOR       = 2;
++`ifndef MISTER_DE25
+ localparam FDC_REG_DATA         = 3;
++`endif
+ 
+ // CPU register read
+ always @(*) begin
+@@ -1347,7 +1574,9 @@ always @(*) begin
+ end
+ 
+ // cpu register write
++`ifndef MISTER_DE25
+ reg cmd_rx /* verilator public */;
++`endif
+ reg cmd_rx_i;
+ 
+ always @(posedge clkcpu) begin
+@@ -1442,6 +1671,7 @@ end
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25 // there it is de25/rtl/fdc1772_dpram_a5.sv
+ module fdc1772_dpram #(ADDRWIDTH=9)
+ (
+ 	input                 clock,
+@@ -1480,3 +1710,4 @@ always@(posedge clock) begin
+ end
+ 
+ endmodule
++`endif

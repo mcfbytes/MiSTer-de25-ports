@@ -1,0 +1,21 @@
+diff --git a/rtl/ram_md.v b/rtl/ram_md.v
+index aefebcd8cb547181b4d0a4cd4e4469c7f75b8406..77119f8650f3a9ad2bb4b5308965c2f8307cfa3b 100644
+--- a/rtl/ram_md.v
++++ b/rtl/ram_md.v
+@@ -9,6 +9,9 @@ module vram_ip
+ 	output[255:0] q
+ );
+ 
++`ifdef MISTER_DE25
++md_a5_vram ram(.clk(clock), .addr(address), .d(data), .be(byteena), .we(wren), .q(q));
++`else
+ spram #(8,256) ram
+ (
+ 	.clock(clock),
+@@ -18,5 +21,6 @@ spram #(8,256) ram
+ 	.byteena(byteena),
+ 	.q(q)
+ );
++`endif
+ 
+ endmodule

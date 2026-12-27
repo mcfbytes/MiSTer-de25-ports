@@ -1,0 +1,306 @@
+diff --git a/Archie.sv b/Archie.sv
+index 294a017a6f5a71db602677d5a2b50761e744d964..f93016794062a67c09ed259dc0ca4c18f00c9689 100644
+--- a/Archie.sv
++++ b/Archie.sv
+@@ -23,6 +23,37 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven one-bit net of a name it has not met
++wire  [1:0] buttons;
++wire [31:0] status;
++wire [35:0] EXT_BUS;
++wire  [5:0] ide_req;
++wire  [4:0] ide_address;
++wire        ide_write;
++wire [15:0] ide_writedata;
++wire        ide_read;
++wire [15:0] ide_readdata;
++wire        fdd_led;
++wire        hdd_led;
++localparam  CLKSYS = 42000000;
++reg         new_vmode;
++reg         ceaud;
++wire        ram_ready;
++wire        riscos_dl;
++reg         loader_stb = 0;
++wire  [7:0] eep_din;
++wire  [7:0] eep_dout;
++wire  [7:0] eep_addr;
++wire        eep_read;
++wire        eep_write;
++reg         eep_ce;
++reg   [7:0] cmos_cnt = 0;
++// their initial values are inside always blocks below, where Pro would apply them in every clock
++reg         old_dl = 0;
++reg  [31:0] pixcnt = 0;
++reg         old_sync = 0;
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+@@ -54,7 +85,11 @@ video_freak video_freak
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"ARCHIE;", `SYS_LW_CAPS ";",
++`else
+ 	"ARCHIE;;",
++`endif
+ 	"J,Fire;",
+ 	"V,v",`BUILD_DATE
+ };
+@@ -65,6 +100,7 @@ wire pll_ready;
+ wire clk_mem;
+ wire clk_sys;
+ wire video_pll_locked;
++`ifndef MISTER_DE25
+ wire [63:0] video_reconfig_to_pll;
+ wire [63:0] video_reconfig_from_pll;
+ wire video_cfg_waitrequest;
+@@ -72,6 +108,7 @@ wire video_cfg_write;
+ wire [5:0] video_cfg_address;
+ wire [31:0] video_cfg_writedata;
+ wire [31:0] video_cfg_readdata;
++`endif
+ wire video_cfg_busy;
+ wire [1:0] pixbaseclk_select;
+ wire hires_mono;
+@@ -80,13 +117,26 @@ reg hires_mono_sys_sync1 = 0;
+ (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
+ reg hires_mono_sys_sync2 = 0;
+ 
++`ifdef MISTER_DE25
++wire clk_sdram;   // clk_mem at SDRAM_CLK's phase (de25/core_mhz)
+ pll pll
+ (
+ 	.refclk(CLK_50M),
++	.rst(1'b0),
+ 	.outclk_0(clk_mem),
+ 	.outclk_1(clk_sys),
++	.outclk_2(clk_sdram),
+ 	.locked(pll_ready)
+ );
++`else
++pll pll
++(
++	.refclk(CLK_50M),
++	.outclk_0(clk_mem),
++	.outclk_1(clk_sys),
++	.locked(pll_ready)
++);
++`endif
+ 
+ reg initReset_n = 0;
+ always @(posedge clk_sys) if(riscos_dl) initReset_n <= 1;
+@@ -104,6 +154,7 @@ always @(posedge CLK_VIDEO) begin
+ 	video_command_reset_sync <= {video_command_reset_sync[0], core_reset};
+ end
+ 
++`ifndef MISTER_DE25
+ video_pll VIDEO_PLL
+ (
+ 	.refclk ( CLK_50M          ),
+@@ -127,6 +178,7 @@ pll_cfg VIDEO_PLL_CFG
+ 	.reconfig_to_pll   ( video_reconfig_to_pll   ),
+ 	.reconfig_from_pll ( video_reconfig_from_pll )
+ );
++`endif
+ 
+ // VIDC base-clock families 0 and 3 use a 48 MHz parent, family 1 uses
+ // 50.35 MHz, and family 2 uses 72 MHz. Mode 23 uses 96 MHz to serialize
+@@ -138,6 +190,20 @@ end
+ wire [1:0] desired_video_profile = hires_mono_sys_sync2 ? 2'd3 :
+ 	                                 (pixbaseclk_select == 2'd1) ? 2'd1 :
+ 	                                 (pixbaseclk_select == 2'd2) ? 2'd2 : 2'd0;
++`ifdef MISTER_DE25
++video_clk video_clk
++(
++	.refclk  ( PLL_REFCLK            ),
++	.rst     ( PLL_REFRST            ),
++	.clk_fab ( CLK_50M               ),
++	.clk     ( clk_sys               ),
++	.reset   ( reset                 ),
++	.desired ( desired_video_profile ),
++	.outclk  ( CLK_VIDEO             ),
++	.locked  ( video_pll_locked      ),
++	.busy    ( video_cfg_busy        )
++);
++`else
+ video_pll_profile VIDEO_PLL_PROFILE
+ (
+ 	.clk             ( clk_sys               ),
+@@ -149,12 +215,15 @@ video_pll_profile VIDEO_PLL_PROFILE
+ 	.writedata       ( video_cfg_writedata   ),
+ 	.waitrequest     ( video_cfg_waitrequest )
+ );
++`endif
+ 
+ //////////////////   HPS I/O   ///////////////////
+ wire [15:0] joyA;
+ wire [15:0] joyB;
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
+ wire [31:0] status;
++`endif
+ 
+ wire  [7:0] kbd_out_data;
+ wire        kbd_out_strobe;
+@@ -219,7 +288,9 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ 	.EXT_BUS(EXT_BUS)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [35:0] EXT_BUS;
++`endif
+ hps_ext hps_ext
+ (
+ 	.clk_sys        ( clk_sys        ),
+@@ -271,6 +342,7 @@ end
+ 
+ wire 			i2c_din, i2c_dout, i2c_clock;
+ 
++`ifndef MISTER_DE25
+ wire  [5:0] ide_req;
+ wire  [4:0] ide_address;
+ wire        ide_write;
+@@ -280,6 +352,7 @@ wire [15:0] ide_readdata;
+ 
+ wire        fdd_led;
+ wire        hdd_led;
++`endif
+ 
+ archimedes_top #(CLKSYS) ARCHIMEDES
+ (
+@@ -366,7 +439,9 @@ wire [31:0] vratio[16] =
+ 
+ wire [3:0] vmode = {pixbaseclk_video,selpix};
+ 
++`ifndef MISTER_DE25
+ localparam  CLKSYS = 42000000;
++`endif
+ 
+ reg         cepix_native = 0;
+ reg         cevid_native = 0;
+@@ -420,8 +495,12 @@ always @(posedge CLK_VIDEO) begin
+ end
+ 
+ always @(posedge CLK_VIDEO) begin
++`ifdef MISTER_DE25
++	reg [31:0] pix60;
++`else
+ 	reg [31:0] pixcnt = 0, pix60;
+ 	reg old_sync = 0;
++`endif
+ 
+ 	if(vmode == 7) allow60 <= 1;
+ 	if(video_reset) allow60 <= 0;
+@@ -465,7 +544,9 @@ gamma_fast gamma
+ 	.RGB_out({VGA_R,VGA_G,VGA_B})
+ );
+ 
++`ifndef MISTER_DE25
+ reg new_vmode;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	reg [4:0] old_mode;
+ 	
+@@ -479,7 +560,9 @@ wire [31:0] aratio[4] =
+ 	1000000, 1048958, 1500000, 1000000
+ };
+ 
++`ifndef MISTER_DE25
+ reg         ceaud;
++`endif
+ reg  [31:0] asum, aclk;
+ wire [31:0] asum_next = asum + aclk;
+ always @(posedge clk_sys) begin
+@@ -502,7 +585,9 @@ wire        ram_cyc;
+ wire        ram_we;
+ wire  [3:0]	ram_sel;
+ wire [25:2] ram_address;
++`ifndef MISTER_DE25
+ wire        ram_ready;
++`endif
+ 
+ sdram SDRAM
+ (
+@@ -522,6 +607,9 @@ sdram SDRAM
+ 	// SDRAM Interface
+ 	.sd_clk		(clk_mem	 ),
+ 	.sd_rst		(~pll_ready	 ),
++`ifdef MISTER_DE25
++	.sd_clk_ph	(clk_sdram	 ),
++`endif
+ 
+ 	.sd_clk_out (SDRAM_CLK   ),
+ 	.sd_cke		(SDRAM_CKE	 ),
+@@ -536,13 +624,21 @@ sdram SDRAM
+ 	.sd_ready	(ram_ready   )
+ );
+ 
++`ifdef MISTER_DE25
++assign riscos_dl = (ioctl_index == 1) && ioctl_download;
++`else
+ wire riscos_dl = (ioctl_index == 1) && ioctl_download;
++`endif
+ wire cmos_dl   = (ioctl_index == 3) && ioctl_download;
+ 
+ reg [21:2] erase_addr;
++`ifndef MISTER_DE25
+ reg        loader_stb = 0;
++`endif
+ always @(posedge clk_sys) begin 
++`ifndef MISTER_DE25
+ 	reg old_dl = 0;
++`endif
+ 
+ 	if(ram_ack) loader_stb <= 0;
+ 	if(riscos_dl & ioctl_wr) loader_stb <= 1;
+@@ -554,7 +650,12 @@ always @(posedge clk_sys) begin
+ 	end
+ 	
+ 	if(ioctl_wait) begin
++`ifdef MISTER_DE25
++		// a write is acknowledged twice (wb_cti asks for a burst): counting both leaves every second word uncleared
++		if(ram_ack & loader_stb) begin
++`else
+ 		if(ram_ack) begin
++`endif
+ 			if(~&erase_addr) erase_addr <= erase_addr + 1'd1;
+ 			else ioctl_wait <= 0;
+ 		end
+@@ -594,6 +695,7 @@ EEPROM_24C0x eeprom
+    .ram_done(1)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] eep_din;
+ wire [7:0] eep_dout;
+ wire [7:0] eep_addr;
+@@ -601,16 +703,23 @@ wire       eep_read;
+ wire       eep_write;
+ 
+ reg eep_ce;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [1:0] cnt;
+ 	cnt <= cnt + 1'd1;
+ 	eep_ce <= !cnt;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] cmos_cnt = 0;
++`endif
+ always @(posedge clk_sys) if(eep_ce && eep_write && eep_addr >= 16) cmos_cnt <= cmos_cnt + 1'd1;
+ 
++`ifdef MISTER_DE25
++archie_cmos_a5 memory   // rtl/cmos.mif in two files, de25/rtl/cmos_even.hex and cmos_odd.hex
++`else
+ dpram_dif #(8,8,7,16,"rtl/cmos.mif") memory
++`endif
+ (
+ 	.clock     (clk_sys),
+ 

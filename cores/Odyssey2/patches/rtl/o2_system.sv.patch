@@ -1,0 +1,24 @@
+diff --git a/rtl/o2_system.sv b/rtl/o2_system.sv
+index 38836b5bd6a257ebbd14681cb5be21a353ecaa6f..6f91df3a180e105b20995f4836fdcf2691cd0c63 100644
+--- a/rtl/o2_system.sv
++++ b/rtl/o2_system.sv
+@@ -286,6 +286,9 @@ module o2_system
+ 		.model_o        (ld_model),
+ 		.voice_o        (ld_voice),
+ 		.busy_o         (load_busy),
++`ifdef MISTER_DE25
++		.wait_o         (ioctl_wait),
++`endif
+ 		.cold_start_o   (load_cold)
+ 	);
+ 
+@@ -730,7 +733,9 @@ module o2_system
+ 		.ss_busy      (tape_busy)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	assign ioctl_wait = 1'b0;
++`endif
+ 
+ 	//------------------------------------------------------------------
+ 	// Keys, video, audio

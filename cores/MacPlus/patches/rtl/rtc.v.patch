@@ -1,0 +1,51 @@
+diff --git a/rtl/rtc.v b/rtl/rtc.v
+index 4667e74fdd1ad63d6c3f0ef4ad7a37f9834f4292..2c823a99fa6697ec62eaef21a1bf7ab3fb4952bd 100644
+--- a/rtl/rtc.v
++++ b/rtl/rtc.v
+@@ -50,7 +50,11 @@ reg  [31:0] secs;
+ reg  [24:0] clocktoseconds;
+ 
+ // Port A: serial engine
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] ram[256];
++`else
+ (* ramstyle = "no_rw_check" *) reg [7:0] ram[256];
++`endif
+ reg   [7:0] ser_addr;
+ reg         ser_we;
+ reg   [7:0] ser_wdata;
+@@ -58,8 +62,17 @@ reg   [7:0] ser_q;
+ reg   [1:0] rd_pend;   // 2 address set, 1 ser_q valid
+ 
+ always @(posedge clk) begin
++`ifdef MISTER_DE25
++	// a write reads back its own byte: a two-port M20K has no old data there. ser_q is not used after a write
++	if (ser_we) begin
++		ram[ser_addr] <= ser_wdata;
++		ser_q <= ser_wdata;
++	end
++	else ser_q <= ram[ser_addr];
++`else
+ 	if (ser_we) ram[ser_addr] <= ser_wdata;
+ 	ser_q <= ram[ser_addr];
++`endif
+ end
+ 
+ assign guest_wr = ser_we;
+@@ -67,8 +80,16 @@ assign guest_wr = ser_we;
+ // Port B: host. Loads run only while the Mac is held in reset, so the two
+ // ports never write the same byte at once.
+ always @(posedge clk) begin
++`ifdef MISTER_DE25
++	if (host_we) begin
++		ram[host_addr] <= host_din;
++		host_dout <= host_din;
++	end
++	else host_dout <= ram[host_addr];
++`else
+ 	if (host_we) ram[host_addr] <= host_din;
+ 	host_dout <= ram[host_addr];
++`endif
+ end
+ 
+ // Defaults from the original 20-byte table, now at their XPRAM addresses.

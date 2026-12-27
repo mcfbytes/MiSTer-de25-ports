@@ -1,0 +1,27 @@
+diff --git a/rtl/msx_cpu.sv b/rtl/msx_cpu.sv
+index c28fadcb7fe9bc48e9ea59fc9b99519a87a823ca..9f92b4b33d15c4cb8bb0da232229f3dc217fab4c 100644
+--- a/rtl/msx_cpu.sv
++++ b/rtl/msx_cpu.sv
+@@ -159,6 +159,10 @@ module msx_cpu #(parameter R800_REFRESH = 1) (
+     // sees the new MREQ / IORQ (T2), so the CPU samples WAIT_n low at the end of T2.
+     logic [3:0] acc_wait  = '0;
+     logic       last_mreq = 1'b0, last_iorq = 1'b0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire vdp_io;
++`endif
+     always_ff @(posedge clock_bus.clk) begin
+         if (reset) begin
+             acc_wait  <= '0;
+@@ -182,7 +186,11 @@ module msx_cpu #(parameter R800_REFRESH = 1) (
+     // the switch to the R800 / to the turbo.
+     localparam logic [7:0] VDP_GAP_R800  = 8'd62 * 8'd3 - 8'd1;
+     localparam logic [7:0] VDP_GAP_TURBO = 8'd46 * 8'd4 - 8'd1;
++`ifdef MISTER_DE25
++    assign vdp_io = ~iorq_n && m1_n && addr[7:2] == 6'b100110;
++`else
+     wire        vdp_io     = ~iorq_n && m1_n && addr[7:2] == 6'b100110;
++`endif
+     wire        vdp_wr     = vdp_io && rd_n;
+     wire        vdp_spaced = r800_active || (vdp_wr_wait && vdp_wr);    // this access keeps the gap
+     logic [7:0] vdp_hold = '0;

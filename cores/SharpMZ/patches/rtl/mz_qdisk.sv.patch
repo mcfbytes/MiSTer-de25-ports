@@ -1,0 +1,26 @@
+diff --git a/rtl/mz_qdisk.sv b/rtl/mz_qdisk.sv
+index db33f744a1129e602e14f8c71bf0b39a3c375990..73e636ab0842a52a35dd01137504fd25c88c689c 100644
+--- a/rtl/mz_qdisk.sv
++++ b/rtl/mz_qdisk.sv
+@@ -113,6 +113,10 @@ reg [10:0] tag[2];                               // sector number held by each b
+ // ---------------------------------------------------------------------------------------------
+ // SIO state
+ // ---------------------------------------------------------------------------------------------
++`ifdef MISTER_DE25
++reg        wb_clear = 0;                         // declared above their first use, as Quartus Prime Pro needs
++reg        wb_buf;
++`endif
+ reg  [7:0] wa[8], wb[8];                         // write registers, channel A / B
+ reg  [2:0] pa, pb;                               // register pointers
+ reg  [7:0] rb2;                                  // channel B interrupt vector (RR2)
+@@ -437,8 +441,10 @@ end
+ // ---------------------------------------------------------------------------------------------
+ reg  [2:0] ld_state = 0;
+ reg [10:0] ld_sector;
++`ifndef MISTER_DE25
+ reg        wb_clear = 0;                         // to the SIO block: the write-back took this buffer
+ reg        wb_buf;
++`endif
+ wire       wb0 = dirty[0] & (~motor | tag[0] != sector);
+ wire       wb1 = dirty[1] & (~motor | tag[1] != sector);
+ 

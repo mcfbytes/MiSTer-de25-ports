@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Oric_MiSTer",
+  "commit": "c4cf449821b8a3bf2e3538739248ae29d30b8733"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "b17cd908dc43b588871fbbc61449dcc953d7b388"
+}

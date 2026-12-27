@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/mirror.sv b/rtl/msx/msx_slots/mappers/mirror.sv
+index d33e02aaf4e7df8ad0bba5da7b33a6c41b7db052..880edf9199145d7feb99482b72d3b4bdf98b8345 100644
+--- a/rtl/msx/msx_slots/mappers/mirror.sv
++++ b/rtl/msx/msx_slots/mappers/mirror.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_mirror (
+     cpu_bus_if.device_mp    cpu_bus,
+     input  MSX::block_info_t block_info,

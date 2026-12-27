@@ -1,0 +1,88 @@
+diff --git a/rtl/io/neo_pvc.v b/rtl/io/neo_pvc.v
+index 26b30c8589ddf001b4394cd5a6934178e6db0b04..6a4e3c926be5493b27106ec71f2b64f4d0bf2ab4 100644
+--- a/rtl/io/neo_pvc.v
++++ b/rtl/io/neo_pvc.v
+@@ -24,7 +24,12 @@ module neo_pvc
+ 	input         CLK_48M,
+ 
+ 	input  [19:1] M68K_ADDR,
++`ifdef MISTER_DE25
++	input  [15:0] M68K_DATA,
++	output [15:0] M68K_DOUT,		// 0 when not driving
++`else
+ 	inout  [15:0] M68K_DATA,
++`endif
+ 	input  [15:0] PROM_DATA,
+ 	input         nPORTOEL, nPORTOEU,
+ 	input         nPORTWEL, nPORTWEU,
+@@ -33,8 +38,24 @@ module neo_pvc
+ 	output [23:0] P2_ADDR
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [23:0] bank = 0;
++`endif
+ assign P2_ADDR = ENABLE ? bank + {M68K_ADDR,1'b0} : 24'h0;
+ 
++`ifdef MISTER_DE25
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire RAM_ACC;
++wire [15:0] RAM_DO;
++reg [15:0] PORT_DO;
++reg        PORT_RD;
++`endif
++wire [15:0] RD_DATA = PORT_RD ? PORT_DO : RAM_ACC ? RAM_DO : PROM_DATA;
++assign M68K_DOUT[7:0]  = (nPORTOEL | ~ENABLE) ? 8'd0 : RD_DATA[7:0];
++assign M68K_DOUT[15:8] = (nPORTOEU | ~ENABLE) ? 8'd0 : RD_DATA[15:8];
++`else
+ assign M68K_DATA[7:0]  = (nPORTOEL | ~ENABLE) ? 8'bZ          :
+ 								              PORT_RD ? PORT_DO[7:0]  :
+ 								              RAM_ACC ? RAM_DO[7:0]   :
+@@ -44,15 +65,22 @@ assign M68K_DATA[15:8] = (nPORTOEU | ~ENABLE) ? 8'bZ           :
+ 								              PORT_RD ? PORT_DO[15:8]  :
+ 								              RAM_ACC ? RAM_DO[15:8]   :
+ 								                        PROM_DATA[15:8];
++`endif
+ 
++`ifdef MISTER_DE25
++assign RAM_ACC = &M68K_ADDR[19:13];
++`else
+ wire       RAM_ACC  = &M68K_ADDR[19:13];
++`endif
+ wire       PORT_ACC = &M68K_ADDR[19:5];
+ wire [3:0] PORT_NO  = M68K_ADDR[4:1];
+ 
+ reg [11:0] CLR_ADDR;
+ always @(posedge CLK_48M) CLR_ADDR <= CLR_ADDR + 1'd1;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] RAM_DO;
++`endif
+ dpram #(12) RAML(
+ 	.clock_a(CLK_48M),
+ 	.address_a(M68K_ADDR[12:1]),
+@@ -86,7 +114,9 @@ always @(posedge CLK_48M) begin
+ 	nPORTWEL_d <= nPORTWEL;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [23:0] bank = 0;
++`endif
+ always @(posedge CLK_48M) begin
+ 	if(~nRESET) {bank[23:16],bank[7:0]} <= 0;
+ 	else if (~nPORTWEU & nPORTWEU_d) begin
+@@ -135,8 +165,12 @@ always @(posedge CLK_48M) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] PORT_DO;
++`endif
++`ifndef MISTER_DE25
+ reg        PORT_RD;
++`endif
+ always @(*) begin
+ 	PORT_RD = PORT_ACC;
+ 	case(PORT_NO)

@@ -1,0 +1,27 @@
+diff --git a/rtl/tape_counter.sv b/rtl/tape_counter.sv
+index 78d137e6d5f8433926b6cc96b8a7a7b38df55487..21fb70b07a35f79f9b4965607bfdb6babe25fba3 100644
+--- a/rtl/tape_counter.sv
++++ b/rtl/tape_counter.sv
+@@ -132,6 +132,10 @@ end
+ // FIX: Widened wind_div to dynamically fit WIND_TICKS values
+ reg [$clog2(WIND_TICKS):0] wind_div  = 0;
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire winding;
++`endif
+ always @(posedge clk) begin
+ 	wind_step <= 0;
+ 	if (!winding) begin
+@@ -150,7 +154,11 @@ end
+ // Transport state (combinational)
+ // ---------------------------------------------------------------------------
+ wire at_end  = tape_loaded & (tap_play_addr >= tap_last_addr);
++`ifdef MISTER_DE25
++assign winding = tape_loaded & (ff | rew);
++`else
+ wire winding = tape_loaded & (ff | rew); // allow REW even after end-of-tape
++`endif
+ wire playing = tape_loaded & ~at_end & ~cass_run & ~cass_sense & ~winding;
+ wire paused  = tape_loaded & ~at_end & cass_run & ~cass_sense & ~winding;
+ // ---------------------------------------------------------------------------

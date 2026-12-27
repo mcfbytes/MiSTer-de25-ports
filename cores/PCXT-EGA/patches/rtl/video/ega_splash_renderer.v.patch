@@ -1,0 +1,16 @@
+diff --git a/rtl/video/ega_splash_renderer.v b/rtl/video/ega_splash_renderer.v
+index ccf5f480fb4c2df122fb63f007a33dbcc9bcc39d..53fcaa52d882ec7b66ae80152bc8a0b398765362 100644
+--- a/rtl/video/ega_splash_renderer.v
++++ b/rtl/video/ega_splash_renderer.v
+@@ -26,7 +26,11 @@ module ega_splash_renderer (
+     localparam integer SPLASH_ROM_SIZE = SPLASH_BYTES_PER_LINE * SPLASH_HEIGHT;
+     localparam integer SPLASH_ROM_DEPTH = 32768;
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) reg [7:0] splash_rom [0:SPLASH_ROM_DEPTH-1];
++`else
+     (* ramstyle = "M10K" *) reg [7:0] splash_rom [0:SPLASH_ROM_DEPTH-1];
++`endif
+     reg [9:0] pixel_x = 10'd0;
+     reg       display_enable_q = 1'b0;
+     reg [7:0] rom_data = 8'h00;

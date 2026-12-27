@@ -1,0 +1,21 @@
+diff --git a/rtl/sound/saa1099.sv b/rtl/sound/saa1099.sv
+index 7212f2fbddce5e306535ce4d33ba7d53b3ad5d0b..c04968830b9b51d36f70bd359e4ec88aa0fd7b26 100644
+--- a/rtl/sound/saa1099.sv
++++ b/rtl/sound/saa1099.sv
+@@ -22,7 +22,9 @@
+ //
+ //============================================================================
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ 
+ module saa1099
+@@ -401,3 +403,6 @@ always @(posedge clk_sys) begin
+ end
+ 
+ endmodule
++`ifdef MISTER_DE25
++`default_nettype wire     // for the files read after this one
++`endif

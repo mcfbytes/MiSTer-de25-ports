@@ -1,0 +1,61 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..ab6c504c068e60f1e3a7f7244644dcc26d3573ab 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,50 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The MacLC core's files for the DE25-Nano build: files.qip's, in its order (the end of MacLC.qsf names the same files), with these changes:
++#   - rtl/pll (from sys/pll_q17.qip) is de25/rtl/pll.sv, rtl/pll_video.v and sys/pll_cfg.qip are de25/rtl/pll_video.sv;
++#   - TG68K_Pack.vhd comes before the files that use it (TG68K.qip lists the ALU first);
++#   - not here: rtl/dbg_probes.sv (JTAG probes, USE_DBG_OBSERVER only) and rtl/egret_behavioral.sv (EGRET_BEHAVIORAL only);
++#   - new: the framework's RAM forms (ram_a5.sv), for scsi.v's two-port buffers.
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/tg68k/TG68K_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/tg68k/TG68K_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/tg68k/TG68KdotC_Kernel.vhd ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/tg68k/tg68k.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdram.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/scsi.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cd_audio.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ncr5380.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/floppy_track_encoder.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/floppy_track_decoder.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/floppy_sd.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/mfm_track_encoder.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/mfm_write_decoder.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/floppy.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ps2_kbd.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/adb.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/adb_device.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/ps2_mouse.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/scc.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/uart/txuart.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/uart/rxuart.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/swim.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/via6522.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/addrDecoder.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/addrController_top.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/pds/pds_enet.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/dataController_top.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ariel_ramdac.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/maclc_v8_video.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/vram_bram.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fetch_cache.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/pseudovia.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/asc.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/v8_clocks.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/egret/egret_wrapper.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/egret/m68hc05_alu.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/egret/m68hc05_core.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../MacLC.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll_video.sv ]
++# the shared module MacLC.sv uses that de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../MacLC_DE25.sdc ]

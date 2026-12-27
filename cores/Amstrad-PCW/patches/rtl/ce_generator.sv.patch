@@ -1,0 +1,16 @@
+diff --git a/rtl/ce_generator.sv b/rtl/ce_generator.sv
+index d0d10e360d598a655e3b4e0cd1d9bc232c6c1724..bdfc858df499715fa1cfc09cc7b06abef101b0d0 100644
+--- a/rtl/ce_generator.sv
++++ b/rtl/ce_generator.sv
+@@ -27,7 +27,11 @@ module ce_generator(
+             default: div_factor = 3'd3; // Default to 4 MHz
+         endcase
+     end
++`ifdef MISTER_DE25
++    wire cpu_4mhz_n;
++`else
+     reg cpu_4mhz_n;
++`endif
+     // Generar las señales de habilitación del reloj
+     assign ce_4mhz =  ~counter[3] & ~counter[2] & ~counter[1] & ~counter[0]; // 4MHz positive CE
+     assign cpu_4mhz_n =  counter[3] & ~counter[2] & ~counter[1] & ~counter[0]; // 4MHz negative CE

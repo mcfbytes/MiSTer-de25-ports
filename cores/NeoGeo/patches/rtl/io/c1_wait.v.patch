@@ -1,0 +1,31 @@
+diff --git a/rtl/io/c1_wait.v b/rtl/io/c1_wait.v
+index 0b99dab62bd9ea6e715e828ced2b9031a6eb9166..9df587c1d9b002b5d0d4f2f0f8e40df9813e533b 100644
+--- a/rtl/io/c1_wait.v
++++ b/rtl/io/c1_wait.v
+@@ -30,14 +30,26 @@ module c1_wait(
+ 	
+ 	//assign nPDTACK = ~(nPORT_ZONE | PDTACK);		// Really a NOR ? May stall CPU if PDTACK = GND
+ 	
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire WAIT_MUX;
++`endif
+ 	assign nDTACK = nAS | WAIT_MUX;
+ 	
+ 	// When nROMWAIT == 1, nDTACK = nAS for nROM_ZONE (no wait)
++`ifdef MISTER_DE25
++	assign WAIT_MUX = (!nROM_ZONE & !nROMWAIT) ? (WAIT_CNT > 3) :
++			(!nPORT_ZONE & ( nPWAIT1 & !nPWAIT0)) ? (WAIT_CNT > 3) :
++			(!nPORT_ZONE & (!nPWAIT1 &  nPWAIT0)) ? (WAIT_CNT > 2) :
++			(!nCARD_ZONE) ? (WAIT_CNT > 3) :		
++			1'b0;
++`else
+ 	wire WAIT_MUX = (!nROM_ZONE & !nROMWAIT) ? (WAIT_CNT > 3) :
+ 			(!nPORT_ZONE & ( nPWAIT1 & !nPWAIT0)) ? (WAIT_CNT > 3) :
+ 			(!nPORT_ZONE & (!nPWAIT1 &  nPWAIT0)) ? (WAIT_CNT > 2) :
+ 			(!nCARD_ZONE) ? (WAIT_CNT > 3) :		// Maybe 2 but not important here, used JEIDA compliance
+ 			1'b0;
++`endif
+ 	
+ 	always @(posedge CLK)
+ 	if (CLK_EN_68K_P) begin

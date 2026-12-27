@@ -1,0 +1,12 @@
+no_declaration|Aquarius.sv|IMPLICIT.*'?kbd_pad0|/^wire  \[9:0\] kbd_pad0, kbd_pad1;/d
+undriven|Aquarius.sv|yosys.*LED_POWER.*no driver|/^assign LED_POWER   = 0;/d
+two_assigns|Aquarius.sv|yosys.*multiple conflicting drivers.*LED_USER|s/^assign LED_POWER   = 0;/&  assign LED_USER = vf;/
+wrong_pin|Aquarius.sv|PINNOTFOUND.*video_adr|s/\.video_addr(vd_addr)/.video_adr(vd_addr)/
+used_early|Aquarius.sv|slang.*'tape_req' used before its declaration|/^wire        tape_req;/d; s/^reg rom_loaded = 0;/wire tape_req;\n&/
+narrow|Aquarius.sv|WIDTHEXPAND.*'?ioctl_dout|s/^wire  \[7:0\] ioctl_dout;/wire  [6:0] ioctl_dout;/
+cut_vector|Aquarius.sv|WIDTHTRUNC.*address_a|s/2'b11, ioctl_addr\[13:0\]/2'b11, ioctl_addr[14:0]/
+open_enable|Aquarius.sv|PINMISSING.*'enable_b'|/^\t\.enable_b(ce_3m5),/d
+open_cpu_input|Aquarius.sv|PINMISSING.*'WAIT_n'|/^\t\.WAIT_n   ( 1'b1       ),/d
+early_in_tape|rtl/tape.v|slang.*'state' used before its declaration|/^reg \[2:0\] state = 0;/d; s/^endmodule/reg [2:0] state = 0;\n&/
+early_in_video|rtl/video.v|slang.*'vc' used before its declaration|/^reg  \[8:0\] vc;/d; s/^reg        hs,vs;/reg [8:0] vc;\n&/
+latch|Aquarius.sv|LATCH.*fast_tape|s/^wire fast_tape = .*/reg fast_tape; always @(*) if (tape_req) fast_tape = status[9];/

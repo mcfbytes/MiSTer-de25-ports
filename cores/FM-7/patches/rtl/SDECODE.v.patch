@@ -1,0 +1,14 @@
+diff --git a/rtl/SDECODE.v b/rtl/SDECODE.v
+index 70a7a16a03ab3dd53ab613c7fc86369224b65944..740abd258c713d78f2b660df676cf8ca77053a15 100644
+--- a/rtl/SDECODE.v
++++ b/rtl/SDECODE.v
+@@ -160,6 +160,9 @@ x74139 m95(
+ 	.E1 ( SBA             ),
+   .A1 ( SADDRBUS[15:14] ),
+   .O1 ( m95_y           )
++`ifdef MISTER_DE25
++  ,.E2( 1'b1 ), .A2( 2'b00 ), .O2()
++`endif
+ );
+ 
+ 

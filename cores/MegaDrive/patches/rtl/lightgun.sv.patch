@@ -1,0 +1,40 @@
+diff --git a/rtl/lightgun.sv b/rtl/lightgun.sv
+index b481ad1867c68633274dee7dbbc3edb32738aa2b..599f4b3ecc1cd72dac29157fea8dabe83a19dcd2 100644
+--- a/rtl/lightgun.sv
++++ b/rtl/lightgun.sv
+@@ -23,13 +23,25 @@ module lightgun
+ 	input  [7:0] SENSOR_DELAY,
+ 	
+ 	output [2:0] TARGET,
++`ifdef MISTER_DE25
++	output reg   SENSOR,
++	output reg   BTN_A,
++	output reg   BTN_B,
++	output reg   BTN_C,
++	output reg   BTN_START
++`else
+ 	output       SENSOR,
+ 	output       BTN_A,
+ 	output       BTN_B,
+ 	output       BTN_C,
+ 	output       BTN_START
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg offscreen = 0, draw = 0;
++`endif
+ assign TARGET  = { 2'd0, ~offscreen & draw};
+ 
+ reg  [9:0] lg_x, x;
+@@ -41,7 +53,9 @@ wire [9:0] new_y = {lg_y[8],lg_y} - {{2{MOUSE[5]}},MOUSE[23:16]};
+ wire [8:0] j_x = {~JOY_X[7], JOY_X[6:0]};
+ wire [8:0] j_y = {~JOY_Y[7], JOY_Y[6:0]};
+ 
++`ifndef MISTER_DE25
+ reg offscreen = 0, draw = 0;
++`endif
+ always @(posedge CLK) begin
+ 	reg old_pix, old_hde, old_vde, old_ms;
+ 	reg [9:0] hcnt;

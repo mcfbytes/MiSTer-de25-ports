@@ -1,0 +1,593 @@
+diff --git a/ZX81.sv b/ZX81.sv
+index 927e9e80fbf90ebb5286a4db337db559e8a4d8a3..8b2d1ca22adbd4e3fbccccae899a1f2eafd59332 100644
+--- a/ZX81.sv
++++ b/ZX81.sv
+@@ -27,12 +27,54 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared above their first use, which Quartus Prime Pro needs (Warnings 16746 and 16788); upstream declares them below.
++wire [31:0] status;
++wire        ioctl_download, forced_scandoubler, tape_ready, hz50;
++logic [7:0] io_dout, mem_out;
++wire        nopgen, nWAIT, nNMI, ram_e, rom_e, kbd_n;
++wire [12:0] rom_a;
++wire  [7:0] ram_out, rom_out, ch81_out, qs_out, psg_out;
++wire        ch81_e, ch81_sel, qs_e, psg_sel, zxp_sel;
++wire  [1:0] scale;
++wire  [4:0] key_data, joy_kbd;
++wire [11:1] Fn;
++wire  [2:0] mod;
++reg         zx81, tape_type, tapeloader, tapewrite_we;
++reg   [1:0] mem_size;
++reg  [13:0] tape_addr;
++reg   [7:0] tape_in_byte, tape_in_byte_r, ram_data_latch;
++reg   [2:0] row_counter;
++reg         shifter_en, vs, NMIlatch, hsync, hblank, vblank;
++reg         slow_mode = 0, qs = 0, zxp_use = 0;
++reg   [7:0] ch81_dat = 0, zxp_out = 8'hFF;
++
++// Upstream gives these their initial value inside an always block, where Quartus Prime Pro repeats it on every clock (16754).
++reg   [4:0] counter = 0;
++reg   [1:0] turbo = 0;
++reg         set_m0 = 0, qs_set = 0;
++
++`ifndef ZX81_TAPE_ADC
++assign ADC_BUS  = 'Z;       // else ltc2308_tape's, its only driver
++`endif
++`else
+ assign ADC_BUS  = 'Z;
++`endif
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++// The SDRAM is not used: clock stopped, no command. The shell inverts SDRAM_nCS for the second chip, so it must have a level.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++assign {SD_SCK, SD_MOSI, SD_CS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
++`ifndef MISTER_DE25
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ 
+ assign LED_USER  = ioctl_download | tape_ready;
+ assign LED_DISK  = 0;
+@@ -65,7 +107,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"ZX81;", `SYS_LW_CAPS ";",
++`else
+ 	"ZX81;;",
++`endif
+ 	"F,O  P  ,Load tape;",
+ 	"-;",
+ 	"OLM,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -102,6 +148,9 @@ wire locked;
+ pll pll
+ (
+ 	.refclk(CLK_50M),
++`ifdef MISTER_DE25
++	.rst(1'b0),
++`endif
+ 	.outclk_0(clk_sys),
+ 	.locked(locked)
+ );
+@@ -111,8 +160,10 @@ reg  ce_cpu_n;
+ reg  ce_6m5,ce_3m25,ce_psg;
+ 
+ always @(negedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [4:0] counter = 0;
+ 	reg [1:0] turbo = 0;
++`endif
+ 
+ 	counter <= counter + 1'd1;
+ 	if(~slow_mode) turbo <= status[18:17];
+@@ -135,7 +186,9 @@ end
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ 
+ wire [10:0] ps2_key;
+@@ -144,9 +197,11 @@ wire [24:0] ps2_mouse;
+ wire  [1:0] buttons;
+ wire  [4:0] joystick_0;
+ wire  [4:0] joystick_1;
++`ifndef MISTER_DE25
+ wire [31:0] status;
+ 
+ wire        forced_scandoubler;
++`endif
+ wire [21:0] gamma_bus;
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+@@ -176,7 +231,11 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 
+ ///////////////////   CPU   ///////////////////
+ wire [15:0] addr;
++`ifdef MISTER_DE25
++logic [7:0] cpu_din;
++`else
+ wire  [7:0] cpu_din;
++`endif
+ wire  [7:0] cpu_dout;
+ wire        nM1;
+ wire        nMREQ;
+@@ -197,7 +256,12 @@ T80pa cpu
+ 	.WAIT_n(nWAIT),
+ 	.INT_n(nINT),
+ 	.NMI_n(nNMI),
++`ifdef MISTER_DE25
++	.BUSRQ_n(1'b1),
++	.OUT0(1'b0), .DIRSet(1'b0), .DIR(212'd0),
++`else
+ 	.BUSRQ_n(1),
++`endif
+ 	.M1_n(nM1),
+ 	.MREQ_n(nMREQ),
+ 	.IORQ_n(nIORQ),
+@@ -218,6 +282,25 @@ always_comb begin
+ 	endcase
+ end
+ 
++`ifdef MISTER_DE25
++wire tape_adc, tape_adc_act;
++wire tape_in = tape_adc_act & tape_adc;
++`ifdef ZX81_TAPE_ADC
++ltc2308_tape ltc2308_tape
++(
++	.reset(1'b0),
++	.clk(CLK_50M),
++	.ADC_BUS(ADC_BUS),
++	.dout(tape_adc),
++	.active(tape_adc_act),
++	.adc_sync(),
++	.adc_data()
++);
++`else
++// nothing plugged in, until the framework reads this board's ADC (de25/NOTES.md, "Cassette input")
++assign {tape_adc, tape_adc_act} = 2'b00;
++`endif
++`else
+ wire tape_in = tape_adc_act & tape_adc;
+ wire tape_adc, tape_adc_act;
+ ltc2308_tape ltc2308_tape
+@@ -227,8 +310,11 @@ ltc2308_tape ltc2308_tape
+ 	.dout(tape_adc),
+ 	.active(tape_adc_act)
+ );
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [7:0] io_dout;
++`endif
+ always_comb begin
+ 	casex({~kbd_n, zxp_sel, ch81_sel, psg_sel})
+ 		'b1XXX: io_dout = { tape_in, hz50, 1'b0, key_data[4:0] & joy_kbd };
+@@ -239,10 +325,33 @@ always_comb begin
+ 	endcase
+ end
+ 
++`ifdef MISTER_DE25
++// The load patch: bytes 1 and 5 are set as a load starts and ends. Upstream keeps all seven as initial values of an array.
++reg   [7:0] patch1, patch5;
++wire [15:0] patch_i = addr - (zx81 ? 16'h0347 : 16'h0207);
++logic [7:0] patch_q;
++always_comb begin
++	case(patch_i)
++		      0: patch_q = 8'haf;
++		      1: patch_q = patch1;
++		      2: patch_q = 8'h30;
++		      3: patch_q = 8'hfd;
++		      4: patch_q = 8'hc3;
++		      5: patch_q = patch5;
++		      6: patch_q = 8'h02;
++		default: patch_q = 8'hff;
++	endcase
++end
++`else
+ wire  [7:0] mem_out;
++`endif
+ always_comb begin
+ 	casex({ tapeloader, ~status[19] & qs_e, ch81_e, rom_e, ram_e })
++`ifdef MISTER_DE25
++		  'b1_XX_XX: mem_out = patch_q;
++`else
+ 		  'b1_XX_XX: mem_out = tape_loader_patch[addr - (zx81 ? 13'h0347 : 13'h0207)];
++`endif
+ 		  'b0_1X_XX: mem_out = qs_out;
+ 		  'b0_01_XX: mem_out = ch81_out;
+ 		  'b0_00_1X: mem_out = rom_out;
+@@ -255,9 +364,17 @@ end
+ wire low16k_e = ~addr[15] | ~mem_size[1];
+ wire ramLo_e  = ~addr[14] & addr[13] & low16k_e;
+ wire ramHi_e  = addr[15] & mem_size[1] & (~addr[14] | (nM1 & mem_size[0]));
++`ifdef MISTER_DE25
++assign ram_e = addr[14] | ramHi_e | (ramLo_e & status[16]);
++`else
+ wire ram_e    = addr[14] | ramHi_e | (ramLo_e & status[16]);
++`endif
+ 
++`ifdef MISTER_DE25
++logic [15:0] ram_a;
++`else
+ wire [15:0] ram_a;
++`endif
+ always_comb begin
+ 	casex({tapeloader, ramLo_e, mem_size, addr[15:14]})
+ 		'b1_X_XX_XX: ram_a = {2'b01, tape_type ? tape_addr + 4'd8 : tape_addr-1'd1}; // loading address
+@@ -274,33 +391,50 @@ always_comb begin
+ 	endcase
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_out;
++`endif
+ dpram #(.ADDRWIDTH(16)) ram
+ (
+ 	.clock(clk_sys),
+ 	.address_a(ram_a),
+ 	.data_a(tapeloader ? tape_in_byte_r : cpu_dout),
+ 	.wren_a((~nWR & ~nMREQ & ram_e & ~ch81_e) | tapewrite_we),
++`ifdef MISTER_DE25
++	.address_b(16'd0), .data_b(8'd0), .wren_b(1'b0),
++`endif
+ 	.q_a(ram_out)
+ );
+ 
++`ifdef MISTER_DE25
++assign rom_a = nRFSH ? addr[12:0] : { addr[12:9]+(addr[13] & ram_data_latch[7] & addr[8] & ~status[14]), ram_data_latch[5:0], row_counter };
++assign rom_e = ~addr[14] & ~addr[13] & (~addr[12] | zx81) & low16k_e;
++`else
+ wire [12:0] rom_a = nRFSH ? addr[12:0] : { addr[12:9]+(addr[13] & ram_data_latch[7] & addr[8] & ~status[14]), ram_data_latch[5:0], row_counter };
+ wire        rom_e = ~addr[14] & ~addr[13] & (~addr[12] | zx81) & low16k_e;
+ wire  [7:0] rom_out;
++`endif
+ dpram #(.ADDRWIDTH(14), .NUMWORDS(12288), .MEM_INIT_FILE("rtl/zx8x.mif")) rom
+ (
+ 	.clock(clk_sys),
+ 	.address_a({(zx81 ? rom_a[12] : 2'h2), rom_a[11:0]}),
+ 	.q_a(rom_out),
++`ifdef MISTER_DE25
++	.data_a(8'd0), .wren_a(1'b0),
++`endif
+ 
+ 	.address_b(ioctl_addr[13:0]),
+ 	.wren_b(ioctl_wr && !ioctl_index),
+ 	.data_b(ioctl_dout)
+ );
+ 
++`ifdef MISTER_DE25
++assign hz50 = ~status[6];
++`else
+ reg        zx81;
+ reg  [1:0] mem_size; //0 - 1k, 1 - 16k, 2 - 32k, 3 - 48k
+ wire       hz50 = ~status[6];
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	int timeout;
+@@ -316,16 +450,26 @@ always @(posedge clk_sys) begin
+ end
+ 
+ ////////////////////  TAPE  //////////////////////
++`ifndef MISTER_DE25
+ reg         tape_type;
++`endif
+ reg   [7:0] tape_ram[16384];
++`ifndef MISTER_DE25
+ reg         tapeloader, tapewrite_we;
+ reg  [13:0] tape_addr;
++`endif
+ reg  [13:0] tape_size;
++`ifdef MISTER_DE25
++assign tape_ready = |tape_size;  // there is data in the tape memory
++`else
+ reg   [7:0] tape_in_byte,tape_in_byte_r;
+ wire        tape_ready = |tape_size;  // there is data in the tape memory
++`endif
+ // patch the load ROM routines to loop until the memory is filled from $4000(.o file ) $4009 (.p file)
+ // xor a; loop: nop or scf, jr nc loop, jp h0207 (jp h0203 - ZX80)
++`ifndef MISTER_DE25
+ reg   [7:0] tape_loader_patch[7] = '{8'haf, 8'h00, 8'h30, 8'hfd, 8'hc3, 8'h07, 8'h02};
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg old_download;
+@@ -333,7 +477,11 @@ always @(posedge clk_sys) begin
+ 	if (reset) tape_size <= 0;
+ 	
+ 	if(ioctl_index[4:0] && !ioctl_index[7] && !ioctl_index[5]) begin
++`ifdef MISTER_DE25
++		if (ioctl_wr) tape_ram[ioctl_addr[13:0]] <= ioctl_dout;
++`else
+ 		if (ioctl_wr) tape_ram[ioctl_addr] <= ioctl_dout;
++`endif
+ 		
+ 		old_download <= ioctl_download;
+ 		if(old_download && ~ioctl_download) begin
+@@ -354,8 +502,13 @@ always @(posedge clk_sys) begin
+ 	if (~nM1 & old_nM1 & tape_ready) begin
+ 		if (zx81) begin
+ 			if (addr == 16'h0347) begin
++`ifdef MISTER_DE25
++				patch1 <= 8'h00; //nop
++				patch5 <= 8'h07; //0207h
++`else
+ 				tape_loader_patch[1] <= 8'h00; //nop
+ 				tape_loader_patch[5] <= 8'h07; //0207h
++`endif
+ 				tape_addr <= 14'h0;
+ 				tapeloader <= 1;
+ 			end
+@@ -364,8 +517,13 @@ always @(posedge clk_sys) begin
+ 			end
+ 		end else begin
+ 			if (addr == 16'h0207) begin
++`ifdef MISTER_DE25
++				patch1 <= 8'h00; //nop
++				patch5 <= 8'h03; //0203h
++`else
+ 				tape_loader_patch[1] <= 8'h00; //nop
+ 				tape_loader_patch[5] <= 8'h03; //0203h
++`endif
+ 				tape_addr <= 14'h0;
+ 				tapeloader <= 1;
+ 			end
+@@ -381,7 +539,11 @@ always @(posedge clk_sys) begin
+ 			tape_in_byte_r <= tape_in_byte;
+ 			tapewrite_we <= 1;
+ 		end else begin
++`ifdef MISTER_DE25
++			patch1 <= 8'h37; //scf
++`else
+ 			tape_loader_patch[1] <= 8'h37; //scf
++`endif
+ 		end
+ 	end
+ end
+@@ -391,11 +553,19 @@ end
+ // http://searle.hostei.com/grant/zx80/zx80.html
+ 
+ // character generation
++`ifdef MISTER_DE25
++assign nopgen = addr[15] & ~mem_out[6] & nHALT;
++`else
+ wire      nopgen = addr[15] & ~mem_out[6] & nHALT;
++`endif
+ wire      data_latch_enable = nRFSH & ce_cpu_p & ~nMREQ;
++`ifndef MISTER_DE25
+ reg [7:0] ram_data_latch;
++`endif
+ reg       nopgen_store;
++`ifndef MISTER_DE25
+ reg [2:0] row_counter;
++`endif
+ wire      shifter_start = nMREQ & nopgen_store & ce_cpu_p & shifter_en & ~NMIlatch;
+ reg [7:0] shifter_reg;
+ reg       inverse;
+@@ -403,7 +573,9 @@ wire      video_out = (~status[7] ^ shifter_reg[7] ^ inverse);
+ reg [7:0] paper_reg;
+ wire      border = ~paper_reg[7];
+ reg [7:0] attr, attr_latch;
++`ifndef MISTER_DE25
+ reg       shifter_en;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg old_hsync, old_hblank;
+@@ -443,7 +615,9 @@ end
+ 
+ // vsync generator
+ reg vsync; // cleaned version
++`ifndef MISTER_DE25
+ reg vs;    // momentary version, sometimes used for row_counter reset trick
++`endif
+ always @(posedge clk_sys) begin
+ 	if (~nIORQ & ~nWR & ~NMIlatch) vs <= 0;
+ 	if (~kbd_n & ~NMIlatch)        vs <= 1;
+@@ -452,10 +626,15 @@ end
+ 
+ // ZX81 upgrade
+ // http://searle.hostei.com/grant/zx80/zx80nmi.html
++`ifdef MISTER_DE25
++assign nWAIT = ~nHALT | nNMI | (slow_mode & |status[18:17]);
++assign nNMI = ~NMIlatch | ~hsync;
++`else
+ wire nWAIT = ~nHALT | nNMI | (slow_mode & |status[18:17]);
+ wire nNMI = ~NMIlatch | ~hsync;
+ 
+ reg slow_mode = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [6:0] fcnt;
+ 	reg old_halt, old_latch;
+@@ -475,8 +654,10 @@ always @(posedge clk_sys) begin
+ end
+ 
+ reg [7:0] sync_counter;
++`ifndef MISTER_DE25
+ reg       NMIlatch;
+ reg       hsync;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(ce_3m25) begin
+ 		sync_counter <= sync_counter + 1'd1;
+@@ -497,7 +678,9 @@ end
+ 
+ //re-sync
+ reg hsync2, vsync2;
++`ifndef MISTER_DE25
+ reg hblank, vblank;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [8:0] cnt;
+ 	reg [4:0] vreg;
+@@ -523,7 +706,11 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++logic i,g,r,b;
++`else
+ wire i,g,r,b;
++`endif
+ always_comb begin
+ 	casex({status[5] & border, ch81_dat[5], border, video_out})
+ 		'b1XXX: {i,g,r,b} = 0;
+@@ -534,7 +721,11 @@ always_comb begin
+ 	endcase
+ end
+ 
++`ifdef MISTER_DE25
++assign scale = status[13:12];
++`else
+ wire [1:0] scale = status[13:12];
++`endif
+ assign VGA_SL = scale ? scale - 1'd1 : 2'd0;
+ assign VGA_F1 = 0;
+ 
+@@ -565,16 +756,29 @@ assign CLK_VIDEO = clk_sys;
+ 
+ //////////////////// CHROMA81 ////////////////////
+ // mapped at C000 and accessible only in non-M1 cycle
++`ifdef MISTER_DE25
++assign ch81_e = status[20] & ~nMREQ & nM1 & &addr[15:14];
++assign ch81_sel = ~nIORQ & (addr == 'h7FEF) & status[20];
++`else
+ wire      ch81_e = status[20] & ~nMREQ & nM1 & &addr[15:14];
+ wire      ch81_sel = ~nIORQ & (addr == 'h7FEF) & status[20];
+ reg [7:0] ch81_dat = 0;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_tapeloader;
++`else
+ 	reg set_m0 = 0;
+ 	reg old_tapeloader = 0;
++`endif
+ 
+ 	if(reset | ~status[20]) {set_m0, ch81_dat} <= 0;
++`ifdef MISTER_DE25
++	else if(ch81_sel & ~nWR) ch81_dat <= cpu_dout;
++`else
+ 	else if(ch81_sel & ~nWR) ch81_dat = cpu_dout;
++`endif
+ 	
+ 	if(ioctl_wr) begin
+ 		if(ioctl_index[4:0] && (ioctl_index[7:5]==1)) begin
+@@ -588,7 +792,9 @@ always @(posedge clk_sys) begin
+ 	if(old_tapeloader & ~tapeloader & set_m0 & status[20]) ch81_dat[5:4] <= 2'b10;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ch81_out;
++`endif
+ dpram #(.ADDRWIDTH(14)) chroma81
+ (
+ 	.clock(clk_sys),
+@@ -603,8 +809,12 @@ dpram #(.ADDRWIDTH(14)) chroma81
+ );
+ 
+ //////////////////// QS CHRS /////////////////////
++`ifdef MISTER_DE25
++assign qs_e = nRFSH ? (addr[15:10] == 'b100001) : (qs & (addr[15:9] == 'b0001111)); //8400-87FF / 1E00-1F00
++`else
+ wire       qs_e = nRFSH ? (addr[15:10] == 'b100001) : (qs & (addr[15:9] == 'b0001111)); //8400-87FF / 1E00-1F00
+ wire [7:0] qs_out;
++`endif
+ 
+ dpram #(.ADDRWIDTH(10)) qschrs
+ (
+@@ -619,11 +829,18 @@ dpram #(.ADDRWIDTH(10)) qschrs
+ 	.data_b(ioctl_dout)
+ );
+ 
++`ifndef MISTER_DE25
+ reg qs = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_f1;
++	reg old_tapeloader;
++`else
+ 	reg qs_set = 0;
+ 	reg old_f1;
+ 	reg old_tapeloader = 0;
++`endif
+ 	
+ 	old_f1 <= Fn[1];
+ 	if(~old_f1 & Fn[1]) qs <= ~qs;
+@@ -640,8 +857,12 @@ always @(posedge clk_sys) begin
+ end
+ 
+ ////////////////////  SOUND //////////////////////
++`ifdef MISTER_DE25
++assign psg_sel = ~nIORQ & &addr[3:0]; //xF
++`else
+ wire [7:0] psg_out;
+ wire       psg_sel = ~nIORQ & &addr[3:0]; //xF
++`endif
+ wire [7:0] psg_ch_a, psg_ch_b, psg_ch_c;
+ 
+ ym2149 psg
+@@ -653,6 +874,10 @@ ym2149 psg
+ 	.BC(psg_sel & (&addr[7:6] ^ nWR)),
+ 	.DI(cpu_dout),
+ 	.DO(psg_out),
++`ifdef MISTER_DE25
++	// open upstream, which reads as 0; SEL sets the pitch and MODE the volume table
++	.SEL(1'b0), .MODE(1'b0), .IOA_in(8'd0), .IOB_in(8'd0),
++`endif
+ 	.CHANNEL_A(psg_ch_a),
+ 	.CHANNEL_B(psg_ch_b),
+ 	.CHANNEL_C(psg_ch_c)
+@@ -668,11 +893,15 @@ assign AUDIO_MIX = status[3:2];
+ 
+ ////////////////////   HID   /////////////////////
+ 
++`ifdef MISTER_DE25
++assign kbd_n = nIORQ | nRD | addr[0];
++`else
+ wire kbd_n = nIORQ | nRD | addr[0];
+ 
+ wire [11:1] Fn;
+ wire  [2:0] mod;
+ wire  [4:0] key_data;
++`endif
+ wire        recreated_zx = status[27];
+ wire        ghosting     = status[26];
+ 
+@@ -692,12 +921,20 @@ wire [4:0] joyc1 = {5{!jsel}} & {joy[2], joy[3], joy[0], 1'b0, joy[4]};
+ wire [4:0] joyc2 = {5{!jsel}} & {joy[1], 4'b0000};
+ 
+ //map to keyboard
++`ifdef MISTER_DE25
++assign joy_kbd = {5{zxp_use}} | (({5{addr[12]}} | ~(joys1 | joyc1 | joyzx)) & ({5{addr[11]}} | ~joyc2));
++`else
+ wire [4:0] joy_kbd = {5{zxp_use}} | (({5{addr[12]}} | ~(joys1 | joyc1 | joyzx)) & ({5{addr[11]}} | ~joyc2));
++`endif
+ 
+ 
++`ifdef MISTER_DE25
++assign zxp_sel = ~nIORQ & (addr == 'hE007);
++`else
+ reg [7:0] zxp_out = 'hFF;
+ reg       zxp_use = 0;
+ wire      zxp_sel = ~nIORQ & (addr == 'hE007);
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if(reset) {zxp_use,zxp_out} <= 'hFF;

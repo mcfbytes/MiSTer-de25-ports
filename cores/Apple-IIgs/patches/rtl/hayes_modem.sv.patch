@@ -1,0 +1,28 @@
+diff --git a/rtl/hayes_modem.sv b/rtl/hayes_modem.sv
+index 30987fbf2284fd0b60d12aa103e27ab857c29f20..1002b5ae075255d9268481ac586ddf3dcc6a2f6a 100644
+--- a/rtl/hayes_modem.sv
++++ b/rtl/hayes_modem.sv
+@@ -287,7 +287,11 @@ module hayes_modem #(
+     //   0x200..0x23F : Factory &F1 (HW RTS/CTS Flow, default AT&F)
+     //   0x240..0x27F : Factory &F2 (SW XON/XOFF Flow)
+     //   0x280..0x37F : 4-slot NVRAM Phonebook &Z0..&Z3 (survives warm reset)
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg [7:0] state_ram [0:1023];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg [7:0] state_ram [0:1023];
++`endif
+     reg [7:0] state_q;
+     reg       state_we;
+     reg [9:0] state_waddr;
+@@ -1436,7 +1440,11 @@ module hayes_modem #(
+         endcase
+     endfunction
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) reg [7:0] text_rom [0:4095];
++`else
+     (* ramstyle = "M10K" *) reg [7:0] text_rom [0:4095];
++`endif
+     reg [11:0] text_rom_addr;
+     reg [7:0]  text_rom_q;
+ 

@@ -1,0 +1,119 @@
+diff --git a/platform/mister/sdram_ctrl.sv b/platform/mister/sdram_ctrl.sv
+index c4cb46056581fc6ca45e6cb22ec0c9b38e7929db..da03bfc659af8dc15589e6ca4cbaf794ba1751e2 100644
+--- a/platform/mister/sdram_ctrl.sv
++++ b/platform/mister/sdram_ctrl.sv
+@@ -77,7 +77,11 @@ module sdram_ctrl #(
+     output logic [12:0] sdram_a,
+     output logic [1:0]  sdram_dqm,    // {DQMH, DQML}
+     output logic [15:0] sdram_dq_out,
++`ifdef MISTER_DE25
++    (* preserve *) output logic [15:0] sdram_dq_oe,   // one enable register per pin, for the I/O cells
++`else
+     output logic        sdram_dq_oe,
++`endif
+     input  logic [15:0] sdram_dq_in
+ );
+ 
+@@ -91,7 +95,11 @@ module sdram_ctrl #(
+     localparam int T_RC  = 7;     // 60 ns
+     localparam int T_WR  = 2;               // 2 clocks / 14 ns
+     localparam int T_RRD = 2;     // 12 ns
++`ifdef MISTER_DE25
++    localparam int T_RFC = 10;    // 87.3 ns: this board's chip needs 80
++`else
+     localparam int T_RFC = 8;     // 60-70 ns, see the report
++`endif
+     localparam int T_MRD = 2;
+     localparam int INIT_CYCLES = INIT_US * 115;
+     localparam int RDD   = (RD_DELAY == 0) ? CL + 1 : RD_DELAY;
+@@ -178,6 +186,11 @@ module sdram_ctrl #(
+     wire [12:0] op_row  = op_addr[21:9];
+     wire [8:0]  op_col  = op_addr[8:0];
+     wire [2:0]  op_n    = sdram_pkg::len_words(op_len);
++`ifdef MISTER_DE25
++    // A one-word read is sent twice, the auto-precharge with the second: precharging after the first is 34.9 ns
++    // from the ACTIVE, and this board's chip needs 42 (tRAS). The second word is not captured.
++    wire [2:0]  op_cmds = (!op_we && op_n == 3'd1) ? 3'd2 : op_n;
++`endif
+ 
+     logic slots_free;
+ 
+@@ -190,7 +203,11 @@ module sdram_ctrl #(
+         if ((op_row[12:11] != 2'b00) && rd_busy[0])
+             slots_free = 1'b0;
+         for (int i = 0; i < 4; i++) begin
++`ifdef MISTER_DE25
++            if (i < op_cmds) begin
++`else
+             if (i < op_n) begin
++`endif
+                 if (col_v[T_RCD + i])
+                     slots_free = 1'b0;
+                 if (op_we) begin
+@@ -305,7 +322,11 @@ module sdram_ctrl #(
+             sdram_a     <= 13'd0;
+             sdram_dqm   <= 2'b11;
+             sdram_dq_out <= 16'h0000;
++`ifdef MISTER_DE25
++            sdram_dq_oe <= 16'h0000;
++`else
+             sdram_dq_oe <= 1'b0;
++`endif
+         end
+         else begin
+             sdram_cke   <= 1'b1;
+@@ -314,7 +335,11 @@ module sdram_ctrl #(
+             sdram_a     <= a_n;
+             sdram_dqm   <= dqm_n;
+             sdram_dq_out <= dq_n;
++`ifdef MISTER_DE25
++            sdram_dq_oe <= {16{oe_n}};
++`else
+             sdram_dq_oe <= oe_n;
++`endif
+         end
+     end
+ 
+@@ -425,12 +450,24 @@ module sdram_ctrl #(
+ 
+             if (issue_act) begin
+                 for (int i = 0; i < 4; i++) begin
++`ifdef MISTER_DE25
++                    if (i < op_cmds) begin
++`else
+                     if (i < op_n) begin
++`endif
+                         v[T_RCD + i]  = 1'b1;
+                         we[T_RCD + i] = op_we;
++`ifdef MISTER_DE25
++                        ap[T_RCD + i] = (3'(i) == op_cmds - 3'd1);
++`else
+                         ap[T_RCD + i] = (3'(i) == op_n - 3'd1);
++`endif
+                         ba[T_RCD + i] = op_bank;
++`ifdef MISTER_DE25
++                        cc[T_RCD + i] = op_col + ((op_n == 3'd1) ? 9'd0 : 9'(i));
++`else
+                         cc[T_RCD + i] = op_col + 9'(i);
++`endif
+                         d[T_RCD + i]  = op_wdata[16*i +: 16];
+                         m[T_RCD + i]  = op_we ? ~op_wbe[2*i +: 2] : 2'b00;
+                         if (op_we)
+@@ -438,9 +475,17 @@ module sdram_ctrl #(
+                         else begin
+                             for (int k = CL - 2; k <= CL + 1; k++)
+                                 rb[T_RCD + i + k] = 1'b1;
++`ifdef MISTER_DE25
++                            if (3'(i) < op_n) begin
++                                qv[T_RCD + i + RDD] = 1'b1;
++                                qt[T_RCD + i + RDD] = op_tag;
++                                ql[T_RCD + i + RDD] = (3'(i) == op_n - 3'd1);
++                            end
++`else
+                             qv[T_RCD + i + RDD] = 1'b1;
+                             qt[T_RCD + i + RDD] = op_tag;
+                             ql[T_RCD + i + RDD] = (3'(i) == op_n - 3'd1);
++`endif
+                         end
+                     end
+                 end

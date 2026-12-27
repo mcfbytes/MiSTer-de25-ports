@@ -1,0 +1,12 @@
+diff --git a/.gitattributes b/.gitattributes
+index 380a79ce4d942e839490aa3f7c43d9405a374e5c..31c9b9e376fd1ff55287e160f709b3e9b1b1ddf1 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -1,5 +1,7 @@
+ # Quartus rewrites project settings with Windows line endings.
+ *.qsf text eol=crlf
++# The DE25 build runs in a Linux container.
++Studio-II_DE25.qsf text eol=lf
+ 
+ # Preserve the bundled image's exact-file checksum on every checkout.
+ rom/openstudio2.hex -text

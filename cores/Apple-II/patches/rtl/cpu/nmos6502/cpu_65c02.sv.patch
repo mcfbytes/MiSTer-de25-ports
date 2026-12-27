@@ -1,0 +1,56 @@
+diff --git a/rtl/cpu/nmos6502/cpu_65c02.sv b/rtl/cpu/nmos6502/cpu_65c02.sv
+index 08cae9e255168c99813566e559fa51f08c6ee922..7c6a26321520c163390b676b2ae151784b3f59c9 100644
+--- a/rtl/cpu/nmos6502/cpu_65c02.sv
++++ b/rtl/cpu/nmos6502/cpu_65c02.sv
+@@ -459,6 +459,14 @@ module nmos6502
+ 	// so the window is the modify and write cycles either way.
+ 	wire ml_locked = (dc_class == C_RMW) || (dc_class == C_TRB) ||
+ 	                 (dc_class == C_RSMB);
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++	localparam [5:0] S_RMW_M   = 6'd12;  // second read of EA (65C02)
++	localparam [5:0] S_RMW_WR  = 6'd13;
++	reg [5:0] state;
++	localparam [5:0] S_VEC_HI  = 6'd35;
++	reg [7:0] idx_reg;        // X or Y for the active indexed mode
++`endif
+ 	assign ml_n = !(ml_locked && ((state == S_RMW_M) || (state == S_RMW_WR)));
+ 
+ 	// PHI1O / PHI2O. "The Phase 2 Out (PHI2O) signal is generated from PHI2.
+@@ -590,8 +598,10 @@ module nmos6502
+ 	// PC is), so it carries no information; the re-read at PC that this
+ 	// state drives is the conventional model. Not taken when WDC_MODE = 0.
+ 	localparam [5:0] S_DEC_FIX = 6'd11;
++`ifndef MISTER_DE25
+ 	localparam [5:0] S_RMW_M   = 6'd12;  // second read of EA (65C02)
+ 	localparam [5:0] S_RMW_WR  = 6'd13;
++`endif
+ 	localparam [5:0] S_WRITE   = 6'd14;
+ 	localparam [5:0] S_BRA_ADD = 6'd15;
+ 	localparam [5:0] S_BRA_FIX = 6'd16;
+@@ -613,7 +623,9 @@ module nmos6502
+ 	localparam [5:0] S_BRK_PL  = 6'd32;
+ 	localparam [5:0] S_BRK_P   = 6'd33;
+ 	localparam [5:0] S_VEC_LO  = 6'd34;
++`ifndef MISTER_DE25
+ 	localparam [5:0] S_VEC_HI  = 6'd35;
++`endif
+ 	localparam [5:0] S_JMP_LO  = 6'd36;  // (abs)/(abs,X) pointer reads
+ 	localparam [5:0] S_JMP_HI  = 6'd37;
+ 	localparam [5:0] S_ZPR_RD  = 6'd38;  // BBR/BBS zp data read
+@@ -626,11 +638,15 @@ module nmos6502
+ 	localparam [5:0] S_ZPR_M   = 6'd45;  // BBR/BBS second zp read
+ 	localparam [5:0] S_ZPR_FIX = 6'd46;  // BBR/BBS branch page fix
+ 
++`ifndef MISTER_DE25
+ 	reg [5:0] state;
++`endif
+ 	reg [2:0] nop8_cnt;
+ 	reg       idx_carry;      // page-cross flag from indexed low-byte add
+ 	reg       int_i_mask;     // I as seen by the interrupt sampler
++`ifndef MISTER_DE25
+ 	reg [7:0] idx_reg;        // X or Y for the active indexed mode
++`endif
+ 
+ 	// Deferred register/flag writeback (applied at instruction end)
+ 	task automatic do_writeback(input [2:0] dst, input [7:0] val);

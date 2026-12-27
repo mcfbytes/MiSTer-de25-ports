@@ -1,0 +1,130 @@
+diff --git a/rtl/zx8302.v b/rtl/zx8302.v
+index 886e7b5af8604014fa2e55265310a07eda95a16f..133d41fbc8846423c3142a6da31498a60bca2c02 100644
+--- a/rtl/zx8302.v
++++ b/rtl/zx8302.v
+@@ -67,11 +67,31 @@ module zx8302
+ 		output [15:0]  cpu_dout
+ 		
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [3:0] comdata_reg;
++reg [2:0] irq_mask;
++reg [4:0] irq_ack;
++wire ipc_comctrl;
++wire zx8302_comdata_in;
++wire [7:0] irq_pending;
++reg vsync_irq;
++reg gap_irq;
++reg xint_irq;
++wire mdv_gap;
++wire mdv_tx_empty;
++wire mdv_rx_ready;
++wire [7:0] mdv_byte;
++reg [7:0] mdv_sel;
++reg [31:0] rtc;
++`endif
+ 
+ 
+ // comdata shift register
+ wire ipc_comdata_in = comdata_reg[0];
++`ifndef MISTER_DE25
+ reg [3:0] comdata_reg /* synthesis noprune */;
++`endif
+ reg [1:0] ipc_busy;
+ reg comdata_to_cpu;
+ reg prev_ipc_comctrl;
+@@ -169,12 +189,18 @@ assign cpu_dout =
+ // -------------------------------------- IPC --------------------------------------
+ // ---------------------------------------------------------------------------------
+ 	
++`ifndef MISTER_DE25
+ wire ipc_comctrl;
++`endif
+ wire ipc_comdata_out;
+ 
+ 
+ // 8302 sees its own comdata as well as the one from the ipc
++`ifdef MISTER_DE25
++assign zx8302_comdata_in = ipc_comdata_in && ipc_comdata_out;
++`else
+ wire zx8302_comdata_in = ipc_comdata_in && ipc_comdata_out;
++`endif
+ 
+ 
+ 
+@@ -202,15 +228,21 @@ ipc ipc (
+ // -------------------------------------- IRQs -------------------------------------
+ // ---------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++assign irq_pending = {1'b0, (mdv_sel == 0), rtc[0], xint_irq, vsync_irq, 1'b0, 1'b0, gap_irq };
++`else
+ wire [7:0] irq_pending = {1'b0, (mdv_sel == 0), rtc[0], xint_irq, vsync_irq, 1'b0, 1'b0, gap_irq };
+ reg [2:0] irq_mask;
+ reg [4:0] irq_ack;
++`endif
+ 
+ // any pending irq raises ipl to 2 and the ipc can control both ipl lines
+ assign ipl = { ipc_ipl[1] && (irq_pending[4:0] == 0), ipc_ipl[0] };
+ 
+ // vsync irq is set whenever vsync rises
++`ifndef MISTER_DE25
+ reg vsync_irq;
++`endif
+ wire vsync_irq_reset = reset || irq_ack[3];
+ always @(posedge clk) begin
+ 	reg old_vs;
+@@ -222,7 +254,9 @@ end
+ 
+ // toggling the mask will also trigger irqs ...
+ wire gap_irq_in = mdv_gap && irq_mask[0];
++`ifndef MISTER_DE25
+ reg gap_irq;
++`endif
+ wire gap_irq_reset = reset || irq_ack[0];
+ always @(posedge clk) begin
+ 	reg old_irq;
+@@ -234,7 +268,9 @@ end
+ 
+ // toggling the mask will also trigger irqs ...
+ wire xint_irq_in = xint && irq_mask[2];
++`ifndef MISTER_DE25
+ reg xint_irq;
++`endif
+ wire xint_irq_reset = reset || irq_ack[4];
+ always @(posedge clk) begin
+ 	reg old_irq;
+@@ -249,10 +285,12 @@ end
+ // ----------------------------------- microdrive ----------------------------------
+ // ---------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ wire mdv_gap;
+ wire mdv_tx_empty;
+ wire mdv_rx_ready;
+ wire [7:0] mdv_byte;
++`endif
+ 
+ assign led = mdv_sel[0];
+ 
+@@ -280,7 +318,9 @@ mdv mdv
+ );
+ 
+ // the microdrive control register mctrl generates the drive selection
++`ifndef MISTER_DE25
+ reg [7:0] mdv_sel;
++`endif
+ always @(posedge clk) begin
+ 	reg old_mctrl;
+ 	
+@@ -292,7 +332,9 @@ end
+ // -------------------------------------- RTC --------------------------------------
+ // ---------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [31:0] rtc;
++`endif
+ reg [17:0] divClk;
+ always @(posedge clk) begin
+ 	reg old_stb;

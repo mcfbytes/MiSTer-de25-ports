@@ -1,0 +1,127 @@
+diff --git a/Studio-II.sv b/Studio-II.sv
+index 5375c1ea9743bf3e005ff9030788ca2827a902f1..c31c592383a859c360a550392ec49856fa5db6e0 100644
+--- a/Studio-II.sv
++++ b/Studio-II.sv
+@@ -34,7 +34,14 @@ assign {UART_RTS, UART_DTR} = 0;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ `endif
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// Unused, but wired to two chips here: idle levels, CKE low.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -60,6 +67,8 @@ assign BUTTONS = 0;
+ localparam CONF_STR = {
+ `ifdef FUJINET
+ 	"Studio-II;UART1562500:921600:3125000:115200;",
++`elsif MISTER_DE25
++	"Studio-II;", `SYS_LW_CAPS ";",
+ `else
+ 	"Studio-II;;",
+ `endif
+@@ -147,6 +156,21 @@ wire  [31:0] joystick_0, joystick_1;
+ wire  [15:0] joystick_l_analog_0, joystick_r_analog_0;
+ wire  [15:0] joystick_l_analog_1, joystick_r_analog_1;
+ 
++`ifdef MISTER_DE25
++// Quartus Prime Pro: nets declared before their first use, and no initial
++// value inside an always block (de25/NOTES.md).
++wire         clk_sys;
++wire   [3:0] auto_profile;
++reg  [127:0] status_in;
++reg          status_set    = 1'b0;
++reg          info_req      = 1'b0;
++reg    [7:0] info          = 8'd0;
++wire   [9:0] osk_a, osk_b;
++reg          en216p        = 1'b0;
++reg          apply_d       = 1'b0;
++reg          apply_reset_d = 1'b0;
++`endif
++
+ // Tone generators continue running.
+ wire signed [15:0] audio_out = status[16] ? 16'sd0 : audio;
+ assign AUDIO_L = audio_out;
+@@ -204,7 +228,9 @@ hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1)) hps_io
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire clk_vid;
+ pll pll
+ (
+@@ -297,7 +323,9 @@ reg       apply_video_hard = 1'b0;
+ wire      apply_reset = apply_reset_cnt != 0;
+ wire      apply_crossing_now = (machine_active == 2'd1) ^ (status[14:13] == 2'd1);
+ always @(posedge CLK_50M) begin
++`ifndef MISTER_DE25
+ 	reg apply_d = 1'b0;
++`endif
+ 	apply_d <= status[15];
+ 	if (status[15] && !apply_d) begin
+ 		apply_reset_cnt <= 8'd255;
+@@ -317,7 +345,9 @@ wire       boot_follow = ~boot_follow_cnt[22];
+ reg  [7:0] mach_reset_cnt = 8'd0;
+ wire       mach_reset = mach_reset_cnt != 0;
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg apply_reset_d = 1'b0;
++`endif
+ 	apply_reset_d <= apply_reset;
+ 	if (boot_follow) boot_follow_cnt <= boot_follow_cnt + 23'd1;
+ 	if (apply_reset && !apply_reset_d) machine_active <= status[14:13];
+@@ -434,9 +464,11 @@ rcastudioii rcastudio
+ 
+ ////////////////// Joystick profile -> OSD ///////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [3:0]   auto_profile;
+ reg  [127:0] status_in;
+ reg          status_set   = 1'b0;
++`endif
+ reg    [3:0] auto_d       = 4'd0;
+ reg          manual_d     = 1'b0;
+ reg          auto_sync_done = 1'b0;
+@@ -470,8 +502,10 @@ wire [3:0] active_profile = status[6] ? status[5:2] : auto_profile;
+ reg  [3:0] profile_d = 4'd0;
+ reg [21:0] info_dly = 22'd0;
+ reg        info_pending = 1'b1;
++`ifndef MISTER_DE25
+ reg        info_req = 1'b0;
+ reg  [7:0] info = 8'd0;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	info_req <= 1'b0;
+@@ -590,8 +624,13 @@ numstick #(
+ 
+ // numstick
+ wire [9:0] osk_keys = {osk_press[8:0], osk_press[9]};
++`ifdef MISTER_DE25
++assign osk_a = (osk_mode == 2'd1) ? osk_keys : 10'd0;
++assign osk_b = (osk_mode == 2'd2) ? osk_keys : 10'd0;
++`else
+ wire [9:0] osk_a = (osk_mode == 2'd1) ? osk_keys : 10'd0;
+ wire [9:0] osk_b = (osk_mode == 2'd2) ? osk_keys : 10'd0;
++`endif
+ 
+ wire       vga_de;
+ wire       freeze_sync;
+@@ -639,7 +678,9 @@ wire [1:0] ar = status[122:121];
+ // 5x 216p crop
+ wire       vcrop_en = status[21];
+ wire [3:0] vcopt    = status[25:22];
++`ifndef MISTER_DE25
+ reg        en216p = 1'b0;
++`endif
+ reg  [4:0] voff    = 5'd0;
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= (HDMI_WIDTH == 12'd1920) && (HDMI_HEIGHT == 12'd1080) &&

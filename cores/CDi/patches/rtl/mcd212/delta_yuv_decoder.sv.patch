@@ -1,0 +1,23 @@
+diff --git a/rtl/mcd212/delta_yuv_decoder.sv b/rtl/mcd212/delta_yuv_decoder.sv
+index 0a7c180fac23547c9f458cf47339da00af71d121..56f52e57651451bcae496ed4f717d774309c0d13 100644
+--- a/rtl/mcd212/delta_yuv_decoder.sv
++++ b/rtl/mcd212/delta_yuv_decoder.sv
+@@ -6,10 +6,18 @@ module delta_yuv_decoder (
+     input clk,
+     input reset,
+     input st,
++`ifdef MISTER_DE25
++    pixelstream.sink src,
++`else
+     pixelstream src,
++`endif
+     input yuv_s absolute_start_yuv,
+     output rgb888_s rgb_out,
++`ifdef MISTER_DE25
++    output bit write,
++`else
+     output write,
++`endif
+     input strobe
+ );
+ 

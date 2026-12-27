@@ -1,0 +1,16 @@
+diff --git a/rtl/audio.sv b/rtl/audio.sv
+index 390e493681d45f9c0dddfc550f6ecdabac07ff19..c24e2f8646e38ab33d9855584e549f472b7880be 100644
+--- a/rtl/audio.sv
++++ b/rtl/audio.sv
+@@ -51,7 +51,11 @@ reg [7:0] noise_vdiv, noise_timer, noise_config, ch1_vdiv, ch2_vdiv;
+ reg [7:0] CH1_dlength, CH2_dlength, ch1_timer, ch2_timer;
+ reg [16:0] CH1_sum, CH2_sum, noise_sum, adma_sum;
+ 
++`ifdef MISTER_DE25
++logic [3:0] CH1_dc, CH2_dc; // duty cycle
++`else
+ wire [3:0] CH1_dc, CH2_dc; // duty cycle
++`endif
+ wire [3:0] adma_out = adma_sample_pending ? adma_sample[7:4] : adma_sample[3:0];
+ wire [16:0] noise_div = (17'd8 << noise_vdiv[7:4]) - 1'd1;
+ wire lfsr_next = noise_config[0] ? (lfsr[14] ^ lfsr[13]) : (lfsr[6] ^ lfsr[5]);

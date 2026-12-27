@@ -1,0 +1,66 @@
+diff --git a/rtl/scv/scv_pkg.sv b/rtl/scv/scv_pkg.sv
+index 47c06ba51b55cf9f200c23ebd4df54ba367c3f4d..4b74fe0e3a0fa83d5bf7b6b4e5c47147c15f86d8 100644
+--- a/rtl/scv/scv_pkg.sv
++++ b/rtl/scv/scv_pkg.sv
+@@ -6,24 +6,31 @@
+ 
+ `timescale 1us / 1ns
+ 
++// These types are on input ports, which are nets: IEEE 1800 wants a 4-state type there (de25/NOTES.md).
++`ifdef MISTER_DE25
++`define SCV_BIT logic
++`else
++`define SCV_BIT bit
++`endif
++
+ package scv_pkg;
+ 
+ // Human-Machine Interface inputs
+ typedef struct packed {
+   // CONTROLLER buttons (joysticks)
+   struct packed {
+-    bit l, r, u, d;             // directions
+-    bit t1, t2;                 // L/R orange triggers
++    `SCV_BIT l, r, u, d;             // directions
++    `SCV_BIT t1, t2;                 // L/R orange triggers
+   } c1, c2;
+   // Console hard buttons (SELECT, PAUSE)
+-  bit [9:0] num;
+-  bit cl;
+-  bit en;
+-  bit pause;
++  `SCV_BIT [9:0] num;
++  `SCV_BIT cl;
++  `SCV_BIT en;
++  `SCV_BIT pause;
+ } hmi_t;
+ 
+ // Cartridge memory mappers
+-typedef enum bit [3:0]
++typedef enum `SCV_BIT [3:0]
+ {
+  MAPPER_AUTO = 4'd0,            // reserved for automatic detection
+  MAPPER_ROM8K,
+@@ -36,14 +43,14 @@ typedef enum bit [3:0]
+ } mapper_t;
+ 
+ // VDC palette selection
+-typedef enum bit [0:0]
++typedef enum `SCV_BIT [0:0]
+ {
+  PALETTE_RGB = 1'd0,
+  PALETTE_RF
+ } palette_t;
+ 
+ // VDC overscan mask size
+-typedef enum bit [1:0]
++typedef enum `SCV_BIT [1:0]
+ {
+  OVERSCAN_MASK_LARGE = 2'd0,
+  OVERSCAN_MASK_SMALL,
+@@ -51,3 +58,5 @@ typedef enum bit [1:0]
+ } overscan_mask_t;
+ 
+ endpackage
++
++`undef SCV_BIT

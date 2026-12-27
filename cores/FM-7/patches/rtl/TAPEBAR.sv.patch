@@ -1,0 +1,40 @@
+diff --git a/rtl/TAPEBAR.sv b/rtl/TAPEBAR.sv
+index 3c08593287e2f333bfc7dfc3cc70f2aeaca5654c..e82c26fb9573b4db177765d591194c0e8ccf494c 100644
+--- a/rtl/TAPEBAR.sv
++++ b/rtl/TAPEBAR.sv
+@@ -49,7 +49,11 @@ module TAPEBAR #(
+     logic [31:0] length = 32'd0;
+     logic        old_dl = 1'b0;
+     logic  [6:0] dur_hi = 7'd0;
++`ifdef MISTER_DE25   // an initial block sets these registers: always_ff allows no second process (Quartus Prime Pro)
++    always @(posedge clk_sys) begin
++`else
+     always_ff @(posedge clk_sys) begin
++`endif
+         old_dl <= dl;
+         if (dl && !old_dl) length <= 32'd0;
+         else if (dl && dl_wr && dl_addr >= 25'd18) begin
+@@ -121,7 +125,11 @@ module TAPEBAR_STATUS (
+         rem = 0; cell_count = 0; fill = 0; computing = 0; req = 0; status = 0; ack_sync = 0;
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) begin
++`else
+     always_ff @(posedge clk) begin
++`endif
+         ack_sync <= {ack_sync[0], ack};
+         last_pos <= position;
+         if (position == 0 || position < last_pos) begin
+@@ -179,7 +187,11 @@ module TAPEBAR_OVERLAY #(
+         line_active = 0; old_hblank = 0; old_vblank = 0;
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) begin
++`else
+     always_ff @(posedge clk) begin
++`endif
+         req_sync <= {req_sync[0], req};
+         if (req_sync[1] != ack) begin shown <= status; ack <= req_sync[1]; end
+         if (ce_pix) begin

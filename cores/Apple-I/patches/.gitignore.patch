@@ -1,0 +1,17 @@
+diff --git a/.gitignore b/.gitignore
+index 57b5f1abb3f91342d84e26b82e6d227e9d58149b..c49506f23fbaab4278450fb62b054f961f6d3c5d 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -37,4 +37,10 @@ c5_pin_model_dump.txt
+ *.xml
+ *.cdf
+ *.qarlog
+-qar_info.json
+\ No newline at end of file
++qar_info.json
++# Quartus Prime Pro (the DE25-Nano build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

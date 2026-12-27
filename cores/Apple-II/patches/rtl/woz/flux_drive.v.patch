@@ -1,0 +1,99 @@
+diff --git a/rtl/woz/flux_drive.v b/rtl/woz/flux_drive.v
+index e65659a04a6df1d4158599e9ae3108892f193aca..699e5baa775e1c1f8074aefdc143f90e42c8def9 100644
+--- a/rtl/woz/flux_drive.v
++++ b/rtl/woz/flux_drive.v
+@@ -42,6 +42,9 @@ module flux_drive (
+ 
+     // Global clocks and reset
+     input  wire        CLK_14M,         // 14MHz master clock
++`ifdef MISTER_DE25
++    input  wire        CE,              // clock enable: the edges upstream's gated clock has (de25/NOTES.md)
++`endif
+     input  wire        RESET,
+ 
+     // Control from IWM
+@@ -343,6 +346,9 @@ module flux_drive (
+     wire [9:0]  half525_step;
+     woz_cell525 cell_lut (
+         .clk(CLK_14M),
++`ifdef MISTER_DE25
++        .CE(CE),
++`endif
+         .timing(OPTIMAL_BIT_TIMING),
+         .bit_count(TRACK_BIT_COUNT),
+         .cell_base(cell525_base), .cell_step(cell525_step),
+@@ -468,7 +474,11 @@ module flux_drive (
+     wire [18:0] xtrk_scaled7     = {1'b0, xtrk_scaled} + 19'd7;         // + round-up
+     wire [16:0] xtrk_rescaled_pos= (xtrk_scaled7 >= {2'd0, track_bit_count_17}) ? 17'd0 : xtrk_scaled7[16:0];
+ 
++`ifdef MISTER_DE25
++    always @(posedge CLK_14M) if (RESET || CE) begin   // the reset is synchronous: de25/NOTES.md
++`else
+     always @(posedge CLK_14M or posedge RESET) begin
++`endif
+         if (RESET) begin
+             xtrk_ang_len       <= 17'd0;
+             xtrk_ratio         <= 18'd0;
+@@ -566,6 +576,10 @@ module flux_drive (
+     // overwriting the position reset (bit_position <= 0) with bit_position + 1.
+     // Motor restart: motor_spinning 0→1 while drive_ready already true (common with 3.5" drives)
+     wire        drive_ready_rising = drive_ready && !prev_drive_ready && (TRACK_BIT_COUNT > 0);
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++    reg         prev_motor_for_position;
++`endif
+     wire        motor_restart_ready = motor_spinning && !prev_motor_for_position && drive_ready && (TRACK_BIT_COUNT > 0);
+     wire        track_load_reset = TRACK_LOAD_COMPLETE && !motor_spinning;
+     wire        track_load_spinning = TRACK_LOAD_COMPLETE && motor_spinning;
+@@ -743,7 +757,11 @@ module flux_drive (
+     reg [15:0] write_addr_d1;   // Delayed BRAM address (latched at read time)
+ 
+     reg [31:0] write_count;  // Debug counter for writes
++`ifdef MISTER_DE25
++    always @(posedge CLK_14M) if (RESET || CE) begin   // the reset is synchronous: de25/NOTES.md
++`else
+     always @(posedge CLK_14M or posedge RESET) begin
++`endif
+         if (RESET) begin
+             write_strobe_d1 <= 1'b0;
+             write_bit_d1    <= 1'b0;
+@@ -819,7 +837,11 @@ module flux_drive (
+     localparam PHASE_DEBOUNCE = 14'd286;
+     reg [13:0] step_hold_cnt;
+ 
++`ifdef MISTER_DE25
++    always @(posedge CLK_14M) if (RESET || CE) begin   // the reset is synchronous: de25/NOTES.md
++`else
+     always @(posedge CLK_14M or posedge RESET) begin
++`endif
+         integer phase_change;
+         integer new_phase;
+         integer snap_diff;
+@@ -1198,7 +1220,11 @@ module flux_drive (
+     // This ensures MOTOR_ACTIVE (from iwm_woz) and MOTOR_SPINNING (from here)
+     // stay synchronized for proper data register reads in iwm_flux.
+ 
++`ifdef MISTER_DE25
++    always @(posedge CLK_14M) if (RESET || CE) begin   // the reset is synchronous: de25/NOTES.md
++`else
+     always @(posedge CLK_14M or posedge RESET) begin
++`endif
+         if (RESET) begin
+             motor_spinning <= 1'b0;
+             prev_motor_spinning <= 1'b0;
+@@ -1307,9 +1333,15 @@ module flux_drive (
+     assign SD_TRACK_REQ = 8'd0;
+ 
+     // Edge detection for motor-on in rotation block
++`ifndef MISTER_DE25
+     reg         prev_motor_for_position;
++`endif
+ 
++`ifdef MISTER_DE25
++    always @(posedge CLK_14M) if (RESET || CE) begin   // the reset is synchronous: de25/NOTES.md
++`else
+     always @(posedge CLK_14M or posedge RESET) begin
++`endif
+         if (RESET) begin
+             bit_position <= 17'd0;
+             bit_timer <= bit_cell_base;  // Start at full bit cell time

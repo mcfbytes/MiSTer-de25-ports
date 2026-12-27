@@ -1,0 +1,34 @@
+diff --git a/rtl/pixie/cdp1861.v b/rtl/pixie/cdp1861.v
+index 2aa082bdf06a127e1fe9bfc09304b5d0f9bfa375..916bac67df51658da003226b28e35d367de8e9ac 100644
+--- a/rtl/pixie/cdp1861.v
++++ b/rtl/pixie/cdp1861.v
+@@ -21,7 +21,9 @@
+ //
+ //============================================================================
+ 
++`ifndef MISTER_DE25  // the ports name no net type (de25/NOTES.md)
+ `default_nettype none
++`endif
+ 
+ module cdp1861
+ (
+@@ -154,6 +156,9 @@ always @(posedge clk) begin
+         dma_early <= (DMA_ADAPT != 0) && (vcount > DISPLAY_START) && (vcount < DISPLAY_END) && (SC == 2'b00);
+ end
+ 
++`ifdef MISTER_DE25
++reg  [3:0] dma_cnt;            // before its first use
++`endif
+ assign DMAO = display_enabled && line_displayed &&
+               (hcount >= (dma_early ? DMA_START - 8 : DMA_START)) && (dma_cnt < 4'd7);
+ 
+@@ -161,7 +166,9 @@ reg  [7:0] linebuf [0:7];   // DMA line buffer
+ reg  [7:0] linebuf2[0:7];   // Visicom's second bit plane, from M(R(0)+$200)
+ reg  [2:0] colbuf  [0:7];   // the CDP1862's colour for each of those bytes
+ reg  [7:0] conbuf;
++`ifndef MISTER_DE25
+ reg  [3:0] dma_cnt;
++`endif
+ 
+ always @(posedge clk) begin
+     if (reset) begin

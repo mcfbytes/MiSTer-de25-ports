@@ -1,0 +1,128 @@
+diff --git a/rtl/ace.sv b/rtl/ace.sv
+index 5a7b64f21c7e104f53ad460b7707aa2229e84d4c..b6a81b94abe88e71799366ab877c51e4cecb3986 100644
+--- a/rtl/ace.sv
++++ b/rtl/ace.sv
+@@ -41,6 +41,16 @@ module ace
+ 	input        loader_wr
+ );
+ 
++`ifdef MISTER_DE25
++// above their first use, which Quartus Prime Pro needs; upstream declares them below
++wire   [7:0] cpu_dout, sram_data, cram_data;
++wire  [15:0] cpu_addr;
++wire         iorq_n, mreq_n, rd_n, wr_n;
++reg  [211:0] REG;
++reg    [1:0] regset = 0;
++reg          loader_reset;
++`endif
++
+ assign kbd_row = cpu_addr[15:8];
+ 
+ wire [15:0]	addr   = loader_en ? loader_addr : cpu_addr;
+@@ -66,7 +76,9 @@ end
+ wire [7:0] io_dout = {8{iorq_n|rd_n}} | (~cpu_addr[0] ? {3'b110, kbd_col} : (sram_data | cram_data));
+ 
+ wire [9:0] sram_addr;
++`ifndef MISTER_DE25
+ wire [7:0] sram_data;
++`endif
+ wire [7:0] sram_dout;
+ dpram #(10) sram
+ (
+@@ -77,11 +89,16 @@ dpram #(10) sram
+ 	.oe_a_n(~sram_enable),
+ 	.q_a(sram_dout),
+ 	.address_b(sram_addr),
++`ifdef MISTER_DE25
++	.data_b(8'd0), .wren_b(1'b0), .oe_b_n(1'b0),
++`endif
+ 	.q_b(sram_data)
+ );
+ 
+ wire [9:0] cram_addr;
++`ifndef MISTER_DE25
+ wire [7:0] cram_data;
++`endif
+ dpram #(10) cram
+ (
+ 	.clock(clk),
+@@ -89,6 +106,9 @@ dpram #(10) cram
+ 	.data_a(data),
+ 	.wren_a(ram_we & cram_enable),
+ 	.address_b(cram_addr),
++`ifdef MISTER_DE25
++	.data_b(8'd0), .wren_b(1'b0), .oe_b_n(1'b0), .oe_a_n(1'b0),
++`endif
+ 	.q_b(cram_data)
+ );
+ 
+@@ -100,6 +120,9 @@ dpram #(10) uram
+ 	.data_a(data),
+ 	.wren_a(ram_we & uram_enable),
+ 	.oe_a_n(~uram_enable),
++`ifdef MISTER_DE25
++	.address_b(10'd0), .data_b(8'd0), .wren_b(1'b0), .oe_b_n(1'b0),
++`endif
+ 	.q_a(uram_dout)
+ );
+ 
+@@ -111,6 +134,9 @@ dpram #(14) xram
+ 	.data_a(data),
+ 	.wren_a(ram_we & xram_enable),
+ 	.oe_a_n(~xram_enable),
++`ifdef MISTER_DE25
++	.address_b(14'd0), .data_b(8'd0), .wren_b(1'b0), .oe_b_n(1'b0),
++`endif
+ 	.q_a(xram_dout)
+ );
+ 
+@@ -122,6 +148,9 @@ dpram #(15) eram
+ 	.data_a(data),
+ 	.wren_a(ram_we & eram_enable),
+ 	.oe_a_n(~eram_enable),
++`ifdef MISTER_DE25
++	.address_b(15'd0), .data_b(8'd0), .wren_b(1'b0), .oe_b_n(1'b0),
++`endif
+ 	.q_a(eram_dout)
+ );
+ 
+@@ -131,17 +160,27 @@ dpram #(.ADDRWIDTH(13), .MEM_INIT_FILE("rtl/ace.mif")) rom
+ 	.clock(clk),
+ 	.address_a(cpu_addr[12:0]),
+ 	.oe_a_n(~rom_enable),
++`ifdef MISTER_DE25
++	.data_a(8'd0), .wren_a(1'b0),
++	.address_b(13'd0), .data_b(8'd0), .wren_b(1'b0), .oe_b_n(1'b0),
++`endif
+ 	.q_a(rom_dout)
+ );
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] cpu_dout;
+ wire [15:0] cpu_addr;
+ wire        iorq_n, mreq_n, rd_n, wr_n, int_n;
++`endif
+ T80pa cpu
+ (
+ 	.RESET_n(~(reset | loader_reset)),
+ 	.CLK(clk),
+ 	.CEN_p(ce_cpu),
++`ifdef MISTER_DE25
++	// open upstream: the VHDL defaults
++	.CEN_n(1'b1), .NMI_n(1'b1), .BUSRQ_n(1'b1), .OUT0(1'b0),
++`endif
+ 
+ 	.WAIT_n(wait_n),
+ 	.INT_n(vsync),
+@@ -156,9 +195,11 @@ T80pa cpu
+ 	.DIR(REG)
+ );
+ 
++`ifndef MISTER_DE25
+ reg  [211:0] REG;  // IFF2, IFF1, IM, IY, HL', DE', BC', IX, HL, DE, BC, PC, SP, R, I, F', A', F, A
+ reg    [1:0] regset = 0;
+ reg          loader_reset;
++`endif
+ always @(posedge clk) begin
+ 	reg old_loader;
+ 	reg old_vsync;

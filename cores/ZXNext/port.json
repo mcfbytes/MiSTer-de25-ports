@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/ZXNext_MISTer",
+  "commit": "7daebd1983ec4d04f4d22541d2f52d92badbbe5f"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "9b6cfe8d269e3763041af37f3dd3482cd8bd7cbc"
+}

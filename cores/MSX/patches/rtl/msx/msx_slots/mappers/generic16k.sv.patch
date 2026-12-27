@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/generic16k.sv b/rtl/msx/msx_slots/mappers/generic16k.sv
+index bc0afa1a2e45839f78500949053015a031931ffe..1bb2c0d0e6053e31e8272062cfd2da2b36039114 100644
+--- a/rtl/msx/msx_slots/mappers/generic16k.sv
++++ b/rtl/msx/msx_slots/mappers/generic16k.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_generic16k (
+     cpu_bus_if.device_mp    cpu_bus,       // Interface for CPU communication
+     output MSX::mapper_out_t out,           // Mapper output, merged in mappers.sv

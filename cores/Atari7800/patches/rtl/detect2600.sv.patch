@@ -1,0 +1,270 @@
+diff --git a/rtl/detect2600.sv b/rtl/detect2600.sv
+index a9eb90c8394f41f1dcd2fa129fe6403d2ef11f96..36f346c7eafc8b63c74310c075d56dea2d58de03 100644
+--- a/rtl/detect2600.sv
++++ b/rtl/detect2600.sv
+@@ -1,4 +1,7 @@
+ // The OSD list follows this order, so ELF (never selectable) stays last.
++`ifdef MISTER_DE25
++package a78_banks_pkg; // Quartus Prime Pro: a type outside a package stays in its own file
++`endif
+ typedef enum bit[5:0] {
+ 	BANK00, BANKF8, BANKF6, BANKFE, BANKE0,   BANK3F,   BANKF4,  BANKP2,
+ 	BANKFA, BANKCV, BANK2K, BANKUA, BANKE7,   BANKF0,   BANK32,  BANKAR,
+@@ -6,6 +9,10 @@ typedef enum bit[5:0] {
+ 	BANKBUS, BANKFA2, BANK0840, BANKFC, BANKDF, BANKMC2K, BANKMC4K, BANKMC8K,
+ 	BANKELF, BANKEND
+ } bss_type ;
++`ifdef MISTER_DE25
++endpackage
++import a78_banks_pkg::*;
++`endif
+ 
+ module detect2600
+ (
+@@ -202,6 +209,27 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire hasMatchEF;
++wire hasMatchDPCP;
++wire hasMatchCTY;
++wire hasMatchCDF;
++wire hasMatch3E;
++wire hasMatchWD;
++wire hasMatchSB;
++wire hasMatchE7;
++wire hasMatchJANE;
++wire hasMatchE0;
++wire hasMatchFE;
++wire hasMatchCV;
++wire hasMatchUA;
++wire ua_mickey;
++wire hasMatch0840;
++wire hasMatchFC;
++reg tail_dfbf, tail_dfbf_sc, sc4k_sig;
++reg has_sc;
++`endif
+ always @(posedge clk) begin
+ 	if (load_start) begin
+ 		force_bs <= BANK00;
+@@ -304,7 +332,11 @@ end
+ //  EF detector
+ //----------------------------
+ wire hasMatchEF_0 , hasMatchEF_1, hasMatchEF_2,hasMatchEF_3;
++`ifdef MISTER_DE25
++assign hasMatchEF = hasMatchEF_0 | hasMatchEF_1| hasMatchEF_2 | hasMatchEF_3;
++`else
+ wire hasMatchEF = hasMatchEF_0 | hasMatchEF_1| hasMatchEF_2 | hasMatchEF_3;
++`endif
+ 
+ /*
+   uInt8 signature[4][3] = {
+@@ -400,7 +432,9 @@ match_bytes #(
+ 	.hasMatch(hasMatchDEVC)
+ );
+ 
++`ifndef MISTER_DE25
+ wire hasMatchDPCP;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd4),
+ 	.pattern({ 8'h44, 8'h50 , 8'h43, 8'h2B }),
+@@ -428,7 +462,9 @@ match_bytes #(
+ //----------------------------
+ //  CTY detector
+ //----------------------------
++`ifndef MISTER_DE25
+ wire hasMatchCTY;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd5),
+ 	.pattern({ 8'h4C, 8'h45 , 8'h4E, 8'h49, 8'h4E }),
+@@ -441,8 +477,18 @@ match_bytes #(
+ 	.hasMatch(hasMatchCTY)
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire  hasMatchCDF_1,hasMatchCDF_2;
++`endif
++`ifdef MISTER_DE25
++assign hasMatchCDF = hasMatchCDF_1  | hasMatchCDF_2;
++`else
+ wire hasMatchCDF =  hasMatchCDF_1  | hasMatchCDF_2;
++`endif
++`ifndef MISTER_DE25
+ wire  hasMatchCDF_1,hasMatchCDF_2;
++`endif
+ 
+ match_bytes #(
+ 	.num_bytes(8'd3),
+@@ -545,8 +591,18 @@ bool CartDetector::isProbably3E(const ByteBuffer& image, size_t size)
+     && searchForBytes(image, size, signature2, 2, 2);
+ }
+ */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire hasMatch3E_1;
++`endif
++`ifdef MISTER_DE25
++assign hasMatch3E = hasMatch3E_1 & hasMatch3F;
++`else
+ wire hasMatch3E = hasMatch3E_1 & hasMatch3F;
++`endif
++`ifndef MISTER_DE25
+ wire hasMatch3E_1;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd2),
+ 	.pattern({ 8'h85, 8'h3E }),
+@@ -572,7 +628,9 @@ bool CartDetector::isProbablyWD(const ByteBuffer& image, size_t size)
+   return searchForBytes(image, size, signature[0], 3);
+ }
+ */
++`ifndef MISTER_DE25
+ wire hasMatchWD;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd3),
+ 	.pattern({ 8'hA5,8'h39, 8'h4C }),
+@@ -603,8 +661,18 @@ bool CartDetector::isProbablySB(const ByteBuffer& image, size_t size)
+     return searchForBytes(image, size, signature[1], 3);
+ }
+ */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire hasMatchSB_1,hasMatchSB_2;
++`endif
++`ifdef MISTER_DE25
++assign hasMatchSB = hasMatchSB_1 |  hasMatchSB_2;
++`else
+ wire hasMatchSB = hasMatchSB_1 |  hasMatchSB_2;
++`endif
++`ifndef MISTER_DE25
+ wire hasMatchSB_1,hasMatchSB_2;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd3),
+ 	.pattern({ 8'hBD,8'h00, 8'h08 }),
+@@ -657,7 +725,11 @@ bool CartDetector::isProbablyE7(const ByteBuffer& image, size_t size)
+ }
+ */
+ wire hasMatchE7_0 , hasMatchE7_1 , hasMatchE7_2 , hasMatchE7_3 , hasMatchE7_4 , hasMatchE7_5 , hasMatchE7_6;
++`ifdef MISTER_DE25
++assign hasMatchE7 = hasMatchE7_0 | hasMatchE7_1 | hasMatchE7_2 | hasMatchE7_3 | hasMatchE7_4 | hasMatchE7_5 | hasMatchE7_6;
++`else
+ wire hasMatchE7 = hasMatchE7_0 | hasMatchE7_1 | hasMatchE7_2 | hasMatchE7_3 | hasMatchE7_4 | hasMatchE7_5 | hasMatchE7_6;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd3),
+ 	.pattern({ 8'hAD, 8'hE2 , 8'hFF }),
+@@ -746,7 +818,9 @@ bool CartDetector::isProbablyJANE(ByteSpan image)
+   return searchForBytes(image, signature);
+ }
+ */
++`ifndef MISTER_DE25
+ wire hasMatchJANE;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd4),
+ 	.pattern({ 8'hAD, 8'hF1 , 8'hFF, 8'h60 }),
+@@ -789,7 +863,11 @@ bool CartDetector::isProbablyE0(const ByteBuffer& image, size_t size)
+ }
+ */
+ wire  hasMatchE0_0 , hasMatchE0_1 , hasMatchE0_2 , hasMatchE0_3 , hasMatchE0_4 , hasMatchE0_5 , hasMatchE0_6 , hasMatchE0_7;
++`ifdef MISTER_DE25
++assign hasMatchE0 = hasMatchE0_0 | hasMatchE0_1 | hasMatchE0_2 | hasMatchE0_3 | hasMatchE0_4 | hasMatchE0_5 | hasMatchE0_6 | hasMatchE0_7;
++`else
+ wire hasMatchE0 = hasMatchE0_0 | hasMatchE0_1 | hasMatchE0_2 | hasMatchE0_3 | hasMatchE0_4 | hasMatchE0_5 | hasMatchE0_6 | hasMatchE0_7;
++`endif
+ match_bytes #(
+ 	.num_bytes(8'd3),
+ 	.pattern({ 8'h8D, 8'hE0 , 8'h1F }),
+@@ -887,7 +965,11 @@ match_bytes #(
+ wire hasMatchF8_0 , hasMatchF8_1;
+ wire hasMatchF8 = hasMatchF8_0 | hasMatchF8_1;
+ wire hasMatchFE_0 , hasMatchFE_1 , hasMatchFE_2 , hasMatchFE_3;
++`ifdef MISTER_DE25
++assign hasMatchFE = (~hasMatchF8) && (hasMatchFE_0 | hasMatchFE_1 | hasMatchFE_2 | hasMatchFE_3 );
++`else
+ wire hasMatchFE = (~hasMatchF8) && (hasMatchFE_0 | hasMatchFE_1 | hasMatchFE_2 | hasMatchFE_3 );
++`endif
+ 
+ 
+ match_bytes #(
+@@ -999,7 +1081,11 @@ bool CartDetector::isProbablyFE(const ByteBuffer& image, size_t size)
+ //-------------------------------
+ 
+ wire hasMatchCV_0 , hasMatchCV_1;
++`ifdef MISTER_DE25
++assign hasMatchCV = hasMatchCV_0 | hasMatchCV_1;
++`else
+ wire hasMatchCV = hasMatchCV_0 | hasMatchCV_1;
++`endif
+ 
+ 
+ match_bytes #(
+@@ -1045,17 +1131,29 @@ bool CartDetector::isProbablyCV(const ByteBuffer& image, size_t size)
+ //-------------------------------
+ 
+ wire hasMatchUA_0 , hasMatchUA_1 , hasMatchUA_2 , hasMatchUA_3 , hasMatchUA_4 , hasMatchUA_5 , hasMatchUA_6 , hasMatchUA_7 , hasMatchUA_8 , hasMatchUA_9 , hasMatchUA_10 , hasMatchUA_11;
++`ifdef MISTER_DE25
++assign hasMatchUA = hasMatchUA_0 | hasMatchUA_1 | hasMatchUA_2 | hasMatchUA_3 | hasMatchUA_4 | hasMatchUA_5 | hasMatchUA_6 | hasMatchUA_7 | hasMatchUA_8 | hasMatchUA_9 | hasMatchUA_10 | hasMatchUA_11;
++`else
+ wire hasMatchUA = hasMatchUA_0 | hasMatchUA_1 | hasMatchUA_2 | hasMatchUA_3 | hasMatchUA_4 | hasMatchUA_5 | hasMatchUA_6 | hasMatchUA_7 | hasMatchUA_8 | hasMatchUA_9 | hasMatchUA_10 | hasMatchUA_11;
++`endif
+ // Mickey (Digivision) has the two UA hotspots swapped, and LDA $2C0 is the
+ // only UA access it makes.
++`ifdef MISTER_DE25
++assign ua_mickey = hasMatchUA_5 & ~(hasMatchUA_0 | hasMatchUA_1 | hasMatchUA_2 | hasMatchUA_3 | hasMatchUA_4 | hasMatchUA_6 | hasMatchUA_7 | hasMatchUA_8 | hasMatchUA_9 | hasMatchUA_10 | hasMatchUA_11);
++`else
+ wire ua_mickey = hasMatchUA_5 & ~(hasMatchUA_0 | hasMatchUA_1 | hasMatchUA_2 | hasMatchUA_3 | hasMatchUA_4 | hasMatchUA_6 | hasMatchUA_7 | hasMatchUA_8 | hasMatchUA_9 | hasMatchUA_10 | hasMatchUA_11);
++`endif
+ 
+ //----------------------------
+ //  0840 detector
+ //----------------------------
+ // Econobanking reads $0800 or $0840 (or NOPs through them) at least twice.
+ wire hasMatch0840_0, hasMatch0840_1, hasMatch0840_2, hasMatch0840_3, hasMatch0840_4;
++`ifdef MISTER_DE25
++assign hasMatch0840 = hasMatch0840_0 | hasMatch0840_1 | hasMatch0840_2 | hasMatch0840_3 | hasMatch0840_4;
++`else
+ wire hasMatch0840 = hasMatch0840_0 | hasMatch0840_1 | hasMatch0840_2 | hasMatch0840_3 | hasMatch0840_4;
++`endif
+ 
+ match_bytes #(
+ 	.num_bytes(8'd3),
+@@ -1118,7 +1216,11 @@ match_bytes #(
+ //----------------------------
+ // Amiga Power Play: STA $1FF8 / $FFF8 then $FFF9 and the $FFFC trigger.
+ wire hasMatchFC_0, hasMatchFC_1, hasMatchFC_2;
++`ifdef MISTER_DE25
++assign hasMatchFC = hasMatchFC_0 | hasMatchFC_1 | hasMatchFC_2;
++`else
+ wire hasMatchFC = hasMatchFC_0 | hasMatchFC_1 | hasMatchFC_2;
++`endif
+ 
+ match_bytes #(
+ 	.num_bytes(8'd6),
+@@ -1354,7 +1456,9 @@ bool CartDetector::isProbablySC(const ByteBuffer& image, size_t size)
+ reg [31:0] sc_crc0,sc_crc1;
+ // DF and BF images name their scheme in the last 8 bytes: DFDF, DFSC, BFBF or
+ // BFSC. A 4K Superchip image puts SC at $FFA.
++`ifndef MISTER_DE25
+ reg tail_dfbf, tail_dfbf_sc, sc4k_sig;
++`endif
+ wire [31:0] tail_word = match_next[31:0];
+ wire tail_zone = load_addr + 25'd5 >= cart_size[24:0];
+ always @(posedge clk) begin
+@@ -1374,7 +1478,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg has_sc;
++`endif
+ wire [11:0] sc_offset = load_addr[11:0];
+ wire sc_enable = load_valid;
+ 

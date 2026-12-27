@@ -1,0 +1,39 @@
+diff --git a/rtl/pet2001hw.sv b/rtl/pet2001hw.sv
+index ac7cea228657c4a57dcfd3a7a4daeb12e407f5ba..c6fc43a26798bc4648d590e99c6de657d8ba6a15 100644
+--- a/rtl/pet2001hw.sv
++++ b/rtl/pet2001hw.sv
+@@ -40,6 +40,9 @@
+ //
+ //////////////////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+ module pet2001hw
+ (
+ 	input [15:0]     addr, // CPU Interface
+@@ -101,6 +104,10 @@ dpram #(.addr_width(15), .mem_init_file("./roms/PET2001-BASIC4.mif")) pet2001rom
+ 	.wren_a(rom_wr),
+ 	.address_a(rom_wr ? dma_addr[14:0] : addr[14:0]), // 1 line added so to support Rom space over 16KB
+ 	.address_b({5'b1110_1,charaddr}), 
++`ifdef MISTER_DE25
++	.data_b(8'd0),
++	.wren_b(1'b0),
++`endif
+ 	.clock(clk)
+ );
+ 	
+@@ -141,7 +148,13 @@ dpram #(.addr_width(10)) pet2001vram
+ 	.wren_a(vram_we),
+ 	.q_a(vram_data),
+ 
++`ifdef MISTER_DE25
++	.address_b(video_addr[9:0]),
++	.data_b(8'd0),
++	.wren_b(1'b0),
++`else
+ 	.address_b(video_addr),
++`endif
+ 	.q_b(video_data)
+ );
+ 

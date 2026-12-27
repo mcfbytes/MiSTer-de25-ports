@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Apple-I_MiSTer",
+  "commit": "56159e3bbbb6b450853edf18cdf55ea019daab4a"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "cdd5f09e1ea8ac6c158e7950a1011d1bd11cf552"
+}

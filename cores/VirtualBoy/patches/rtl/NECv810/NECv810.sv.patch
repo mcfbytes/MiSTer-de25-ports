@@ -1,0 +1,73 @@
+diff --git a/rtl/NECv810/NECv810.sv b/rtl/NECv810/NECv810.sv
+index 9def6ac84e71e5871f8ae868a7f9b9ac0df9223c..655a4ee3f5ecb3f14035eac7d2f174b6f4e74160 100644
+--- a/rtl/NECv810/NECv810.sv
++++ b/rtl/NECv810/NECv810.sv
+@@ -234,6 +234,16 @@ module NECv810
+ 	wire [15:0] exc_code_w;
+ 	wire [31:0] exc_rpc_w;
+ 	wire        irq_take_w;
++`ifdef MISTER_DE25
++	// declared ahead of their first use: Quartus Prime Pro makes a separate, undriven net there (16746, 16788)
++	wire        eng_active_w, eng_active_posted_w, eng_store_pending_w, eng_launch_accept_w;
++	wire        wb_redirect_w;
++	wire [3:0]  ex_kind_w;
++	wire [1:0]  cache_cmd_w;
++	wire [6:0]  cache_clear_first_w, cache_clear_last_w;
++	wire [15:0] trap_code_w;
++	wire [31:0] trap_rpc_w;
++`endif
+ 	// Savestate memory window: GPRs 0-127, cache data 128-1151, tags 1152-1663.
+ 	wire        ss_gpr_w = savestate_mem_active_i && (savestate_mem_addr_i < 11'd128);
+ 	wire        ss_icd_w = savestate_mem_active_i && (savestate_mem_addr_i >= 11'd128) &&
+@@ -454,7 +464,11 @@ module NECv810
+ 	// Execute (EX).
+ 	// ---------------------------------------------------------------
+ 	wire [31:0] ex_uc_w = ex_uc_q;
++`ifndef MISTER_DE25
+ 	wire [3:0]  ex_kind_w = ex_uc_w[3:0];
++`else
++	assign      ex_kind_w = ex_uc_w[3:0];
++`endif
+ 	wire [3:0]  ex_alu_w = ex_uc_w[7:4];
+ 	wire [1:0]  ex_srca_w = ex_uc_w[9:8];
+ 	wire [3:0]  ex_srcb_w = ex_uc_w[13:10];
+@@ -691,11 +705,15 @@ module NECv810
+ 	// ---------------------------------------------------------------
+ 	// Bus engine and request arbitration.
+ 	// ---------------------------------------------------------------
++`ifndef MISTER_DE25
+ 	wire        eng_launch_accept_w;
++`endif
+ 	wire        eng_posted_ready_w;
++`ifndef MISTER_DE25
+ 	wire        eng_active_w;
+ 	wire        eng_active_posted_w;
+ 	wire        eng_store_pending_w;
++`endif
+ 	wire        eng_store_due_w;
+ 	wire [31:1] eng_a_w;
+ 	wire [3:0]  eng_be_w;
+@@ -820,7 +838,9 @@ module NECv810
+ 	// ---------------------------------------------------------------
+ 	// WB redirects (exception, RETI) and the start of the exception entry drop
+ 	// everything younger.
++`ifndef MISTER_DE25
+ 	wire        wb_redirect_w;
++`endif
+ 	wire        wb_exc_w = wb_v_q && (wb_wk_q == WK_EXC);
+ 	assign ex_flush_w = exc_take_w;
+ 	wire        ex_end_take_w;
+@@ -1152,11 +1172,13 @@ module NECv810
+ 		.fp_code_o(us_fp_code_w)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	wire [1:0]  cache_cmd_w;
+ 	wire [6:0]  cache_clear_first_w;
+ 	wire [6:0]  cache_clear_last_w;
+ 	wire [15:0] trap_code_w;
+ 	wire [31:0] trap_rpc_w;
++`endif
+ 	wire        reti_defer_w;
+ 	necv810_sysctl #(
+ 		.RESET_PSW(RESET_PSW),

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Amstrad-PCW_MiSTer",
+  "commit": "08fe13ce46042edd062eb550862436cc7641dcee"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "aaf6c836fff5e9e5f45b9a4890dff689a7f28f2d"
+}

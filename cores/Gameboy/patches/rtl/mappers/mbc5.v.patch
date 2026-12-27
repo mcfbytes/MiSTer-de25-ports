@@ -1,0 +1,73 @@
+diff --git a/rtl/mappers/mbc5.v b/rtl/mappers/mbc5.v
+index 99a3efcd30a47396575e30792694304496b82548..a3766af3899c7e321615fc4aac48cd8be27a4cbf 100644
+--- a/rtl/mappers/mbc5.v
++++ b/rtl/mappers/mbc5.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module mbc5 (
+ 	input        enable,
+ 
+@@ -6,7 +7,7 @@ module mbc5 (
+ 
+ 	input        savestate_load,
+ 	input [15:0] savestate_data,
+-	inout [15:0] savestate_back_b,
++	`MAPPER_INOUT [15:0] savestate_back_b,
+ 
+ 	input        has_ram,
+ 	input  [3:0] ram_mask,
+@@ -21,14 +22,19 @@ module mbc5 (
+ 	input  [7:0] cart_di,
+ 
+ 	input  [7:0] cram_di,
+-	inout  [7:0] cram_do_b,
+-	inout [16:0] cram_addr_b,
++	`MAPPER_INOUT  [7:0] cram_do_b,
++	`MAPPER_INOUT [16:0] cram_addr_b,
+ 
+-	inout [22:0] mbc_addr_b,
+-	inout        ram_enabled_b,
+-	inout        has_battery_b,
++	`MAPPER_INOUT [22:0] mbc_addr_b,
++	`MAPPER_INOUT        ram_enabled_b,
++	`MAPPER_INOUT        has_battery_b,
+ 	output       rumbling
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++reg [8:0] mbc_rom_bank_reg;
++reg [3:0] mbc_ram_bank_reg;
++`endif
+ 
+ wire [22:0] mbc_addr;
+ wire ram_enabled;
+@@ -37,12 +43,12 @@ wire [16:0] cram_addr;
+ wire has_battery;
+ wire [15:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 16'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(16'hZ);
+ assign rumbling         = mbc_ram_bank_reg[3];
+ 
+ wire [3:0] mbc5_ram_bank = mbc_ram_bank_reg & ram_mask;
+@@ -56,8 +62,10 @@ wire [8:0] mbc5_rom_bank = mbc_rom_bank & rom_mask;  //480
+ 
+ // --------------------- CPU register interface ------------------
+ 
++`ifndef MISTER_DE25
+ reg [8:0] mbc_rom_bank_reg;
+ reg [3:0] mbc_ram_bank_reg;
++`endif
+ reg mbc_ram_enable;
+ 
+ assign savestate_back[ 8: 0] = mbc_rom_bank_reg;

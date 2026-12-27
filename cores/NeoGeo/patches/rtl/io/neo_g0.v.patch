@@ -1,0 +1,17 @@
+diff --git a/rtl/io/neo_g0.v b/rtl/io/neo_g0.v
+index b1a94df5523a207cb8d7ed73654b649cbc798f83..0865e2d19d077ce3aef2a38270b51968f2cfdd68 100644
+--- a/rtl/io/neo_g0.v
++++ b/rtl/io/neo_g0.v
+@@ -38,7 +38,12 @@ module neo_g0(
+ 	// 1  1  1   Do nothing									hi-z			hi-z		hi-z		1
+ 	
+ 	wire [15:0] READ_DATA = G0 ? PC : CDD;
++`ifdef MISTER_DE25
++	// 0 when not driving: neogeo.sv ORs the bus's drivers (de25/NOTES.md, "The 68000 data bus")
++	assign M68K_DATA = (~(G0 & G1) & DIR) ? READ_DATA : 16'd0;
++`else
+ 	assign M68K_DATA = (~(G0 & G1) & DIR) ? READ_DATA : 16'bzzzzzzzz_zzzzzzzz;
++`endif
+ 	
+ 	assign WE = G1 | DIR;
+ 	

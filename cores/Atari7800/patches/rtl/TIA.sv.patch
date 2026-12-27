@@ -1,0 +1,77 @@
+diff --git a/rtl/TIA.sv b/rtl/TIA.sv
+index 4edfafd7db5f9a3f62258f50af40fe6dadfa614e..64e74e0389216158b946eb1f92c1a76daa9c713e 100644
+--- a/rtl/TIA.sv
++++ b/rtl/TIA.sv
+@@ -173,8 +173,14 @@ module sr_latch
+ 	output logic q_n
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic sr_val, sr_val_n;
++`endif
+ 	wire i_val = r ? 1'd0 : (s ? 1'd1 : sr_val);
++`ifndef MISTER_DE25
+ 	logic sr_val, sr_val_n;
++`endif
+ 	assign q_n = (r & s) ? 1'd0 : ~q;
+ 	assign q = i_val;
+ 
+@@ -503,6 +509,10 @@ assign oclk.level_p1 = ~oclk_clock;
+ assign oclk.level_p2 = oclk_clock;
+ 
+ assign pclk_gen_edge_p2 = ((pclk_div == 2) && pclk_edge) && ~pclk_clock;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire resp0;
++`endif
+ assign pclk_gen_edge_p1 = ((pclk_div == 5 || (resp0 && pclk_div == 0)) && pclk_edge) && pclk_clock;
+ 
+ assign pclk.edge_p2 = (is_7800 || PHI2_EXT) ? (pext_2 && ~pclk_clock) : pclk_gen_edge_p2; // Phi0 // 0
+@@ -525,7 +535,11 @@ f_counter hclk_counter
+ 	.f1_q_l     (rsynl)
+ );
+ 
++`ifdef MISTER_DE25
++assign resp0 = (hclk.level_p2 && rsynd) || reset;
++`else
+ wire resp0 = (hclk.level_p2 && rsynd) || reset;
++`endif
+ 
+ // This is an original cpu clock divider purely for reference purposes. I left it in case
+ // anyone ever wanted to use it for research.
+@@ -1730,13 +1744,22 @@ module TIA
+ 	output logic [7:0] d_out,
+ 	output logic [7:0] d_out_oe, // Which of D7:D0 the chip is actually driving
+ 	input  [3:0]    i,     // On real hardware, these would be ADC pins. i0..3
++`ifdef MISTER_DE25
++	output logic [3:0] i_out,
++`else
+ 	output [3:0]    i_out,
++`endif
+ 	input           i4,
+ 	input           i5,
+ 	output [3:0]    aud0,
+ 	output [3:0]    aud1,
++`ifdef MISTER_DE25
++	output logic [3:0] col,
++	output logic [2:0] lum,
++`else
+ 	output [3:0]    col,
+ 	output [2:0]    lum,
++`endif
+ 	output          BLK_n,
+ 	output          sync,
+ 	input           cs0_n,
+@@ -1769,7 +1792,11 @@ module TIA
+ 	output          is_pal,
+ 	output          is_f1,
+ 	input           stabilize,
++`ifdef MISTER_DE25
++	output logic [3:0] paddle_read
++`else
+ 	output  [3:0]   paddle_read // Helper to let us autodetect paddles
++`endif
+ );
+ 
+ logic [7:0] wreg[64]; // Write registers. Only 44 are used.

@@ -1,0 +1,121 @@
+diff --git a/rtl/scc.v b/rtl/scc.v
+index 7be59b73b3ede32087ba0803e41cf2119b7ee58a..72a27048272b4bd125de144e0310c5131d61000e 100644
+--- a/rtl/scc.v
++++ b/rtl/scc.v
+@@ -61,6 +61,21 @@ module scc
+ 	/* Write request */
+ 	output	wreq
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg cs_access_done = 0;
++reg [23:0] baud_divid_speed_a = 24'd3385;
++wire tx_busy_a;
++wire rx_wr_a;
++wire local_loopback_a;
++wire tx_busy_b;
++wire rx_wr_b;
++wire local_loopback_b;
++reg uart_tx_wr_a;
++reg uart_tx_wr_b;
++reg [7:0] uart_tx_data_a;
++reg [7:0] uart_tx_data_b;
++`endif
+ 
+ 	// Suppress unused warning for rtxc_en until SCC_USE_RTXC path lands.
+ 	wire _unused_rtxc_en = rtxc_en;
+@@ -255,7 +270,9 @@ module scc
+ 	// The SCC was seeing multiple cen pulses per CPU bus cycle, causing the
+ 	// state machine to bounce between READY and REGISTER states within a
+ 	// single write. cs_access_done ensures only one access per CS assertion.
++`ifndef MISTER_DE25
+ 	reg cs_access_done = 0;
++`endif
+ 
+ 	always@(posedge clk /*or posedge reset*/) begin
+ 
+@@ -1359,8 +1376,13 @@ end
+ 	end
+ 
+ 	/* Latches proper */
++`ifdef MISTER_DE25
++	always@(posedge clk or posedge reset_a) begin   // reset is a term of reset_a: one asynchronous control
++		if (reset_a) begin
++`else
+ 	always@(posedge clk or posedge reset or posedge reset_a) begin
+ 		if (reset || reset_a) begin
++`endif
+ 			// Initialize latches to match actual signal values
+ 			// Initialize latches to 0 (no cable = CTS/DCD deasserted)
+ 			dcd_latch_a <= 0;
+@@ -1373,8 +1395,13 @@ end
+ 			/* cts ... */
+ 		end
+ 	end
++`ifdef MISTER_DE25
++	always@(posedge clk or posedge reset_b) begin   // reset is a term of reset_b: one asynchronous control
++		if (reset_b) begin
++`else
+ 	always@(posedge clk or posedge reset or posedge reset_b) begin
+ 		if (reset || reset_b) begin
++`endif
+ 			// Initialize latches to 0 (no cable = DCD deasserted)
+ 			dcd_latch_b <= 0;
+ 			/* cts ... */
+@@ -1658,9 +1685,11 @@ wr_3_a[7:6]  -- bits per char
+         end
+ 
+ // Default to 9600 baud (32.5 MHz / 9600 ≈ 3385)
++`ifndef MISTER_DE25
+ reg [23:0] baud_divid_speed_a = 24'd3385;
+ wire tx_busy_a;
+ wire rx_wr_a;
++`endif
+ wire [30:0] uart_setup_rx_a = { 1'b0, bit_per_char_a, 1'b0, parity_ena_a, 1'b0, parity_even_a, baud_divid_speed_a  } ;
+ // Bit 30=1 disables hardware flow control (since we tie CTS to constant)
+ wire [30:0] uart_setup_tx_a = { 1'b1, bit_per_char_a, 1'b0, parity_ena_a, 1'b0, parity_even_a, baud_divid_speed_a  } ;
+@@ -1672,7 +1701,11 @@ wire [30:0] uart_setup_tx_a = { 1'b1, bit_per_char_a, 1'b0, parity_ena_a, 1'b0,
+ // Auto Echo: automatically retransmits received data
+ // Local Loopback: internal TX connects to internal RX (for selftest)
+ wire auto_echo_a = wr14_a[3];
++`ifdef MISTER_DE25
++assign local_loopback_a = wr14_a[4];
++`else
+ wire local_loopback_a = wr14_a[4];
++`endif
+ wire tx_internal_a;  // Internal TX signal
+ 
+ // Local loopback: internal TX connects to RX for self-test (WR14 bit 4)
+@@ -1700,13 +1733,19 @@ end
+ 
+ // Channel B UART setup (duplicate of channel A for serial loopback)
+ reg [23:0] baud_divid_speed_b = 24'd3385;
++`ifndef MISTER_DE25
+ wire tx_busy_b;
+ wire rx_wr_b;
++`endif
+ wire [30:0] uart_setup_rx_b = { 1'b0, bit_per_char_b, 1'b0, parity_ena_b, 1'b0, parity_even_b, baud_divid_speed_b  } ;
+ wire [30:0] uart_setup_tx_b = { 1'b1, bit_per_char_b, 1'b0, parity_ena_b, 1'b0, parity_even_b, baud_divid_speed_b  } ;
+ 
+ wire auto_echo_b = wr14_b[3];
++`ifdef MISTER_DE25
++assign local_loopback_b = wr14_b[4];
++`else
+ wire local_loopback_b = wr14_b[4];
++`endif
+ wire tx_internal_b;  // Internal TX signal
+ 
+ // Local loopback: internal TX connects to RX for self-test (WR14 bit 4)
+@@ -1831,10 +1870,12 @@ always @(posedge clk) begin
+ end
+ 
+ // TX Buffer transfer signals (driven by main always block)
++`ifndef MISTER_DE25
+ reg uart_tx_wr_a;     // Strobe to write to UART
+ reg uart_tx_wr_b;
+ reg [7:0] uart_tx_data_a;  // Data to write to UART
+ reg [7:0] uart_tx_data_b;
++`endif
+ 
+ // Connect transfer signals to UART inputs
+ // Immediate transfers (from CPU write) OR deferred transfers (from transfer block)

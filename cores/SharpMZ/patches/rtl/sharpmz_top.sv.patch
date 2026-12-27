@@ -1,0 +1,49 @@
+diff --git a/rtl/sharpmz_top.sv b/rtl/sharpmz_top.sv
+index 0d36c35330210e99d98d0d028c7a3e2d1d6bda32..881f6e591c5a119885182290a2597298eef69cc2 100644
+--- a/rtl/sharpmz_top.sv
++++ b/rtl/sharpmz_top.sv
+@@ -353,6 +353,9 @@ endfunction
+ wire [24:0] hps_ioctl_addr_mapped = mz_ioctl_addr_map(active_file_slot, hps_ioctl_addr, mzf_load_addr, mrom_base, mrom_area, cg_base, cg_area,
+                                                       dl_early);
+ 
++`ifdef MISTER_DE25
++wire [31:0] mz_ioctl_din;                          // declared above its first use, as Quartus Prime Pro needs
++`endif
+ // Staged ROM bookkeeping and the copy engine (the core download bus, while no download runs).
+ always @(posedge clk_sys) begin
+ 	if (!hps_ioctl_download_d && hps_ioctl_download) dl_early <= rom_early;
+@@ -395,7 +398,9 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [31:0] mz_ioctl_din;
++`endif
+ 
+ assign hps_ioctl_din = mz_ioctl_din[7:0];
+ 
+@@ -587,6 +592,10 @@ wire       fdd_busy;
+ wire       fdc_wait;                                // MZ-80A floppy interface: CPU WAIT at F3FE (mz_fdc)
+ wire [31:0] fdc_lba[2];
+ wire [7:0]  fdc_buff_din[2];
++`ifdef MISTER_DE25
++wire [7:0] fdc_io_din;                              // declared above their first use, as Quartus Prime Pro needs
++wire       fdc_io_oe;
++`endif
+ 
+ mz_fdc mz_fdc
+ (
+@@ -626,8 +635,13 @@ mz_fdc mz_fdc
+ 	.present(fdc_present)
+ );
+ // Quick Disk (MZ-1500 built in; MZ-800 MZ-1F11 when an image is mounted) on image slot S3.
++`ifdef MISTER_DE25
++wire [7:0] qd_io_din;
++wire       qd_io_oe, qd_busy;
++`else
+ wire [7:0] fdc_io_din, qd_io_din;
+ wire       fdc_io_oe, qd_io_oe, qd_busy;
++`endif
+ reg        qd_mounted = 0;
+ always @(posedge clk_sys) if (img_mounted[3]) qd_mounted <= |img_size; else if (media_eject) qd_mounted <= 0;
+ assign ext_io_oe  = fdc_io_oe | qd_io_oe;

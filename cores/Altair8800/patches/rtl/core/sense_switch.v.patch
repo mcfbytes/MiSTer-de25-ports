@@ -1,0 +1,24 @@
+diff --git a/rtl/core/sense_switch.v b/rtl/core/sense_switch.v
+index 818f3264f798e5696731cc47b4a0cefbe5c84162..f84962fd3c5980a3c74e897409213729dbd1517b 100644
+--- a/rtl/core/sense_switch.v
++++ b/rtl/core/sense_switch.v
+@@ -17,12 +17,19 @@ use 0xFD 11 111 101 for 4k basic
+ 
+ module sense_switch(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input rd,
+   input [7:0] switch_settings,
+   output reg [7:0] data_out
+ );
+   
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+     begin
+ 	  if (rd)
+ 	  begin

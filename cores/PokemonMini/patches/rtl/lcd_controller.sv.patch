@@ -1,0 +1,38 @@
+diff --git a/rtl/lcd_controller.sv b/rtl/lcd_controller.sv
+index 252607595329389f5eed57d72c4f4ea27134e4f9..d8388b8f9708075100662a8d2e8e6ed28d08823a 100644
+--- a/rtl/lcd_controller.sv
++++ b/rtl/lcd_controller.sv
+@@ -13,14 +13,23 @@ module lcd_controller
+     input [3:0] read_y,
+     output [7:0] read_column
+ );
++`ifdef MISTER_DE25
++reg [5:0] contrast;
++reg max_contrast_enabled;
++reg [7:0] column_latch;
++`endif
+ assign lcd_contrast = max_contrast_enabled ? 6'h3F: contrast;
+ 
++`ifndef MISTER_DE25
+ reg [5:0] contrast;
++`endif
+ reg contrast_set;
+ reg display_enabled;
+ reg segment_driver_direction;
+ reg read_modify_mode;
++`ifndef MISTER_DE25
+ reg max_contrast_enabled;
++`endif
+ reg all_pixels_on_enabled;
+ reg invert_pixels_enabled;
+ reg row_order;
+@@ -49,7 +58,9 @@ assign read_column = display_enabled ?
+     ):
+     8'h0;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] column_latch;
++`endif
+ always_ff @ (posedge clk)
+ begin
+     column_latch <= lcd_data[{7'b0, read_y} * 132 + {3'b0, read_x}];

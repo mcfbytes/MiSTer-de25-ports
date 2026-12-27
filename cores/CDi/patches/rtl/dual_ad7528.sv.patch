@@ -1,0 +1,24 @@
+diff --git a/rtl/dual_ad7528.sv b/rtl/dual_ad7528.sv
+index a3d8b7815fadfa39763f608fa46254e7dd5163fb..a756a42794577683090785c2a95c1e302d965bc0 100644
+--- a/rtl/dual_ad7528.sv
++++ b/rtl/dual_ad7528.sv
+@@ -1,3 +1,6 @@
++`ifdef MISTER_DE25
++import cdi_types::*;    // de25/rtl/cdi_types.sv
++`endif
+ module dual_ad7528_attenuation (
+     input clk,
+ 
+@@ -136,6 +139,12 @@ module dual_ad7528_attenuation (
+                 mul_a = mpeg_right_in;
+                 mul_b = signed'({1'b0, mpeg_volume.factor_r2r});
+             end
++`ifdef MISTER_DE25
++            default: begin    // the state is 32 bits wide: without this, latches
++                mul_a = '0;
++                mul_b = '0;
++            end
++`endif
+         endcase
+ 
+     end

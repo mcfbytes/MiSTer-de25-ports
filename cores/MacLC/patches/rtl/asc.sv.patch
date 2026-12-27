@@ -1,0 +1,42 @@
+diff --git a/rtl/asc.sv b/rtl/asc.sv
+index 15b4d0e1de1bfd79f9ed7dca999cc693a4f4e5ee..b73ef8c2105b95dfe81c90a78b87029f0f4778f6 100644
+--- a/rtl/asc.sv
++++ b/rtl/asc.sv
+@@ -40,6 +40,11 @@ module asc(
+ 	// Interrupts
+ 	output reg    irq      // Active HIGH (PseudoVIA inverts it)
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire [7:0] fifo_a_byte;
++wire fifo_a_push;
++`endif
+ 
+ `ifdef USE_ASC_AUDIO
+ 
+@@ -114,8 +119,13 @@ module asc(
+ 	reg        fifo_pend_v;
+ 	reg  [7:0] fifo_pend_b;
+ 	wire       fifo_a_word = fifo_a_write && !uds_n && !lds_n;
++`ifdef MISTER_DE25
++	assign fifo_a_byte = fifo_pend_v ? fifo_pend_b :
++	                         (!uds_n ? data_in[15:8] : data_in[7:0]);
++`else
+ 	wire [7:0] fifo_a_byte = fifo_pend_v ? fifo_pend_b :
+ 	                         (!uds_n ? data_in[15:8] : data_in[7:0]);
++`endif
+ 	always @(posedge clk) begin
+ 		if (reset) fifo_pend_v <= 1'b0;
+ 		else begin
+@@ -126,7 +136,11 @@ module asc(
+ 
+ 	wire pop_tick     = (sample_div == SAMPLE_DIV - 1);
+ 	wire pop_a        = pop_tick && (count_a != 0);
++`ifdef MISTER_DE25
++	assign fifo_a_push = (fifo_a_write || fifo_pend_v) && (count_a < 1024) && !fifo_clear;
++`else
+ 	wire fifo_a_push  = (fifo_a_write || fifo_pend_v) && (count_a < 1024) && !fifo_clear;
++`endif
+ 
+ 	// Live FIFO A status byte ($804): bit0 = STAT_HALF_FULL_A (half-empty),
+ 	// bit1 = STAT_EMPTY_OR_FULL_A. Per MAME asc_v8, bit1 is set when the FIFO is

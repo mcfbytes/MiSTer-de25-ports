@@ -1,0 +1,42 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..2fd9601e1c9be79bd5a379725d4bcdd40e3d32f5 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,31 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# files.qip less its Cyclone V PLL (rtl/pll.sv) and sram_image.v (rtl/sram_image_a5.sv, the same module). Left out because
++# nothing uses them: basic4k32_mem.v, sram_image_bb.v, clk_divn.v, common.sv, jtag.cdf; pulse_gen.v (de25/NOTES.md, "Reset").
++# sys/video_cleaner.sv is the framework's shared file, which de25.qip does not list.
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sram_image_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/altair_ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_cleaner.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/roms/altair/turnmon_mem.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/roms/altair/samples_mem_bin_io.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/display/cursor.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/display/d_flip_flop.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/display/delay.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/display/front_panel_mapping.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/display/front_panel.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/vm80a.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/simpleuart.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/sense_switch.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/reset.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/ram_memory.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/mc6850.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/jmp_boot.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/frequency_divider.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/examine_next.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/examine.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/deposit_next.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/deposit.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/core/debounce_pb.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/core/altair.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Altair8800.sv ]

@@ -1,0 +1,16 @@
+diff --git a/rtl/vdp18v/vdp18_ctrl.sv b/rtl/vdp18v/vdp18_ctrl.sv
+index a40c5eb7e4cc40caf14d133f35b9db4518c6d9de..d51c1b77c6befa86faca9ad8b3509b410cb7081e 100644
+--- a/rtl/vdp18v/vdp18_ctrl.sv
++++ b/rtl/vdp18v/vdp18_ctrl.sv
+@@ -357,7 +357,11 @@ module vdp18_ctrl
+           end
+         end // for (int idx = 0; idx < 255)
+       end else begin
++`ifdef MISTER_DE25
++        result_v = '0; // one answer in every build; nobody uses it (de25/NOTES.md)
++`else
+         result_v = 'x;
++`endif
+       end
+ 
+       return result_v;

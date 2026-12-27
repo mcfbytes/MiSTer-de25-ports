@@ -1,0 +1,330 @@
+diff --git a/rtl/iec_drive/fdc1772.v b/rtl/iec_drive/fdc1772.v
+index 7208475249d74be24051a72436b51aff01ffd147..f29a8392591a28e4b68f5f04ece6d70460537c8a 100644
+--- a/rtl/iec_drive/fdc1772.v
++++ b/rtl/iec_drive/fdc1772.v
+@@ -48,7 +48,11 @@ module fdc1772 (
+ 	input      [W:0] img_wp,      // write protect
+ 	input            img_ds,      // double-sided image (for BBC Micro only)
+ 	input     [31:0] img_size,    // size of image in bytes
++`ifdef MISTER_DE25
++	output    [31:0] sd_lba,
++`else
+ 	output reg[31:0] sd_lba,
++`endif
+ 	output reg [W:0] sd_rd,
+ 	output reg [W:0] sd_wr,
+ 	input            sd_ack,
+@@ -60,6 +64,40 @@ module fdc1772 (
+ 	output           we_out       // we for OSD
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire fd_any;
++wire fd_doubleside;
++wire [4:0] fd_spt;
++reg busy /* verilator public */;
++reg step_in, step_out;
++wire fd_motor;
++reg data_transfer_start;
++reg data_transfer_done;
++reg [10:0] fifo_cpuptr;
++reg s_odd;
++localparam SD_IDLE = 0;
++localparam SD_WRITE = 2;
++reg [1:0] sd_state;
++reg sd_card_write;
++reg sd_card_read;
++reg data_in_strobe;
++reg [7:0] track /* verilator public */;
++reg [7:0] sector;
++reg [7:0] data_in;
++reg [7:0] data_out;
++reg step_dir;
++reg motor_on /* verilator public */ = 1'b0;
++reg data_lost;
++reg [7:0] cmd /* verilator public */;
++wire cmd_type_1;
++wire cmd_type_2;
++wire cmd_type_3;
++wire cmd_type_4;
++localparam FDC_REG_CMDSTATUS = 0;
++localparam FDC_REG_DATA = 3;
++reg cmd_rx /* verilator public */;
++`endif
+ assign track_out = track;
+ assign we_out = ((cmd[7:5] == 3'b101 || cmd[7:4] == 4'b1111) && busy) || (sd_state == SD_WRITE);
+ 
+@@ -79,6 +117,9 @@ parameter  IMG_TYPE        = IMG_ARCHIE;
+ 
+ localparam W    = FD_NUM - 1;
+ localparam WIDX = $clog2(FD_NUM);
++`ifdef MISTER_DE25
++reg [WIDX:0] fdn;
++`endif
+ 
+ // -------------------------------------------------------------------------
+ // --------------------- IO controller image handling ----------------------
+@@ -104,13 +145,27 @@ reg   [1:0] sector_size_code; // sec size 0=128, 1=256, 2=512, 3=1024
+ reg  [10:0] sector_size;
+ reg         sector_base; // number of first sector on track (archie 0, dos 1)
+ 
++`ifdef MISTER_DE25
++// the block number stands still from the request to the end of its ack: track, sector and side can move meanwhile
++reg [31:0] lba_c, lba_h;
++reg        lba_hold = 1'b0;
++always @(posedge clkcpu) begin
++	lba_hold <= (|sd_rd) | (|sd_wr) | sd_ack;
++	if (!lba_hold) lba_h <= lba_c;
++end
++assign sd_lba = lba_hold ? lba_h : lba_c;
++`endif
+ always @(*) begin
+ 	case (IMG_TYPE)
+ 	IMG_ARCHIE: begin
+ 		// archie, 1024 bytes/sector
+ 		sector_size_code = 2'd3;
+ 		sector_base = 0;
++`ifdef MISTER_DE25
++		lba_c = {(16'd0 + (fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0], s_odd };
++`else
+ 		sd_lba = {(16'd0 + (fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0], s_odd };
++`endif
+ 
+ 		image_fm = 0;
+ 		image_sectors = img_size[21:10];
+@@ -123,7 +178,11 @@ always @(*) begin
+ 		// this block is valid for the .st format (or similar arrangement), 512 bytes/sector
+ 		sector_size_code = 2'd2;
+ 		sector_base = 1;
++`ifdef MISTER_DE25
++		lba_c = ((fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0] - 1'd1;
++`else
+ 		sd_lba = ((fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0] - 1'd1;
++`endif
+ 
+ 		image_fm = 0;
+ 		image_sectors = img_size[20:9];
+@@ -158,10 +217,18 @@ always @(*) begin
+ 		sector_size_code = 2'd1;
+ 		sector_base = 0;
+ 		if (IMG_TYPE == IMG_BBC) begin
++`ifdef MISTER_DE25
++			lba_c = (((fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0]) >> 1;
++`else
+ 			sd_lba = (((fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0]) >> 1;
++`endif
+ 			image_spt = 10;
+ 		end else begin
++`ifdef MISTER_DE25
++			lba_c = (fd_spt*(floppy_side ? track[5:0] : 79-track[5:0]) + sector[4:0]) >> 1;
++`else
+ 			sd_lba = (fd_spt*(floppy_side ? track[5:0] : 79-track[5:0]) + sector[4:0]) >> 1;
++`endif
+ 			image_spt = 9;
+ 		end
+ 
+@@ -177,7 +244,11 @@ always @(*) begin
+ 	default: begin
+ 		sector_size_code = 2'd0;
+ 		sector_base = 0;
++`ifdef MISTER_DE25
++		lba_c = 0;
++`else
+ 		sd_lba = 0;
++`endif
+ 		image_fm = 0;
+ 		image_sectors = 0;
+ 		image_doubleside = 0;
+@@ -299,15 +370,26 @@ endgenerate
+ // ----------------------------- floppy demux ------------------------------
+ // -------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [WIDX:0] fdn;
++`endif
++`ifdef MISTER_DE25
++always @(*) begin
++	integer i;
++`else
+ always begin
+ 	integer i;
++`endif
+ 	
+ 	fdn = 0;
+ 	for(i = FD_NUM-1; i >= 0; i = i - 1) if(!floppy_drive[i]) fdn = i[WIDX:0];
+ end
+ 
++`ifdef MISTER_DE25
++assign fd_any = ~&floppy_drive;
++`else
+ wire       fd_any         = ~&floppy_drive;
++`endif
+ 
+ wire       fd_index       = fd_any ? fdn_index[fdn]       : 1'b0;
+ wire       fd_ready       = fd_any ? fdn_ready[fdn]       : 1'b0;
+@@ -319,8 +401,16 @@ wire       fd_dclk_en     = fd_any ? fdn_dclk[fdn]        : 1'b0;
+ wire       fd_present     = fd_any ? fdn_present[fdn]     : 1'b0;
+ wire       fd_writeprot   = fd_any ? img_wp[fdn]          : 1'b1;
+ 
++`ifdef MISTER_DE25
++assign fd_doubleside = fdn_doubleside[fdn];
++`else
+ wire       fd_doubleside  = fdn_doubleside[fdn];
++`endif
++`ifdef MISTER_DE25
++assign fd_spt = fdn_spt[fdn];
++`else
+ wire [4:0] fd_spt         = fdn_spt[fdn];
++`endif
+ 
+ assign floppy_ready = fd_ready && fd_present;
+ 
+@@ -338,11 +428,17 @@ assign floppy_ready = fd_ready && fd_present;
+ localparam MOTOR_IDLE_COUNTER = 4'd10;
+ reg [3:0] motor_timeout_index /* verilator public */;
+ reg indexD;
++`ifndef MISTER_DE25
+ reg busy /* verilator public */;
+ reg step_in, step_out;
++`endif
+ reg [3:0] motor_spin_up_sequence /* verilator public */;
+ 
++`ifdef MISTER_DE25
++assign fd_motor = EXT_MOTOR ? floppy_motor : motor_on;
++`else
+ wire fd_motor = EXT_MOTOR ? floppy_motor : motor_on;
++`endif
+ 
+ // consider spin up done either if the motor is not supposed to spin at all or
+ // if it's supposed to run and has left the spin up sequence
+@@ -706,17 +802,23 @@ end
+ 
+ // floppy delivers data at a floppy generated rate (usually 250kbit/s), so the start and stop
+ // signals need to be passed forth and back from cpu clock domain to floppy data clock domain
++`ifndef MISTER_DE25
+ reg data_transfer_start;
+ reg data_transfer_done;
++`endif
+ 
+ // ==================================== FIFO ==================================
+ 
+ // 0.5/1 kB buffer used to receive a sector as fast as possible from from the io
+ // controller. The internal transfer afterwards then runs at 250000 Bit/s
++`ifndef MISTER_DE25
+ reg  [10:0] fifo_cpuptr;
++`endif
+ reg  [9:0] fifo_cpuptr_adj;
+ wire [7:0] fifo_q;
++`ifndef MISTER_DE25
+ reg        s_odd; //odd sector
++`endif
+ reg  [9:0] fifo_sdptr;
+ 
+ always @(*) begin
+@@ -747,13 +849,19 @@ fdc1772_dpram #(8, 10) fifo
+ );
+ 
+ // ------------------ SD card control ------------------------
++`ifndef MISTER_DE25
+ localparam SD_IDLE = 0;
++`endif
+ localparam SD_READ = 1;
++`ifndef MISTER_DE25
+ localparam SD_WRITE = 2;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sd_state;
+ reg       sd_card_write;
+ reg       sd_card_read;
++`endif
+ 
+ always @(posedge clkcpu) begin
+ 	reg sd_ackD;
+@@ -804,7 +912,9 @@ always @(posedge clkcpu) begin
+ end
+ 
+ // -------------------- CPU data read/write -----------------------
++`ifndef MISTER_DE25
+ reg data_in_strobe;
++`endif
+ reg data_in_valid;
+ 
+ function [15:0] crc;
+@@ -921,26 +1031,52 @@ wire [7:0] status = { (MODEL == 1 || MODEL == 3) ? !floppy_ready : motor_on,
+ 		      cmd_type_1?~fd_index:drq,            // index mark/drq
+ 		      busy } /* synthesis keep */;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] track /* verilator public */;
+ reg [7:0] sector;
+ reg [7:0] data_in;
+ reg [7:0] data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg step_dir;
+ reg motor_on /* verilator public */ = 1'b0;
+ reg data_lost;
++`endif
+ 
+ // ---------------------------- command register -----------------------   
++`ifndef MISTER_DE25
+ reg [7:0] cmd /* verilator public */;
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_1 = (cmd[7] == 1'b0);
++`else
+ wire cmd_type_1 = (cmd[7] == 1'b0);
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_2 = (cmd[7:6] == 2'b10);
++`else
+ wire cmd_type_2 = (cmd[7:6] == 2'b10);
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_3 = (cmd[7:5] == 3'b111) || (cmd[7:4] == 4'b1100);
++`else
+ wire cmd_type_3 = (cmd[7:5] == 3'b111) || (cmd[7:4] == 4'b1100);
++`endif
++`ifdef MISTER_DE25
++assign cmd_type_4 = (cmd[7:4] == 4'b1101);
++`else
+ wire cmd_type_4 = (cmd[7:4] == 4'b1101);
++`endif
+ 
++`ifndef MISTER_DE25
+ localparam FDC_REG_CMDSTATUS    = 0;
++`endif
+ localparam FDC_REG_TRACK        = 1;
+ localparam FDC_REG_SECTOR       = 2;
++`ifndef MISTER_DE25
+ localparam FDC_REG_DATA         = 3;
++`endif
+ 
+ // CPU register read
+ always @(*) begin
+@@ -957,7 +1093,9 @@ always @(*) begin
+ end
+ 
+ // cpu register write
++`ifndef MISTER_DE25
+ reg cmd_rx /* verilator public */;
++`endif
+ reg cmd_rx_i;
+ 
+ always @(posedge clkcpu) begin
+@@ -1045,6 +1183,7 @@ end
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25   // de25/rtl/fdc1772_dpram_a5.sv
+ module fdc1772_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=9)
+ (
+ 	input                   clock,
+@@ -1081,3 +1220,4 @@ always @(posedge clock) begin
+ end
+ 
+ endmodule
++`endif

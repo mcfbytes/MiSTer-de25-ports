@@ -1,0 +1,31 @@
+diff --git a/rtl/VM1/vm1_se.v b/rtl/VM1/vm1_se.v
+index b31472b9f49088cf2db996866d56d0931d5d29a9..2d104445a5dac3d2ccea365fb314a7b6b7dfe635 100644
+--- a/rtl/VM1/vm1_se.v
++++ b/rtl/VM1/vm1_se.v
+@@ -43,15 +43,26 @@ module vm1_se
+ //______________________________________________________________________________
+ //
+ 
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro)
++wire        wtbt;
++reg         write;
++reg  [15:0] addr;
++
++`endif
+ assign pin_addr    = addr;
+ assign pin_we      = write & pin_sync;
+ assign pin_wtbt[0] = (wtbt & ~addr[0]) | ~wtbt;
+ assign pin_wtbt[1] = (wtbt &  addr[0]) | ~wtbt;
+ 
++`ifdef MISTER_DE25
++wire   rply, rmw;
++`else
+ wire   rply, wtbt, rmw;
+ 
+ reg        write;
+ reg [15:0] addr;
++`endif
+ 
+ always @(posedge pin_clk) begin
+ 	reg old_sync, old_din;

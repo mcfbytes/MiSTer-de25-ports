@@ -1,0 +1,27 @@
+diff --git a/rtl/alu.sv b/rtl/alu.sv
+index 44b135cc94bb2e1fa7a092aa8e0fb32f1350ef2f..3ebd91b0dc2ba69287c99bbe5620c30bd5f86d65 100644
+--- a/rtl/alu.sv
++++ b/rtl/alu.sv
+@@ -1,3 +1,4 @@
++`ifndef MISTER_DE25
+ enum bit[4:0]
+ {
+     ALUOP_ADD   = 5'd00,
+@@ -39,6 +40,7 @@ enum bit[1:0]
+     ALU_FLAG_V,  // Overflow flag
+     ALU_FLAG_S   // Sign flag
+ } AluFlags;
++`endif
+ 
+ 
+ // @todo: Need to implement unpack operations.
+@@ -54,6 +56,9 @@ module alu
+     output reg [3:0] flags
+ );
+ 
++`ifdef MISTER_DE25
++    `include "de25/rtl/pm_defs.vh"
++`endif
+     // @question: When size == 0, do we modify the contents of the upper byte?
+     // Does it matter at all if we write back only the lower byte anyway?
+     // I would guess not.

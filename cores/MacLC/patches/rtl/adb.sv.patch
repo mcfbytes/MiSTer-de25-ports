@@ -1,0 +1,73 @@
+diff --git a/rtl/adb.sv b/rtl/adb.sv
+index f3a9d89cbf1bf1acfd9bc369c4b61fcef081bdbb..0982b0e9e0723fb811acb2f7dbf1a8c057b9a6f2 100644
+--- a/rtl/adb.sv
++++ b/rtl/adb.sv
+@@ -18,6 +18,17 @@ module adb(
+ 	input     [24:0] ps2_mouse,
+ 	input     [10:0] ps2_key
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg [15:0] mouseReg3;
++reg [1:0] mouseValid;
++reg [1:0] keyboardValid;
++reg [15:0] kbdReg3;
++reg [7:0] adbReg;
++reg adbValid;
++reg keyStrobe;
++reg [7:0] keyData;
++`endif
+ 
+ localparam TALKINTERVAL = 17'd8000*4'd11; // 11 ms
+ 
+@@ -123,9 +134,13 @@ wire   int_inhibit = respCnt < 3 &&
+ assign _int = ~(irq && (st == 2'b01 || st == 2'b10)) | int_inhibit;
+ 
+ // Mouse handler
++`ifndef MISTER_DE25
+ reg  [15:0] mouseReg3;
++`endif
+ reg   [6:0] X,Y;
++`ifndef MISTER_DE25
+ reg   [1:0] mouseValid;
++`endif
+ 
+ reg mstb;
+ always @(posedge clk) if (clk_en) mstb <= ps2_mouse[24];
+@@ -173,10 +188,14 @@ always @(posedge clk) begin
+ end
+ 
+ // Keyboard handler
++`ifndef MISTER_DE25
+ reg   [1:0] keyboardValid;
++`endif
+ reg  [15:0] kbdReg0;
+ reg  [15:0] kbdReg2;
++`ifndef MISTER_DE25
+ reg  [15:0] kbdReg3;
++`endif
+ reg   [7:0] kbdFifo[8];
+ reg   [2:0] kbdFifoRd, kbdFifoWr;
+ 
+@@ -279,8 +298,10 @@ end
+ // 11-8  Device address
+ // 7-0   Device Handler ID
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] adbReg;
+ reg        adbValid;
++`endif
+ reg [15:0] talkReg;
+ 
+ always @(*) begin
+@@ -332,8 +353,10 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg       keyStrobe;
+ reg [7:0] keyData;
++`endif
+ wire      press = ps2_key[9];
+ wire      capslock_key = (ps2_key[8:0] == 'h58);
+ 

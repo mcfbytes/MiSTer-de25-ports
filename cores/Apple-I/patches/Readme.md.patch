@@ -1,0 +1,23 @@
+diff --git a/Readme.md b/Readme.md
+index 86ce2cd042b96f0660bfb5dea1b6057149d249c0..3ba606cdbe68759723ee6b9827a47256f1cbfa79 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -4,6 +4,18 @@
+ 
+ Use the OSD to load a txt file that contains either hex values that you would type into the console or basic. If you are going to load basic, first load the basic hex file, then load the basic file afterwards.
+ 
++## DE25-Nano
++
++Status: **ported and simulated, not built, not run on a board.** The project is `Apple-I_DE25.qpf` in the repository root, with its own `sys/`, `de25/`, `docs/` and `tb/`.
++The DE10-Nano project stays in `boards/MiSTer`, with its own `sys/`. It builds from the same text as before:
++the changes in `boards/MiSTer/Apple-I.sv` and `rtl/ascii_input.v` are all under `MISTER_DE25`.
++
++- Every feature of the DE10-Nano core, at the same clock rates.
++- A text file may be up to 64 KB long. On the DE10-Nano a file over 8 KB overwrites its own start.
++- As on the DE10-Nano, the last byte of a text file is not typed: end the file with an extra empty line.
++
++The decisions, clock, memories, estimates, risks, checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ##  Original apple-one by Alan Garfield
+ [Original Github Repo](https://github.com/alangarf/apple-one)
+ 

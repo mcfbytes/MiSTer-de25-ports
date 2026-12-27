@@ -1,0 +1,297 @@
+diff --git a/ColecoAdam.sv b/ColecoAdam.sv
+index 4cfcbd3f2710383e8c97d277ff9909a27bc6e1a5..170f3eac4ce4bc48a13b121c3f61ded5e70552b8 100644
+--- a/ColecoAdam.sv
++++ b/ColecoAdam.sv
+@@ -28,6 +28,9 @@ module emu
+    parameter  TOT_DISKS = NUM_DISKS + NUM_TAPES
+    )
+ (
++`ifdef MISTER_DE25
++        `include "sys/emu_ports.vh"
++`else
+         //Master input clock
+         input         CLK_50M,
+ 
+@@ -181,8 +184,29 @@ module emu
+         output  [6:0] USER_OUT,
+ 
+         input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// The serial lane is the framework's to give (MISTER_DE25_UART). Without it the UART mode stays None: de25/NOTES.md
++`ifndef MISTER_DE25_UART
++`define ADAM_NO_UART
++`endif
++// declared above their first use: Quartus Prime Pro makes an undriven 1-bit net of a name it has not seen yet
++wire [31:0] status;
++wire        ioctl_download;
++wire        forced_scandoubler;
++wire  [2:0] scale;
++wire  [2:0] sl;
++wire        mode;
++wire        cart_ready;
++reg btn_0 = 0, btn_1 = 0, btn_2 = 0, btn_3 = 0, btn_4 = 0;
++reg btn_5 = 0, btn_6 = 0, btn_7 = 0, btn_8 = 0, btn_9 = 0;
++reg btn_star = 0;
++reg btn_hash = 0;
++
++assign VGA_DISABLE = 0;
++`endif
+ 
+ 
+ assign ADC_BUS = 'Z;
+@@ -218,7 +242,15 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++`ifdef ADAM_NO_UART
++        "Adam;", `SYS_LW_CAPS ";",
++`else
++        "Adam;", `SYS_LW_CAPS "UART115200:57600:38400:19200:9600;",
++`endif
++`else
+         "Adam;UART115200:57600:38400:19200:9600;",
++`endif
+         "-;",
+         "F,COLBINROM,Load CART;",
+         "S0,DSK,Load Floppy 1;",
+@@ -248,7 +280,13 @@ parameter CONF_STR = {
+         "R0,Reset;",
+         // FujiNet keeps whatever CONFIG last mounted in its slot 1 until the daemon
+         // restarts; this asks it for CONFIG again and resets the ADAM into it.
++`ifdef MISTER_DE25
++`ifndef ADAM_NO_UART
++        "RK,FujiNet: boot CONFIG;",
++`endif
++`else
+         "RK,FujiNet: boot CONFIG;",
++`endif
+         "J,Fire 1,Fire 2,*,#,0,1,2,3,4,5,6,7,8,9,Purple Tr,Blue Tr;",
+         "V,v",`BUILD_DATE
+ };
+@@ -258,6 +296,18 @@ parameter CONF_STR = {
+ wire clk_sys;
+ wire pll_locked;
+ 
++`ifdef MISTER_DE25
++// one fixed IOPLL (de25/core_mhz): 42.666667 MHz, and the same clock at SDRAM_CLK's phase
++wire clk_sdram;
++pll pll
++(
++        .refclk(CLK_50M),
++        .rst(1'b0),
++        .outclk_0(clk_sys),
++        .outclk_1(clk_sdram),
++        .locked(pll_locked)
++);
++`else
+ pll pll
+ (
+         .refclk(CLK_50M),
+@@ -265,6 +315,7 @@ pll pll
+         .outclk_0(clk_sys),
+         .locked(pll_locked)
+ );
++`endif
+ 
+ reg ce_10m7 = 0;
+ reg ce_5m3 = 0;
+@@ -278,22 +329,33 @@ end
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire [31:0] joy0, joy1;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
+ wire [21:0] gamma_bus;
+ 
+ wire [31:0] sd_lba[TOT_DISKS];
++`ifdef MISTER_DE25
++wire  [TOT_DISKS-1:0] sd_rd; // the track loaders drive them
++wire  [TOT_DISKS-1:0] sd_wr;
++`else
+ reg   [TOT_DISKS-1:0] sd_rd;
+ reg   [TOT_DISKS-1:0] sd_wr;
++`endif
+ wire  [TOT_DISKS-1:0] sd_ack;
+ wire  [8:0] sd_buff_addr;
+ wire  [7:0] sd_buff_dout;
+@@ -312,7 +374,16 @@ wire [15:0] joy1_l_analog, joy1_r_analog;
+ 
+ wire  [8:0] spinner_0, spinner_1;
+ 
++`ifdef MISTER_DE25
++wire  [7:0] uart_mode_hps;
++`ifdef ADAM_NO_UART
++wire  [7:0] uart_mode = 8'd0; // a saved FujiNet mode would make each reset wait for a gateway that cannot answer
++`else
++wire  [7:0] uart_mode = uart_mode_hps;
++`endif
++`else
+ wire  [7:0] uart_mode;
++`endif
+ wire [31:0] uart_speed;
+ 
+ hps_io #(.CONF_STR(CONF_STR), .VDNUM(TOT_DISKS)) hps_io
+@@ -320,7 +391,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(TOT_DISKS)) hps_io
+    .clk_sys(clk_sys),
+    .HPS_BUS(HPS_BUS),
+ 
++`ifdef MISTER_DE25
++   .uart_mode(uart_mode_hps),
++`else
+    .uart_mode(uart_mode),
++`endif
+    .uart_speed(uart_speed),
+ 
+    .buttons(buttons),
+@@ -344,6 +419,9 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(TOT_DISKS)) hps_io
+    .ioctl_wr(ioctl_wr),
+    .ioctl_addr(ioctl_addr),
+    .ioctl_dout(ioctl_dout),
++`ifdef MISTER_DE25
++   .ioctl_wait(ioctl_download & ~cart_ready), // the mailbox sends a byte every 7 clocks; a write takes 7, or 14 behind a refresh
++`endif
+    .ps2_key(ps2_key),
+ 
+ 
+@@ -458,6 +536,9 @@ rom #(15,8,"rtl/writer.hex") rom2
+ );
+ 
+ wire [13:0] eos_a;
++`ifdef MISTER_DE25
++assign eos_a[13] = 1'b0; // cv_console drives 13 bits; upstream leaves this one without a driver
++`endif
+ wire  [7:0] eos_d;
+ 
+ rom #(14,8,"rtl/eos.hex") rom3
+@@ -612,7 +693,9 @@ wire  [7:0] upper_ram_do;
+ wire [19:0] cart_a;
+ wire  [7:0] cart_d;
+ wire        cart_rd;
++`ifndef MISTER_DE25
+ wire        cart_ready;   // from the SDRAM controller: cart_d is valid
++`endif
+ 
+ reg [5:0] cart_pages = 6'b0;
+ //always @(posedge clk_sys) if(ioctl_download) cart_pages <= ioctl_addr[19:14];
+@@ -635,7 +718,15 @@ cv_cart_detect cart_detect
+ 
+ 
+ // Half a cycle of skew, which the controller's read timing depends on: see sdram.sv.
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++
++// the PLL's locked is asynchronous (ColecoAdam_DE25.sdc)
++reg [1:0] sdram_init = 2'b11;
++always @(posedge clk_sys) sdram_init <= {sdram_init[0], ~pll_locked};
++`else
+ assign SDRAM_CLK = ~clk_sys;
++`endif
+ 
+ // SDRAM map. The two channels must not overlap, because a write on one does not
+ // invalidate the other's cached word.
+@@ -644,7 +735,11 @@ assign SDRAM_CLK = ~clk_sys;
+ sdram sdram
+ (
+    .*,
++`ifdef MISTER_DE25
++   .init(sdram_init[1]),
++`else
+    .init(~pll_locked),
++`endif
+    .clk(clk_sys),
+ 
+    // ch0: the cartridge, and the ioctl download that fills it.
+@@ -684,7 +779,11 @@ wire [1:0] ctrl_p2;
+ wire [1:0] ctrl_p3;
+ wire [1:0] ctrl_p4;
+ wire [1:0] ctrl_p5;
++`ifdef MISTER_DE25
++logic [1:0] ctrl_p6; // assigned in always_comb: not a net
++`else
+ wire [1:0] ctrl_p6;
++`endif
+ wire [1:0] ctrl_p7;        // D5, spinner direction  (driven by cv_spinner below)
+ wire [1:0] ctrl_p8;
+ wire [1:0] ctrl_p9;        // D4 + /INT spinner strobe
+@@ -696,7 +795,11 @@ wire hsync, vsync;
+ wire [31:0] joya = status[3] ? joy1 : joy0;
+ wire [31:0] joyb = status[3] ? joy0 : joy1;
+ 
++`ifdef MISTER_DE25
++assign mode=~status[12];
++`else
+ wire mode=~status[12];
++`endif
+ 
+   logic [TOT_DISKS-1:0] disk_present;
+   logic [31:0]          disk_sector; // sector
+@@ -793,7 +896,11 @@ cv_console
+         .bios_rom_a_o(bios_a),
+         .bios_rom_d_i(bios_d),
+ 
++`ifdef MISTER_DE25
++        .eos_rom_a_o(eos_a[12:0]),
++`else
+         .eos_rom_a_o(eos_a),
++`endif
+         .eos_rom_d_i(eos_d),
+ 
+         .writer_rom_a_o(writer_a),
+@@ -934,8 +1041,13 @@ cv_console
+ assign VGA_F1 = 0;
+ assign VGA_SL = sl[1:0];
+ 
++`ifdef MISTER_DE25
++assign scale = status[9:7];
++assign sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] scale = status[9:7];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`endif
+ 
+ reg hs_o, vs_o;
+ always @(posedge CLK_VIDEO) begin
+@@ -1123,10 +1235,12 @@ always @(posedge clk_sys) begin
+         end
+ end
+ 
++`ifndef MISTER_DE25
+ reg btn_0 = 0, btn_1 = 0, btn_2 = 0, btn_3 = 0, btn_4 = 0;
+ reg btn_5 = 0, btn_6 = 0, btn_7 = 0, btn_8 = 0, btn_9 = 0;
+ reg btn_star = 0;
+ reg btn_hash = 0;
++`endif
+ 
+ ////////////////  Control  ////////////////////////
+ //	"J1,dir,dir,dir,dir,Fire 1,Fire 2,*,#,[8]0,1,2,3,4,5,6,7,8,9,Purple Tr,Blue Tr;",
+@@ -1154,7 +1268,11 @@ wire [0:19] stickpad = vkeypad_en ?
+ wire [0:19] keypad[2] = '{keypad0 | keyboardemu | stickpad,
+                           keypad1 | keyboardemu};
+ 
++`ifdef MISTER_DE25
++reg [3:0] ctrl1[2]; // always_comb drives it: no initial value beside that
++`else
+ reg [3:0] ctrl1[2] = '{'0,'0};
++`endif
+ assign {ctrl_p1[0],ctrl_p2[0],ctrl_p3[0],ctrl_p4[0]} = ctrl1[0];
+ assign {ctrl_p1[1],ctrl_p2[1],ctrl_p3[1],ctrl_p4[1]} = ctrl1[1];
+ 

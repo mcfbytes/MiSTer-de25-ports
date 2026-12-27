@@ -1,0 +1,97 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Proves that core files changed under MISTER_DE25 are the DE10's logic: yosys reads each module twice, without and with the
+# macro, and proves every register input and output equal. Nets without a driver count as 0, which is what Quartus 17 makes
+# of them. One planted fault must be found. Not here: RAM.sv and KFSDRAM.sv (pcjr_sdram.sh), the FIFO (simple_fifo.sh),
+# UM6845R.v, cga_pixel.sv and the scan doubler (pcjr_video.sh: other registers on purpose), PCjr.sv and the rest of Peripherals.sv (pcjr_elab.sh).
+# Needs yosys with slang on PATH. usage: tb/de25/pcjr_equiv.sh [MODULE]   env: DE25_TB_OUT (default tb/out/de25)
+set -eu
+cd "$(dirname "$0")/../.."
+O=${DE25_TB_OUT:-tb/out/de25}/pcjr_equiv; mkdir -p "$O"
+command -v yosys >/dev/null || { echo "pcjr_equiv.sh: needs yosys" >&2; exit 2; }
+f=0; n=0; only=${1:-}
+D=$(sed -n 's/^set_global_assignment -name VERILOG_MACRO "\([A-Z0-9_]*=[0-9]*\)"/-D\1/p' PCjr_DE25.qsf | grep -v MISTER | tr '\n' ' ')
+K=rtl/KFPC-XT/HDL; X=rtl/video
+INC="-I$O/inc -I. -Irtl/8088 -Irtl/video -Irtl/common"
+prove() { # NAME TOP GOLD-FILES GATE-FILES [YOSYS-COMMAND;]: true if yosys proves them equal
+	for t in gold gate; do
+		[ $t = gold ] && { l=$3; m=; } || { l=$4; m=-DMISTER_DE25=1; }
+		# registers declared in a block without a name have no name yosys can match: such blocks get one, in copies
+		s=; for g in $l; do h=$O/$t/$(basename "$g"); s="$s $h"
+			python3 -I -c "
+import re, sys, itertools
+n = itertools.count()
+s = open(sys.argv[1], newline='').read()
+open(sys.argv[2], 'w', newline='').write(re.sub(r'\\bbegin(?=[ \\t]*\\r?\\n[ \\t]*reg\\b)', lambda m: 'begin : named_%d' % next(n), s))" "$g" "$h"; done
+		echo "read_slang --std 1800-2017 --single-unit --allow-use-before-declare --error-limit 0 --unroll-limit 200000 $INC $D $m --top $2 $s"
+		echo "hierarchy -top $2; proc -norom; flatten; ${5:-} setundef -zero -undriven; async2sync; memory -nomap; memory_map c:*bit_select* c:*_weight* c:*proc_rom*; opt_clean; rename $2 $t; design -stash $t"
+	done > "$O/$1.ys"
+	cat >> "$O/$1.ys" <<EOF
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+equiv_make gold gate equiv
+hierarchy -top equiv
+opt_clean
+equiv_struct
+equiv_simple -short
+equiv_simple -seq 3
+equiv_induct -seq 4
+equiv_status -assert
+EOF
+	timeout 900 yosys -m slang -s "$O/$1.ys" > "$O/$1.log" 2>&1
+}
+check() { # NAME TOP GOLD-FILES [GATE-FILES [YOSYS-COMMAND;]]
+	case "$only" in ''|"$1") ;; *) return 0;; esac
+	n=$((n+1))
+	if prove "$1" "$2" "$3" "${4:-$3}" "${5:-}"; then echo "ok   $1: $(grep -o 'Of those cells [0-9]* are proven.*\|Equivalence successfully proven.*' "$O/$1.log" | tr '\n' ' ')"
+	else echo "FAIL $1"; grep -E 'ERROR|error:|are proven' "$O/$1.log" | head -4; grep -E '^ *Unproven' "$O/$1.log" | head -12; f=1; fi
+}
+# the packages with "function automatic": this front end stops at a static one
+mkdir -p "$O/inc" "$O/gold" "$O/gate"
+for t in gold gate; do cp rtl/8088/microcode.mem $X/cga.hex $X/splash.hex rtl/common/font0.hex rtl/common/msg.bin "$O/$t/"; done
+for g in $K/KF8237/HDL/KF8237_Common_Package.svh $K/KF8259/HDL/KF8259_Common_Package.svh; do
+	sed 's/^\( *\)function logic/\1function automatic logic/' "$g" > "$O/inc/$(basename "$g")"; done
+L7=$(ls $K/KF8237/HDL/*.sv | tr '\n' ' '); L9=$(ls $K/KF8259/HDL/*.sv | tr '\n' ' ')
+check KF8237 KF8237 "$L7" "$O/inc/KF8237_Common_Package.svh $L7"
+check KF8259 KF8259 "$L9" "$O/inc/KF8259_Common_Package.svh $L9"
+check Bus_Arbiter BUS_ARBITER "$K/Bus_Arbiter.sv $K/KF8288/HDL/KF8288.sv $L7" "$O/inc/KF8237_Common_Package.svh $K/Bus_Arbiter.sv $K/KF8288/HDL/KF8288.sv $L7"
+check XT_CE_Generator XT_CE_Generator "$K/XT_CE_Generator.sv"
+check video_monochrome_converter video_monochrome_converter "$X/video_monochrome_converter.sv"
+check MSMouseWrapper MSMouseWrapper rtl/common/MSMouseWrapper.v
+check floppy floppy "rtl/common/floppy.v rtl/common/simple_fifo.v"
+check hps_ext hps_ext rtl/hps_ext.v
+check i8088 i8088 "$(ls rtl/8088/*.v | tr '\n' ' ')"
+# The four clock enables: upstream declares the sum with its value inside always, which IEEE 1800 (6.21) sets once; the port has
+# it at module scope. The blocks must be the same text otherwise; rtc is then proven with the sums at module scope in both.
+case "$only" in ''|rtc) n=$((n+1))
+	if python3 -I - "$O" <<'PYEOF'
+import re, sys
+tot = 0
+for f, want in (('rtl/KFPC-XT/HDL/Peripherals.sv', 2), ('rtl/KFPC-XT/HDL/rtc.v', 2)):
+    s = open(f, newline='').read().replace('\r', '')
+    k = 0
+    def pair(m):
+        global tot
+        a, b = m.groups()
+        n = re.match(r'\s*reg \[27:0\] (sum_\w+) = 28\'d0;[^\n]*\n', a)
+        x = a[n.end():].replace(n.group(1), 'sum')
+        y, c = re.subn(r'reg \[27:0\] sum = 0;', '', b)
+        assert c == 1 and x.split() == y.split(), (f, n.group(1))
+        tot += 1
+        return a
+    s, k = re.subn(r'`ifdef MISTER_DE25\n((?:(?!`).|`(?!else|endif)|\n)*?reg \[27:0\] sum_(?:(?!`else)(?:.|\n))*)`else\n((?:(?!`endif)(?:.|\n))*)`endif\n', pair, s)
+    assert k == want, (f, k)
+    if f.endswith('rtc.v'): open(sys.argv[1] + '/rtc_gold.v', 'w').write(s)
+print('ok   %d clock enables: the same text but for the place of the declaration' % tot)
+PYEOF
+	then check rtc rtc "$O/rtc_gold.v rtl/common/simple_ram.v" "$K/rtc.v rtl/common/simple_ram.v"
+	else echo "FAIL the clock enables' text"; f=1; fi;;
+esac
+if [ -z "$only" ]; then     # the control: one operator changed in the port's text
+	sed 's/PS2R_STM<=PS2R_STM+1;/PS2R_STM<=PS2R_STM+2;/' rtl/common/MSMouseWrapper.v > "$O/MSMouseWrapper.v"
+	if prove fault MSMouseWrapper rtl/common/MSMouseWrapper.v "$O/MSMouseWrapper.v"; then echo "FAIL the planted fault was not found"; f=1
+	elif grep -q 'Unproven.*PS2R_STM' "$O/fault.log"; then echo "ok   fault found: $(grep -m1 'Unproven.*PS2R_STM' "$O/fault.log")"
+	else echo "FAIL the planted fault failed without its message"; tail -3 "$O/fault.log"; f=1; fi
+fi
+[ $n -gt 0 ] || { echo "FAIL no such module"; f=1; }
+[ $f = 0 ] && echo "PASSED: pcjr_equiv, $n modules" || { echo "FAILED: pcjr_equiv"; exit 1; }

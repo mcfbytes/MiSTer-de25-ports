@@ -1,0 +1,25 @@
+diff --git a/rtl/floppy_write_committer.v b/rtl/floppy_write_committer.v
+index 38cc598c57559700126bfadb1c145e430093a703..456b680363732a42801ba133088ce6659daf09ec 100644
+--- a/rtl/floppy_write_committer.v
++++ b/rtl/floppy_write_committer.v
+@@ -59,6 +59,10 @@ module floppy_write_committer
+ 	output     [21:0] committed_addr  // = base_addr; stable from capture through `done`
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg [21:0] base_addr;
++`endif
+ 	assign committed_addr = base_addr;
+ 
+ localparam IDLE       = 3'd0,
+@@ -71,7 +75,9 @@ reg [2:0] state;
+ 
+ assign busy = (state != IDLE);
+ 
++`ifndef MISTER_DE25
+ reg [21:0] base_addr;
++`endif
+ reg [7:0]  word_idx; // 0..255 (512 bytes / 2)
+ reg [7:0]  byte_lo;
+ 

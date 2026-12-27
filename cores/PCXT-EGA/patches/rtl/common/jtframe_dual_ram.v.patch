@@ -1,0 +1,37 @@
+diff --git a/rtl/common/jtframe_dual_ram.v b/rtl/common/jtframe_dual_ram.v
+index d2ae10e634ec4f4b9a7943205f3ede5a42b558f4..cf6dd4d3d925872b70dc867f81104559ffc4e39b 100644
+--- a/rtl/common/jtframe_dual_ram.v
++++ b/rtl/common/jtframe_dual_ram.v
+@@ -134,6 +134,24 @@ generate
+                 .q_b      ( q1      )
+             );
+         end else begin
++`ifdef MISTER_DE25
++            // no user built here writes port 1, and all have one clock: a form that fits an M20K. The avatars would write it
++`ifdef JTFRAME_AVATARS
++            MISTER_DE25_jtframe_dual_ram_has_no_port_1_write stop_the_build();
++`endif
++            reg [dw-1:0] qq0, qq1;
++            (* ramstyle = "M20K, no_rw_check" *) reg [dw-1:0] mem[0:(2**aw)-1];
++
++            assign { q0, q1 } = { qq0, qq1 };
++
++            always @(posedge clk0) begin
++                if(cen0) begin
++                    qq0 <= mem[addr0];
++                    if(we0) mem[addr0] <= data0;
++                end
++                if(cen1) qq1 <= mem[addr1];
++            end
++`else
+             reg [dw-1:0] qq0, qq1;
+             (* ramstyle = "no_rw_check" *) reg [dw-1:0] mem[0:(2**aw)-1];
+ 
+@@ -148,6 +166,7 @@ generate
+                 qq1 <= mem[addr1];
+                 if(we1) mem[addr1] <= data1;
+             end
++`endif
+ 
+             /* verilator lint_off WIDTH */
+             `ifdef SIMULATION

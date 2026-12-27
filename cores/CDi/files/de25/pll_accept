@@ -1,0 +1,2 @@
+# <IP>|<output>|<its MHz>|<reason>: PLL outputs that are not exactly the frequency asked for (de25/tools/build.sh, ipgen)
+de25_pll_core|1|6.615385|2580/390 MHz: the DE10 PLL's own 6.615384 is this ratio cut to six decimals, 0.09 ppm away

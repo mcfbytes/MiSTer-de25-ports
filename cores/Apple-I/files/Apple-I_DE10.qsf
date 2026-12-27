@@ -1,0 +1,2 @@
+# Not a project to build: it leads de25/tools/port-check.py, which reads the root only, to the DE10 project.
+source boards/MiSTer/Apple-I.qsf

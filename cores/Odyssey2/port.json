@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Odyssey2_MiSTer",
+  "commit": "3ea6a6119e7d55e3c485f77e51c7d083ec2e1f7e"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "76ce8e05a6995ecf865546fa0f9f45beea9222f8"
+}

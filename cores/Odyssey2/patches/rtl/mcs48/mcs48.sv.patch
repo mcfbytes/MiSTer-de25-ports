@@ -1,0 +1,14 @@
+diff --git a/rtl/mcs48/mcs48.sv b/rtl/mcs48/mcs48.sv
+index 460230fabfcc3a5400fe8631edc5fe04c744661c..250fe5e644003482691ea934ebdeb268fb2e7cfb 100644
+--- a/rtl/mcs48/mcs48.sv
++++ b/rtl/mcs48/mcs48.sv
+@@ -19,7 +19,9 @@
+ // byte comes back at t = 3 of the following cycle, from the mask ROM or, with
+ // PSEN, from BUS. Each instruction starts at that t = 3 edge.
+ 
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses "input logic" under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ module mcs48 #(
+ 	parameter integer VARIANT  = 8048,                   // 8048, 8049, 8035, 8039

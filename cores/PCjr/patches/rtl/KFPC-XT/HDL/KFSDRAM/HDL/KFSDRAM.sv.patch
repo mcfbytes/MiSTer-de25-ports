@@ -1,0 +1,122 @@
+diff --git a/rtl/KFPC-XT/HDL/KFSDRAM/HDL/KFSDRAM.sv b/rtl/KFPC-XT/HDL/KFSDRAM/HDL/KFSDRAM.sv
+index e847b8e70db981e9fc279142b5553fcd6841c6f2..9eaeb3a4e4c67e7467f92c0e18d13400ae711950 100644
+--- a/rtl/KFPC-XT/HDL/KFSDRAM/HDL/KFSDRAM.sv
++++ b/rtl/KFPC-XT/HDL/KFSDRAM/HDL/KFSDRAM.sv
+@@ -47,8 +47,16 @@ module KFSDRAM #(
+     output  logic                               sdram_we,
+     output  logic   [sdram_bank_width-1:0]      sdram_ba,
+     input   logic   [sdram_data_width-1:0]      sdram_dq_in,
++`ifdef MISTER_DE25
++    output  logic   [sdram_data_width-1:0]      sdram_dq_o,
++`else
+     output  logic   [sdram_data_width-1:0]      sdram_dq_out,
++`endif
++`ifdef MISTER_DE25
++    output  logic   [sdram_data_width-1:0]      sdram_dq_io_n     // one register per pin, 0 = drive
++`else
+     output  logic                               sdram_dq_io
++`endif
+ );
+ 
+     `define ROW_ADDRESS_TOP         (sdram_col_width + sdram_row_width - 1)
+@@ -66,6 +74,10 @@ module KFSDRAM #(
+     logic   [sdram_col_width-1:0]       read_counter;
+     logic                               send_cmd_timing;
+     logic                               end_read_cmd;
++`ifdef MISTER_DE25
++    logic                               sdram_dq_io;              // the DE10's one enable: not used here
++    logic   [sdram_data_width-1:0]      sdram_dq_out;             // the DE10's register, with a reset: not used here
++`endif
+ 
+     //
+     // State Machine
+@@ -87,7 +99,11 @@ module KFSDRAM #(
+                     next_state = INIT_CBR_2;
+             end
+             INIT_CBR_2: begin
++`ifdef MISTER_DE25
++                if (state_counter == 16'd48 + sdram_trc)    // seven refreshes, eight with INIT_CBR_1
++`else
+                 if (state_counter == sdram_trc)
++`endif
+                     next_state = MRS;
+             end
+             MRS: begin
+@@ -157,10 +173,25 @@ module KFSDRAM #(
+     //
+     // Reflesh Counter
+     //
++`ifdef MISTER_DE25
++    // 1 while the pins show a refresh. The command registers then feed the pins alone and can sit in the I/O cells
++    logic   refresh_sent;
++    always_ff @(posedge sdram_clock, posedge sdram_reset) begin
++        if (sdram_reset)
++            refresh_sent    <= 1'b0;
++        else
++            refresh_sent    <= (((state == INIT_CBR_1) || (state == REFRESH)) && (state_counter == 0))
++                            || ((state == INIT_CBR_2) && (state_counter[2:0] == 3'd0));
++    end
++`endif
+     always_ff @(posedge sdram_clock, posedge sdram_reset) begin
+         if (sdram_reset)
+             refresh_counter <= 0;
++`ifdef MISTER_DE25
++        else if (refresh_sent)
++`else
+         else if ((~sdram_cs) && (~sdram_ras) & (~sdram_cas) & (sdram_we))
++`endif
+             refresh_counter <= 0;
+         else if (refresh_counter != sdram_force_refresh)
+             refresh_counter <= refresh_counter + 16'h01;
+@@ -209,7 +240,17 @@ module KFSDRAM #(
+     //
+     // Output
+     //
++`ifdef MISTER_DE25
++    // the reset on the clock's edge: an asynchronous one does not reach the registers in this chip's I/O cells
++    initial begin
++        sdram_address   = 0;
++        sdram_ba        = 0;
++        {sdram_cke, sdram_cs, sdram_ras, sdram_cas, sdram_we} = 5'b01111;
++    end
++    always @(posedge sdram_clock) begin
++`else
+     always_ff @(posedge sdram_clock, posedge sdram_reset) begin
++`endif
+         if (sdram_reset) begin
+             sdram_address   <= 0;
+             sdram_cke       <= 1'b0;
+@@ -262,8 +303,13 @@ module KFSDRAM #(
+                     sdram_address   <= 0;
+                     sdram_cke       <= 1'b1;
+                     sdram_cs        <= 1'b0;
++`ifdef MISTER_DE25
++                    sdram_ras       <= (state_counter[2:0] == 3'd0) ? 1'b0 : 1'b1;    // every 8 clocks
++                    sdram_cas       <= (state_counter[2:0] == 3'd0) ? 1'b0 : 1'b1;
++`else
+                     sdram_ras       <= (send_cmd_timing) ? 1'b0 : 1'b1;
+                     sdram_cas       <= (send_cmd_timing) ? 1'b0 : 1'b1;
++`endif
+                     sdram_we        <= 1'b1;
+                     sdram_ba        <= 0;
+                     sdram_dq_out    <= 0;
+@@ -404,6 +450,19 @@ module KFSDRAM #(
+     end
+ 
+ 
++`ifdef MISTER_DE25
++    // the values sdram_dq_io and sdram_dq_out have above, in the same cycle, from a register of its own for each data pin
++    // no reset: with one, the fitter fails in the I/O cell. State is not WRITE in reset, so the pins let go at the next clock
++    (* preserve *) logic [sdram_data_width-1:0] dq_io_q = {sdram_data_width{1'b1}};
++    (* preserve *) logic [sdram_data_width-1:0] dq_o_q  = {sdram_data_width{1'b0}};
++    always_ff @(posedge sdram_clock) begin
++        dq_io_q <= {sdram_data_width{state != WRITE}};
++        dq_o_q  <= state == WRITE ? data_in : {sdram_data_width{1'b0}};
++    end
++    assign sdram_dq_o    = dq_o_q;
++    assign sdram_dq_io_n = dq_io_q;
++
++`endif
+     //
+     // Status
+     //

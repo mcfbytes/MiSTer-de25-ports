@@ -1,0 +1,37 @@
+diff --git a/rtl/ARM6/ARM6_RB.sv b/rtl/ARM6/ARM6_RB.sv
+index 30ede40d3476426518d2e13d7f1edbac18b130ae..f509b85e8cfe7d54dac3d7afd19437812ecceb4e 100644
+--- a/rtl/ARM6/ARM6_RB.sv
++++ b/rtl/ARM6/ARM6_RB.sv
+@@ -1,6 +1,8 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 
+ module ARM6_RB (
+ 	input             CLK,
+@@ -211,7 +213,11 @@ module ARM6_RB_RAM (
+ 	output     [31:0] RB_Q
+ );
+ 		
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component_a (
++`else
+ 	altdpram	altdpram_component_a (
++`endif
+ 				.data (W_D),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -248,7 +254,11 @@ module ARM6_RB_RAM (
+ 		altdpram_component_a.wrcontrol_aclr = "OFF",
+ 		altdpram_component_a.wrcontrol_reg = "INCLOCK";
+ 		
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component_b (
++`else
+ 	altdpram	altdpram_component_b (
++`endif
+ 				.data (W_D),
+ 				.inclock (CLK),
+ 				.outclock (CLK),

@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/gamemaster2.sv b/rtl/msx/msx_slots/mappers/gamemaster2.sv
+index 2645ce57f910caa7dde227dcd6f576704be9eadb..06c5e31dc30f5c2ee0f0eca30793d2c999cde1f5 100644
+--- a/rtl/msx/msx_slots/mappers/gamemaster2.sv
++++ b/rtl/msx/msx_slots/mappers/gamemaster2.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_gamemaster2 (
+     cpu_bus_if.device_mp    cpu_bus,   // Interface for CPU communication
+     output MSX::mapper_out_t out,       // Mapper output, merged in mappers.sv

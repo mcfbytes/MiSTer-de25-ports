@@ -1,0 +1,24 @@
+diff --git a/rtl/KFPC-XT/HDL/XT_CE_Generator.sv b/rtl/KFPC-XT/HDL/XT_CE_Generator.sv
+index 9eaccf421fea417f5404bd5193a01f4d5fcf6c0a..797ab85c76071d3615cb260c020feb99515c5504 100644
+--- a/rtl/KFPC-XT/HDL/XT_CE_Generator.sv
++++ b/rtl/KFPC-XT/HDL/XT_CE_Generator.sv
+@@ -38,7 +38,9 @@ module XT_CE_Generator (
+ 
+     always_comb
+     begin
++`ifndef MISTER_DE25
+         cpu_phase_sum = {1'b0, cpu_phase_acc} + {1'b0, cpu_edge_num};
++`endif
+         peripheral_phase_sum = {1'b0, peripheral_phase_acc} + {1'b0, PERIPHERAL_CE_NUM};
+ 
+         cycle_accrate = 1'b1;
+@@ -83,6 +85,9 @@ module XT_CE_Generator (
+                 ram_read_wait_cycle = 2'd1;
+             end
+         endcase
++`ifdef MISTER_DE25
++        cpu_phase_sum = {1'b0, cpu_phase_acc} + {1'b0, cpu_edge_num};    // after the value it adds, not before
++`endif
+     end
+ 
+     always_ff @(posedge clock, posedge reset)

@@ -1,0 +1,55 @@
+diff --git a/rtl/sid/sid_filter.sv b/rtl/sid/sid_filter.sv
+index 6f8e875258b6dd47c6d67d4b08a674b7a73f9719..a1728b8e9fffdea8bd26593ec50885163dfda25a 100644
+--- a/rtl/sid/sid_filter.sv
++++ b/rtl/sid/sid_filter.sv
+@@ -37,12 +37,20 @@ module sid_filter
+ localparam signed [23:0] MIXER_DC_6581 = 24'((-1 << 20)/18);
+ 
+ // Clamp to 16 bits.
++`ifdef MISTER_DE25
++function automatic signed [15:0] clamp(input signed [16:0] x);
++`else
+ function signed [15:0] clamp(wire signed [16:0] x);
++`endif
+ 	clamp = ^x[16:15] ? {x[16], {15{x[15]}}} : x[15:0];
+ endfunction
+ 
+ // Clamp to 18 bits, for the widened (+2 fractional bits) integrators.
++`ifdef MISTER_DE25
++function automatic signed [17:0] clamp18(input signed [18:0] x);
++`else
+ function signed [17:0] clamp18(wire signed [18:0] x);
++`endif
+ 	clamp18 = ^x[18:17] ? {x[18], {17{x[17]}}} : x[17:0];
+ endfunction
+ 
+@@ -55,7 +63,11 @@ endfunction
+ localparam [15:0]        COMP_KNEE = 16'd3000;
+ localparam [4:0]         COMP_HG   = 5'd6;
+ localparam signed [16:0] DC_LP     = -17'sd3840;
++`ifdef MISTER_DE25
++function signed [15:0] compress(input signed [15:0] x);
++`else
+ function signed [15:0] compress(wire signed [15:0] x);
++`endif
+ 	logic [15:0] ax, over, comp;
+ 	ax = x[15] ? 16'(-x) : x;
+ 	over = ax - COMP_KNEE;
+@@ -123,11 +135,17 @@ end
+ 
+ 
+ // Filter
++`ifdef MISTER_DE25
++reg signed [17:0] vi = 0;   // wide-scale (signal<<2) input for 18-bit state
++reg signed [15:0] vd = 0;
++`endif
+ always @(posedge clk) begin
+ 	reg [10:0] _1_Q_lsl10;
+ 
++`ifndef MISTER_DE25
+ 	reg signed [17:0] vi = 0;   // wide-scale (signal<<2) input for 18-bit state
+ 	reg signed [15:0] vd = 0;
++`endif
+ 
+ 	case (state)
+ 		2:	begin

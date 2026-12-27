@@ -1,0 +1,23 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..4874ab604039628af59bade7b3e06649f90912e1 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,12 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The VC4000 core's files for the DE25-Nano build: files.qip's, packages first. The *_a5.vhd files stand in for the
++# files of the same name in rtl/s2650 (de25/NOTES.md, "VHDL"), pll.sv for the Cyclone V PLL, ram_a5.* carry dpram.
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/ram_a5.vhd ] -library work
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/base/base_pack.vhd ] -library work
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/s2650/sgs2650_pack.vhd ] -library work
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/sgs2650_a5.vhd ] -library work
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) ../rtl/s2650/sgs2636.vhd ] -library work
++set_global_assignment -name VHDL_FILE          [file join $::quartus(qip_path) rtl/vc4000_core_a5.vhd ] -library work
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../vc4000.sv ]

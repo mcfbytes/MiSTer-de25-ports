@@ -1,0 +1,85 @@
+diff --git a/rtl/video/ega_top.v b/rtl/video/ega_top.v
+index 818e03f93f9ab2ba5f47cf718fdd33f0b92b7f48..74a5e752df102679f77b8f5da8d281b2e8bd5091 100644
+--- a/rtl/video/ega_top.v
++++ b/rtl/video/ega_top.v
+@@ -18,6 +18,9 @@ module ega_top(
+     input bus_aen,
+     output [15:0] ega_fetch_addr,
+     output ega_fetch_en,
++`ifdef MISTER_DE25
++    output ega_fetch_ahead_en,          // the private VGA rasters' reads: ega_fetch_addr is two clocks early for them
++`endif
+     input [7:0] ega_plane0_data,
+     input [7:0] ega_plane1_data,
+     input [7:0] ega_plane2_data,
+@@ -32,6 +35,9 @@ module ega_top(
+     input ega_text_data_valid,
+     output [15:0] vga_framebuffer_addr,
+     output vga_framebuffer_read_en,
++`ifdef MISTER_DE25
++    output vga_framebuffer_ahead_en,    // the same for vga_framebuffer_addr
++`endif
+     input [7:0] vga_framebuffer_pixel,
+     input vga_framebuffer_data_valid,
+     input cpu_mem_select,
+@@ -635,6 +641,9 @@ module ega_top(
+         .nCS(~ega_crtc_cs),
+         .R_nW(bus_iow_l),
+         .RS(bus_a[0]),
++`ifdef MISTER_DE25
++        .nCLKEN(1'b0),          // open upstream, which Quartus Standard takes as 0
++`endif
+         .DI(bus_d),
+         .DO(ega_crtc_data_out),
+         .hblank(ega_hblank_crtc),
+@@ -814,6 +823,10 @@ module ega_top(
+ 
+     wire [15:0] vga_planar16_vram_addr;
+     wire        vga_planar16_vram_read_en;
++`ifdef MISTER_DE25
++    wire        vga_planar16_vram_ahead_en;
++    wire        vga_unchained_vram_ahead_en;
++`endif
+     wire [3:0]  vga_planar16_plane_index;
+     wire        vga_planar16_pixel_valid;
+     wire        vga_planar16_de;
+@@ -923,6 +936,9 @@ module ega_top(
+         .crt_v_offset           (crt_v_offset),
+         .framebuffer_addr       (vga_framebuffer_addr),
+         .framebuffer_read_en    (vga_framebuffer_read_en),
++`ifdef MISTER_DE25
++        .framebuffer_ahead_en   (vga_framebuffer_ahead_en),
++`endif
+         .framebuffer_pixel      (vga_framebuffer_pixel),
+         .framebuffer_data_valid (vga_framebuffer_data_valid),
+         .dac_index              (vga_packed_dac_index),
+@@ -956,6 +972,9 @@ module ega_top(
+         .split_panning_suppress(ega_attr_split_panning_suppress),
+         .vram_addr          (vga_unchained_vram_addr),
+         .vram_read_en       (vga_unchained_vram_read_en),
++`ifdef MISTER_DE25
++        .vram_ahead_en      (vga_unchained_vram_ahead_en),
++`endif
+         .vram_plane0        (ega_plane0_data),
+         .vram_plane1        (ega_plane1_data),
+         .vram_plane2        (ega_plane2_data),
+@@ -990,6 +1009,9 @@ module ega_top(
+         .split_panning_suppress(ega_attr_split_panning_suppress),
+         .vram_addr          (vga_planar16_vram_addr),
+         .vram_read_en       (vga_planar16_vram_read_en),
++`ifdef MISTER_DE25
++        .vram_ahead_en      (vga_planar16_vram_ahead_en),
++`endif
+         .vram_plane0        (ega_plane0_data),
+         .vram_plane1        (ega_plane1_data),
+         .vram_plane2        (ega_plane2_data),
+@@ -1264,6 +1286,9 @@ module ega_top(
+                           vga_unchained256_active ? vga_unchained_vram_read_en :
+                           ((!vga_private_active && ega_display_sel) ?
+                            (ega_graphics_mode_active & ega_ce_crt_fetch_early & ega_display_enable_render) : 1'b0);
++`ifdef MISTER_DE25
++    assign ega_fetch_ahead_en = vga_planar16_active ? vga_planar16_vram_ahead_en : vga_unchained_vram_ahead_en;
++`endif
+     assign ega_text_fetch_en = !vga_private_active & ega_display_sel & ega_text_mode_active &
+                                !ega_splash_active & ega_text_fetch_en_raw;
+     assign ega_plane_write_mask_out = ega_plane_write_mask;

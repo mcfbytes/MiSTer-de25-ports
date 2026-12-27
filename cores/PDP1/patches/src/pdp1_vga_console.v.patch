@@ -1,0 +1,134 @@
+diff --git a/src/pdp1_vga_console.v b/src/pdp1_vga_console.v
+index e2571dd054dd7402d6438b849e40f8913de58b66..270209f0b5901095da2c1b4345a0bfe2a3ae4df5 100644
+--- a/src/pdp1_vga_console.v
++++ b/src/pdp1_vga_console.v
+@@ -2,6 +2,10 @@
+ `timescale 1 ps / 1 ps
+ // synopsys translate_on
+ 
++`ifdef MISTER_DE25
++`include "definitions.v"
++`endif
++
+ module pdp1_vga_console (
+   input clk,                                                   /* Clock input, 108 MHz */
+ 
+@@ -39,6 +43,15 @@ parameter
+    bulb                          = 1'b0,
+    switch                        = 1'b1;
+ 
++`ifdef MISTER_DE25
++/* Declared before the tasks and the instance that use them */
++wire [31:0] bg_data;       
++reg [15:0] bg_address;
++reg [7:0] pixel_r, pixel_g, pixel_b;
++reg [10:0] current_y, current_x;
++reg selected_switch = 1'b0;
++`endif
++
+ //////////////////  FUNCTIONS  ////////////////////
+    
+ function [0:0] is_circle_12;                                   /* Lookup tables to decide if a (x, y) coordinate is within a circle (r = 12). */
+@@ -106,8 +119,15 @@ task draw_element;
+  input [4:0] bulb_y;
+  input [0:0] direction;          
+  input elem_type;
++`ifdef MISTER_DE25
++ /* The bit's number modulo 32: from column 32 on the full sum is 32 too high (de25/NOTES.md) */
++ reg [4:0] n;
++`endif
+  
+  begin         
++`ifdef MISTER_DE25
++ n = width - 1'b1 + bulb_x - current_x[9:5] + bulb_y - current_y[9:5];
++`endif
+  
+  if ((~direction && (current_y[10:5]  == bulb_y && (current_x[10:5] >= bulb_x && current_x[10:5] < bulb_x + width))) 
+    || (direction && (current_x[10:5]  == bulb_x && (current_y[10:5] >= bulb_y && current_y[10:5] < bulb_y + width)))
+@@ -117,9 +137,15 @@ task draw_element;
+       if (is_circle_12(current_x[4:0], current_y[4:0]))
+          begin                                              
+             /* In case the power switch is not on, prevent any of the bulbs being drawn as lit. It is inverted logic (0 active) */
++`ifdef MISTER_DE25
++            pixel_r <= ~`power_switch & register[n] ? 8'h88 : 8'haa;
++            pixel_g <= ~`power_switch & register[n] ? 8'hff : 8'haa;
++            pixel_b <= ~`power_switch & register[n] ? 8'h88 : 8'haa;
++`else
+             pixel_r <= ~`power_switch & register[width - 1'b1 + bulb_x - current_x[9:5] + bulb_y - current_y[9:5]] ? 8'h88 : 8'haa;
+             pixel_g <= ~`power_switch & register[width - 1'b1 + bulb_x - current_x[9:5] + bulb_y - current_y[9:5]] ? 8'hff : 8'haa;
+             pixel_b <= ~`power_switch & register[width - 1'b1 + bulb_x - current_x[9:5] + bulb_y - current_y[9:5]] ? 8'h88 : 8'haa;                                                                                                                            
++`endif
+          end
+     end
+          
+@@ -129,7 +155,11 @@ task draw_element;
+       if (current_x[4:0] > 5'd13 && current_x[4:0] < 5'd18 )                                                       /* Switch lever */
+          { pixel_r, pixel_g, pixel_b } <= { 8'h44, 8'h44, 8'h44 };
+          
++`ifdef MISTER_DE25
++      if (is_circle_8(current_x[4:0], current_y[4:0], register[n]))           /* Switch knob, comes after lever so it's a layer 'above' */
++`else
+       if (is_circle_8(current_x[4:0], current_y[4:0], register[width - 1'b1 - current_x[9:5] + bulb_x]))           /* Switch knob, comes after lever so it's a layer 'above' */
++`endif
+          { pixel_r, pixel_g, pixel_b } <= selected_switch ? { 8'hff, 8'hff, 8'hff } : { 8'haa, 8'haa, 8'haa };
+       
+    end                     
+@@ -140,7 +170,11 @@ task draw_element;
+       if (current_y[4:0] > 5'd13 && current_y[4:0] < 5'd18 )                                                                        
+          { pixel_r, pixel_g, pixel_b } <= { 8'h44, 8'h44, 8'h44 };
+          
++`ifdef MISTER_DE25
++      if (is_circle_8(current_y[4:0], current_x[4:0], register[n]))
++`else
+       if (is_circle_8(current_y[4:0], current_x[4:0], register[width - 1'b1 - current_y[9:5] + bulb_y]))                            
++`endif
+          { pixel_r, pixel_g, pixel_b } <= selected_switch ? { 8'hff, 8'hff, 8'hff } : { 8'haa, 8'haa, 8'haa };
+       
+    end                     
+@@ -159,15 +193,19 @@ console_bg_image bg_image(
+ 
+ ////////////////////  WIRES  //////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] bg_data;       
++`endif
+ 
+ 
+ //////////////////  REGISTERS  ////////////////////
+ 
++`ifndef MISTER_DE25
+ reg [15:0] bg_address;                                         /* Address register for the console background image data */
+ reg [7:0] pixel_r, pixel_g, pixel_b;                           /* RGB intensity values */
+ 
+ reg [10:0] current_y, current_x;                               /* Current pixel location relative to the visible part of image */  
++`endif
+                                                                           
+ reg inside_visible_area = 1'b0;                                /* Indicator if current horizontal/vertical counters are inside visible area */
+ 
+@@ -177,7 +215,9 @@ reg [31:0] BUS_copy;
+ 
+ reg old_console_switch_strobe;                                 /* Detect positive edge in switch toggle signal */
+ reg old_old_console_switch_strobe;                             /* Same value, two clock cycles ago (different clock domains, to give signal time to rise) */
++`ifndef MISTER_DE25
+ reg selected_switch = 1'b0;                                    /* Indicate the current switch as selected */
++`endif
+       
+ 
+ ////////////////  ALWAYS BLOCKS  //////////////////
+@@ -227,9 +267,16 @@ always @(posedge clk) begin
+    if (~old_old_console_switch_strobe && old_console_switch_strobe)        /* Switch was pressed, positive edge detection */
+       case (selected_ptr_y)                        
+          /* No two groups of switches are in the same row, so it's possible to tell them apart that way */
++`ifdef MISTER_DE25
++         /* A cursor outside the row changes nothing: no bit has that number */
++         5'd21: if (6'd20 - selected_ptr_x < 6'd18) test_word[6'd20 - selected_ptr_x] <= ~test_word[6'd20 - selected_ptr_x];
++         5'd19: if (6'd20 - selected_ptr_x < 6'd18) test_address[6'd20 - selected_ptr_x] <= ~test_address[6'd20 - selected_ptr_x];
++         5'd14: if (6'd36 - selected_ptr_x < 6'd6)  sense_switches[6'd36 - selected_ptr_x] <= ~sense_switches[6'd36 - selected_ptr_x];
++`else
+          5'd21: test_word[6'd20 - selected_ptr_x] <= ~test_word[6'd20 - selected_ptr_x];           /* width - selected_ptr_x + switch x_offset - 1 */
+          5'd19: test_address[6'd20 - selected_ptr_x] <= ~test_address[6'd20 - selected_ptr_x];
+          5'd14: sense_switches[6'd36 - selected_ptr_x] <= ~sense_switches[6'd36 - selected_ptr_x];                            
++`endif
+       endcase
+ 
+    ///////////////////  DRAW BULBS  /////////////////////

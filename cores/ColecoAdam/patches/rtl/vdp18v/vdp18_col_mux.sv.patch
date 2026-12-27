@@ -1,0 +1,28 @@
+diff --git a/rtl/vdp18v/vdp18_col_mux.sv b/rtl/vdp18v/vdp18_col_mux.sv
+index 0be5d16424531ff817c0e45401fa9f3cd4b2a649..4932b67e40029cf3780d93c4ea4c3598e3a501d0 100644
+--- a/rtl/vdp18v/vdp18_col_mux.sv
++++ b/rtl/vdp18v/vdp18_col_mux.sv
+@@ -126,7 +126,11 @@ module vdp18_col_mux
+   //   output registers.
+   //
+ 
++`ifdef MISTER_DE25
++  localparam logic [7:0] compat_rgb_table_c[16][3] = // a variable without a driver could be tied to 0
++`else
+   const logic [7:0] compat_rgb_table_c[16][3] =
++`endif
+                     '{'{  0,   0,   0},                    // Transparent
+                       '{  0,   0,   0},                    // Black
+                       '{ 32, 192,  32},                    // Medium Green
+@@ -148,7 +152,11 @@ module vdp18_col_mux
+   //
+   // Refer to tms9928a.c of the MAME source distribution.
+   //
++`ifdef MISTER_DE25
++  localparam logic [7:0] full_rgb_table_c[16][3] =
++`else
+   const logic [7:0] full_rgb_table_c[16][3] =
++`endif
+                     '{'{  0,   0,   0},                    // Transparent
+                       '{  0,   0,   0},                    // Black
+                       '{ 33, 200,  66},                    // Medium Green

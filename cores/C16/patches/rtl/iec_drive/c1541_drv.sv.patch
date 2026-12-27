@@ -1,0 +1,86 @@
+diff --git a/rtl/iec_drive/c1541_drv.sv b/rtl/iec_drive/c1541_drv.sv
+index d645079621a12404686eac6c22fe91c13a377c0d..dfa46bb4077644120ecd43939e2466f2e197f5e8 100644
+--- a/rtl/iec_drive/c1541_drv.sv
++++ b/rtl/iec_drive/c1541_drv.sv
+@@ -66,6 +66,17 @@ module c1541_drv
+ 	input         sd_buff_wr
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire       act, busy, sd_busy;
++wire [7:0] gcr_di;
++wire [7:0] gcr_do, gcr_sd_buff_dout;
++wire       gcr_sync_n, gcr_byte_n, gcr_we;
++wire [7:0] dgcr_do, dgcr_sd_buff_dout;
++wire       dgcr_sync_n, dgcr_byte_n, dgcr_we;
++reg  [6:0] track;
++reg        save_track = 0;
++`endif
+ assign led = act | sd_busy;
+ 
+ reg        readonly = 0;
+@@ -87,7 +98,9 @@ end
+ wire       mode; // read/write
+ wire [1:0] stp;
+ wire       mtr;
++`ifndef MISTER_DE25
+ wire       act;
++`endif
+ wire [1:0] freq;
+ 
+ c1541_logic c1541_logic
+@@ -131,15 +144,21 @@ c1541_logic c1541_logic
+ 	.act(act)
+ );
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] gcr_di;
++`endif
+ wire        we = gcr_mode ? dgcr_we : gcr_we;
+ assign      sd_buff_din = gcr_mode ? dgcr_sd_buff_dout : gcr_sd_buff_dout;
+ 
++`ifndef MISTER_DE25
+ wire sd_busy;
++`endif
+ iecdrv_sync busy_sync(clk, busy, sd_busy);
+ 
++`ifndef MISTER_DE25
+ wire [7:0]  gcr_do, gcr_sd_buff_dout;
+ wire        gcr_sync_n, gcr_byte_n, gcr_we;
++`endif
+ 
+ c1541_gcr c1541_gcr
+ (
+@@ -166,8 +185,10 @@ c1541_gcr c1541_gcr
+ 	.sd_buff_wr(sd_ack & sd_buff_wr & ~gcr_mode)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] dgcr_do, dgcr_sd_buff_dout;
+ wire       dgcr_sync_n, dgcr_byte_n, dgcr_we;
++`endif
+ 
+ c1541_direct_gcr c1541_direct_gcr
+ (
+@@ -193,7 +214,9 @@ c1541_direct_gcr c1541_direct_gcr
+ 	.sd_buff_wr(sd_ack & sd_buff_wr & gcr_mode)
+ );
+ 
++`ifndef MISTER_DE25
+ wire busy;
++`endif
+ 
+ c1541_track c1541_track
+ (
+@@ -214,8 +237,10 @@ c1541_track c1541_track
+ 	.busy(busy)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [6:0] track;
+ reg       save_track = 0;
++`endif
+ always @(posedge clk) begin
+ 	reg       track_modified;
+ 	reg [6:0] track_num;

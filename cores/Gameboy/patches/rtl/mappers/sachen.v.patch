@@ -1,0 +1,55 @@
+diff --git a/rtl/mappers/sachen.v b/rtl/mappers/sachen.v
+index 230235759fe16c8d554c4f75c12cb715c2ad3c05..123d239db8c20e0c691f0034dd93ba6edbaa19ae 100644
+--- a/rtl/mappers/sachen.v
++++ b/rtl/mappers/sachen.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module sachen (
+ 	input         enable,
+ 
+@@ -8,7 +9,7 @@ module sachen (
+ 
+ 	input         savestate_load,
+ 	input [63:0]  savestate_data,
+-	inout [63:0]  savestate_back_b,
++	`MAPPER_INOUT [63:0]  savestate_back_b,
+ 
+ 	input [14:0]  cart_addr,
+ 	input         cart_a15,
+@@ -19,12 +20,12 @@ module sachen (
+ 	input         nCS,
+ 
+ 	input  [7:0]  cram_di,
+-	inout  [7:0]  cram_do_b,
+-	inout [16:0]  cram_addr_b,
++	`MAPPER_INOUT  [7:0]  cram_do_b,
++	`MAPPER_INOUT [16:0]  cram_addr_b,
+ 
+-	inout [22:0]  mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT [22:0]  mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -34,12 +35,12 @@ wire [16:0] cram_addr;
+ wire        has_battery;
+ wire [63:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 64'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(64'hZ);
+ 
+ // --------------------- CPU register interface ------------------
+ 

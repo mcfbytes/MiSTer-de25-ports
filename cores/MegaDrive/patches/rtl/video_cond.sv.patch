@@ -1,0 +1,62 @@
+diff --git a/rtl/video_cond.sv b/rtl/video_cond.sv
+index 5ac2978f41e4769045f312810b0fc45e75172b59..c9f75b15f92cba5d6a6716b7397a7e1bc769db1a 100644
+--- a/rtl/video_cond.sv
++++ b/rtl/video_cond.sv
+@@ -64,8 +64,13 @@ wire [11:0] aryt[16] = '{/* 248 */ 21,49,105,0, /* 256 */ 21,49,105,0, /* 320 */
+ 
+ always @(posedge clk) begin
+ 	if(border_en) begin
++`ifdef MISTER_DE25
++		arx <= (res_h[1] & h40corr) ? 12'd350 : 12'd320;
++		ary <= pal ? 12'd288 : 12'd239;
++`else
+ 		arx = (res_h[1] & h40corr) ? 12'd350 : 12'd320;
+ 		ary = pal ? 12'd288 : 12'd239;
++`endif
+ 	end
+ 	else begin
+ 		arx <= arxt[{res_h+(res_h[1]&h40corr),res_v}];
+@@ -81,6 +86,10 @@ wire hs_end   = ~hs_d & hs_in;
+ 
+ reg        hs_clean;
+ reg [12:0] hcnt;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg vde_brd, vde_nobrd;
++`endif
+ always @(posedge clk) begin
+ 	hcnt <= hcnt + 1'd1;
+ 
+@@ -118,7 +127,9 @@ always @(posedge clk) begin
+ 	ce_pix <= ~hs_in ? ce_pix_gen : hclk1_ce;
+ end
+ 
++`ifndef MISTER_DE25
+ reg vde_brd, vde_nobrd;
++`endif
+ reg hde_brd;
+ always @(posedge clk) begin
+ 	reg        pal_r;
+@@ -173,6 +184,11 @@ end
+ wire vbl = ~(border_en ? vde_brd : vde_nobrd);
+ wire hbl = ~(border_en ? hde_brd : vdp_de_h);
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [7:0] r_c, g_c, b_c;
++wire hs_c,vs_c,hblank_c,vblank_c;
++`endif
+ video_cleaner cleaner
+ (
+ 	.clk_vid(clk),
+@@ -198,8 +214,10 @@ video_cleaner cleaner
+ 	.VBlank_out(vblank_c)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] r_c, g_c, b_c;
+ wire hs_c,vs_c,hblank_c,vblank_c;
++`endif
+ 
+ cofi coffee
+ (

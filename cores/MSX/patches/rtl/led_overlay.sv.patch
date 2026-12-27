@@ -1,0 +1,16 @@
+diff --git a/rtl/led_overlay.sv b/rtl/led_overlay.sv
+index 78b2981ba806c1437b630987af494ddd9333eb97..d14ed9fc01fb342d737c206e93ba3512400e88bf 100644
+--- a/rtl/led_overlay.sv
++++ b/rtl/led_overlay.sv
+@@ -34,7 +34,11 @@ module led_overlay #(parameter logic [7:0] AUTO_FRAMES = 8'd180) (
+     localparam logic [8:0] BAR_UP = 9'd13;      // line above the bar, from the last line (4 lines under it)
+ 
+     // BEGIN labels: led_overlay_gen.py, do not edit.
++`ifdef MISTER_DE25
++    (* romstyle = "M20K" *) logic [11:0] rom_q;
++`else
+     (* romstyle = "M10K" *) logic [11:0] rom_q;
++`endif
+     logic [7:0] rom_a;
+     always_ff @(posedge clk)
+         case (rom_a)

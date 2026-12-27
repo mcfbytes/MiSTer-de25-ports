@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/PCjr_MiSTer",
+  "commit": "0c3e124bd36ae9b013036eadec0bb84bc2f5a377"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "d77ebd254043158362809837b8e5337c78c4a5a4"
+}

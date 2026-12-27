@@ -1,0 +1,38 @@
+diff --git a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Timing_And_Control.sv b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Timing_And_Control.sv
+index b9f939968c5cc7dffa9f63ea4bfbd582a8cc638f..88c636e167e436dd04c4a118951ef7068c076aa0 100644
+--- a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Timing_And_Control.sv
++++ b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Timing_And_Control.sv
+@@ -4,7 +4,9 @@
+ //
+ // Written by Kitune-san
+ //
++`ifndef MISTER_DE25    // de25/files_de25.qip lists the package once
+ `include "KF8237_Common_Package.svh"
++`endif
+ 
+ `define TRANSFER_TYPE_VERIFY    (2'b00)
+ `define TRANSFER_TYPE_WRITE     (2'b01)
+@@ -69,6 +71,11 @@ module KF8237_Timing_And_Control (
+     output  logic           end_of_process_n_out
+ );
+     import KF8237_Common_Package::bit2num;
++`ifdef MISTER_DE25
++    // no memory-to-memory transfer here: undriven upstream, which Quartus ties to 0
++    assign output_temporary_data = 1'b0;
++    assign temporary_register    = 8'h00;
++`endif
+ 
+     // State
+     typedef enum { SI, S0, S1, S2, S3, SW, S4 } state_t;
+@@ -76,7 +83,11 @@ module KF8237_Timing_And_Control (
+     state_t         state;
+     state_t         next_state;
+     logic           next_s4;
++`ifdef MISTER_DE25
++    wire    [1:0]   bit_select[4] = '{ 2'b00, 2'b01, 2'b10, 2'b11 };    // a table: a net, not a register nothing writes
++`else
+     logic   [1:0]   bit_select[4] = '{ 2'b00, 2'b01, 2'b10, 2'b11 };
++`endif
+     logic           memory_to_memory_enable;
+     logic           chanel_0_address_hold_enable;
+     logic           compressed_timing;

@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/kuc.sv b/rtl/msx/msx_slots/mappers/kuc.sv
+index 651d3bb14e7a506dd48f51ace4b2377d1260d438..0318d24453c8f22d7a40958acad936143b6ef2a0 100644
+--- a/rtl/msx/msx_slots/mappers/kuc.sv
++++ b/rtl/msx/msx_slots/mappers/kuc.sv
+@@ -23,6 +23,9 @@
+ //   BFFE/BFFF SCC mode: 5 SCC+, 4 SCC off
+ // A write reaches every function at once (registers, banks, DAC, flash), the flash with the
+ // address from before the write; only a write to the SCC goes nowhere else.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_kuc (
+     cpu_bus_if.device_mp     cpu_bus,
+     flash_bus_if.device_mp   flash_bus,

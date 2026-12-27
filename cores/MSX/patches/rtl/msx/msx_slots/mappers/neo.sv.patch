@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/neo.sv b/rtl/msx/msx_slots/mappers/neo.sv
+index dab577b793949116b5b5177f507c61c67924e828..fe78862a75e89a5222a6631df80984b7bf8cf069 100644
+--- a/rtl/msx/msx_slots/mappers/neo.sv
++++ b/rtl/msx/msx_slots/mappers/neo.sv
+@@ -22,6 +22,9 @@
+ //   registers are 12 bit: even address = bits 7-0, odd address = bits 11-8 (data bits 3-0)
+ //   address bits 15-14 are ignored when writing; C000-FFFF reads FF; reset sets all banks to 0
+ //   bank >= ROM banks wraps with mask (banks - 1), as openMSX RomBlocks::setRom
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_neo (
+     cpu_bus_if.device_mp     cpu_bus,
+     input  MSX::block_info_t block_info,

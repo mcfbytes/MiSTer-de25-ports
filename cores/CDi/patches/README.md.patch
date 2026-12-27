@@ -1,0 +1,22 @@
+diff --git a/README.md b/README.md
+index a88cf466c0f687d640a2d771094d4ca913324b55..1969d6b1d440e78b59900fe8e46d97ff1e11c039 100644
+--- a/README.md
++++ b/README.md
+@@ -83,6 +83,17 @@ by unplugging the current device and plugging in the next.
+ 
+ Note*: 2 controllers are an unusual state for a CD-i machine. Keep that in mind.
+ 
++## DE25-Nano
++
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5).
++**Status: ported, simulated in parts, built, starts on a board.**
++The DE10-Nano core is unchanged.
++
++* Quartus Prime Pro 26.3 project: `CDi_DE25`. How to build: `de25/README.md`.
++  Decisions, clocks, memory plan, size estimate, risks, open checks and the board test plan: `de25/NOTES.md`.
++* Same clocks as on the DE10-Nano, from one fixed PLL. The Digital Video Cartridge is included; its pictures are in the FPGA's own LPDDR4.
++* The board has no user port, so there is no SNAC and no infrared remote. Their options are not in the menu.
++
+ ## Troubleshooting
+ 
+ * My NTSC CRT television set is not getting a stable image

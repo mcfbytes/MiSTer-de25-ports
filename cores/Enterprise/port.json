@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Enterprise_MiSTer",
+  "commit": "86ed4fd6ac659cad58ce4d1c40042d02db98fa64"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "61b4ddbce35771828a71a6b6aa832e0e20f26191"
+}

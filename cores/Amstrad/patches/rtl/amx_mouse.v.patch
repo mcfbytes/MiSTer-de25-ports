@@ -1,0 +1,20 @@
+diff --git a/rtl/amx_mouse.v b/rtl/amx_mouse.v
+index 0b7d2e3651f1d862423e457f716b072a2db44c5c..47b867f1857549aed83c1e31545d0e78a933ac5a 100644
+--- a/rtl/amx_mouse.v
++++ b/rtl/amx_mouse.v
+@@ -29,9 +29,15 @@ module amx_mouse
+ 	input        sel,
+ 	output [6:0] dout
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [6:0] data;
++`endif
+ 
+ assign dout = data;
++`ifndef MISTER_DE25
+ reg [6:0] data;
++`endif
+ 
+ reg [11:0] dx;
+ reg [11:0] dy;

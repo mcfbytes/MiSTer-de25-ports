@@ -1,0 +1,270 @@
+diff --git a/rtl/wd1793.sv b/rtl/wd1793.sv
+index 3f64b8d93a453c5c5a592d7e74377d126f2b9805..a7262691faf34bc43214550a1e9494f6492addfd 100644
+--- a/rtl/wd1793.sv
++++ b/rtl/wd1793.sv
+@@ -71,6 +71,13 @@ module wd1793 #(parameter RWMODE=0, EDSK=1)
+ 	output       buff_read,	  // buffer RAM read enable
+ 	input  [7:0] buff_din     // buffer RAM data input
+ );
++`ifdef MISTER_DE25
++// In generate blocks upstream, and used outside them (Error 13406)
++reg         buff_wr;
++reg   [7:0] spt_addr;
++wire        wre;
++wire [10:0] edsk_next;
++`endif
+ 
+ // Possible track configs:
+ // 0: 26 x 128  = 3.3KB
+@@ -80,24 +87,57 @@ module wd1793 #(parameter RWMODE=0, EDSK=1)
+ // 4: 10 x 512  = 5.0KB
+ // 5: 18 x 256  = 4.5KB (SRH)
+ 
++`ifdef MISTER_DE25
++// Declared before their first use here and in the blocks like this one: Quartus Prime Pro needs that (Warning 16788).
++reg   [7:0] q;
++`endif
+ assign dout      = q;
++`ifdef MISTER_DE25
++wire s_drq;
++`endif
+ assign drq       = s_drq;
++`ifdef MISTER_DE25
++wire s_busy;
++`endif
+ assign busy      = s_busy;
++`ifdef MISTER_DE25
++reg         s_intrq;
++`endif
+ assign intrq     = s_intrq;
++`ifdef MISTER_DE25
++reg  [19:0] buff_a;
++reg   [1:0] sd_block = 0;
++reg        scan_active = 0;
++reg [19:0] scan_addr;
++`endif
+ assign sd_lba    = scan_active ? scan_addr[19:9] : buff_a[19:9] + sd_block;
+ //assign sd_lba    = scan_active ? scan_addr[19:9] : buff_a[19:8] + sd_block; (SRH) modified for 256 lba...[wrong]
+ assign prepare   = EDSK ? scan_active : img_mounted;
++`ifdef MISTER_DE25
++reg  [10:0] byte_addr;
++`endif
+ assign buff_addr = {buff_a[19:9], 9'd0} + byte_addr;
++`ifdef MISTER_DE25
++localparam A_DATA            = 3;
++reg         buff_rd;
++`endif
+ assign buff_read = ((addr == A_DATA) && buff_rd);
+ 
+ reg   [7:0] sectors_per_track, edsk_spt = 0;
++`ifdef MISTER_DE25
++reg   [1:0] wd_size_code;
++`endif
+ wire [10:0] sector_size = 11'd128 << wd_size_code;
++`ifndef MISTER_DE25
+ reg  [10:0] byte_addr;
+ reg  [19:0] buff_a;
+ reg   [1:0] wd_size_code;
++`endif
+ 
+ wire  [7:0] buff_dout;
++`ifndef MISTER_DE25
+ reg   [1:0] sd_block = 0;
++`endif
+ reg         format;
+ generate
+ 	if(RWMODE) begin
+@@ -115,7 +155,9 @@ generate
+ 			.wren_b(wre & buff_wr & (addr == A_DATA) & ~scan_active),
+ 			.q_b(buff_dout)
+ 		);
++`ifndef MISTER_DE25
+ 		reg buff_wr;
++`endif
+ 	end else begin
+ 		assign buff_dout   = 0;
+ 		assign sd_buff_din = 0;
+@@ -126,7 +168,15 @@ reg         var_size  = 0;
+ reg  [19:0] disk_size;
+ reg         layout_r;
+ wire [19:0] hs  = (layout_r & side) ? disk_size >> 1 : 20'd0;
++`ifdef MISTER_DE25
++reg   [7:0] disk_track;		 // "real" heads position
++`endif
+ wire  [7:0] dts = {disk_track[6:0], side} >> layout_r;
++`ifdef MISTER_DE25
++reg   [7:0] wdreg_sector;
++reg  [1:0] edsk_sizecode = 0;      // sector size: 0=128K, 1=256K, 2=512K, 3=1024K
++reg [19:0] edsk_offset = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	case({var_size,size_code})
+ 				0: buff_a <= hs + {{1'b0, dts, 4'b0000} + {dts, 3'b000} + {dts, 1'b0} + wdreg_sector - 1'd1,  7'd0};
+@@ -173,7 +223,9 @@ localparam A_COMMAND         = 0;
+ localparam A_STATUS          = 0;
+ localparam A_TRACK           = 1;
+ localparam A_SECTOR          = 2;
++`ifndef MISTER_DE25
+ localparam A_DATA            = 3;
++`endif
+ 
+ // States
+ typedef enum 
+@@ -205,6 +257,9 @@ typedef enum
+ 	STATE_WAIT_2,
+ 	STATE_ENDCOMMAND
+ } io_state_t;
++`ifdef MISTER_DE25
++io_state_t  state = STATE_IDLE;
++`endif
+ 
+ 
+ // common status bits
+@@ -221,19 +276,31 @@ reg 			s_wpe;
+ 
+ // DRQ/BUSY are always going together
+ reg	[1:0]	s_drq_busy;
++`ifdef MISTER_DE25
++assign s_drq = s_drq_busy[1];
++`else
+ wire			s_drq  = s_drq_busy[1];
++`endif
++`ifdef MISTER_DE25
++assign s_busy = s_drq_busy[0];
++`else
+ wire			s_busy = s_drq_busy[0];
+ reg         s_intrq;
++`endif
+ 
+ reg   [7:0] wdreg_track;
++`ifndef MISTER_DE25
+ reg   [7:0] wdreg_sector;
++`endif
+ reg   [7:0] wdreg_data;
+ wire  [7:0] wdreg_status = cmd_mode == 0 ?
+ 	{~ready, s_readonly & s_wpe, s_headloaded, s_seekerr | ~ready, s_crcerr, !disk_track, s_index, s_busy}:
+ 	{~ready, s_readonly & s_wpe, s_wrfault,    s_seekerr | ~ready, s_crcerr, s_lostdata,  s_drq,   s_busy};
+ 
+ reg   [7:0] read_addr[6];
++`ifndef MISTER_DE25
+ reg   [7:0] q;
++`endif
+ always @* begin
+ 	case (addr)
+ 		A_STATUS: q = wdreg_status;
+@@ -243,12 +310,18 @@ always @* begin
+ 	endcase
+ end
+ 
++`ifndef MISTER_DE25
+ reg         buff_rd;
++`endif
+ reg         step_direction; // last step direction
+ 
++`ifndef MISTER_DE25
+ reg   [7:0] disk_track;		 // "real" heads position
++`endif
+ reg  [10:0]	data_length;	 // this many bytes to transfer during read/write ops
++`ifndef MISTER_DE25
+ io_state_t  state = STATE_IDLE;
++`endif
+ 
+ // Reusable expressions
+ wire  [7:0] next_track  = (din[6] ? din[5] : step_direction) ? disk_track - 1'd1 : disk_track + 1'd1;
+@@ -256,8 +329,13 @@ wire [10:0]	next_length = data_length - 1'b1;
+ 
+ // Watchdog
+ reg         watchdog_set;
++`ifdef MISTER_DE25
++reg  [15:0] wd_timer;
++`endif
+ wire        watchdog_bark = (wd_timer == 0);
++`ifndef MISTER_DE25
+ reg  [15:0] wd_timer;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(ce) begin
+ 		if(watchdog_set) wd_timer <= 4096;
+@@ -278,7 +356,20 @@ always @(posedge clk_sys) begin
+ end
+ 
+ wire        rde = rd & io_en;
++`ifdef MISTER_DE25
++assign      wre = wr & io_en;
++`else
+ wire        wre = wr & io_en;
++`endif
++`ifdef MISTER_DE25
++reg        scan_wr;
++reg        edsk_side = 0;          // Side number (0 or 1)
++reg  [6:0] edsk_track = 0;         // Track number
++reg  [7:0] edsk_sector = 0;        // Sector number 0..15
++reg  [7:0] edsk_trackf = 0, edsk_sidef = 0;
++reg [10:0] edsk_addr, edsk_start;
++reg  [7:0] spt_size = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_wr, old_rd;
+ 
+@@ -770,23 +861,35 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg        scan_active = 0;
+ reg [19:0] scan_addr;
+ reg        scan_wr;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [1:0] edsk_sizecode = 0;      // sector size: 0=128K, 1=256K, 2=512K, 3=1024K
+ reg        edsk_side = 0;          // Side number (0 or 1)
+ reg  [6:0] edsk_track = 0;         // Track number
+ reg  [7:0] edsk_sector = 0;        // Sector number 0..15
+ reg [19:0] edsk_offset = 0;
+ reg  [7:0] edsk_trackf = 0, edsk_sidef = 0;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [10:0] edsk_addr, edsk_start;
++`endif
+ 
+ reg [10:0] edsk_size = 0;
++`ifdef MISTER_DE25
++assign    edsk_next = ((edsk_addr + 1'd1) >= edsk_size) ? 11'd0 : edsk_addr + 1'd1;
++`else
+ wire[10:0] edsk_next = ((edsk_addr + 1'd1) >= edsk_size) ? 11'd0 : edsk_addr + 1'd1;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] spt_size = 0;
++`endif
+ 
+ generate
+ 	if(EDSK) begin
+@@ -794,7 +897,9 @@ generate
+ 		reg [53:0] edsk[1992];
+ 		reg  [7:0] spt[166];
+ 
++`ifndef MISTER_DE25
+ 		reg  [7:0] spt_addr;
++`endif
+ 		always @(posedge clk_sys) begin
+ 			{edsk_track,edsk_side,edsk_trackf,edsk_sidef,edsk_sector,edsk_sizecode,edsk_offset} <= edsk[edsk_addr];
+ 			edsk_spt <= spt[spt_addr];
+@@ -894,6 +999,7 @@ endgenerate
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25   // de25/rtl/wd1793_dpram_a5.sv has it: two always_ff write one array here
+ module wd1793_dpram #(parameter DATAWIDTH=8, ADDRWIDTH=11)
+ (
+ 	input	                     clock,
+@@ -929,4 +1035,5 @@ always_ff@(posedge clock) begin
+ 	end
+ end
+ 
+-endmodule
+\ No newline at end of file
++endmodule
++`endif

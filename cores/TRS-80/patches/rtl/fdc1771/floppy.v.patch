@@ -1,0 +1,105 @@
+diff --git a/rtl/fdc1771/floppy.v b/rtl/fdc1771/floppy.v
+index 00520218abef7662fa364898c6f691b96ebebb4e..b81db07737bdb677e7c5c3e62a138d13f312be1c 100644
+--- a/rtl/fdc1771/floppy.v
++++ b/rtl/fdc1771/floppy.v
+@@ -50,6 +50,21 @@ module floppy (
+ // Default: 8 MHz
+ parameter SYS_CLK = 42578000;
+ 
++`ifdef MISTER_DE25
++// Declared above their first use, which Quartus Prime Pro needs (Warnings 16746 and 16788); upstream declares them below.
++localparam SECTOR_STATE_GAP  = 2'd0;
++localparam SECTOR_STATE_HDR  = 2'd1;
++localparam SECTOR_STATE_DATA = 2'd2;
++reg [1:0] sec_state;
++reg [4:0] current_sector = 4'd0;
++reg [7:0] current_track = 7'd0;
++reg [23:0] step_busy;
++reg [31:0] rate = 0;
++reg byte_clk_en;
++(* preserve *) reg index_pulse_start;
++(* preserve *) reg data_clk_en;
++`endif
++
+ assign sector_hdr = (sec_state == SECTOR_STATE_HDR);
+ assign sector_data = (sec_state == SECTOR_STATE_DATA);
+ 
+@@ -107,11 +122,15 @@ end
+ wire [31:0] STEP_BUSY_CLKS = ((SYS_CLK/1000)*step_delay_ms)/clk_div;  // steprate is in ms
+ 
+ assign track = current_track;
++`ifndef MISTER_DE25
+ reg [7:0] current_track /* verilator public */ = 7'd0;
++`endif
+ 
+ reg step_inD;
+ reg step_outD;
++`ifndef MISTER_DE25
+ reg [23:0] step_busy /* verilator public */;
++`endif
+    
+ always @(posedge clk) begin
+ 	step_inD <= step_in;
+@@ -144,16 +163,22 @@ end
+ 
+ assign sector = current_sector;
+ 
++`ifndef MISTER_DE25
+ localparam SECTOR_STATE_GAP  = 2'd0;
+ localparam SECTOR_STATE_HDR  = 2'd1;
+ localparam SECTOR_STATE_DATA = 2'd2;
++`endif
+ 
+ // we simulate an interleave of 1
+ reg [4:0] start_sector = 4'd0;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sec_state;
++`endif
+ reg [10:0] sec_byte_cnt;  // counting bytes within sectors
++`ifndef MISTER_DE25
+ reg [4:0] current_sector = 4'd0;
++`endif
+   
+   // State machine selecting sec_state and sec_byte_len
+ always @(posedge clk) begin
+@@ -203,7 +228,9 @@ end
+ // Drives byte_cnt for above sector state, and index_pulse_start
+ // Clocked on byte_clk_en (see below)
+ (* preserve *) reg [14:0] byte_cnt;
++`ifndef MISTER_DE25
+ (* preserve *) reg index_pulse_start;
++`endif
+ always @(posedge clk) begin
+ 	if (index_set) byte_cnt <= BPTDD_SET ; else
+ 	if (byte_clk_en) begin
+@@ -220,7 +247,9 @@ end
+ // Make byte clock from bit clock.
+ // When a DD disk spins at 300RPM every 32us a byte passes the disk head
+ assign dclk_en = byte_clk_en;
++`ifndef MISTER_DE25
+ reg byte_clk_en;
++`endif
+ reg [2:0] clk_cnt2;
+ always @(posedge clk) begin
+ 	byte_clk_en <= 0;
+@@ -244,7 +273,9 @@ reg [31:0] spin_up_counter;
+ wire motor_on_sel = motor_on && select;
+    
+ // data rate determines rotation speed
++`ifndef MISTER_DE25
+ reg [31:0] rate /* verilator public */ = 0;
++`endif
+ reg motor_onD;
+ 
+ always @(posedge clk) begin
+@@ -278,7 +309,9 @@ end
+ // speed and reaches the full rate when the disk rotates at 300RPM. No
+ // valid data can be read until the disk has reached it's full speed.
+ (* preserve *) reg data_clk;
++`ifndef MISTER_DE25
+ (* preserve *) reg data_clk_en;
++`endif
+ reg [31:0] clk_cnt;
+ always @(posedge clk) begin
+ 	data_clk_en <= 0;

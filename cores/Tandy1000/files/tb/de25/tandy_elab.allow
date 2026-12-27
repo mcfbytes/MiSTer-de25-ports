@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/tandy_elab.sh lets pass: file|tag|text in the message or in the source line under it|reason. An entry that
+# nothing matches fails. Tags: verilator's; SLANG, an error of slang; CHECK, a finding of yosys check on emu.
+sys/hps_io.sv|SLANG|'VD'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'DW'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'AW'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_vtime_hdmi'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_vtime'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_vcnt'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_pix'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_htime'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_hcnt'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_fclks'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_ccnt'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_pixrep'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_int'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_de_v'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_de_h'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'gamma_en'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'fp_dout'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'byte_cnt'|framework text, the same in the built ports
+sys/scandoubler.v|SLANG|'DWIDTH'|framework text, the same in the built ports
+sys/scandoubler.v|SLANG|'hbo'|framework text, the same in the built ports
+sys/video_mixer.sv|SLANG|'DWIDTH'|framework text, the same in the built ports
+sys/hq2x.sv|SLANG|'DWIDTH'|framework text, the same in the built ports
+sys/hq2x.sv|SLANG|'AWIDTH'|framework text, the same in the built ports
+sys/hq2x.sv|SLANG|'nextpatt'|framework text, the same in the built ports
+sys/gamma_corr.sv|SLANG|'gamma_index'|framework text, the same in the built ports
+sys/gamma_corr.sv|SLANG|'gamma'|framework text, the same in the built ports
+Tandy1000.sv|WIDTHTRUNC|SPLASH_RESET_HOLD|upstream's 131072 does not fit 17 bits and is 0 on both boards: the hold lasts one clock
+rtl/video/hgc.v|UNDRIVEN|'bus_rdy'|output without a driver that no instance reads
+rtl/video/cga.v|UNDRIVEN|'bus_rdy'|output without a driver that no instance reads
+rtl/video/cga.v|UNDRIVEN|'comp_video'|output without a driver that no instance reads
+emu|CHECK|hgc1.\bus_rdy|output without a driver that no instance reads
+emu|CHECK|cga1.\bus_rdy|output without a driver that no instance reads
+emu|CHECK|cga1.\comp_video|output without a driver that no instance reads
+emu|CHECK|ide.io_buf0.ram.\i |the shared loop variable of a5_tdp's two ports, no hardware
+emu|CHECK|ide.io_buf1.ram.\i |the shared loop variable of a5_tdp's two ports, no hardware
+Tandy1000.sv|PINMISSING|'joystick_0_rumble'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_1_rumble'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_2_rumble'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_3_rumble'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_4_rumble'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_5_rumble'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_0_ffb'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_1_ffb'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_2_ffb'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_3_ffb'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_4_ffb'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'joystick_5_ffb'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'ps2_kbd_led_status'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'ps2_kbd_led_use'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+Tandy1000.sv|PINMISSING|'video_rotated'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'new_vmode'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'status_in'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'status_set'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'info_req'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'info'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'sd_lba'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'sd_blk_cnt'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'sd_rd'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'sd_wr'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'sd_buff_din'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'ioctl_upload_req'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'ioctl_upload_index'|framework input this core does not use, open upstream too: 0
+Tandy1000.sv|PINMISSING|'ioctl_din'|framework input this core does not use, open upstream too: 0
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|SPLASH_COPY_LAST|the low bits are meant: 3999
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|TEXT_CLEAR_LAST|the low bits are meant: 131071, 17 bits
+rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Common_Package.svh|WIDTHTRUNC|num2bit|the low bits are meant: 8-bit constants up to 8 in a 4-bit result
+rtl/video/cga_pixel.sv|WIDTHTRUNC|tmp_clk_seq|the low bits are meant: phase modulo 8
+rtl/video/hgc_pixel.v|WIDTHTRUNC|tmp_clk_seq|the low bits are meant: phase modulo 8
+rtl/KFPC-XT/HDL/KFPS2KB/HDL/KFPS2KB_Send_Data.sv|WIDTHTRUNC|parity_bit|the low bits are meant: parity_bit is 8 bits wide, its lowest is the parity
+rtl/common/MSMouseWrapper.v|WIDTHTRUNC|PS2PERIOD|the low bits are meant: 3333 in 12 bits
+rtl/common/MSMouseWrapper.v|WIDTHTRUNC|'TIME'|the low bits are meant: at most MILLIS = 50000, in 16 bits
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|'write_map_ems_data'|the low bits are meant: EMS pages have 7 bits; bit 7 is the enable, held apart
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHEXPAND|'ide_readdata'|the low bits are meant: the port is used with io_32 = 0
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|'mgmt_address'|the low bits are meant: the clock chip has 8-bit addresses, the chip select decodes the rest
+rtl/KFPC-XT/HDL/RAM.sv|WIDTHTRUNC|'access_address'|the low bits are meant: latch_address has 22 bits, the controller 24
+rtl/KFPC-XT/HDL/RAM.sv|WIDTHTRUNC|'access_num'|the low bits are meant: it is always 1
+rtl/KFPC-XT/HDL/RAM.sv|WIDTHTRUNC|access_address = {7'h00, latch_address}|the low bits are meant: the zeros above 22 address bits
+rtl/8088/mcl86_eu_core.v|WIDTHTRUNC|assign eu_alu_out|the low bits are meant: 16-bit results and a filler constant for the opcodes without one
+rtl/common/jtframe_credits.v|WIDTHEXPAND|'scan_data'|the low bits are meant: bit 9 of a credits word is not used
+rtl/common/jtframe_credits.v|WIDTHTRUNC|scan_addr <=|the low bits are meant: row and column of the credits page
+Tandy1000.sv|WIDTHEXPAND|'status'|the low bits are meant: the menu uses 64 of the 128 bits
+Tandy1000.sv|WIDTHEXPAND|'joy0'|the low bits are meant: 14 buttons used
+Tandy1000.sv|WIDTHEXPAND|'joy1'|the low bits are meant: 14 buttons used
+Tandy1000.sv|WIDTHEXPAND|'ioctl_index'|the low bits are meant: files 0 to 2
+Tandy1000.sv|WIDTHEXPAND|'ioctl_addr'|the low bits are meant: files are 64 KB at most
+Tandy1000.sv|WIDTHTRUNC|tandy_snd|the low bits are meant: sign bits above the 17-bit sample, as on the DE10
+rtl/KFPC-XT/HDL/XT2IDE.sv|CASEINCOMPLETE|select_1|every output has its value before the case
+Tandy1000.sv|UNOPTFLAT|gamma_bus|bits 20:0 go from hps_io to the mixers, bit 21 comes back: no bit depends on itself

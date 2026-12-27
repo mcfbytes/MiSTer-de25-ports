@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/pdp1_elab.sh lets pass: CODE FILE text # reason. The text is a part of the message or of its source line.
+# An entry nothing matches fails. "upstream" = the DE10 reads the same line with the same widths.
+PINMISSING PDP1.sv missing pin: 'joystick_0_rumble' # no rumble; upstream
+YOSYS emu hps_io.joystick_0_rumble # no rumble; upstream
+PINMISSING PDP1.sv missing pin: 'joystick_0_ffb' # no force feedback; the framework's newer port
+PINMISSING PDP1.sv missing pin: 'joystick_1_rumble' # no rumble; upstream
+YOSYS emu hps_io.joystick_1_rumble # no rumble; upstream
+PINMISSING PDP1.sv missing pin: 'joystick_1_ffb' # no force feedback; the framework's newer port
+PINMISSING PDP1.sv missing pin: 'joystick_2_rumble' # no rumble; upstream
+YOSYS emu hps_io.joystick_2_rumble # no rumble; upstream
+PINMISSING PDP1.sv missing pin: 'joystick_2_ffb' # no force feedback; the framework's newer port
+PINMISSING PDP1.sv missing pin: 'joystick_3_rumble' # no rumble; upstream
+YOSYS emu hps_io.joystick_3_rumble # no rumble; upstream
+PINMISSING PDP1.sv missing pin: 'joystick_3_ffb' # no force feedback; the framework's newer port
+PINMISSING PDP1.sv missing pin: 'joystick_4_rumble' # no rumble; upstream
+YOSYS emu hps_io.joystick_4_rumble # no rumble; upstream
+PINMISSING PDP1.sv missing pin: 'joystick_4_ffb' # no force feedback; the framework's newer port
+PINMISSING PDP1.sv missing pin: 'joystick_5_rumble' # no rumble; upstream
+YOSYS emu hps_io.joystick_5_rumble # no rumble; upstream
+PINMISSING PDP1.sv missing pin: 'joystick_5_ffb' # no force feedback; the framework's newer port
+PINMISSING PDP1.sv missing pin: 'ps2_kbd_clk_in' # the PS/2 pins are not used, only ps2_key; upstream
+PINMISSING PDP1.sv missing pin: 'ps2_kbd_data_in' # the PS/2 pins are not used, only ps2_key; upstream
+PINMISSING PDP1.sv missing pin: 'ps2_mouse_clk_in' # the PS/2 pins are not used, only ps2_key; upstream
+PINMISSING PDP1.sv missing pin: 'save_idle' # the LW save word, not set (MISTER_LW_SAVE_STAT): 0 is "not known"; framework
+YOSYS emu hps_io.save_idle # the LW save word, not set (MISTER_LW_SAVE_STAT): 0 is "not known"; framework
+PINMISSING PDP1.sv missing pin: 'ps2_mouse_data_in' # the PS/2 pins are not used, only ps2_key; upstream
+PINMISSING PDP1.sv missing pin: 'sd_lba' # no disk image; upstream
+YOSYS emu hps_io.sd_lba # no disk image; upstream
+PINMISSING PDP1.sv missing pin: 'sd_blk_cnt' # no disk image; upstream
+YOSYS emu hps_io.sd_blk_cnt # no disk image; upstream
+PINMISSING PDP1.sv missing pin: 'sd_rd' # no disk image; upstream
+YOSYS emu hps_io.sd_rd # no disk image; upstream
+PINMISSING PDP1.sv missing pin: 'sd_wr' # no disk image; upstream
+YOSYS emu hps_io.sd_wr # no disk image; upstream
+PINMISSING PDP1.sv missing pin: 'sd_buff_din' # no disk image; upstream
+YOSYS emu hps_io.sd_buff_din # no disk image; upstream
+PINCONNECTEMPTY PDP1.sv empty reference: 'EXT_BUS' # an inout this core does not use; upstream
+YOSYS emu hps_io.EXT_BUS # an inout this core does not use; upstream
+PINCONNECTEMPTY PDP1.sv empty reference: 'gamma_bus' # an inout this core does not use; upstream
+YOSYS emu hps_io.gamma_bus # an inout this core does not use; upstream
+PINCONNECTEMPTY de25/rtl/pdp1_mem_a5.sv empty reference: 'q_a' # an output: port A of the RAM only writes
+PINMISSING de25/rtl/ram_a5.sv missing pin: 'clock1' # the framework's one-port RAM: SINGLE_PORT has no port B
+PINMISSING de25/rtl/ram_a5.sv missing pin: 'address_b' # the framework's one-port RAM: SINGLE_PORT has no port B
+WIDTHTRUNC src/cpu.v cpu_state <= read_data_bus - 3'd8; # 3'd8 is 0 by the language: xct goes on at read_data_bus; upstream
+WIDTHTRUNC src/cpu.v {PF, OV, cpu_state, halt, WRITE_ENABLE} <= 19'b0; # 18 bits of zero; upstream
+WIDTHTRUNC src/cpu.v 'waste_cycles' # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v assign current_y = # at most 1023: 10 bits are enough; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v assign current_x = # at most 1023: 10 bits are enough; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v shiftout_1 <= luma_4[11:4] ? # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v shiftout_2 <= luma_1[11:4] ? # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v shiftout_3 <= luma_2[11:4] ? # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v shiftout_4 <= luma_3[11:4] ? # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v (!luma_1[11:4] || !luma_2[11:4] || !luma_3[11:4] || !luma_4[11:4]) # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v taps1[i * DATA_WIDTH-1 -: 10] == next_pixel_y && # luma tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v taps2[i * DATA_WIDTH-1 -: 10] == next_pixel_y && # luma tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v taps3[i * DATA_WIDTH-1 -: 10] == next_pixel_y && # luma tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v taps4[i * DATA_WIDTH-1 -: 10] == next_pixel_y && # luma tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v p21 <= pixel_out; # pixel_out is at most 255; upstream
+WIDTHTRUNC src/pdp1_vga_crt.v output_pixel(pixel_out); # pixel_out is at most 255; upstream
+WIDTHTRUNC src/pdp1_vga_typewriter.v assign current_y = # at most 1023: 10 bits are enough; upstream
+WIDTHTRUNC src/pdp1_vga_typewriter.v assign current_x = # at most 1020: 10 bits are enough; upstream
+WIDTHTRUNC src/pdp1_vga_typewriter.v 'current_x' # tested against 0; upstream
+WIDTHTRUNC src/pdp1_vga_console.v n = width - 1'b1 + bulb_x # the bit's number is wanted modulo 32 (NOTES.md, "Bit selects")
+WIDTHTRUNC src/pdp1_vga_console.v test_word[6'd20 - selected_ptr_x] # guarded: the number is below 18 here
+WIDTHTRUNC src/pdp1_vga_console.v test_address[6'd20 - selected_ptr_x] # guarded: the number is below 18 here
+WIDTHTRUNC src/pdp1_vga_console.v sense_switches[6'd36 - selected_ptr_x] # guarded: the number is below 6 here
+WIDTHTRUNC PDP1.sv 'typewriter_char_in' # bit 6 of the key is its case, which the PDP-1's code does not carry; upstream

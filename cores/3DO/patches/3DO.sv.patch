@@ -1,0 +1,376 @@
+diff --git a/3DO.sv b/3DO.sv
+index f002aca7b450fa2fdcd2d8c8f0c62d85aa50ceef..2a1d0fae1bc82161a665434ff2acfd90bd1894b7 100644
+--- a/3DO.sv
++++ b/3DO.sv
+@@ -14,6 +14,43 @@
+ //  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ //============================================================================
+ 
++`ifdef MISTER_DE25
++module emu
++(
++	`include "sys/emu_ports.vh"
++);
++
++	// declared before their first use, as Quartus Prime Pro needs
++	wire bios_download;
++	reg osd_btn = 0;
++	reg reset = 1, mem_rst = 1;
++	reg new_vmode;
++	wire stick_mask;
++	wire mouse_mask;
++	wire [31: 0] ddr_io_do;
++	wire [31: 0] ddr_do;
++	wire [17: 0] ddr_bladdr,ddr_braddr;
++	wire         ddr_blwr,ddr_brwr;
++	wire         ddr_blrd,ddr_brrd;
++	wire         ddr_bfw;
++	wire [63: 0] ddr_bout;
++	wire         ddr_blte,ddr_brte;
++	reg pause;
++	reg bk_ena = 0;
++	reg  bk_loading = 0;
++	reg  bk_state   = 0;
++	wire [15:0] tmpram_dout;
++	reg  [8:1] tmpram_addr;
++	reg tmpram_tx_start;
++	reg tmpram_tx_finish;
++	reg tmpram_req;
++	reg  [7:0] SCRN_EN = 8'b11111111;
++	reg        DBG_PAUSE = 0;
++	reg  [7:0] DBG_EXT = '1;
++
++	// the video RAM, the BIOS and the backup RAM are on DDRAM2 (de25/NOTES.md, "Memory")
++	assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_RD, DDRAM_DIN, DDRAM_BE, DDRAM_WE} = '0;
++`else
+ module emu
+ (
+ 	//Master input clock
+@@ -176,6 +213,7 @@ module emu
+ 
+ 	input         OSD_STATUS
+ );
++`endif
+ 
+ 	assign ADC_BUS  = 'Z;
+ 	assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+@@ -200,6 +238,20 @@ module emu
+ 	///////////////////////  CLOCK/RESET  ///////////////////////////////////
+ 	wire clk_sys, clk_mem, locked;
+ 
++`ifdef MISTER_DE25
++	// one PLL for all: clk_vid is NTSC's 49.09 MHz as on the DE10, where pll_cfg never sets anything else
++	wire clk_sdr, clk_vid;
++	pll pll
++	(
++		.refclk(CLK_50M),
++		.rst(1'b0),
++		.outclk_0(clk_sys),
++		.outclk_1(clk_mem),
++		.outclk_2(clk_sdr),
++		.outclk_3(clk_vid),
++		.locked(locked)
++	);
++`else
+ 	pll pll
+ 	(
+ 		.refclk(CLK_50M),
+@@ -282,6 +334,7 @@ module emu
+ 			endcase
+ 		end
+ 	end 
++`endif
+ 
+ 	
+ 	///////////////////////////////////////////////////
+@@ -295,7 +348,11 @@ module emu
+ 	
+ 	`include "build_id.v"
+ 	localparam CONF_STR = {
++`ifdef MISTER_DE25
++		"3DO;", `SYS_LW_CAPS ";",
++`else
+ 		"3DO;;",
++`endif
+ 		"S0,CUEISO,Insert Disk;",
+ 		"FS2,BIN,Load bios;",
+ 		"-;",
+@@ -346,7 +403,11 @@ module emu
+ 	wire [24:0] ioctl_addr;
+ 	wire [15:0] ioctl_data;
+ 	wire  [7:0] ioctl_index;
++`ifdef MISTER_DE25
++	wire        ioctl_wait;
++`else
+ 	reg         ioctl_wait = 0;
++`endif
+ 	
+ 	reg  [31:0] sd_lba = '0;
+ 	reg         sd_rd = 0;
+@@ -421,13 +482,19 @@ module emu
+ 		.EXT_BUS(EXT_BUS)
+ 	);
+ 	
++`ifndef MISTER_DE25
+ 	wire bios_download = ioctl_download & (ioctl_index[5:2] == 4'b0000 && ioctl_index[1:0] != 2'h3);
++`else
++	assign bios_download = ioctl_download & (ioctl_index[5:2] == 4'b0000 && ioctl_index[1:0] != 2'h3);
++`endif
+ 	wire kanji_download = ioctl_download & (ioctl_index[5:2] == 4'b0000 && ioctl_index[1:0] == 2'h3);
+ 	wire cdd_data_download = ioctl_download & (ioctl_index[5:2] == 4'b0010);
+ 	wire cdd_info_download = ioctl_download & (ioctl_index[5:2] == 4'b0011);
+ 	wire save_download = ioctl_download & (ioctl_index[5:2] == 4'b0001);
+ 	
++`ifndef MISTER_DE25
+ 	reg osd_btn = 0;
++`endif
+ //	always @(posedge clk_sys) begin
+ //		integer timeout = 0;
+ //		reg     has_bootrom = 0;
+@@ -447,10 +514,17 @@ module emu
+ //		end
+ //	end
+ 	
++`ifndef MISTER_DE25
+ 	reg reset = 1, mem_rst = 1;
++`endif
++`ifdef MISTER_DE25
++	reg [12:0] reset_delay = '0;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg        reset_cond,reset_cond_old;
++`ifndef MISTER_DE25
+ 		reg [12:0] reset_delay = '0;
++`endif
+ 		
+ 		reset_cond = RESET | status[0] | buttons[1];
+ 		reset_cond_old <= reset_cond;
+@@ -469,10 +543,15 @@ module emu
+ `endif
+ 
+ 	reg          PAL = 0;
++`ifdef MISTER_DE25
++	reg          bios_pal = 0;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg  [31: 0] cs;
+ 		reg bios_download_old;
++`ifndef MISTER_DE25
+ 		reg bios_pal = 0;
++`endif
+ 	
+ 		bios_download_old <= bios_download;
+ 		
+@@ -495,7 +574,9 @@ module emu
+ 		endcase
+ 	end
+ 	
++`ifndef MISTER_DE25
+ 	reg new_vmode;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg old_pal;
+ 		int to;
+@@ -654,9 +735,16 @@ module emu
+ 	(
+ 		.CLK(clk_sys),
+ 		.RST_N(1),
++`ifdef MISTER_DE25
++		// 27/55 of clk_sys: exactly half of clk_vid, which is the same VCO's
++		.IN_CLK(55),
++		.IN_CE(1),
++		.OUT_CLK(27),
++`else
+ 		.IN_CLK(in_clk),
+ 		.IN_CE(1),
+ 		.OUT_CLK(/*!PAL ?*/ 24545400 /*: 29500000*/),
++`endif
+ 		.CE(VCE)
+ 	);
+ 	
+@@ -798,8 +886,16 @@ module emu
+ 	
+ 	wire [2:0] pad_sel = status[34:32] >= 3'd4 ? 3'd0 : status[34:32] + 3'd1;
+ 	wire [1:0] arcade_sel = status[38:37];
++`ifndef MISTER_DE25
+ 	wire stick_mask = ~(pad_sel <= 3'd1 && !arcade_sel);
++`else
++	assign stick_mask = ~(pad_sel <= 3'd1 && !arcade_sel);
++`endif
++`ifndef MISTER_DE25
+ 	wire mouse_mask = ~(pad_sel <= 3'd2 && !arcade_sel);
++`else
++	assign mouse_mask = ~(pad_sel <= 3'd2 && !arcade_sel);
++`endif
+ 	
+ 	HPS2PAD pad
+ 	(
+@@ -859,6 +955,10 @@ module emu
+ 		.SDRAM_nCAS(SDRAM_nCAS),
+ 		.SDRAM_CKE(SDRAM_CKE),
+ 		
++`ifdef MISTER_DE25
++		.clk_sdr(clk_sdr),
++		.locked(locked),
++`endif
+ 		.clk(clk_mem),
+ 		.init(sdram_init),
+ 		.sync(MCLK_CE),
+@@ -962,8 +1062,14 @@ module emu
+ 
+ 	
+ 	//DDRAM
++`ifndef MISTER_DE25
+ 	wire [31: 0] ddr_io_do;
++`endif
+ 	wire         ddr_io_busy;
++`ifdef MISTER_DE25
++	// a BIOS word waits until the memory has taken the one before it, also while the memory calibrates after power-up
++	assign ioctl_wait = (bios_download | kanji_download) & ddr_io_busy;
++`endif
+ 	reg          ioctl_wr_delayed;
+ 	always @(posedge clk_sys) begin
+ 		ioctl_wr_delayed <= ioctl_wr;
+@@ -972,15 +1078,21 @@ module emu
+ 	wire [15: 0] ddr_nvram_do;
+ 	wire         ddr_nvram_busy;
+ 	
++`ifndef MISTER_DE25
+ 	wire [31: 0] ddr_do;
++`endif
+ 	wire         ddr_busy;
++`ifndef MISTER_DE25
+ 	wire [17: 0] ddr_bladdr,ddr_braddr;
+ 	wire         ddr_blwr,ddr_brwr;
+ 	wire         ddr_blrd,ddr_brrd;
+ 	wire         ddr_bfw;
++`endif
+ 	wire [63: 0] ddr_bin = {vram_bldata[31:16],vram_brdata[31:16],vram_bldata[15:0],vram_brdata[15:0]};
++`ifndef MISTER_DE25
+ 	wire [63: 0] ddr_bout;
+ 	wire         ddr_blte,ddr_brte;
++`endif
+ 	wire         ddr_bbusy;
+ 	
+ 	wire         ddr_luse = ~((`USE_BRAM_BLOCKS_FOR_VRAM && LA[19:2] >= ({BRAM4_OFFS+0,16'h0000}>>2) && LA[19:2] <= ({BRAM4_OFFS+3,16'hFFFF}>>2)) || (`USE_BRAM_BLOCKS_FOR_VRAM && LA[19:2] >= ({BRAM2_OFFS+0,16'h0000}>>2) && LA[19:2] <= ({BRAM2_OFFS+1,16'hFFFF}>>2)) || (LA[19:2] >= ({BRAM1_OFFS+0,16'h0000}>>2) && LA[19:2] <= ({BRAM1_OFFS+0,16'hBFFF}>>2)) || (LA[19:2] >= (20'hFC000>>2)));
+@@ -988,7 +1100,20 @@ module emu
+ 	
+ 	ddram ddram
+ 	(
++`ifdef MISTER_DE25
++		.DDRAM_CLK(DDRAM2_CLK),
++		.DDRAM_BUSY(DDRAM2_BUSY),
++		.DDRAM_BURSTCNT(DDRAM2_BURSTCNT),
++		.DDRAM_ADDR(DDRAM2_ADDR),
++		.DDRAM_DOUT(DDRAM2_DOUT),
++		.DDRAM_DOUT_READY(DDRAM2_DOUT_READY),
++		.DDRAM_RD(DDRAM2_RD),
++		.DDRAM_DIN(DDRAM2_DIN),
++		.DDRAM_BE(DDRAM2_BE),
++		.DDRAM_WE(DDRAM2_WE),
++`else
+ 		.*,
++`endif
+ 		.clk(clk_mem),
+ 		.rst(mem_rst),
+ 	
+@@ -1037,7 +1162,9 @@ module emu
+ 		.bbusy(ddr_bbusy)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	reg pause;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		bit cond;
+ 		
+@@ -1061,11 +1188,18 @@ module emu
+ 	wire bk_save    = status[13];
+ 	wire autosave   = status[14];
+ 
++`ifndef MISTER_DE25
+ 	reg bk_ena = 0;
++`endif
+ 	reg sav_pending = 0;
+ 	always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++		reg old_downloading;
++		reg old_change;
++`else
+ 		reg old_downloading = 0;
+ 		reg old_change = 0;
++`endif
+ 
+ 		old_downloading <= downloading;
+ 		if(downloading && !old_downloading) bk_ena <= 0;
+@@ -1079,11 +1213,18 @@ module emu
+ 	end
+ 
+ 	wire bk_save_a  = autosave & OSD_STATUS;
++`ifndef MISTER_DE25
+ 	reg  bk_loading = 0;
+ 	reg  bk_state   = 0;
++`endif
+ 	always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++		reg old_downloading;
++		reg old_load, old_save, old_save_a, old_ack;
++`else
+ 		reg old_downloading = 0;
+ 		reg old_load = 0, old_save = 0, old_save_a = 0, old_ack;
++`endif
+ 		reg [1:0] state;
+ 
+ 		old_downloading <= downloading;
+@@ -1153,7 +1294,9 @@ module emu
+ 		end
+ 	end
+ 
++`ifndef MISTER_DE25
+ 	wire [15:0] tmpram_dout;
++`endif
+ 	wire [15:0] tmpram_din = {ddr_nvram_do[7:0],ddr_nvram_do[15:8]};
+ 	wire        tmpram_busy = ddr_nvram_busy;
+ 
+@@ -1173,10 +1316,12 @@ module emu
+ 		.q_b(tmpram_sd_buff_q)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	reg  [8:1] tmpram_addr;
+ 	reg tmpram_tx_start;
+ 	reg tmpram_tx_finish;
+ 	reg tmpram_req;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg state;
+ 		
+@@ -1272,18 +1417,28 @@ module emu
+ 
+ 
+ 	//debug
++`ifndef MISTER_DE25
+ 	reg  [7:0] SCRN_EN = 8'b11111111;
++`endif
+ 	reg  [2:0] SND_EN = 3'b111;
++`ifndef MISTER_DE25
+ 	reg        DBG_PAUSE = 0;
++`endif
+ //	reg        DBG_BREAK = 0;
+ //	reg        DBG_RUN = 0;
+ 	
++`ifndef MISTER_DE25
+ 	reg  [7:0] DBG_EXT = '1;
++`endif
+ 	
+ 	wire       pressed = ps2_key[9];
+ 	wire [8:0] code    = ps2_key[8:0];
+ 	always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++		reg old_state;
++`else
+ 		reg old_state = 0;
++`endif
+ 	
+ //		DBG_RUN <= 0;
+ 		DBG_EXT[7:4] <= '0;

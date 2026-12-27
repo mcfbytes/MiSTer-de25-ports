@@ -1,0 +1,14 @@
+diff --git a/src/keyboard.v b/src/keyboard.v
+index 8d8b10e00bd6cf31c371df99ce72741199033cf9..ee09308a89efe2facf8e7c9d638b25be02e19531 100644
+--- a/src/keyboard.v
++++ b/src/keyboard.v
+@@ -30,6 +30,9 @@ reg [1:0] active_switches;
+ `include "definitions.v"
+     
+ always @(posedge clk) begin  
++`ifdef MISTER_DE25
++   `reader_button <= 1'b0;                                      /* No key throws it; undriven upstream, and the console draws it */
++`endif
+    pressed <= ps2_key[9];
+    current_key_state <= ps2_key[10];
+ 

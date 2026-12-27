@@ -1,0 +1,24 @@
+diff --git a/rtl/pia6520.v b/rtl/pia6520.v
+index d7df08264f4e0fa33d6f24befef35990ce28ca6f..84575c8a536bfa70d662a5c671a2834d7d4c36c1 100644
+--- a/rtl/pia6520.v
++++ b/rtl/pia6520.v
+@@ -71,7 +71,9 @@ module pia6520
+ 	input            reset
+ );
+ 
++`ifndef MISTER_DE25
+ assign DDRB=ddrb;
++`endif
+ 
+ reg [7:0] ddra;
+ reg [5:0] cra;
+@@ -79,6 +81,9 @@ reg       irqa1;
+ reg       irqa2;
+  
+ reg [7:0] ddrb;
++`ifdef MISTER_DE25
++assign DDRB=ddrb;
++`endif
+ reg [5:0] crb;
+ reg       irqb1;
+ reg       irqb2;

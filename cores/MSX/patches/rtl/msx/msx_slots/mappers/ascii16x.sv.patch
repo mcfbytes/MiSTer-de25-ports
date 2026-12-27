@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/ascii16x.sv b/rtl/msx/msx_slots/mappers/ascii16x.sv
+index 41b7ac8df06e1bc2495cdae20dda52676985da39..9951932686433d55ffe62e9ef7c6dc2c4137ff29 100644
+--- a/rtl/msx/msx_slots/mappers/ascii16x.sv
++++ b/rtl/msx/msx_slots/mappers/ascii16x.sv
+@@ -21,6 +21,9 @@
+ //   8000-BFFF, 0000-3FFF: bank register 1, written at x7xxx / x3xxx, xBxxx, xFxxx
+ //   bank number = {address bits 11-8, data}; 8 MB = 512 banks, the upper bits are ignored
+ // Every write also goes to the flash, addressed through the bank before the write.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_ascii16x (
+     cpu_bus_if.device_mp     cpu_bus,
+     flash_bus_if.device_mp   flash_bus,

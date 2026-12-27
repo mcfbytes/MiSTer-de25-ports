@@ -1,0 +1,36 @@
+diff --git a/rtl/pds/pds_enet.sv b/rtl/pds/pds_enet.sv
+index 3cc4165114250ceb907b2d2385664419475e1880..ee66d3ccb75f9963de101e55d5b8bf957b642ccc 100644
+--- a/rtl/pds/pds_enet.sv
++++ b/rtl/pds/pds_enet.sv
+@@ -128,6 +128,11 @@ module pds_enet (
+ 	input             mem_rvalid,
+ 	input             mem_busy
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg present;
++reg cmd_queued;
++`endif
+ 
+ 	// ── DDR3 window layout (64-bit word addresses) ──────────────────────────
+ 	localparam [28:0] AV_BASE    = 29'h03FE0000;   // ARM 0x1FF00000
+@@ -205,7 +210,9 @@ module pds_enet (
+ 
+ 	// presence: latched while the guest is in reset, held stable across the
+ 	// whole session so the Slot Manager never sees the card flicker.
++`ifndef MISTER_DE25
+ 	reg        present;
++`endif
+ 
+ 	wire [63:0] shad_word   = shad[reg_idx[5:2]];
+ 	wire [15:0] shad_rdata  = shad_word[{reg_idx[1:0], 4'b0000} +: 16];
+@@ -376,7 +383,9 @@ module pds_enet (
+ 	reg [31:0] wptr;
+ 	reg        wptr_published;
+ 	reg [63:0] cmd_entry;      // pending ring entry (one deep)
++`ifndef MISTER_DE25
+ 	reg        cmd_queued;
++`endif
+ 	reg        cmd_for_cpu;    // the stalled CPU cycle completes on publish
+ 	reg [15:0] poll_div;
+ 	reg  [4:0] poll_step;      // walks MAGIC, SHAD0-15, INT, MACPROM, RPTR

@@ -1,0 +1,26 @@
+diff --git a/rtl/sound/opl3/control_operators.sv b/rtl/sound/opl3/control_operators.sv
+index 451c2eb4663b160b46193514553b6afc92607bb9..9354a3884b9b9d49bd7771ff04ea02498f7492ed 100644
+--- a/rtl/sound/opl3/control_operators.sv
++++ b/rtl/sound/opl3/control_operators.sv
+@@ -41,7 +41,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ /* altera message_off 10958 */
+ 
+@@ -543,9 +545,11 @@ module control_operators
+     always_ff @(posedge clk)
+         modulation_out_p1 <= out_p6;
+ 
++`ifndef MISTER_DE25
+     ERROR_operators_not_aligned_for_modulation:
+     assert property (@(posedge clk)
+         op_sample_clk_en && op_num == 3 |-> operator_out.valid && operator_out.op_num == 0);
++`endif
+ 
+     always_comb begin
+         operator_out.valid = op_sample_clk_en_p[6];

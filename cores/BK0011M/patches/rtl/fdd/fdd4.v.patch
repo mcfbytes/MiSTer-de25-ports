@@ -1,0 +1,160 @@
+diff --git a/rtl/fdd/fdd4.v b/rtl/fdd/fdd4.v
+index bc7cc3f2afc0af3610bcb7a55505848c9a6764df..31fc7a5e08aa981a9428197ce8781dc983b52faf 100644
+--- a/rtl/fdd/fdd4.v
++++ b/rtl/fdd/fdd4.v
+@@ -105,7 +105,13 @@ wire        spinning    = motor && disk_insert;
+ 
+ assign valid    = count_clk > VALID_FIRST && count_clk < VALID_LAST && spinning;
+ assign sync     = (word_sectr == W_SYNC_HDR || word_sectr == W_SYNC_DATA) && spinning;
++`ifdef MISTER_DE25
++wire        hold;                 // the disk waits in front of a data field whose block is not there yet
++reg         late = 1'b0;          // and gave up: that sector fails its CRC
++assign crc_ok   = (word_sectr == W_CRC_HDR  || (word_sectr == W_CRC_DATA && !late)) && spinning;
++`else
+ assign crc_ok   = (word_sectr == W_CRC_HDR  || word_sectr == W_CRC_DATA ) && spinning;
++`endif
+ // The index hole: once a revolution, the first 75 words of the track (150
+ // bytes, BKBTL's FLOPPY_INDEXLENGTH).  An empty drive holds the line up:
+ // the ROM waits for it to drop and reports error 6, as with no disk.
+@@ -147,6 +153,9 @@ always @(posedge clk)
+ 		clk_dsk    <=       1'b0;
+ 		clk_dsk_n  <=    clk_dsk;
+ 
++`ifdef MISTER_DE25
++		if(!hold)
++`endif
+ 		count_clk <= count_clk==WORD_CYCLES-1 ? 13'd0 : count_clk + 1'b1;
+ 		if(!count_clk)begin
+ 			clk_dsk <= 1'b1;
+@@ -171,7 +180,11 @@ assign data_raw = raw_q;
+ //---------------------------------------------------------------------------------
+ // Which part of the sector passes the head
+ //---------------------------------------------------------------------------------
++`ifdef MISTER_DE25
++function automatic [31:0] lba(input [7:0] trk, input hd, input [3:0] sec); // called in two blocks
++`else
+ function [31:0] lba(input [7:0] trk, input hd, input [3:0] sec);
++`endif
+ 	lba = ({trk,hd} * SECTORS) + sec;
+ endfunction
+ 
+@@ -202,20 +215,59 @@ always @(posedge clk) ack_s <= {ack_s[0], |sd_ack};
+ wire        ack      = ack_s[0];
+ wire        ack_rise = ack_s[0] & ~ack_s[1];
+ 
++`ifdef MISTER_DE25
++// A read keeps its block number and drive until it is acknowledged; `want` is a sector whose request has not gone out.
++// A block that is late stops the disk in place of being read as the last one's data (de25/NOTES.md, "Floppies").
++reg         want       = 1'b0;
++reg  [31:0] rd_lba     = 0;
++reg  [ 1:0] rd_drive   = 0;
++reg  [27:0] hold_t     = 0;
++wire        cap_data;             // the CPU is writing this sector: its own block is not needed
++wire        cap_first;            // and the next word is its first
++wire        cap_refuse;           // that word came while wbuf still held the sector before: this one is not taken
++`endif
+ reg         read_sd    = 1'b0;
+ reg         sd_rd_d    = 1'b0;
+ reg         wr_pending = 1'b0;    // a written sector is in wbuf
+ reg         wr_go      = 1'b0;    // and is asked for
++`ifdef MISTER_DE25
++reg         wr_xfer    = 1'b0;    // and is being fetched
++`endif
+ reg  [31:0] wr_lba     = 0;
+ reg  [ 1:0] wr_drive   = 0;
+ wire        cap_done;
+ wire [31:0] cap_lba;
+ wire [ 1:0] cap_drive;
+ 
++`ifdef MISTER_DE25
++// Two places to wait: in front of the data field for a read, and between the data mark and the first word for a write.
++wire        wbuf_busy = wr_pending | wr_xfer;
++wire        at_gate   = count_clk == WORD_CYCLES-1 && (cap_data ? cap_first : word_sectr == W_DATA_FIRST-1);
++wire        busy      = cap_data ? wbuf_busy : (ack | wr_pending | want | read_sd);
++wire        give_up   = cap_data ? hold_t[27] : hold_t[24];   // 1.4 s for a write, 175 ms for a read
++assign      hold    = at_gate & busy & ~give_up;
++
++`endif
+ always @(posedge clk)begin
+ 	sd_rd_d <= sd_rd_word;
++`ifdef MISTER_DE25
++	if(!motor || step_r || head_old!=head || drive_old!=drive) want <= 1'b0;
++	else if(sd_rd_word && !sd_rd_d) want <= disk_insert;
++	else if(want && !wr_pending && !wr_go && !ack && !read_sd)begin
++		want     <= 1'b0;
++		read_sd  <= 1'b1;
++		rd_lba   <= lba(no_trk, head, no_sec);
++		rd_drive <= drive;
++	end
++	if(ack) read_sd <= 1'b0;
++
++	hold_t <= hold ? hold_t + 1'b1 : 28'd0;
++	if(sd_rd_word && !sd_rd_d) late <= 1'b0;
++	else if((at_gate && busy && !hold) || cap_refuse) late <= 1'b1;
++`else
+ 	if(!motor || ack || wr_pending) read_sd <= 1'b0;
+ 	else if(sd_rd_word && !sd_rd_d) read_sd <= disk_insert;
++`endif
+ 
+ 	if(cap_done)begin
+ 		wr_pending <= 1'b1;
+@@ -227,10 +279,19 @@ always @(posedge clk)begin
+ 		wr_go      <= 1'b0;
+ 		wr_pending <= 1'b0;
+ 	end
++`ifdef MISTER_DE25
++	if(wr_go && ack_rise) wr_xfer <= 1'b1;
++	else if(!ack) wr_xfer <= 1'b0;
++`endif
+ end
+ 
++`ifdef MISTER_DE25
++assign sd_lba = wr_go ? wr_lba : rd_lba;
++assign sd_rd  = {3'b000, read_sd} << rd_drive;
++`else
+ assign sd_lba = wr_go ? wr_lba : lba(no_trk, head, no_sec);
+ assign sd_rd  = {3'b000, read_sd} << drive;
++`endif
+ assign sd_wr  = {3'b000, wr_go}   << wr_drive;
+ //---------------------------------------------------------------------------------
+ // Read buffer: filled by the HPS, read a word at a time as the data field
+@@ -264,6 +325,9 @@ reg  [31:0] cap_lba_r = 0;
+ reg  [ 1:0] cap_drv_r = 0;
+ reg         cap_done_r= 1'b0;
+ reg         write_d   = 1'b0;
++`ifdef MISTER_DE25
++reg         cap_drop  = 1'b0;     // the sector being written is not taken
++`endif
+ wire        wr_word   = write & ~write_d;
+ wire [ 7:0] wr_sec    = data_in[7:0];    // the header's sector byte; numbers count from 1
+ 
+@@ -295,10 +359,17 @@ always @(posedge clk)begin
+ 			hdr_sec   <= wr_sec[3:0] - 1'd1;
+ 		end
+ 		CAP_DATA:begin
++`ifdef MISTER_DE25
++			if(cap_first) cap_drop <= wbuf_busy;
++			if(!(cap_first ? wbuf_busy : cap_drop))
++`endif
+ 			wbuf[cap_idx] <= data_in;
+ 			cap_idx       <= cap_idx + 1'd1;
+ 			if(cap_idx == SECTOR_WORDS-1)begin
+ 				cap_state  <= CAP_IDLE;
++`ifdef MISTER_DE25
++				if(!cap_drop)
++`endif
+ 				cap_done_r <= 1'b1;
+ 			end
+ 		end
+@@ -308,6 +379,11 @@ end
+ assign cap_done  = cap_done_r;
+ assign cap_lba   = cap_lba_r;
+ assign cap_drive = cap_drv_r;
++`ifdef MISTER_DE25
++assign cap_data  = cap_state == CAP_DATA;
++assign cap_first = cap_data && cap_idx == 8'd0;
++assign cap_refuse= cap_first && wr_word && wbuf_busy;
++`endif
+ 
+ always @(posedge clk) wbuf_q <= wbuf[sd_buff_addr];
+ assign sd_buff_din = wbuf_q;

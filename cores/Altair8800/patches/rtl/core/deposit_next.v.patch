@@ -1,0 +1,26 @@
+diff --git a/rtl/core/deposit_next.v b/rtl/core/deposit_next.v
+index 66b441ee883b028391706c06994c898a93b12f28..7cc66e95b69b94f2e2ca036ff2e08e4e125860e7 100644
+--- a/rtl/core/deposit_next.v
++++ b/rtl/core/deposit_next.v
+@@ -9,6 +9,9 @@ of the EXM NXT and the DEP circuits.
+ 
+ module deposit_next(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input reset,
+   input rd,
+   input deposit,
+@@ -24,7 +27,11 @@ module deposit_next(
+   reg de_lt = 1'b0;
+   reg en_lt = 1'b0;
+   
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+     begin
+       if (reset)
+       begin

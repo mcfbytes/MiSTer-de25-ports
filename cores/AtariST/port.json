@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/AtariST_MiSTer",
+  "commit": "9c66425f55d17262993d668399c63c56efc8f18d"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "ff20a6d3dd152a80516db3a9828454710b1768d7"
+}

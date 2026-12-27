@@ -1,0 +1,11 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Apple-II_MiSTer",
+  "commit": "ffc248a0bfa032696de3b4d315e77bc7881b4a42"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [
+  "tb/de25/sd_overlap_tb.sv"
+ ],
+ "tree": "638a3acd4181f4f8f69a1f8944425b30685ee35b"
+}

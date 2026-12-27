@@ -1,0 +1,16 @@
+diff --git a/rtl/keyboard.v b/rtl/keyboard.v
+index f5530aba9ac460be0ef068e8df84f9c3c3c0a16c..ec69b8adb0500fc2279a3dbf2016873e1013bd17 100644
+--- a/rtl/keyboard.v
++++ b/rtl/keyboard.v
+@@ -44,7 +44,11 @@ assign kbd_col = ({5{kbd_row[0]}} | keys[0])
+ wire shift = ~keys[0][0];
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_reset;
++`else
+ 	reg old_reset = 0;
++`endif
+ 	reg old_state;
+ 
+ 	old_state <= ps2_key[10];

@@ -1,0 +1,237 @@
+diff --git a/rtl/peripheral/sdram.sv b/rtl/peripheral/sdram.sv
+index a13a5a5fe5a9a7e4f305e7f4e3e174eb9cf75771..2c04b1c7298a9c47da6fd957799718ea1b218fe4 100644
+--- a/rtl/peripheral/sdram.sv
++++ b/rtl/peripheral/sdram.sv
+@@ -26,7 +26,11 @@ module sdram
+ 
+     input             doRefresh,
+ 
++`ifdef MISTER_DE25
++    inout      [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`else
+     inout  reg [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`endif
+     output reg [12:0] SDRAM_A,     // 13 bit multiplexed address bus
+     output            SDRAM_DQML,  // two byte masks
+     output            SDRAM_DQMH,  // 
+@@ -36,7 +40,11 @@ module sdram
+     output            SDRAM_nRAS,  // row address select
+     output            SDRAM_nCAS,  // columns address select
+     output            SDRAM_CKE,   // clock enable
++`ifdef MISTER_DE25
++    // SDRAM_CLK is a PLL output through de25_sdram_clk (MSX.sv)
++`else
+     output            SDRAM_CLK,   // clock for chip
++`endif
+ 
+     memory_bus_if.ram_mp memory_bus_ch1,
+     
+@@ -95,6 +103,11 @@ reg ch1_ph_free = 1'b0, ch1_lat_free = 1'b0;
+ always @(posedge clk) ch1_ph_free  <= ch1_sample & ~cpu_phase_next;
+ always @(posedge clk) ch1_lat_free <= ch1_sample & ch1_free;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [2:0] command;
++reg        chip;
++`endif
+ assign SDRAM_nCS  = chip;
+ assign SDRAM_nRAS = command[2];
+ assign SDRAM_nCAS = command[1];
+@@ -112,10 +125,18 @@ localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allow
+ localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
+ localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_CODE};
+ 
++`ifdef MISTER_DE25
++// The 1.8 V chips (de25/NOTES.md, "SDRAM"): 202 us of NOP before the first command, 8 refreshes, then the mode register
++localparam sdram_startup_cycles= 15'd17600;
++localparam cycles_per_refresh  = 15'd500;
++localparam refresh_overdue     = 15'd640;
++localparam startup_refresh_max = 15'h7FFF;
++`else
+ localparam sdram_startup_cycles= 14'd12100;// 100us, plus a little more, @ 100MHz
+ localparam cycles_per_refresh  = 14'd500;  // (64000*64)/8192-1 Calc'd as (64ms @ 64MHz)/8192 rose
+ localparam refresh_overdue     = 14'd640;  // no free cycle for that long: refresh at once
+ localparam startup_refresh_max = 14'b11111111111111;
++`endif
+ 
+ // SDRAM commands
+ wire [2:0] CMD_NOP             = 3'b111;
+@@ -126,9 +147,16 @@ wire [2:0] CMD_PRECHARGE       = 3'b010;
+ wire [2:0] CMD_AUTO_REFRESH    = 3'b001;
+ wire [2:0] CMD_LOAD_MODE       = 3'b000;
+ 
++`ifdef MISTER_DE25
++reg [14:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++wire [14:0] startup_left = startup_refresh_max - refresh_count;
++`else
+ reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++`endif
++`ifndef MISTER_DE25
+ reg  [2:0] command;
+ reg        chip;
++`endif
+ reg        ch1_saved_a0, ch2_saved_a0, ch3_saved_a0;
+ reg [15:0] ch1_saved_data, ch2_saved_data, ch3_saved_data;
+ 
+@@ -142,6 +170,16 @@ localparam STATE_IDLE_3  = 7;
+ localparam STATE_IDLE_4  = 8;
+ localparam STATE_IDLE_5  = 9;
+ localparam STATE_RFSH    = 10;
++`ifdef MISTER_DE25
++localparam STATE_IDLE_6  = 11;
++
++// Read data: a free-running register at the pins, and a copy that is held for the readers from the clk after it
++reg [15:0] dq_in, dq_o;
++reg        dq_new = 1'b0, dq_oe = 1'b0;
++reg  [3:0] state = STATE_STARTUP;
++assign SDRAM_DQ = dq_oe ? dq_o : 16'hZZZZ;
++assign memory_bus_ch1.sdram_done = 1'b0;   // upstream drives it nowhere
++`endif
+ 
+ assign memory_bus_ch1.q = ch1_saved_a0 ? ch1_saved_data[15:8] : ch1_saved_data[7:0];
+ assign ch2_dout = ch2_saved_a0 ? ch2_saved_data[15:8] : ch2_saved_data[7:0];
+@@ -156,7 +194,9 @@ always @(posedge clk) begin
+     reg        saved_wr;
+     reg [12:0] cas_addr;
+     reg [15:0] saved_data;
++`ifndef MISTER_DE25
+     reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+     reg       ch1_req_1, ch2_req_1, ch3_req_1;
+     reg       ch1_rq, ch2_rq, ch3_rq;
+@@ -183,6 +223,9 @@ always @(posedge clk) begin
+             ch1_din_1  <= memory_bus_ch1.data;
+         end
+     end
++`ifdef MISTER_DE25
++    if (ch1_rq) memory_bus_ch1.sdram_ready <= 0; // also while a refresh holds the request up: a byte of the RAM fill was lost
++`endif
+     if (ch2_req & ~ch2_req_1) begin
+         ch2_rq <= 1;
+         ch2_ready  <= 0;    // at once: a read may wait for share_go
+@@ -219,17 +262,35 @@ always @(posedge clk) begin
+ 
+     // SDRAM_DQ has one register only, ch1_saved_data in the I/O cell. Read data of ch2-ch4 is
+     // copied from it a clk later; they read only while the CPU does not use it (share_go).
++`ifdef MISTER_DE25
++    dq_in  <= SDRAM_DQ;
++    dq_new <= data_ready_delay1[CAS_LATENCY+BURST_LENGTH-1] | data_ready_delay2[CAS_LATENCY+BURST_LENGTH-1] |
++              data_ready_delay3[CAS_LATENCY+BURST_LENGTH-1] | data_ready_delay4[CAS_LATENCY+BURST_LENGTH-1];
++    if(dq_new) ch1_saved_data <= dq_in;
++`else
+     if(data_ready_delay1[CAS_LATENCY+BURST_LENGTH-1] | data_ready_delay2[CAS_LATENCY+BURST_LENGTH-1] |
+        data_ready_delay3[CAS_LATENCY+BURST_LENGTH-1] | data_ready_delay4[CAS_LATENCY+BURST_LENGTH-1]) ch1_saved_data <= SDRAM_DQ;
++`endif
+     ch2_cap <= data_ready_delay2[CAS_LATENCY+BURST_LENGTH-1];
+     ch3_cap <= data_ready_delay3[CAS_LATENCY+BURST_LENGTH-1];
+     ch4_cap <= data_ready_delay4[CAS_LATENCY+BURST_LENGTH-1];
++`ifdef MISTER_DE25
++    if(ch2_cap) begin ch2_saved_data <= dq_in; ch2_ready <= 1; end
++    if(ch3_cap) begin ch3_saved_data <= dq_in; ch3_ready <= 1; end
++    if(ch4_cap) begin ch4_dout <= dq_in; ch4_done <= 1; end
++`else
+     if(ch2_cap) begin ch2_saved_data <= ch1_saved_data; ch2_ready <= 1; end
+     if(ch3_cap) begin ch3_saved_data <= ch1_saved_data; ch3_ready <= 1; end
+     if(ch4_cap) begin ch4_dout <= ch1_saved_data; ch4_done <= 1; end
++`endif
+     if(data_ready_delay1[CAS_LATENCY+BURST_LENGTH-1]) memory_bus_ch1.sdram_ready <= 1;
+ 
++`ifdef MISTER_DE25
++    dq_o  <= saved_data;   // loaded every clk, no enable; the pins are driven in the WRITE clk only
++    dq_oe <= state == STATE_RW1 && saved_wr;
++`else
+     SDRAM_DQ <= 16'bz;
++`endif
+ 
+     // no CPU access under way or due (a read of ch2 - ch4 uses the data register of ch1)
+     share_go = (~ch1_req_1 | ch1_lat_free) & ch1_ph_free;
+@@ -240,6 +301,23 @@ always @(posedge clk) begin
+             SDRAM_A    <= 0;
+             SDRAM_BA   <= 0;
+ 
++`ifdef MISTER_DE25
++            if (startup_left == 192) chip <= 0;
++            if (startup_left ==  96) chip <= 1;
++
++            // All the commands during the startup are NOPS, except these, 8 clk (93 ns) apart; chip 1 in the last 96
++            if (startup_left == 191 || startup_left == 95) begin
++                command     <= CMD_PRECHARGE;
++                SDRAM_A[10] <= 1;  // all banks
++            end
++            if ((startup_left >= 127 && startup_left <= 183 && startup_left[2:0] == 7) ||
++                (startup_left >=  31 && startup_left <=  87 && startup_left[2:0] == 7)) command <= CMD_AUTO_REFRESH;
++            if (startup_left == 119 || startup_left == 23) begin
++                command     <= CMD_LOAD_MODE;
++                SDRAM_A     <= MODE;
++            end
++
++`else
+             if (refresh_count == (startup_refresh_max-64)) chip <= 0;
+             if (refresh_count == (startup_refresh_max-32)) chip <= 1;
+ 
+@@ -263,6 +341,7 @@ always @(posedge clk) begin
+                 SDRAM_A     <= MODE;
+             end
+ 
++`endif
+             if (!refresh_count) begin
+                 state   <= STATE_IDLE;
+                 refresh_count <= 0;
+@@ -272,6 +351,9 @@ always @(posedge clk) begin
+             end
+         end
+ 
++`ifdef MISTER_DE25
++        STATE_IDLE_6: state <= STATE_IDLE_5;
++`endif
+         STATE_IDLE_5: state <= STATE_IDLE_4;
+         STATE_IDLE_4: state <= STATE_IDLE_3;
+         STATE_IDLE_3: state <= STATE_IDLE_2;
+@@ -279,7 +361,11 @@ always @(posedge clk) begin
+         STATE_IDLE_1: state <= STATE_IDLE;
+ 
+         STATE_RFSH: begin
++`ifdef MISTER_DE25
++            state    <= STATE_IDLE_6;   // tRFC 80 ns: 8 clk for chip 0, 7 for chip 1
++`else
+             state    <= STATE_IDLE_5;
++`endif
+             command  <= CMD_AUTO_REFRESH;
+             chip     <= 1;
+         end
+@@ -364,12 +450,18 @@ always @(posedge clk) begin
+             SDRAM_A <= cas_addr;
+             if(saved_wr) begin
+                 command  <= CMD_WRITE;
++`ifndef MISTER_DE25
+                 SDRAM_DQ <= saved_data;
++`endif
+                 if(ch == 0) memory_bus_ch1.sdram_ready  <= 1;
+                 if(ch == 1) begin ch2_ready  <= 1; ch2_done   <= 1; end
+                 if(ch == 2) begin ch3_ready  <= 1; ch3_done   <= 1; end
+                 if(ch == 3) ch4_done <= 1;
++`ifdef MISTER_DE25
++                state <= STATE_IDLE_3;      // tRC 60 ns: the next ACTIVE 6 clk after this one, as after a read
++`else
+                 state <= STATE_IDLE_2;
++`endif
+             end
+             else begin
+                 command <= CMD_READ;
+@@ -389,6 +481,7 @@ always @(posedge clk) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ altddio_out
+ #(
+     .extend_oe_disable("OFF"),
+@@ -413,5 +506,6 @@ sdramclk_ddr
+     .sclr(1'b0),
+     .sset(1'b0)
+ );
++`endif
+ 
+ endmodule

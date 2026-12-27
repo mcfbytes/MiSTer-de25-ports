@@ -1,0 +1,20 @@
+diff --git a/rtl/symbiface_mouse.v b/rtl/symbiface_mouse.v
+index da944803209dacf541cc4de3995c4fbf7261254b..fb8c59caf6109a59f9ceef86e6c8bf1a6fb8312a 100644
+--- a/rtl/symbiface_mouse.v
++++ b/rtl/symbiface_mouse.v
+@@ -29,9 +29,15 @@ module symbiface_mouse
+ 	input        sel,
+ 	output [7:0] dout
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [7:0] data;
++`endif
+ 
+ assign dout = data;
++`ifndef MISTER_DE25
+ reg [7:0] data;
++`endif
+ 
+ wire signed [8:0] dxp = {ps2_mouse[4],ps2_mouse[15:8]};
+ wire signed [5:0] dx  = (dxp > 31) ? 6'd31 : (dxp < -32) ? -6'd32 : dxp[5:0];

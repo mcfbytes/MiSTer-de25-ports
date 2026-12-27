@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/frael.sv b/rtl/msx/msx_slots/mappers/frael.sv
+index a01bb5ed948581fbe90c5e4a380a2df43522af35..62ec99c98bb2869bb8cfd7e8824ffe9c7f617003 100644
+--- a/rtl/msx/msx_slots/mappers/frael.sv
++++ b/rtl/msx/msx_slots/mappers/frael.sv
+@@ -19,6 +19,9 @@
+ // 0 BIOS with BASIC, 1 firmware (openMSX FraelSwitchableROM). Pack ROM: BIOS 32 KB, then the
+ // firmware (16 or 32 KB), repeated over the 32 KB window like openMSX.
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_frael (
+     cpu_bus_if.device_mp    cpu_bus,
+     input  MSX::block_info_t block_info,

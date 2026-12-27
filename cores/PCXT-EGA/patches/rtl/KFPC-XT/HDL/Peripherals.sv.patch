@@ -1,0 +1,289 @@
+diff --git a/rtl/KFPC-XT/HDL/Peripherals.sv b/rtl/KFPC-XT/HDL/Peripherals.sv
+index 155c71e6622f1892125a71718dcaf55f6a6479ee..179e8c352678676453b51a82de26bb403faacc2c 100644
+--- a/rtl/KFPC-XT/HDL/Peripherals.sv
++++ b/rtl/KFPC-XT/HDL/Peripherals.sv
+@@ -46,6 +46,9 @@ module PERIPHERALS #(
+         // VGA
+         output  logic           std_hsyncwidth,
+         input   logic           clk_video,
++`ifdef MISTER_DE25
++        input   logic           clk_ram,        // twice clock, edges aligned: the video memories
++`endif
+         output  logic           de_o,
+         output  logic   [5:0]   VGA_R,
+         output  logic   [5:0]   VGA_G,
+@@ -60,6 +63,9 @@ module PERIPHERALS #(
+         output  logic   [19:0]  latch_address,
+         input   logic   [7:0]   internal_data_bus,
+         output  logic   [7:0]   data_bus_out,
++`ifdef MISTER_DE25
++        output  logic   [7:0]   data_bus_out_vga,   // mode 13h's byte, 0 otherwise: ORed with data_bus_out outside
++`endif
+         output  logic           data_bus_out_from_chipset,
+         input   logic   [7:0]   interrupt_request,
+         input   logic           io_read_n,
+@@ -263,6 +269,10 @@ module PERIPHERALS #(
+     //
+     logic   [7:0]   chip_select_n;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire iorq;
++`endif
+     always_comb
+     begin
+         if (iorq & ~address_enable_n & ~address[9] & ~address[8])
+@@ -294,7 +304,11 @@ module PERIPHERALS #(
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    assign iorq = ~io_read_n | ~io_write_n;
++`else
+     wire    iorq = ~io_read_n | ~io_write_n;
++`endif
+ 
+     assign  dma_chip_select_n       = chip_select_n[0]; // 0x00 .. 0x1F
+     wire    interrupt_chip_select_n = chip_select_n[1]; // 0x20 .. 0x3F
+@@ -388,13 +402,23 @@ module PERIPHERALS #(
+     begin
+         if (reset)
+         begin
++`ifdef MISTER_DE25
++            map_ems <= '{7'h00, 7'h00, 7'h00, 7'h00};
++            ena_ems <= '{1'b0, 1'b0, 1'b0, 1'b0};
++`else
+             map_ems = '{7'h00, 7'h00, 7'h00, 7'h00};
+             ena_ems = '{1'b0, 1'b0, 1'b0, 1'b0};
++`endif
+         end
+         else if (!`ENABLE_EMS || !ems_enabled)
+         begin
++`ifdef MISTER_DE25
++            map_ems <= '{7'h00, 7'h00, 7'h00, 7'h00};
++            ena_ems <= '{1'b0, 1'b0, 1'b0, 1'b0};
++`else
+             map_ems = '{7'h00, 7'h00, 7'h00, 7'h00};
+             ena_ems = '{1'b0, 1'b0, 1'b0, 1'b0};
++`endif
+         end
+         else if (ems_write_enable)
+         begin
+@@ -416,6 +440,10 @@ module PERIPHERALS #(
+     logic   [7:0]   interrupt_data_bus_out;
+     logic           interrupt_to_cpu_buf;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic           sb_interrupt;
++`endif
+     KF8259 u_KF8259 
+     (
+         // Bus
+@@ -626,6 +654,17 @@ module PERIPHERALS #(
+     assign jtopl2_snd_e = (`ENABLE_OPL2 && !`ENABLE_SB) ? jtopl2_snd_e_int : 16'd0;
+ 
+     reg clk_en_opl2;
++`ifdef MISTER_DE25
++    reg [27:0] sum_opl2 = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++    always @(posedge clock) begin
++        clk_en_opl2 <= 0;
++        sum_opl2 = sum_opl2 + 28'd3579545;
++        if(sum_opl2 >= clk_rate) begin
++            sum_opl2 = sum_opl2 - clk_rate;
++            clk_en_opl2 <= 1;
++        end
++    end
++`else
+     always @(posedge clock) begin
+         reg [27:0] sum = 0;
+ 
+@@ -636,6 +675,7 @@ module PERIPHERALS #(
+             clk_en_opl2 <= 1;
+         end
+     end
++`endif
+ 
+     jtopl2 jtopl2_inst
+     (
+@@ -664,7 +704,9 @@ module PERIPHERALS #(
+     // the C/MS whenever this is set, because the two collide on 226h/227h.
+     logic           sb_read_select;
+     logic   [7:0]   sb_readdata;
++`ifndef MISTER_DE25
+     logic           sb_interrupt;
++`endif
+ 
+     generate
+     if (`ENABLE_SB) begin : SOUND_BLASTER
+@@ -728,6 +770,17 @@ module PERIPHERALS #(
+ //------------------------------------------------------------------------------
+ 
+ reg ce_1us;
++`ifdef MISTER_DE25
++    reg [27:0] sum_1us = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++always @(posedge clock) begin
++	ce_1us <= 0;
++	sum_1us = sum_1us + 28'd1000000;
++	if(sum_1us >= clk_rate) begin
++		sum_1us = sum_1us - clk_rate;
++		ce_1us <= 1;
++	end
++end
++`else
+ always @(posedge clock) begin
+ 	reg [27:0] sum = 0;
+ 
+@@ -738,6 +791,7 @@ always @(posedge clock) begin
+ 		ce_1us <= 1;
+ 	end
+ end	 
++`endif
+ 	 
+ //------------------------------------------------------------------------------ c/ms
+ 
+@@ -753,6 +807,22 @@ end
+             cms_det <= 8'h00;
+ 
+     reg ce_saa;
++`ifdef MISTER_DE25
++    reg [27:0] sum_saa = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++    always @(posedge clock) begin
++	    if (`ENABLE_CMS)
++        begin
++	        ce_saa <= 0;
++	        sum_saa = sum_saa + 28'd7159090;
++	        if(sum_saa >= clk_rate) begin
++		        sum_saa = sum_saa - clk_rate;
++		        ce_saa <= 1;
++	        end
++        end
++        else
++            ce_saa <= 1'b0;
++    end
++`else
+     always @(posedge clock) begin
+ 	    reg [27:0] sum = 0;
+ 
+@@ -768,6 +838,7 @@ end
+         else
+             ce_saa <= 1'b0;
+     end
++`endif
+ 
+     wire [7:0] saa1_l,saa1_r;
+     saa1099 ssa1
+@@ -1036,8 +1107,14 @@ end
+     logic          video_memory_write_n;
+     logic  [14:0]  video_io_address;
+     logic  [7:0]   video_io_data;
++`ifdef MISTER_DE25
++    // the SDC names them; else they are merged with prev_io_*
++    (* preserve *) logic video_io_write_n;
++    (* preserve *) logic video_io_read_n;
++`else
+     logic          video_io_write_n;
+     logic          video_io_read_n;
++`endif
+     logic          video_address_enable_n;
+     logic  [14:0]  video_io_address_sync1;
+     logic  [14:0]  video_io_address_sync2;
+@@ -1203,6 +1280,10 @@ end
+     wire [5:0] B_EGA;
+     wire [15:0] VGA_FRAMEBUFFER_ADDR;
+     wire        VGA_FRAMEBUFFER_READ_EN;
++`ifdef MISTER_DE25
++    wire        VGA_FRAMEBUFFER_AHEAD_EN;
++    wire        EGA_FETCH_AHEAD_EN;
++`endif
+     wire [7:0]  VGA_FRAMEBUFFER_PIXEL;
+     wire        VGA_FRAMEBUFFER_DATA_VALID;
+     wire       HSYNC_EGA;
+@@ -1297,6 +1378,9 @@ end
+         .bus_aen                    (video_address_enable_n_sync2),
+         .ega_fetch_addr             (EGA_FETCH_ADDR),
+         .ega_fetch_en               (EGA_FETCH_EN),
++`ifdef MISTER_DE25
++        .ega_fetch_ahead_en         (EGA_FETCH_AHEAD_EN),
++`endif
+         .ega_plane0_data            (EGA_PLANE0_DOUT),
+         .ega_plane1_data            (EGA_PLANE1_DOUT),
+         .ega_plane2_data            (EGA_PLANE2_DOUT),
+@@ -1311,6 +1395,9 @@ end
+         .ega_text_data_valid        (EGA_TEXT_DATA_VALID),
+         .vga_framebuffer_addr      (VGA_FRAMEBUFFER_ADDR),
+         .vga_framebuffer_read_en   (VGA_FRAMEBUFFER_READ_EN),
++`ifdef MISTER_DE25
++        .vga_framebuffer_ahead_en  (VGA_FRAMEBUFFER_AHEAD_EN),
++`endif
+         .vga_framebuffer_pixel     (VGA_FRAMEBUFFER_PIXEL),
+         .vga_framebuffer_data_valid(VGA_FRAMEBUFFER_DATA_VALID),
+         .cpu_mem_select             (ega_mem_select_2),
+@@ -1411,6 +1498,11 @@ end
+         .cpu_ready                  (ega_vram_cpu_ready),
+         .video_addr                 (EGA_FETCH_ADDR),
+         .video_read_en              (EGA_FETCH_EN),
++`ifdef MISTER_DE25
++        .clk_ram                    (clk_ram),
++        .video_private              (vga_planar_memory_active_video),
++        .video_ahead_en             (EGA_FETCH_AHEAD_EN),
++`endif
+         .video_plane0               (EGA_PLANE0_DOUT),
+         .video_plane1               (EGA_PLANE1_DOUT),
+         .video_plane2               (EGA_PLANE2_DOUT),
+@@ -1462,6 +1554,10 @@ end
+         .cpu_ready                  (vga_vram_cpu_ready),
+         .video_addr                 (VGA_FRAMEBUFFER_ADDR),
+         .video_read_en              (VGA_FRAMEBUFFER_READ_EN),
++`ifdef MISTER_DE25
++        .clk_ram                    (clk_ram),
++        .video_ahead_en             (VGA_FRAMEBUFFER_AHEAD_EN),
++`endif
+         .video_pixel                (VGA_FRAMEBUFFER_PIXEL),
+         .video_data_valid           (VGA_FRAMEBUFFER_DATA_VALID)
+     );
+@@ -1581,6 +1677,13 @@ end
+     logic [15:0]    mmcide_readdata;
+     wire    enable_mmc_n    = ~((use_mmc == 2'b01) | (use_mmc == 2'b10));
+ 
++`ifdef MISTER_DE25
++    // no second SD card on this board
++    assign mmcide_readdata = 16'd0;
++    assign spi_clk  = 1'b0;
++    assign spi_cs   = 1'b1;
++    assign spi_mosi = 1'b1;
++`else
+     KFMMC_DRIVE_IDE #(
+         .init_spi_clock_cycle               (8'd150),
+         .normal_spi_clock_cycle             (8'd002)
+@@ -1605,6 +1708,7 @@ end
+         .spi_miso           (spi_miso)
+ 
+     );
++`endif
+ 
+     assign ide0_data_bus_in = ~ide_ignore ? ide_readdata : mmcide_readdata;
+ 
+@@ -1822,6 +1926,9 @@ end
+     
+     always_ff @(posedge clock)
+     begin
++`ifdef MISTER_DE25
++        data_bus_out_vga <= 8'h00;      // set below: the framebuffer's data has 10 ns, so it skips the long selection
++`endif
+         if (~interrupt_acknowledge_n)
+         begin
+             data_bus_out_from_chipset <= 1'b1;
+@@ -1850,7 +1957,12 @@ end
+         else if (vga_a000_select && (~memory_read_n))
+         begin
+             data_bus_out_from_chipset <= 1'b1;
++`ifdef MISTER_DE25
++            data_bus_out <= 8'h00;
++            data_bus_out_vga <= vga_vram_cpu_dout;
++`else
+             data_bus_out <= vga_vram_cpu_dout;
++`endif
+         end
+         else if (ega_switch_sense_host_oe)
+         begin

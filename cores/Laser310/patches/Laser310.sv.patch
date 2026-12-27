@@ -1,0 +1,165 @@
+diff --git a/Laser310.sv b/Laser310.sv
+index 4a15ff48c50f936e6bf816967bc25f68815f0d46..e961d4d97bd232673ed5f9f26e3acb9d2d7390b2 100644
+--- a/Laser310.sv
++++ b/Laser310.sv
+@@ -10,6 +10,18 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a name it meets too early a new net without a driver.
++wire         clk_sys, clk_42, clk_10;
++wire         LED2;
++wire [127:0] status;
++wire   [2:0] scale;
++wire         ps2_kbd_clk, ps2_kbd_data;
++wire   [7:0] r, g, b;
++wire         hs, vs, hblank, vblank, ce_pix, vga_de;
++wire  [15:0] audiomix;       // signed
++
++`endif
+ //`define SOUND_DBG
+ assign VGA_SCALER = 0;
+ assign VGA_F1 = 0;
+@@ -20,7 +32,11 @@ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ 
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = '1;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ assign USER_OUT = '1;
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ assign ADC_BUS  = 'Z;
+@@ -56,7 +72,11 @@ wire [1:0] ar = status[9:8];
+ // 16 Tape deck; 17 Tape polarity; 19:18 Tape pitch; 20 Video standard;
+ // 22:21 Scale; 23 Keyboard layout. (10 = SWITCH[3] 64x32 text, not offered.)
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++        "Laser;", `SYS_LW_CAPS ";",
++`else
+         "Laser;;",
++`endif
+         "-;",
+         "H1S1,DSK,Disk 1;",
+         "h1-;",
+@@ -107,9 +127,13 @@ localparam CONF_STR = {
+ 
+ 
+ wire LED;
++`ifndef MISTER_DE25
+ wire LED2;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire        pending, dos_off;   // OSD menumask: Changes pending, disk rows hidden
+ wire  [1:0] buttons;
+ wire        ioctl_download;
+@@ -190,7 +214,14 @@ hps_io #(.CONF_STR(CONF_STR), .PS2DIV(32), .VDNUM(3)) hps_io
+ 
+ wire reset;
+ wire rom_download = ioctl_download && !ioctl_index;
++`ifdef MISTER_DE25
++// RESET is made on the link's clock: it takes effect at once and ends in step with clk_sys.
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++assign reset = (reset_sys | status[0] | buttons[1] | rom_download  );
++`else
+ assign reset = (RESET | status[0] | buttons[1] | rom_download  );
++`endif
+ 
+ // The machine settings it runs with: taken from the OSD at every reset (Apply
+ // and reset, the board's reset, a core load, Load ROM).
+@@ -199,8 +230,10 @@ always @(posedge clk_sys) if (reset) cfg <= status;
+ assign pending = {status[7:5], status[20]} != {cfg[7:5], cfg[20]};
+ assign dos_off = status[6];   // live: the disk rows hide as soon as Disk drives is Off
+ 
++`ifndef MISTER_DE25
+ wire ps2_kbd_clk;
+ wire ps2_kbd_data;
++`endif
+ 
+ assign clk_sys  = clk_42; 
+ 
+@@ -235,6 +268,9 @@ LASER310_TOP LASER310_TOP(
+         .ce_pix(ce_pix),
+         .AUD_ADCDAT(),
+ //      .VIDEO_MODE(1'b0),
++`ifdef MISTER_DE25
++        .VIDEO_MODE(1'b0),
++`endif
+         .audio_s(audiomix),
+         .key_strobe     (key_strobe     ),
+         .key_pressed    (key_pressed    ),
+@@ -250,7 +286,11 @@ LASER310_TOP LASER310_TOP(
+         .led2(LED2),
+         // SWITCH: [0] CPU 3x, [1] DOS ROM + drives, [2] SHRG (each On when its bit is 0 / 1 as listed above)
+         .SWITCH({6'b000000,1'b0,~cfg[7],~cfg[6],cfg[5]}),
++`ifdef MISTER_DE25
++        .UART_RXD(1'b0),
++`else
+         .UART_RXD(),
++`endif
+         .UART_TXD(),
+ 	// joystick
+         .arm_1(joystick_0[5]),
+@@ -296,16 +336,24 @@ LASER310_TOP LASER310_TOP(
+ 
+         );
+ 
++`ifndef MISTER_DE25
+ wire clk_vid;
++`endif
+ //assign CE_PIXEL = clk_vid;
+ assign CLK_VIDEO = clk_42;
+ 
++`ifndef MISTER_DE25
+ wire ce_pix;
++`endif
+ ///////////////////////////////////////////////////
+ //wire clk_sys, clk_ram, clk_ram2, clk_pixel, locked;
+ //
++`ifdef MISTER_DE25
++assign scale = status[4:2];
++`else
+ wire [2:0] scale = status[4:2];
+ wire  [7:0] r,g,b;
++`endif
+ wire       scandoubler = (scale || forced_scandoubler);
+ wire freeze_sync;
+ 
+@@ -334,7 +382,9 @@ video_mixer #(.LINE_LENGTH(800),.GAMMA(1)) video_mixer
+ // active pixels (no border) at 42.954545 / 6 = 7.1591 MHz (2 x fsc).
+ // PAR = 6.1364 / 7.1591 = 6/7, so 256 x 6/7 : 192 = 1536:1344 = 8:7 (1.14).
+ // The PAL mode keeps the same pixel clock and 192 active lines.
++`ifndef MISTER_DE25
+ wire vga_de;
++`endif
+ video_freak video_freak
+ (
+         .*,
+@@ -348,16 +398,20 @@ video_freak video_freak
+ 
+ //
+ //
++`ifndef MISTER_DE25
+ wire clk_sys,locked;
+ wire hs,vs,hblank,vblank;
+ 
+ wire [15:0] audiomix;		// signed
++`endif
+ 
+ assign AUDIO_L=audiomix;
+ assign AUDIO_R=AUDIO_L;
+ 
+ 
++`ifndef MISTER_DE25
+ wire clk_42, clk_10;
++`endif
+ wire pll_locked;
+ 
+ 

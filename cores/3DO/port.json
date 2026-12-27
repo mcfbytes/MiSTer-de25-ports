@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/3DO_MiSTer",
+  "commit": "2cf05834f4ad5eb1cea52d7c01157295c383d5ff"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "2d1690f353d9ad57a72a49fb2c1d5182349221fb"
+}

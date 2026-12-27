@@ -1,0 +1,175 @@
+diff --git a/rtl/floppy_track_encoder.v b/rtl/floppy_track_encoder.v
+index 3f33ff20bec06213f17eda7b50f75ef6aa788543..8e29dc16591ae96547b318e43297b78723a84fcd 100644
+--- a/rtl/floppy_track_encoder.v
++++ b/rtl/floppy_track_encoder.v
+@@ -38,6 +38,13 @@ module floppy_track_encoder (
+    input             wr_end          // pulse: the write is over, the head is reading again
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [3:0] spt;
++wire [9:0] soff;
++reg [3:0]  sector;
++reg [9:0] src_offset;
++`endif
+ wire [10:0] disk_sector = (sides ? {soff, 1'b0} : {1'b0, soff}) +
+                           (side ? {7'd0, spt} : 11'd0) + {7'd0, sector};
+ wire [21:0] sector_byte = {2'd0, disk_sector, 9'd0};
+@@ -51,12 +58,20 @@ always @(posedge clk) begin
+ end
+ 
+    // number of sectors on current track
++`ifdef MISTER_DE25
++   assign spt = (track[6:4] == 3'd0)?4'd12:
++	      (track[6:4] == 3'd1)?4'd11:
++	      (track[6:4] == 3'd2)?4'd10:
++	      (track[6:4] == 3'd3)?4'd9:
++	      4'd8;
++`else
+    wire [3:0] spt =
+ 	      (track[6:4] == 3'd0)?4'd12: // track  0 - 15
+ 	      (track[6:4] == 3'd1)?4'd11: // track 16 - 31
+ 	      (track[6:4] == 3'd2)?4'd10: // track 32 - 47
+ 	      (track[6:4] == 3'd3)?4'd9:  // track 48 - 63
+ 	      4'd8;                       // track 64 - ...
++`endif
+ 
+    // all possible tack*sector factors
+    wire [9:0] track_times_12 =       // x*12 = x*8 + x*4
+@@ -81,6 +96,14 @@ end
+    
+    // sector offset of current track is the sum of all sectors on all tracks before
+    wire [6:0] trackm1 = track - 7'd1;
++`ifdef MISTER_DE25
++   assign soff = (track == 0)?10'd0:
++      (trackm1[6:4] == 3'd0)?track_times_12:
++      (trackm1[6:4] == 3'd1)?(track_times_11 + 10'd16):
++      (trackm1[6:4] == 3'd2)?(track_times_10 + 10'd32 + 10'd16):
++      (trackm1[6:4] == 3'd3)?(track_times_9 + 10'd48 + 10'd32 + 10'd16):
++      (track_times_8 + 10'd64 + 10'd48 + 10'd32 + 10'd16);
++`else
+    wire [9:0] soff =
+       (track == 0)?10'd0:                                                 // track  0
+       (trackm1[6:4] == 3'd0)?track_times_12:                              // track  1 - 16
+@@ -88,6 +111,7 @@ end
+       (trackm1[6:4] == 3'd2)?(track_times_10 + 10'd32 + 10'd16):          // track 33 - 48 
+       (trackm1[6:4] == 3'd3)?(track_times_9 + 10'd48 + 10'd32 + 10'd16):  // track 49 - 64 
+       (track_times_8 + 10'd64 + 10'd48 + 10'd32 + 10'd16);                // track 65 -
++`endif
+ 
+    // parts of an address block
+    wire [5:0] sec_in_tr = {2'b00, sector};
+@@ -97,6 +121,13 @@ end
+    wire [5:0] checksum = track_low ^ sec_in_tr ^ track_hi ^ format;
+ 
+    // data input to the sony encoder during address block
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg [9:0]  count;
++   reg [7:0]  c1;
++   reg [7:0]  c2;
++   reg [7:0]  c3;
++`endif
+    wire [5:0] sony_addr_in =
+ 	      (count == 3)?track_low:
+ 	      (count == 4)?sec_in_tr:
+@@ -114,6 +145,17 @@ end
+ 	      c1[5:0];
+    
+    // feed data into sony encoder
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++   localparam STATE_ADDR = 4'd1;      // 10 bytes address block
++   localparam STATE_DHDR = 4'd3;      // 4 bytes data block header
++   localparam STATE_DZRO = 4'd4;      // 8 encoded zero bytes in data block
++   localparam STATE_DPRE = 4'd5;      // 4 bytes data prefetch
++   localparam STATE_DATA = 4'd6;      // the payload itself
++   localparam STATE_DSUM = 4'd7;      // 4 bytes data checksum
++wire [5:0] nib_out;
++reg [3:0]  state; 
++`endif
+    wire [5:0] si = 
+ 	      (state == STATE_ADDR)?sony_addr_in:
+ 	      (state == STATE_DHDR)?sony_dhdr_in:
+@@ -147,13 +189,17 @@ end
+ 	      
+    // states of encoder state machine
+    localparam STATE_SYN0 = 4'd0;      // 56 bytes sync pattern (0xff) 
++`ifndef MISTER_DE25
+    localparam STATE_ADDR = 4'd1;      // 10 bytes address block
++`endif
+    localparam STATE_SYN1 = 4'd2;      // 5 bytes sync pattern (0xff) 
++`ifndef MISTER_DE25
+    localparam STATE_DHDR = 4'd3;      // 4 bytes data block header
+    localparam STATE_DZRO = 4'd4;      // 8 encoded zero bytes in data block
+    localparam STATE_DPRE = 4'd5;      // 4 bytes data prefetch
+    localparam STATE_DATA = 4'd6;      // the payload itself
+    localparam STATE_DSUM = 4'd7;      // 4 bytes data checksum
++`endif
+    localparam STATE_DTRL = 4'd8;      // 3 bytes data block trailer
+    localparam STATE_GAP  = 4'd9;      // relay: gap_cnt sync bytes, then the address block
+    localparam STATE_WAIT = 4'd15;     // wait until start of next sector
+@@ -247,10 +293,14 @@ end
+ 
+    // ------------------------ nibbler ----------------------------
+ 
++`ifndef MISTER_DE25
+    reg [7:0]  c1;
+    reg [7:0]  c2;
++`endif
+    reg 	      c2x;
++`ifndef MISTER_DE25
+    reg [7:0]  c3;
++`endif
+    reg 	      c3x;
+ 
+    // Fetch and encode the first tag group while emitting the data prologue.
+@@ -272,6 +322,10 @@ end
+ reg [7:0] data_latch;
+ always @(posedge clk) if(ready && strobe) data_latch <= idata;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] nib_in;
++`endif
+ always @(posedge clk or posedge nibbler_reset) begin
+    if(nibbler_reset) begin
+ 		c1 <= 8'h00;
+@@ -319,22 +373,36 @@ always @(posedge clk or posedge nibbler_reset) begin
+ end
+    
+ // bytes going into the nibbler
++`ifdef MISTER_DE25
++assign nib_in = (state == STATE_DZRO)?8'h00:
++			data_latch;
++`else
+ wire [7:0] nib_in = 
+ 			(state == STATE_DZRO)?8'h00:
+ 			data_latch;
++`endif
+ 		
+ // four six bit units come out of the nibbler
++`ifdef MISTER_DE25
++assign nib_out = (cnt == 1)?nib_xor_0[5:0]:
++	      (cnt == 2)?nib_xor_1[5:0]:
++	      (cnt == 3)?nib_xor_2[5:0]:
++	      { nib_xor_0[7:6], nib_xor_1[7:6], nib_xor_2[7:6] };
++`else
+ wire [5:0] nib_out =
+ 			(cnt == 1)?nib_xor_0[5:0]:
+ 	      (cnt == 2)?nib_xor_1[5:0]:
+ 	      (cnt == 3)?nib_xor_2[5:0]:
+ 	      { nib_xor_0[7:6], nib_xor_1[7:6], nib_xor_2[7:6] };
++`endif
+    
+ // count bytes per sector
++`ifndef MISTER_DE25
+ reg [3:0]  state; 
+ reg [9:0]  count;
+ reg [3:0]  sector;
+ reg [9:0] src_offset;
++`endif
+ always @(posedge clk or posedge rst) begin
+ 	if(rst) begin
+ 		count <= 10'd0;

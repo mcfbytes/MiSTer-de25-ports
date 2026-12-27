@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/SuperVision_MiSTer",
+  "commit": "1f02b7b6250ba5f9571f61552f46b3ec5e692cbf"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "f5b440161d921b4c49499dea782f3890a13d21c2"
+}

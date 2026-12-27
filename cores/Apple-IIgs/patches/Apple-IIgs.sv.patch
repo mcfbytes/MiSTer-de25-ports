@@ -1,0 +1,710 @@
+diff --git a/Apple-IIgs.sv b/Apple-IIgs.sv
+index e2b5555a0c447f29e1487d31811e6be04422dda8..e6a0c02f0514607a81b99e06b05e3b7e932b1628 100644
+--- a/Apple-IIgs.sv
++++ b/Apple-IIgs.sv
+@@ -33,6 +33,127 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire forced_scandoubler;
++wire [127:0] status;
++wire  [7:0] hps_uart_mode;
++wire [31:0] hps_uart_speed;
++wire clk_mem,clk_sys,clk_vid,locked,clk_28;
++wire capslock_led;
++wire reset;
++wire cold_reset;
++wire sdram_ready;
++wire [1:0] accel_card;
++reg  [127:0] status_mirror;
++reg          status_mirror_set;
++wire rom_switch_reset;
++wire        mt32_available;
++wire [2:0] midi_mode;
++wire [23:0] addr_bus;
++wire [1:0] rom_bankaddr;
++wire [7:0] iigs_dout;
++wire we;
++wire fastram_ce;
++wire rom_ce;
++wire        accel_active;
++wire use_cache_path;
++wire [7:0]  sdram_dout;
++reg phi2_d;
++reg ce_pix     = 1'b0;
++wire hsync,vsync;
++wire hblank,vblank;
++wire [31:0] hdd_sector;
++wire [8:0] nv_addr;
++wire [7:0] nv_din;
++wire [7:0] nv_dout;
++wire       nv_dirty_stb;
++reg        bk_sd_rd = 1'b0, bk_sd_wr = 1'b0;
++wire nv_load_reset;
++wire nv_wr;
++wire [7:0] hdd_ram_do;
++wire [7:0]  WOZ_TRACK3;
++wire [15:0] WOZ_TRACK3_BIT_ADDR;
++wire        WOZ_TRACK3_STABLE_SIDE;
++wire [7:0]  WOZ_TRACK3_BIT_DATA;
++wire [31:0] WOZ_TRACK3_BIT_COUNT;
++wire        WOZ_TRACK3_LOAD_COMPLETE;
++wire        WOZ_TRACK3_IS_FLUX;
++wire [31:0] WOZ_TRACK3_FLUX_SIZE;
++wire [31:0] WOZ_TRACK3_FLUX_TOTAL_TICKS;
++wire        WOZ_TRACK3_WP;
++wire        WOZ_TRACK3_SYNC;
++wire        WOZ_TRACK3_EASY;
++wire        WOZ_TRACK3_READY;
++wire        WOZ_TRACK3_DATA_VALID;
++wire [7:0]  WOZ_TRACK3_BIT_DATA_IN;
++wire        WOZ_TRACK3_BIT_WE;
++wire [15:0] WOZ_TRACK3_BIT_WR_ADDR;
++wire [5:0]  WOZ_TRACK1;
++wire [8:0]  WOZ_TRACK1_QTRACK;
++wire        WOZ_TRACK1_DATA_VALID;
++wire [15:0] WOZ_TRACK1_BIT_ADDR;
++wire [7:0]  WOZ_TRACK1_BIT_DATA;
++wire [31:0] WOZ_TRACK1_BIT_COUNT;
++wire        WOZ_TRACK1_LOAD_COMPLETE;
++wire        WOZ_TRACK1_IS_FLUX;
++wire [31:0] WOZ_TRACK1_FLUX_SIZE;
++wire [31:0] WOZ_TRACK1_FLUX_TOTAL_TICKS;
++wire        WOZ_TRACK1_WP;
++wire        WOZ_TRACK1_SYNC;
++wire [7:0] WOZ_525_BIT_TIMING;
++wire [7:0]  WOZ_TRACK1_BIT_DATA_IN;
++wire        WOZ_TRACK1_BIT_WE;
++wire [15:0] WOZ_TRACK1_BIT_WR_ADDR;
++wire        floppy_motor_on;
++wire        floppy525_2_motor_on;
++wire        floppy35_motor_on;
++wire        floppy35_2_motor_on;
++wire [7:0]  WOZ_TRACK4;
++wire [15:0] WOZ_TRACK4_BIT_ADDR;
++wire        WOZ_TRACK4_STABLE_SIDE;
++wire [7:0]  WOZ_TRACK4_BIT_DATA;
++wire [31:0] WOZ_TRACK4_BIT_COUNT;
++wire        WOZ_TRACK4_LOAD_COMPLETE;
++wire        WOZ_TRACK4_IS_FLUX;
++wire [31:0] WOZ_TRACK4_FLUX_SIZE;
++wire [31:0] WOZ_TRACK4_FLUX_TOTAL_TICKS;
++wire        WOZ_TRACK4_WP;
++wire        WOZ_TRACK4_SYNC;
++wire        WOZ_TRACK4_EASY;
++wire        WOZ_TRACK4_READY;
++wire        WOZ_TRACK4_DATA_VALID;
++wire [7:0]  WOZ_TRACK4_BIT_DATA_IN;
++wire        WOZ_TRACK4_BIT_WE;
++wire [15:0] WOZ_TRACK4_BIT_WR_ADDR;
++wire [31:0] woz_sd_2_lba;
++wire        woz_sd_2_rd, woz_sd_2_wr;
++wire [5:0]  WOZ_TRACK2;
++wire [8:0]  WOZ_TRACK2_QTRACK;
++wire        WOZ_TRACK2_DATA_VALID;
++wire [15:0] WOZ_TRACK2_BIT_ADDR;
++wire [7:0]  WOZ_TRACK2_BIT_DATA;
++wire [31:0] WOZ_TRACK2_BIT_COUNT;
++wire        WOZ_TRACK2_LOAD_COMPLETE;
++wire        WOZ_TRACK2_IS_FLUX;
++wire [31:0] WOZ_TRACK2_FLUX_SIZE;
++wire [31:0] WOZ_TRACK2_FLUX_TOTAL_TICKS;
++wire        WOZ_TRACK2_WP;
++wire        WOZ_TRACK2_SYNC;
++wire [7:0]  WOZ_525_2_BIT_TIMING;
++wire [7:0]  WOZ_TRACK2_BIT_DATA_IN;
++wire        WOZ_TRACK2_BIT_WE;
++wire [15:0] WOZ_TRACK2_BIT_WR_ADDR;
++wire [31:0] woz_sd_525_2_lba;
++wire        woz_sd_525_2_rd, woz_sd_525_2_wr;
++wire [3:0] DISK_READY;
++wire [31:0] woz_sd_lba;
++wire        woz_sd_rd;
++wire        woz_sd_wr;
++wire [31:0] woz_sd_525_lba;
++wire        woz_sd_525_rd;
++wire        woz_sd_525_wr;
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -41,6 +162,8 @@ module emu
+ wire        adc_sync;
+ wire [11:0] adc_raw12;
+ 
++`ifdef MISTER_DE25
++`ifdef IIGS_DE25_ADC
+ ltc2308 #(.NUM_CH(1), .ADC_RATE(48000), .CLK_RATE(28636363)) adc_inst (
+ 	.reset(reset),
+ 	.clk(clk_vid),
+@@ -48,6 +171,21 @@ ltc2308 #(.NUM_CH(1), .ADC_RATE(48000), .CLK_RATE(28636363)) adc_inst (
+ 	.dout_sync(adc_sync),
+ 	.dout(adc_raw12)
+ );
++`else
++// without the ADC the DOC reads silence, as on a DE10-Nano without the add-on
++assign ADC_BUS = 'Z;
++assign adc_sync = 1'b0;
++assign adc_raw12 = 12'd0;
++`endif
++`else
++ltc2308 #(.NUM_CH(1), .ADC_RATE(48000), .CLK_RATE(28636363)) adc_inst (
++	.reset(reset),
++	.clk(clk_vid),
++	.ADC_BUS(ADC_BUS),
++	.dout_sync(adc_sync),
++	.dout(adc_raw12)
++);
++`endif
+ 
+ reg  [2:0] adc_sync_s = 3'd0;
+ reg  [2:0] adc_good_cnt = 3'd0;
+@@ -122,7 +260,15 @@ wire [21:0] gamma_bus;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Apple-IIgs;", `SYS_LW_CAPS
++`ifdef MISTER_DE25_UART
++	"UART115200:57600:38400:19200:9600:4800:2400:1200:300",
++`endif
++	";",
++`else
+ 	"Apple-IIgs;UART115200:57600:38400:19200:9600:4800:2400:1200:300;",
++`endif
+ 	"-;",
+ 	"S0,HDVPO 2MGISOIMG;",
+ 	"S1,HDVPO 2MGISOIMG;",
+@@ -149,7 +295,9 @@ localparam CONF_STR = {
+ 	"P2O[10],Force Self Test,OFF,ON;",
+ 	"P2O[44:43],Audio Output,Auto (Stereo/Mono),Stereo Card,Mono (Stock IIgs);",
+ 	"P2O[62],Gameport,2 Joysticks,2 Paddles;",
++`ifndef MISTER_DE25
+ 	"P2O[71:70],User Port,MT32-pi,SNAC Joy 1,SNAC Joy 2;",
++`endif
+ 	"P2-;",
+ 	"P2S7,HDVPO 2MGISOIMG,Hard Disk 3;",
+ 	"P2S8,HDVPO 2MGISOIMG,Hard Disk 4;",
+@@ -158,8 +306,15 @@ localparam CONF_STR = {
+ 	"P2R[21],Save NVRAM;",
+ 	"P2R[22],Load NVRAM;",
+ 	"P2-;",
++`ifdef MISTER_DE25
++`ifdef IIGS_DE25_UTHERNET
++	"P2O[61:59],Uthernet II,Off,Slot 3,Slot 4,Slot 1,Slot 2,Slot 5;",
++	"P2O[30:29],Network,eth0,macvlan,tap0,eth1;",
++`endif
++`else
+ 	"P2O[61:59],Uthernet II,Off,Slot 3,Slot 4,Slot 1,Slot 2,Slot 5;",
+ 	"P2O[30:29],Network,eth0,macvlan,tap0,eth1;",
++`endif
+ 	"P3,Video;",
+ 	"P3-;",
+ 	"P3O[47:45],Monitor,Color RGB (Std),Composite ($C021),Mono White,Mono Green,Mono Amber;",
+@@ -180,9 +335,11 @@ localparam CONF_STR = {
+ 	"h3P5O[52:51],Card Volume,100%,75%,50%,25%;",
+ 	"P5-;",
+ 	"P5O[58:56],MIDI Interface,Off,Apple MIDI (Modem S2),Apple MIDI (Printer S1),Passport MIDI (Slot 2),Passport MIDI (Slot 4);",
++`ifndef MISTER_DE25
+ 	"h4P5O[64:63],MT32-pi Synth,Default,MT-32,SoundFont;",
+ 	"h4P5O[66:65],MT32-pi ROM,MT-32 Old,MT-32 New,CM-32L;",
+ 	"h4P5O[69:67],MT32-pi SoundFont,0,1,2,3,4,5,6,7;",
++`endif
+ 	"-;",
+ 
+ 	"R0,Warm Reset;",
+@@ -193,13 +350,22 @@ localparam CONF_STR = {
+ 	"V,v",`BUILD_DATE
+ };
+ 
++`ifndef MISTER_DE25
+ wire forced_scandoubler;
++`endif
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ 
+ wire [31:0] sd_lba[9];
++`ifdef MISTER_DE25
++wire  [8:0] sd_rd;         // the iigs instance drives 0, 1, 7 and 8: a reg cannot take a port and an always block (13458)
++wire  [8:0] sd_wr;
++`else
+ reg   [8:0] sd_rd;         // slots 0-3,5-8 (disks); slot 4 = bk_sd_rd below
+ reg   [8:0] sd_wr;
++`endif
+ wire  [8:0] sd_ack;
+ wire [13:0] sd_buff_addr;   // [13:9] = block index within a multi-block request
+ wire  [5:0] sd_blk_cnt[9];
+@@ -237,7 +403,11 @@ wire [15:0] ioctl_index;
+ reg ioctl_wait = 0;
+ wire [1:0] eff_ser_port = (status[41:40] != 2'd0) ? status[41:40] : (status[26] ? 2'd2 : 2'd0);
+ 
++`ifdef MISTER_DE25
++hps_io #(.CONF_STR(CONF_STR),.CONF_STR_BRAM(1),.VDNUM(9)) hps_io
++`else
+ hps_io #(.CONF_STR(CONF_STR),.VDNUM(9)) hps_io
++`endif
+ (
+ 	.clk_sys(clk_sys),
+ 	.HPS_BUS(HPS_BUS),
+@@ -300,13 +470,32 @@ hps_io #(.CONF_STR(CONF_STR),.VDNUM(9)) hps_io
+ 	.ioctl_index(ioctl_index),
+ 	.ioctl_wait(ioctl_wait),
+ 
++`ifdef MISTER_DE25
++`ifdef MISTER_DE25_UART
++	.uart_mode(hps_uart_mode),
++	.uart_speed(hps_uart_speed)
++`else
++	.uart_mode(),
++	.uart_speed()
++`endif
++`else
+ 	.uart_mode(hps_uart_mode),
+ 	.uart_speed(hps_uart_speed)
++`endif
+ 
+ );
++`ifdef MISTER_DE25
++`ifndef MISTER_DE25_UART
++// no serial lane yet: mode "None", upstream's own state for a port with nothing on it (rtl/iigs.sv, raw_cts_n)
++assign hps_uart_mode  = 8'd0;
++assign hps_uart_speed = 32'd0;
++`endif
++`endif
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] hps_uart_mode;
+ wire [31:0] hps_uart_speed;
++`endif
+ // Serial & Modem OSD page (P4):
+ //   status[41:40] Serial Port:    0 = IIgs Modem (S2), 1 = Super Serial S2, 2 = IIgs Printer S1
+ //   status[42]    SSC Speed:      0 = 57.6K Turbo, 1 = Stock (19.2K / 115.2K ext)
+@@ -320,11 +509,30 @@ wire modem_auto_answer   = (status[39:38] == 2'd1);
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_mem,clk_sys,clk_vid,locked,clk_28;
++`endif
+ wire clk_114;
+ 
+ assign clk_mem=clk_114;
+ assign clk_vid = clk_28;
++`ifdef MISTER_DE25
++// clk_114 and SDRAM_CLK 114.545455 MHz, clk_28 28.636364 MHz, clk_sys 14.318182 MHz (de25/core_mhz)
++wire pll_locked, pll_unlocked, clk_sdram_pin;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_114),
++	.outclk_1(clk_28),
++	.outclk_2(clk_sys),
++	.outclk_3(clk_sdram_pin),
++	.locked(pll_locked)
++);
++// losing the lock resets at once; the release is on clk_sys. RESET is not in it: the SDRAM keeps its data over a RESET
++de25_rst_sync pll_ready (.clk(clk_sys), .src(~pll_locked), .q(pll_unlocked));
++assign locked = ~pll_unlocked;
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -336,6 +544,7 @@ pll pll
+ 	.outclk_4(clk_sys),//14.318181
+ 	.locked(locked)
+ );
++`endif
+ 
+ // Reset logic - status[0] = Warm Reset, status[1] = Cold Reset
+ // Keyboard reset signals come from iigs module (Ctrl+F11, Ctrl+OpenApple+F11)
+@@ -343,7 +552,9 @@ wire keyboard_reset;
+ wire keyboard_cold_reset;
+ 
+ // Caps Lock LED passthrough from the ADB to HPS PS/2 keyboard LEDs
++`ifndef MISTER_DE25
+ wire capslock_led;
++`endif
+ 
+ // Combine all reset sources
+ // Include ~locked to hold reset until PLL is stable (critical for FPGA)
+@@ -420,10 +631,21 @@ wire warm_reset_trigger = status[0] | keyboard_reset | nv_load_reset;
+ // ioctl_download: hold the machine in cold reset while ROM is uploading so
+ // CPU SDRAM traffic can't collide with the upload channel
+ wire cold_reset_trigger = status[1] | keyboard_cold_reset | rom_switch_reset | ioctl_download | mgl_mount_reset;
++`ifdef MISTER_DE25
++// The SDRAM's start-up takes 290 us after the lock here: the machine waits for it, as after a power-on
++reg  [1:0] sdram_ready_s = 2'b00;
++always @(posedge clk_sys) sdram_ready_s <= {sdram_ready_s[0], sdram_ready};
++wire       sdram_wait = ~sdram_ready_s[1];
++assign reset = RESET | ~locked | sdram_wait | warm_reset_trigger | cold_reset_trigger | buttons[1];
++
++// cold_reset is 1 for power-on (RESET/~locked) or explicit OSD cold reset or ROM switch, 0 for warm reset
++assign cold_reset = RESET | ~locked | sdram_wait | cold_reset_trigger;
++`else
+ wire reset = RESET | ~locked | warm_reset_trigger | cold_reset_trigger | buttons[1];
+ 
+ // cold_reset is 1 for power-on (RESET/~locked) or explicit OSD cold reset or ROM switch, 0 for warm reset
+ wire cold_reset = RESET | ~locked | cold_reset_trigger;
++`endif
+ 
+ // Auto-release Force Self Test (~1.5s after reset deasserts or OSD toggle) so the
+ // diagnostic pass doesn't loop forever or see stuck joystick buttons 0 & 1.
+@@ -463,7 +685,15 @@ wire        uth_ddr_busy = 1'b1;
+ wire [63:0] uth_ddr_dout = 64'd0;
+ wire        uth_ddr_dout_ready = 1'b0;
+ `else
++`ifdef MISTER_DE25
++`ifdef IIGS_DE25_UTHERNET
++wire [2:0] uth_opt  = eff_uth_opt;
++`else
++wire [2:0] uth_opt  = 3'd0;    // the host has no window to the card's memory yet: no card (de25/NOTES.md, "Seams")
++`endif
++`else
+ wire [2:0] uth_opt  = eff_uth_opt;
++`endif
+ wire [2:0] uth_slot = (uth_opt == 3'd1) ? 3'd3 :
+                       (uth_opt == 3'd2) ? 3'd4 :
+                       (uth_opt == 3'd3) ? 3'd1 :
+@@ -493,7 +723,11 @@ wire mem_stall;   // driven by the icache (cache miss in flight)
+ //   0 = ZipGS (default): $C058-$C05F register interface
+ //   1 = TransWarp GS:    bank $BC detection ROM + $BC0000 latch + NVRAM
+ //   2 = None:            OSD speed only, no software-visible accelerator
++`ifdef MISTER_DE25
++assign accel_card = status[16:15];
++`else
+ wire [1:0] accel_card = status[16:15];
++`endif
+ wire zip_regs_en  = (accel_card == 2'd0);
+ wire twgs_present = (accel_card == 2'd1);
+ 
+@@ -545,8 +779,10 @@ assign status_mirror_view = {status[127:62], eff_uth_opt, status[58:42],
+                              ~accel_ctr_delay, accel_cps_follow,
+                              ~accel_pdl_delay, ~accel_spkr_delay, status[16:15],
+                              accel_cfg_speed, status[11:0]};
++`ifndef MISTER_DE25
+ reg  [127:0] status_mirror;
+ reg          status_mirror_set;
++`endif
+ reg  [7:0]   mirror_hold;   // post-reset grace window (see below)
+ reg  [11:0]  mirror_last;   // {snd,gfx,irq,ctr,cps,pdl,spkr,card(2),speed(3)}
+ reg  [2:0]   legacy_cfg_last = 3'b000;
+@@ -585,10 +821,17 @@ always @(posedge clk_sys) begin
+ 	else if (cfg_reset_cnt != 5'd0)
+ 		cfg_reset_cnt <= cfg_reset_cnt - 5'd1;
+ end
++`ifdef MISTER_DE25
++assign rom_switch_reset = (rom_select != rom_select_prev) ||
++                        (ram_banks  != ram_banks_prev)  ||
++                        accel_card_changed              ||
++                        (cfg_reset_cnt != 5'd0);
++`else
+ wire rom_switch_reset = (rom_select != rom_select_prev) ||
+                         (ram_banks  != ram_banks_prev)  ||
+                         accel_card_changed              ||
+                         (cfg_reset_cnt != 5'd0);
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	status_mirror_set <= 1'b0;
+@@ -633,10 +876,16 @@ wire       iigs_pix_shr;
+ 
+ wire [15:0] iigs_audio_l, iigs_audio_r;
+ wire [15:0] mt32_i2s_l, mt32_i2s_r;
++`ifndef MISTER_DE25
+ wire        mt32_available;
++`endif
+ wire        mt32_midi_rx;
+ wire        midi_tx;
++`ifdef MISTER_DE25
++wire  [1:0] snac_mode = 2'd0;    // no user port on this board: no SNAC and no MT32-pi
++`else
+ wire  [1:0] snac_mode = status[71:70];
++`endif
+ wire        snac_en   = (snac_mode != 2'd0);
+ wire  [6:0] mt32_user_out;
+ assign      USER_OUT  = snac_en ? 7'h7F : mt32_user_out;
+@@ -661,7 +910,11 @@ wire [6:0] snac_joy_bits = {
+ wire [31:0] eff_joystick_0 = (snac_mode == 2'd1) ? (joystick_0 | {25'd0, snac_joy_bits}) : joystick_0;
+ wire [31:0] eff_joystick_1 = (snac_mode == 2'd2) ? (joystick_1 | {25'd0, snac_joy_bits}) : joystick_1;
+ 
++`ifdef MISTER_DE25
++assign midi_mode = status[58:56];
++`else
+ wire  [2:0] midi_mode = status[58:56];
++`endif
+ wire        midi_hps_en = (midi_mode != 3'd0) && (hps_uart_mode == 8'd3);
+ wire        midi_rx = (snac_en ? 1'b1 : mt32_midi_rx) & (midi_hps_en ? UART_RXD : 1'b1);
+ wire        iigs_uart_txd;
+@@ -678,6 +931,12 @@ always @(posedge clk_sys) begin
+ end
+ wire mt32_reset = cold_reset | (mt32_def_rst_cnt != 6'd0) | snac_en;
+ 
++`ifdef MISTER_DE25
++assign mt32_user_out  = 7'h7F;
++assign mt32_midi_rx   = 1'b1;
++assign mt32_available = 1'b0;
++assign {mt32_i2s_l, mt32_i2s_r} = 32'd0;
++`else
+ mt32pi mt32pi_inst (
+ 	.CLK_AUDIO       (CLK_AUDIO),
+ 	.CLK_VIDEO       (CLK_VIDEO),
+@@ -703,6 +962,7 @@ mt32pi mt32pi_inst (
+ 	.mt32_lcd_pix    (),
+ 	.mt32_lcd_update ()
+ );
++`endif
+ 
+ wire mt32_aud_en = !snac_en && mt32_available && (midi_mode != 3'd0);
+ wire signed [16:0] final_aud_l = $signed({iigs_audio_l[15], iigs_audio_l}) +
+@@ -840,6 +1100,9 @@ iigs iigs (
+ 	.ps2_key(ps2_key),
+ 	.ps2_mouse(ps2_mouse),
+ 	.selftest_override(selftest_override),
++`ifdef MISTER_DE25
++	.serial_loopback(1'b0),   // upstream leaves it open
++`endif
+ 	.host_speed(host_speed),
+ 	.accel_capable(accel_capable),
+ 	.accel_active(accel_active),
+@@ -921,12 +1184,14 @@ iigs iigs (
+ 	.uth_ddr_we(uth_ddr_we)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [23:0] addr_bus;
+ wire [1:0] rom_bankaddr;
+ wire [7:0] iigs_dout;
+ wire we;
+ wire fastram_ce;
+ wire rom_ce;
++`endif
+ 
+ // ROM3 (256KB) loaded at FC0000 via boot.rom  (ioctl_index[15:6]==0)
+ // ROM1 (128KB) loaded at F80000 via boot1.rom (ioctl_index[15:6]==1)
+@@ -964,7 +1229,9 @@ reg  [15:0] wr_din;
+ //     as hardware-validated at 7.16 MHz.
+ // accel_r follows the LIVE speed state from iigs.sv (OSD *and* the ZipGS
+ // software protocol), registered at phi2 so the path is stable per cycle.
++`ifndef MISTER_DE25
+ wire        accel_active;
++`endif
+ reg         accel_r = 0;
+ 
+ wire        rd_req;
+@@ -1025,6 +1292,14 @@ reg  [7:0]  nat_data;
+ // Native-only operation (accelerator off) never transitions, so this is a
+ // structural no-op there and native cycle-exactness is untouched.
+ reg  [1:0]  accel_switch_guard = 0;
++`ifdef MISTER_DE25
++assign use_cache_path = accel_r | (accel_switch_guard != 2'd0);
++
++// CPU read byte: comb cache byte when accelerated (or just after a datapath
++// switch), registered ch3 byte native
++assign sdram_dout  = use_cache_path ? (cpu_sdram_addr[0] ? cache_data_now[15:8] : cache_data_now[7:0])
++                                         : nat_data;
++`else
+ wire        use_cache_path = accel_r | (accel_switch_guard != 2'd0);
+ 
+ // CPU read byte: comb cache byte when accelerated (or just after a datapath
+@@ -1033,6 +1308,7 @@ wire [7:0]  sdram_dout  = use_cache_path ? (cpu_sdram_addr[0] ? cache_data_now[1
+                                          : nat_data;
+ 
+ reg phi2_d;
++`endif
+ always @(posedge clk_sys) begin
+ 	phi2_d <= phi2;
+ 	if (phi2 & ~mem_stall) begin
+@@ -1094,6 +1370,9 @@ sdram_burst sdram
+ 	.SDRAM_DQ(SDRAM_DQ), .SDRAM_A(SDRAM_A), .SDRAM_DQML(SDRAM_DQML), .SDRAM_DQMH(SDRAM_DQMH),
+ 	.SDRAM_BA(SDRAM_BA), .SDRAM_nCS(SDRAM_nCS), .SDRAM_nWE(SDRAM_nWE),
+ 	.SDRAM_nRAS(SDRAM_nRAS), .SDRAM_nCAS(SDRAM_nCAS), .SDRAM_CLK(SDRAM_CLK), .SDRAM_CKE(SDRAM_CKE),
++`ifdef MISTER_DE25
++	.clk_pin(clk_sdram_pin), .ready(sdram_ready),
++`endif
+ 	.init(~locked), .clk(clk_mem),
+ 	.addr0(wr_addr), .wrl0(wr_wrl), .wrh0(wr_wrh), .din0(wr_din), .dout0(), .req0(wr_req), .ack0(wr_ack),
+ 	.addr1(rd_addr), .wrl1(1'b0), .wrh1(1'b0), .din1(16'd0), .dout1(rd_line), .req1(rd_req), .ack1(rd_ack),
+@@ -1166,15 +1445,19 @@ end
+ // so video_timing/vgc edges always coincide with posedge clk_sys across boots.
+ reg sys_tgl_ce = 1'b0;
+ reg sys_tgl_v  = 1'b0;
++`ifndef MISTER_DE25
+ reg ce_pix     = 1'b0;
++`endif
+ always @(posedge clk_sys) sys_tgl_ce <= ~sys_tgl_ce;
+ always @(posedge clk_vid) begin
+ 	sys_tgl_v <= sys_tgl_ce;
+ 	ce_pix    <= (sys_tgl_ce != sys_tgl_v);
+ end
+ 
++`ifndef MISTER_DE25
+ wire hsync,vsync;
+ wire hblank,vblank;
++`endif
+ wire vga_de_raw = ~(vblank | hblank);
+ 
+ // ---- Scaler: aspect ratio, integer scale, vertical crop (sys/video_freak) ----
+@@ -1393,7 +1676,9 @@ video_mixer #(.LINE_LENGTH(832), .GAMMA(1)) video_mixer
+ 
+ 
+ // HARD DRIVE PARTS (supports 4 SmartPort / Extended SmartPort units, 32-bit LBA)
++`ifndef MISTER_DE25
+ wire [31:0] hdd_sector;
++`endif
+ 
+ // All 4 HDD units share the 32-bit sector bus (routed to their block device indices)
+ assign sd_lba[0] = hdd_sector;  // Unit 0 (S0)
+@@ -1417,11 +1702,16 @@ assign sd_lba[8] = hdd_sector;  // Unit 3 (S8)
+ // Block layout: [0-255]=PRAM, [256-287]=TWGS X2444, rest pads $FF.
+ wire       bk_save_cmd = status[21];
+ wire       bk_load_cmd = status[22];
++`ifdef MISTER_DE25
++assign nv_addr = sd_buff_addr[8:0];
++assign nv_din  = sd_buff_dout;
++`else
+ wire [8:0] nv_addr = sd_buff_addr[8:0];
+ wire [7:0] nv_din  = sd_buff_dout;
+ wire [7:0] nv_dout;
+ wire       nv_dirty_stb;
+ reg        bk_sd_rd = 1'b0, bk_sd_wr = 1'b0;
++`endif
+ reg        bk_state = 1'b0, bk_loading = 1'b0;
+ reg        bk_mounted = 1'b0; // slot-4 file currently mounted (nonzero size)
+ reg [63:0] bk_img_size = 64'd0; // mounted slot-4 file byte length
+@@ -1430,8 +1720,13 @@ reg        nv_dirty = 1'b0;   // 1 = PRAM or TWGS X2444 written since last load/
+ reg [23:0] nv_idle_cnt = 24'd0; // ~1.0s write-idle countdown before auto-save
+ reg        nv_osd_prev = 1'b0;
+ reg [15:0] nv_reset_cnt = 16'd0; // stretched (~1ms) warm reset after a load
++`ifdef MISTER_DE25
++assign nv_load_reset = (nv_reset_cnt != 16'd0);
++assign nv_wr = bk_state & bk_loading & sd_buff_wr & sd_ack[4];
++`else
+ wire       nv_load_reset = (nv_reset_cnt != 16'd0);
+ wire       nv_wr = bk_state & bk_loading & sd_buff_wr & sd_ack[4];
++`endif
+ assign     sd_buff_din[4] = nv_dout;
+ 
+ reg bk_old_load = 1'b0, bk_old_save = 1'b0, bk_old_ack = 1'b0, bk_old_mounted = 1'b0, bk_old_rom = 1'b0;
+@@ -1487,12 +1782,21 @@ always @(posedge clk_sys) begin
+ end
+ 
+ // HDD RAM output - shared buffer routed to all 4 HDD unit indices
++`ifndef MISTER_DE25
+ wire [7:0] hdd_ram_do;
++`endif
+ assign sd_buff_din[0] = hdd_ram_do;  // Unit 0
+ assign sd_buff_din[1] = hdd_ram_do;  // Unit 1
+ assign sd_buff_din[7] = hdd_ram_do;  // Unit 2
+ assign sd_buff_din[8] = hdd_ram_do;  // Unit 3
+ 
++`ifdef MISTER_DE25
++assign {sd_rd[2], sd_wr[2]} = {woz_sd_rd, woz_sd_wr};
++assign {sd_rd[3], sd_wr[3]} = {woz_sd_525_rd, woz_sd_525_wr};
++assign {sd_rd[4], sd_wr[4]} = 2'b00;
++assign {sd_rd[5], sd_wr[5]} = {woz_sd_2_rd, woz_sd_2_wr};
++assign {sd_rd[6], sd_wr[6]} = {woz_sd_525_2_rd, woz_sd_525_2_wr};
++`else
+ // Route sd_rd/sd_wr to the correct index based on active unit
+ always @(*) begin
+        sd_rd[2] = woz_sd_rd;
+@@ -1506,9 +1810,11 @@ always @(*) begin
+        sd_rd[6] = woz_sd_525_2_rd;
+        sd_wr[6] = woz_sd_525_2_wr;
+ end
++`endif
+ 
+ // WOZ bit interfaces for flux-based IWM
+ // 3.5" drive 1 WOZ bit interface
++`ifndef MISTER_DE25
+ wire [7:0]  WOZ_TRACK3;
+ wire [15:0] WOZ_TRACK3_BIT_ADDR;  // 16-bit for FLUX tracks up to 64KB
+ wire        WOZ_TRACK3_STABLE_SIDE;
+@@ -1531,6 +1837,7 @@ wire [15:0] WOZ_TRACK3_BIT_WR_ADDR;  // Write address (latched)
+ wire [5:0]  WOZ_TRACK1;
+ wire [8:0]  WOZ_TRACK1_QTRACK;    // Full quarter-track head position (half-track seeks)
+ wire        WOZ_TRACK1_DATA_VALID; // BRAM data matches the requested 5.25" track
++`endif
+ // 5.25" TMAP index from the head position, at quarter-track resolution.
+ // This drive model's head coordinate sits +2 quarter-tracks above the WOZ TMAP
+ // convention (4am/Applesauce): e.g. the loader energizes PH3 for half-track 27
+@@ -1543,6 +1850,7 @@ wire        WOZ_TRACK1_DATA_VALID; // BRAM data matches the requested 5.25" trac
+ wire [7:0]  woz_track1_id = (WOZ_TRACK1_QTRACK >= 9'd2)
+                             ? (WOZ_TRACK1_QTRACK[7:0] - 8'd2)
+                             : 8'd0;
++`ifndef MISTER_DE25
+ wire [15:0] WOZ_TRACK1_BIT_ADDR;  // 16-bit for FLUX tracks
+ wire [7:0]  WOZ_TRACK1_BIT_DATA;
+ wire [31:0] WOZ_TRACK1_BIT_COUNT;
+@@ -1581,19 +1889,25 @@ wire        WOZ_TRACK4_DATA_VALID;
+ wire [7:0]  WOZ_TRACK4_BIT_DATA_IN;
+ wire        WOZ_TRACK4_BIT_WE;
+ wire [15:0] WOZ_TRACK4_BIT_WR_ADDR;
++`endif
+ wire        woz_ctrl_2_ready, woz_ctrl_2_disk_mounted, woz_ctrl_2_busy;
++`ifndef MISTER_DE25
+ wire [31:0] woz_sd_2_lba;
+ wire        woz_sd_2_rd, woz_sd_2_wr;
++`endif
+ reg         img_mounted5_d = 0, woz_ctrl_2_mount = 0, woz_ctrl_2_remount_pending = 0, woz_ctrl_2_ro = 0;
+ reg         woz4_stable_side_reg = 0;
+ reg         drive35_2_eject_pend = 0;
+ reg  [1:0]  drive35_2_eject_wait = 2'd0;
+ 
+ // 5.25" drive 2 WOZ bit interface
++`ifndef MISTER_DE25
+ wire [5:0]  WOZ_TRACK2;
+ wire [8:0]  WOZ_TRACK2_QTRACK;
+ wire        WOZ_TRACK2_DATA_VALID;
++`endif
+ wire [7:0]  woz_track2_id = (WOZ_TRACK2_QTRACK >= 9'd2) ? (WOZ_TRACK2_QTRACK[7:0] - 8'd2) : 8'd0;
++`ifndef MISTER_DE25
+ wire [15:0] WOZ_TRACK2_BIT_ADDR;
+ wire [7:0]  WOZ_TRACK2_BIT_DATA;
+ wire [31:0] WOZ_TRACK2_BIT_COUNT;
+@@ -1607,12 +1921,17 @@ wire [7:0]  WOZ_525_2_BIT_TIMING;
+ wire [7:0]  WOZ_TRACK2_BIT_DATA_IN;
+ wire        WOZ_TRACK2_BIT_WE;
+ wire [15:0] WOZ_TRACK2_BIT_WR_ADDR;
++`endif
+ wire        woz_ctrl_525_2_ready, woz_ctrl_525_2_disk_mounted, woz_ctrl_525_2_busy;
++`ifndef MISTER_DE25
+ wire [31:0] woz_sd_525_2_lba;
+ wire        woz_sd_525_2_rd, woz_sd_525_2_wr;
++`endif
+ reg         img_mounted6_d = 0, woz_ctrl_525_2_mount = 0, woz_ctrl_525_2_remount_pending = 0, woz_ctrl_525_2_ro = 0;
+ 
++`ifndef MISTER_DE25
+ wire [3:0] DISK_READY;
++`endif
+ 
+ // WOZ controller outputs
+ wire        woz_ctrl_ready;
+@@ -1622,9 +1941,11 @@ wire [31:0] woz_ctrl_bit_count;
+ wire [7:0]  woz_ctrl_bit_data;
+ wire        woz_ctrl_track_load_complete;
+ wire [31:0] woz_ctrl_flux_total_ticks;
++`ifndef MISTER_DE25
+ wire [31:0] woz_sd_lba;
+ wire        woz_sd_rd;
+ wire        woz_sd_wr;
++`endif
+ 
+ // 5.25" WOZ controller outputs
+ wire        woz_ctrl_525_ready;
+@@ -1636,9 +1957,11 @@ wire        woz_ctrl_525_track_load_complete;
+ wire        woz_ctrl_525_is_flux;
+ wire [31:0] woz_ctrl_525_flux_size;
+ wire [31:0] woz_ctrl_525_flux_total_ticks;
++`ifndef MISTER_DE25
+ wire [31:0] woz_sd_525_lba;
+ wire        woz_sd_525_rd;
+ wire        woz_sd_525_wr;
++`endif
+ 
+ reg         img_mounted2_d = 0;
+ reg         woz_ctrl_mount = 0;

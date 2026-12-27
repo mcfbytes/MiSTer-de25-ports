@@ -1,0 +1,16 @@
+diff --git a/rtl/cv_adamnet_master.sv b/rtl/cv_adamnet_master.sv
+index 6d76f9a499be7edd20d7a7d7285c5979b00e4dfe..e09401e32e486480a80cef17c6b6d6dea2b8d8f9 100644
+--- a/rtl/cv_adamnet_master.sv
++++ b/rtl/cv_adamnet_master.sv
+@@ -184,7 +184,11 @@ module cv_adamnet_master
+   //--------------------------------------------------------------------------
+   // The master
+   //--------------------------------------------------------------------------
++`ifdef MISTER_DE25
++  always @(posedge clk) begin // an initial block sets some of these too: always_ff forbids that
++`else
+   always_ff @(posedge clk) begin
++`endif
+     done     <= '0;
+     tx_wr    <= '0;
+     rx_rd    <= '0;

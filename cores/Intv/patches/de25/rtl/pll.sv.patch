@@ -1,0 +1,121 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..1b04ff2ac616e3ed4e73f4f6fe8a775a9430429f 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
++//  pll.sv -- the Intellivision core's clocks on the DE25-Nano
+ //
+ //  This program is free software; you can redistribute it and/or modify it
+ //  under the terms of the GNU General Public License as published by the Free
+@@ -11,35 +11,91 @@
+ //  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ //  FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ //  more details.
+-//
+-//  You should have received a copy of the GNU General Public License along
+-//  with this program.  If not, see <https://www.gnu.org/licenses/>.
+ //============================================================================
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
+-
++// Two fixed IOPLLs, NTSC (de25_pll_core, de25/core_mhz) and PAL (de25_pll_vid, de25/vid_mhz), and two glitch-free
++// selectors on one select: this board has no fractional PLL to retune (de25/NOTES.md, "Clocks").
+ module pll
+ (
+-	input  wire refclk,
++	input  wire refclk,      // CLK_50M: BF23 from the release
+ 	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire refclk_pal,  // PLL_REFCLK: BF23 from user mode, for the IOPLL at an HVIO site
++	input  wire rst_pal,     // PLL_REFRST
++	input  wire pal,         // the region wanted (any domain)
++	output wire outclk_0,    // clk_sys, 12 times the CPU's clock
++	output wire outclk_1,    // the SDRAM chip's clock: clk_sys at its phase
++	output wire locked,      // refclk domain: the running region's PLL has locked; low across a change, as the DE10's
++	output wire [6:0] status // {state, sel, running, lk_pal, lk_ntsc}
+ );
+ 
++// the NTSC PLL leaves reset 15 cycles after the release
+ reg [3:0] por = 4'hF;
+ always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++wire n_sys, n_sdr, p_sys, p_sdr, lk_ntsc_a, lk_pal_a;
++de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)),
++	.outclk_0(n_sys), .outclk_1(n_sdr), .locked(lk_ntsc_a));
++de25_pll_vid  pll_vid (.refclk(refclk_pal), .rst(rst_pal),
++	.outclk_0(p_sys), .outclk_1(p_sdr), .locked(lk_pal_a));
++
++reg sel = 1'b0;
++intv_clkmux mux_sys(.inclk0x(n_sys), .inclk1x(p_sys), .clkselect(sel), .outclk(outclk_0));
++intv_clkmux mux_sdr(.inclk0x(n_sdr), .inclk1x(p_sdr), .clkselect(sel), .outclk(outclk_1));
++
++// a slow toggle in each output domain, seen on refclk: a clock runs while its toggle keeps changing
++reg [3:0] t_sys = 4'd0, t_sdr = 4'd0;
++always @(posedge outclk_0) t_sys <= t_sys + 4'd1;
++always @(posedge outclk_1) t_sdr <= t_sdr + 4'd1;
++
++reg [1:0] ts0 = 2'd0, ts1 = 2'd0, ts2 = 2'd0;
++reg [5:0] age_sys = 6'd0, age_sdr = 6'd0;
++reg [1:0] s_ntsc = 2'd0, s_pal = 2'd0;
++reg [2:0] s_want = 3'd0;
++
++always @(posedge refclk) begin
++	ts0 <= {t_sdr[3], t_sys[3]};
++	ts1 <= ts0;
++	ts2 <= ts1;
++	age_sys <= (ts1[0] ^ ts2[0]) ? 6'd0 : age_sys + {5'd0, ~&age_sys};
++	age_sdr <= (ts1[1] ^ ts2[1]) ? 6'd0 : age_sdr + {5'd0, ~&age_sdr};
++	s_ntsc  <= {s_ntsc[0], lk_ntsc_a};
++	s_pal   <= {s_pal[0], lk_pal_a};
++	s_want  <= {s_want[1:0], pal};
++end
++wire running = ~|{age_sys[5:4], age_sdr[5:4]};
++
++// the region asked for, once it has read the same twice and its PLL runs
++wire want    = s_want[2];
++wire want_ok = (s_want[2] == s_want[1]) && (want ? s_pal[1] : s_ntsc[1]);
++
++reg  rhold = 1'b0;           // the core in reset, from before the select moves until the new clocks have run
++reg  lock_q = 1'b0;
++always @(posedge refclk) lock_q <= (sel ? s_pal[1] : s_ntsc[1]) & ~rhold;
++assign locked = lock_q;
++
++localparam [2:0] ST_IDLE = 3'd0, ST_DRAIN = 3'd1, ST_SEL = 3'd2, ST_RUN = 3'd3, ST_HOLD = 3'd4;
++reg [2:0] st = ST_IDLE;
++reg [6:0] cnt = 7'd0;
++reg       tgt = 1'b0;
++
++always @(posedge refclk) begin
++	cnt <= cnt + 7'd1;
++	case (st)
++		ST_IDLE: if (want_ok && want != sel) begin
++			tgt <= want; rhold <= 1'b1; cnt <= 7'd0; st <= ST_DRAIN;
++		end
++		// 2.5 us: the core enters its reset and the SDRAM controller has only NOPs on the pins
++		ST_DRAIN: if (&cnt) begin sel <= tgt; cnt <= 7'd0; st <= ST_SEL; end
++		ST_SEL:   if (&cnt) st <= ST_RUN;
++		ST_RUN:   if (running) begin cnt <= 7'd0; st <= ST_HOLD; end
++		ST_HOLD:  if (&cnt) begin rhold <= 1'b0; st <= ST_IDLE; end
++		default:  st <= ST_IDLE;
++	endcase
++end
++
++assign status = {st, sel, running, s_pal[1], s_ntsc[1]};
+ 
+ endmodule
+ 

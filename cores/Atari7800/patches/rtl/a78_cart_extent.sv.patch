@@ -1,0 +1,16 @@
+diff --git a/rtl/a78_cart_extent.sv b/rtl/a78_cart_extent.sv
+index 54c37da2b82669f2f63293462437a6b87d896aed..af2da319cab42d94d559870ad95514fc30065d95 100644
+--- a/rtl/a78_cart_extent.sv
++++ b/rtl/a78_cart_extent.sv
+@@ -34,7 +34,11 @@ initial begin
+ 	hcart_size = 32'd0;
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) begin
++`else
+ always_ff @(posedge clk) begin
++`endif
+ 	if (cart_download && ioctl_wr) begin
+ 		// A file shorter than its own header has no payload. Without this the
+ 		// subtraction wraps and a 40-byte A78 reports a 4 GiB cartridge.

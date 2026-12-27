@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Amstrad_MiSTer",
+  "commit": "6c2c39b6607fc870f5b60ca893c40fb9c873c81f"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "be6493bc8e3cbba32b4cea67294d61cdfb9526da"
+}

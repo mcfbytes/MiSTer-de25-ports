@@ -1,0 +1,16 @@
+# name|bench|file|sed expression (tb/de25/archie_sdram.sh)
+upstream_trfc|strict|sdram.v|s/RFC_DELAY      = 4'd10/RFC_DELAY      = 4'd7/
+precharge_on_first_write|strict|sdram.v|s/{2'b00, ~we_now, 1'b0, adr_now/{2'b00, 1'b1, 1'b0, adr_now/
+short_start_up|strict|sdram.v|s/15'h6400/15'h0100/;s/15'h64A0/15'h01A0/
+no_start_up_refresh|strict|sdram.v|s/4'd8) sd_cmd <= CMD_AUTO_REFRESH;/4'd8) sd_cmd <= CMD_NOP;/
+power_up_command|strict|sdram.v|s/sd_cmd   = CMD_NOP;/sd_cmd   = CMD_LOAD_MODE;/
+row_left_open|strict|sdram.v|s/else if (row_open) begin/else if (1'b0) begin/
+capture_late|strict|sdram.v|s/^reg \[15:0\] sd_dq_reg;/reg [15:0] sd_dq_reg, sd_dq_q;/;s/sd_dq_reg <= sd_dq;/sd_dq_q <= sd_dq; sd_dq_reg <= sd_dq_q;/
+second_mask_lost|strict|sdram.v|s/sd_dqm    <= ~sel_now\[3:2\];/sd_dqm    <= 2'b00;/
+halves_swapped|strict|sdram.v|s/(sd_cycle == CYCLE_CAS1) ? dat_now/(sd_cycle != CYCLE_CAS1) ? dat_now/
+refresh_only_behind_reads|strict|sdram.v|s/sd_refresh > REFRESH_PERIOD || //
+no_wait_for_a_word|strict|loader.vh|s/lane_wait = ioctl_wait *| *loader_stb/lane_wait = ioctl_wait/
+half_the_memory_cleared|strict|loader.vh|s/ram_ack & loader_stb/ram_ack/
+request_sampled_late|eq|sdram_eq.v|s/^	ph2   <= wb_t ^ wb_t1;/	ph3 <= wb_t ^ wb_t1; ph2 <= ph3;/;s/^reg wb_t1 = 1'b0, ph2 = 1'b0;/reg wb_t1 = 1'b0, ph2 = 1'b0, ph3 = 1'b0;/
+early_refresh_in_lockstep|eq|sdram_eq.v|s/10'd1023/10'd480/
+no_early_refresh|speed|sdram.v|s/10'd480/10'd1023/

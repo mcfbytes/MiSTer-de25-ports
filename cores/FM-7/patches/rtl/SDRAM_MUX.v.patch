@@ -1,0 +1,34 @@
+diff --git a/rtl/SDRAM_MUX.v b/rtl/SDRAM_MUX.v
+index 56aa787c0ebdf2c5580568a14ae11cd5321227a5..a40c560490dc5d42a90ddaa98ec4514a4ef71bb5 100644
+--- a/rtl/SDRAM_MUX.v
++++ b/rtl/SDRAM_MUX.v
+@@ -57,14 +57,29 @@ module SDRAM_MUX(
+ // is in flight, so the tape's own handshake is bit-for-bit what it was before
+ // this block existed.
+ assign ROMSET_GNT = ROMSET_RD & ~DL_WR;
++`ifdef MISTER_DE25
++// One access at a time: the controller sees a request by its rising edge and takes the address then (de25/NOTES.md, "SDRAM").
++reg  kanji_d = 1'b0, tape_on = 1'b0;
++assign KANJI_GNT  = KANJI_RD & ~TAPE_RD & ~DL_WR & ~ROMSET_GNT & SD_READY & ~tape_on & ~kanji_d;
++wire tape_req = TAPE_RD & (tape_on | (SD_READY & ~kanji_d & ~DL_WR));
++always @(posedge CLKSYS) begin
++  kanji_d <= KANJI_GNT;   // SD_RD falls for a clock between any two, also when the word was already there
++  tape_on <= tape_req;
++end
++`else
+ assign KANJI_GNT  = KANJI_RD & ~TAPE_RD & ~DL_WR & ~ROMSET_GNT;
++`endif
+ 
+ assign SD_ADDR = DL_WR      ? DL_ADDR     :
+                  ROMSET_GNT ? ROMSET_ADDR :
+                  TAPE_RD    ? TAPE_ADDR   : KANJI_ADDR;
+ assign SD_DIN  = DL_DATA;
+ assign SD_WE   = DL_WR;
++`ifdef MISTER_DE25
++assign SD_RD   = ROMSET_GNT | tape_req | KANJI_GNT;
++`else
+ assign SD_RD   = ROMSET_GNT | TAPE_RD | KANJI_GNT;
++`endif
+ 
+ // Which client owns the outstanding read, so SD_READY is steered to it. The
+ // controller reports ready both as "data valid" and as "idle", and the tape

@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/ascii8.sv b/rtl/msx/msx_slots/mappers/ascii8.sv
+index afda29913bd90280232f2c699934b62a99f26380..d3f7955e49c10590a8d6cb9dc4f542b40c7709cf 100644
+--- a/rtl/msx/msx_slots/mappers/ascii8.sv
++++ b/rtl/msx/msx_slots/mappers/ascii8.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_ascii8 (
+     cpu_bus_if.device_mp    cpu_bus,
+     output MSX::mapper_out_t out,

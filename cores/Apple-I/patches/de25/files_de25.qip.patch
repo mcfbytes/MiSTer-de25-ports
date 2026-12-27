@@ -1,0 +1,32 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..5c974a0dc9381c5a836211601ac1dd565586f670 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,21 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The Apple-I core's files for the DE25-Nano build: boards/MiSTer/files.qip's, with its Cyclone V PLL replaced by
++# de25/rtl/pll.sv. The ROM contents (roms/*) are named by the top level, relative to the repository root.
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../boards/MiSTer/Apple-I.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/apple1.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/clock.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/pwr_reset.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/cpu/arlet_6502.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/ram.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/rom_basic.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/rom_wozmon.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/vga/vram.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/uart/uart.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/ascii_input.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/ps2keyboard/ps2keyboard.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/vga/vga.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/uart/async_tx_rx.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/vga/font_rom.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/cpu/arlet/cpu.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/cpu/arlet/ALU.v ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]

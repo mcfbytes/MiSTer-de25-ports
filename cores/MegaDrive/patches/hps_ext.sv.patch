@@ -1,0 +1,31 @@
+diff --git a/hps_ext.sv b/hps_ext.sv
+index 5b1accaaa8af6930a5399658c56824b7f59e32f4..4cf6c5a180842c2c863825631c3376d1f1ce7e2c 100644
+--- a/hps_ext.sv
++++ b/hps_ext.sv
+@@ -38,7 +38,15 @@ module hps_ext
+ );
+ 
+ // EXT_BUS signal mapping
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg [15:0] io_dout;
++`endif
+ assign EXT_BUS[15:0] = io_dout;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg        dout_en;
++`endif
+ assign EXT_BUS[32]   = dout_en;
+ 
+ wire [15:0] io_din    = EXT_BUS[31:16];
+@@ -65,8 +73,10 @@ wire [7:0] cmd_byte = {3'b0, latched_track_loop, pending_volume,
+                        pending_resume, pending_stop, pending_play};
+ 
+ // EXT_BUS command processing
++`ifndef MISTER_DE25
+ reg [15:0] io_dout;
+ reg        dout_en;
++`endif
+ reg  [7:0] cmd;
+ reg  [3:0] byte_cnt;
+ reg        old_strobe;

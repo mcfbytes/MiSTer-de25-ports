@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/BK0011M_MiSTer",
+  "commit": "dbb4ffd35dfc7305e4bdf35b90ec194f8a1e7694"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "904e5dee51c37625c6c49e92cd5bedf85294a43a"
+}

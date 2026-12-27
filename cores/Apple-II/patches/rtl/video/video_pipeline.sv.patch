@@ -1,0 +1,27 @@
+diff --git a/rtl/video/video_pipeline.sv b/rtl/video/video_pipeline.sv
+index cc0746a8db637d8f90b4b644ba2ae2fd8926858a..cc7e2b7e6fdbabd06a8e5fe1855117a2d03c1dd0 100644
+--- a/rtl/video/video_pipeline.sv
++++ b/rtl/video/video_pipeline.sv
+@@ -228,6 +228,11 @@ module video_pipeline
+   wire        hs_c_out, vs_c_out, hb_c_out, vb_c_out;
+   // Test-only sample outputs remain unconnected in the core.
+   /* verilator lint_off PINMISSING */
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++  parameter COMP_AXIS  = 0;
++  parameter COMP_Q_NEG = 0;
++`endif
+   apple_composite #(.COMP_AXIS(COMP_AXIS), .COMP_Q_NEG(COMP_Q_NEG)) u_comp (
+     .clk(CLK_14M),
+     .reset(reset),
+@@ -266,8 +271,10 @@ module video_pipeline
+   // right-edge fill and in-window centering both require D = 25).
+   parameter HSHIFT_COMP     = 14;
+   // Hardware-tested color orientation.
++`ifndef MISTER_DE25
+   parameter COMP_AXIS  = 0;
+   parameter COMP_Q_NEG = 0;
++`endif
+   localparam HSHIFT_MAX  = HSHIFT_COMP;
+   // Shift the composite HS/HBL window by the same amount when smoothing is on so the picture stays centered.
+   localparam [3:0] HSHIFT_SMOOTH = 4'd7;

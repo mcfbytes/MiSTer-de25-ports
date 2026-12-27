@@ -1,0 +1,24 @@
+diff --git a/README.md b/README.md
+index db4ce81af27a04ada51f1028f22dee811a5f4ff2..99d92a794e815215722b435c6565d18a3c7429d7 100644
+--- a/README.md
++++ b/README.md
+@@ -2,6 +2,19 @@
+ 
+ Thanks to Gyorgy Szombathelyi for MiSTery core
+ 
++## DE25-Nano
++
++Status: **ported and simulated, built, starts on a board.** The project is `AtariST_DE25`.
++The core's own DE10-Nano text is unchanged; `sys/` is the Template's newer one, so the DE10-Nano build must be made and checked again too.
++
++- The machine runs at the DE10-Nano's rate, with ST, STe and Mega STE modes, floppy and ACSI images, the blitter and the Viking card.
++- No SDRAM module is needed: the core uses the memory on the board.
++- MIDI and RS-232 to Linux: in the build, not tried on a board; they need the kernel's part, which is not merged.
++- Missing: MT32-pi (the board has no user port) and analog video.
++- Open: the first Quartus Prime Pro build is still to be run, and the SDRAM clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ Following is original ReadMe from MiST.
+ -------------------------------------------------------------------------------------------
+ 

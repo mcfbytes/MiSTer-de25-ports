@@ -1,0 +1,68 @@
+diff --git a/rtl/sound/gs.v b/rtl/sound/gs.v
+index 2f8a300ccf00c032582b0cae069bde9666fb38b3..b1ab22b9169b841d924baf0e28aa7bf6e524961c 100644
+--- a/rtl/sound/gs.v
++++ b/rtl/sound/gs.v
+@@ -96,6 +96,16 @@ module gs
+ 
+ parameter INT_DIV = 291;
+ 
++`ifdef MISTER_DE25
++// Declared above their first use, which Quartus Prime Pro needs (16746, 16788); upstream declares them below.
++reg        flag_data;
++reg        flag_cmd;
++reg  [5:0] port_00;
++reg  [7:0] port_03;
++reg signed [6:0] port_09;
++wire [7:0] cpu_di_bus;
++`endif
++
+ // port #xxBB : #xxB3
+ assign DO = A ? {flag_data, 6'b111111, flag_cmd} : port_03;
+ 
+@@ -122,6 +132,9 @@ T80pa CPU
+ 	.WR_n(cpu_wr_n),
+ 	.A(cpu_a_bus),
+ 	.DO(cpu_do_bus),
++`ifdef MISTER_DE25
++	.CEN_n(1'b1), .WAIT_n(1'b1), .NMI_n(1'b1), .BUSRQ_n(1'b1), .OUT0(1'b0), .R800_mode(1'b0), .DIRSet(1'b0), .DIR(212'd0),
++`endif
+ 	.DI(cpu_di_bus)
+ );
+ 
+@@ -144,8 +157,10 @@ always @(posedge CLK) begin
+ end
+ 
+ 
++`ifndef MISTER_DE25
+ reg flag_data;
+ reg flag_cmd;
++`endif
+ always @(posedge CLK) begin
+ 	if (~cpu_iorq_n & cpu_m1_n) begin
+ 		case(cpu_a_bus[3:0])
+@@ -177,9 +192,13 @@ always @(posedge CLK) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++reg signed [6:0] port_06, port_07, port_08;
++`else
+ reg [5:0] port_00;
+ reg [7:0] port_03;
+ reg signed [6:0] port_06, port_07, port_08, port_09;
++`endif
+ reg signed [7:0] ch_a, ch_b, ch_c, ch_d;
+ 
+ always @(posedge CLK) begin
+@@ -210,7 +229,11 @@ always @(posedge CLK) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign cpu_di_bus =
++`else
+ wire [7:0] cpu_di_bus =
++`endif
+ 	(~cpu_mreq_n && ~cpu_rd_n)                        ? MEM_DO  :
+ 	(~cpu_iorq_n && ~cpu_rd_n && cpu_a_bus[3:0] == 1) ? port_BB :
+ 	(~cpu_iorq_n && ~cpu_rd_n && cpu_a_bus[3:0] == 2) ? port_B3 :

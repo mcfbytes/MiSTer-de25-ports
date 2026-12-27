@@ -1,0 +1,25 @@
+diff --git a/rtl/3DO/MADAM_EXTPIF.sv b/rtl/3DO/MADAM_EXTPIF.sv
+index 772f3a6ba15f67a53060bd5eb57ef0d99e8811c8..65a1d35d2f1464b2d88c85a4d1315bb532f8f2c5 100644
+--- a/rtl/3DO/MADAM_EXTPIF.sv
++++ b/rtl/3DO/MADAM_EXTPIF.sv
+@@ -47,6 +47,10 @@ module MADAM_EXTPIF
+ 	output reg [ 7: 0] DBG_FRAME_CNT
+ `endif
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit          BLOCK_END,BLOCK_CONTINUE;
++`endif
+ 
+ 	BusState_t BUS_STATE_FF;
+ 	always @(posedge CLK or negedge RST_N) begin		
+@@ -116,7 +120,9 @@ module MADAM_EXTPIF
+ 	end 
+ 	wire         BURST_LAST = (BURST_CNT == (DMA_CHAN == 5'h14 ? 2'd3 : 2'd2));
+ 	
++`ifndef MISTER_DE25
+ 	bit          BLOCK_END,BLOCK_CONTINUE;
++`endif
+ 	bit          BLOCK_AND_LEN_END;
+ 	always @(posedge CLK or negedge RST_N) begin		
+ 		

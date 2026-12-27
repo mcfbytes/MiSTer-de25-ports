@@ -1,0 +1,16 @@
+diff --git a/rtl/keyboard.v b/rtl/keyboard.v
+index 645991849476978dddd1fe625c54580827f4db01..c804a1931957d7fd8111e38cddb49b50031e3f14 100644
+--- a/rtl/keyboard.v
++++ b/rtl/keyboard.v
+@@ -122,7 +122,11 @@ endcase
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++assign q = a > 4'd9 ? 8'hFF : key[a];        // there are ten rows; an unselected one reads as no key
++`else
+ assign q = key[a];
++`endif
+ 
+ //-------------------------------------------------------------------------------------------------
+ endmodule

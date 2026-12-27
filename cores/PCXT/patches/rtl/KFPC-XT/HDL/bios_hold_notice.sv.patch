@@ -1,0 +1,26 @@
+diff --git a/rtl/KFPC-XT/HDL/bios_hold_notice.sv b/rtl/KFPC-XT/HDL/bios_hold_notice.sv
+index 72977461c4eb7a5fb6391b970614e5962a28114b..02f08f0172eedc10f7b96537b64a57b4f866f37e 100644
+--- a/rtl/KFPC-XT/HDL/bios_hold_notice.sv
++++ b/rtl/KFPC-XT/HDL/bios_hold_notice.sv
+@@ -26,6 +26,9 @@ module bios_hold_notice #(
+     parameter [7:0]  PCJR_INFO_INDEX  = 8'd4
+ ) (
+     input  logic       clock,
++`ifdef MISTER_DE25
++    input  logic       clock_en,      // clock is 28.636 MHz here, one enable in two
++`endif
+     // High for as long as the ordinary power-on splash owns the screen.  Both
+     // of its terms are one-shots, so this falls exactly once.
+     input  logic       splash_boot_phase,
+@@ -51,7 +54,11 @@ module bios_hold_notice #(
+ 
+     assign hold = ~splash_boot_phase & (missing_pcxt_sync[1] | missing_tandy_sync[1] | missing_pcjr_sync[1] | missing_ega_sync[1]);
+ 
++`ifdef MISTER_DE25
++    always_ff @(posedge clock) if (clock_en) begin
++`else
+     always_ff @(posedge clock) begin
++`endif
+         missing_pcxt_sync <= {missing_pcxt_sync[0], bios_missing_pcxt};
+         missing_ega_sync  <= {missing_ega_sync[0],  bios_missing_ega};
+         missing_tandy_sync <= {missing_tandy_sync[0], bios_missing_tandy};

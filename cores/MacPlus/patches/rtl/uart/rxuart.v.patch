@@ -1,0 +1,14 @@
+diff --git a/rtl/uart/rxuart.v b/rtl/uart/rxuart.v
+index 3bc34142b4107acd2b7bb711454e26ef0321b18a..9a51c2c757e995d328ecec35ced540d8fd124927 100644
+--- a/rtl/uart/rxuart.v
++++ b/rtl/uart/rxuart.v
+@@ -89,7 +89,9 @@
+ ////////////////////////////////////////////////////////////////////////////////
+ //
+ //
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype	none
++`endif
+ //
+ // States: (@ baud counter == 0)
+ //	0	First bit arrives

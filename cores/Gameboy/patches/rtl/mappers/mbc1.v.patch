@@ -1,0 +1,74 @@
+diff --git a/rtl/mappers/mbc1.v b/rtl/mappers/mbc1.v
+index b626efd6844990f39d02b51c2ae606d96487a3ec..32ed2689507850364ed83cc78324572e4cd680e1 100644
+--- a/rtl/mappers/mbc1.v
++++ b/rtl/mappers/mbc1.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module mbc1 (
+ 	input         enable,
+ 	input         mbc1m,
+@@ -7,7 +8,7 @@ module mbc1 (
+ 
+ 	input         savestate_load,
+ 	input [15:0]  savestate_data,
+-	inout [15:0]  savestate_back_b,
++	`MAPPER_INOUT [15:0]  savestate_back_b,
+ 
+ 	input         has_ram,
+ 	input  [1:0]  ram_mask,
+@@ -22,13 +23,19 @@ module mbc1 (
+ 	input  [7:0]  cart_di,
+ 
+ 	input  [7:0]  cram_di,
+-	inout  [7:0]  cram_do_b,
+-	inout [16:0]  cram_addr_b,
++	`MAPPER_INOUT  [7:0]  cram_do_b,
++	`MAPPER_INOUT [16:0]  cram_addr_b,
+ 
+-	inout [22:0]  mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT [22:0]  mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++reg mbc1_mode;
++reg [4:0] mbc_rom_bank_reg;
++reg [1:0] mbc_ram_bank_reg;
++`endif
+ 
+ wire [22:0] mbc_addr;
+ wire ram_enabled;
+@@ -37,12 +44,12 @@ wire [16:0] cram_addr;
+ wire has_battery;
+ wire [15:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 16'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(16'hZ);
+ 
+ 
+ // https://forums.nesdev.com/viewtopic.php?p=168940#p168940
+@@ -68,9 +75,11 @@ wire [6:0] mbc1_rom_bank = mbc1_rom_bank_mode & rom_mask[6:0];	 //128
+ 
+ // --------------------- CPU register interface ------------------
+ reg mbc_ram_enable;
++`ifndef MISTER_DE25
+ reg mbc1_mode;
+ reg [4:0] mbc_rom_bank_reg;
+ reg [1:0] mbc_ram_bank_reg;
++`endif
+ 
+ assign savestate_back[ 4: 0] = mbc_rom_bank_reg;
+ assign savestate_back[ 8: 5] = 0;

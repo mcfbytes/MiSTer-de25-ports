@@ -1,0 +1,52 @@
+diff --git a/rtl/disk.sv b/rtl/disk.sv
+index 82933283fd91c3ba6f86d9c2b06fcd4136f51894..fa59c29c236ea17c79568b86bc53540958df2f02 100644
+--- a/rtl/disk.sv
++++ b/rtl/disk.sv
+@@ -40,6 +40,17 @@ module disk
+ 	input   [7:0] ioctl_index
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro)
++reg  [24:0] copy_addr;
++reg  [15:0] copy_dout;
++reg         copy_virt;
++reg         copy_we;
++reg         copy_rd;
++reg         processing = 0;
++reg  [15:0] mode130;
++
++`endif
+ wire [24:0] down_addr = ioctl_addr + ((ioctl_index) ? 25'h100000 : 25'h0E0000);
+ 
+ assign dsk_copy        = ioctl_download | processing;
+@@ -87,7 +98,9 @@ end
+ // bus; this only watches.
+ wire       sel130w = bus_sync && (bus_addr[15:1] == (16'o177130 >> 1)) && bus_wtbt[0] && bus_we;
+ assign     ext_mode = mode130;
++`ifndef MISTER_DE25
+ reg [15:0] mode130;
++`endif
+ reg        mode130_strobe = 1'b0;
+ 
+ always @(posedge clk_sys) begin
+@@ -116,13 +129,19 @@ wire stb670 = bus_stb && sel670;
+ 
+ assign bus_ack = bus_sync & bus_stb & sel670;
+ 
++`ifdef MISTER_DE25
++wire [15:0] copy_din = dsk_copy_din;
++`else
+ reg  [24:0] copy_addr;
+ reg  [15:0] copy_dout;
+ wire [15:0] copy_din = dsk_copy_din;
++`endif
++`ifndef MISTER_DE25
+ reg         copy_virt;
+ reg         copy_we;
+ reg         copy_rd;
+ reg         processing = 0;
++`endif
+ 
+ typedef enum 
+ {

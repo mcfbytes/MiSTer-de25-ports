@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index f910a9422850cbe22b024056aa30290b23aae3a9..706d752981d0ab0a2d6acbdaa1f1febfb4a1505b 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -63,3 +63,13 @@ verilator/SD-mz1500/
+ verilator/cdl-export/
+ verilator/rd-mz1500.dat
+ tools/__pycache__/
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

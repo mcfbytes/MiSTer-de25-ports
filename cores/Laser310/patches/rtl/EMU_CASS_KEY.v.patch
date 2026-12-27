@@ -1,0 +1,18 @@
+diff --git a/rtl/EMU_CASS_KEY.v b/rtl/EMU_CASS_KEY.v
+index 050a5a7b75ec0ac2d37fcf878cd522aba22aaf0e..d177792c6f22d04a3f1293a874f8967b3b26881e 100644
+--- a/rtl/EMU_CASS_KEY.v
++++ b/rtl/EMU_CASS_KEY.v
+@@ -151,6 +151,13 @@ wire			uart_tx_tready;
+ wire	[7:0]	uart_rx_tdata;
+ wire			uart_rx_tvalid;
+ reg				uart_rx_tready;
++`ifdef MISTER_DE25
++// The UART below is commented out, so nothing drives its side; Quartus 17 makes these 0 too
++assign	uart_tx_tready	= 1'b0;
++assign	uart_rx_tdata	= 8'h00;
++assign	uart_rx_tvalid	= 1'b0;
++assign	UART_TXD		= 1'b0;
++`endif
+ 
+ /*
+ uart

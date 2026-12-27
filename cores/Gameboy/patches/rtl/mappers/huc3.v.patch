@@ -1,0 +1,78 @@
+diff --git a/rtl/mappers/huc3.v b/rtl/mappers/huc3.v
+index 3f525caaee6d6356e9658230073ab4e6ecf80247..d311e8e67accd0495f5e6fe5a38d3ab34100cdb5 100644
+--- a/rtl/mappers/huc3.v
++++ b/rtl/mappers/huc3.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module huc3 (
+ 	input         enable,
+ 
+@@ -6,13 +7,13 @@ module huc3 (
+ 
+ 	input         savestate_load,
+ 	input [63:0]  savestate_data,
+-	inout [63:0]  savestate_back_b,
++	`MAPPER_INOUT [63:0]  savestate_back_b,
+ 
+ 	input         ce_32k,
+ 	input [32:0]  RTC_time,
+-	inout [31:0]  RTC_timestampOut_b,
+-	inout [47:0]  RTC_savedtimeOut_b,
+-	inout         RTC_inuse_b,
++	`MAPPER_INOUT [31:0]  RTC_timestampOut_b,
++	`MAPPER_INOUT [47:0]  RTC_savedtimeOut_b,
++	`MAPPER_INOUT         RTC_inuse_b,
+ 
+ 	input         bk_rtc_wr,
+ 	input [16:0]  bk_addr,
+@@ -30,17 +31,17 @@ module huc3 (
+ 	input         cart_rd,
+ 	input         cart_wr,
+ 	input  [7:0]  cart_di,
+-	inout         cart_oe_b,
++	`MAPPER_INOUT         cart_oe_b,
+ 
+ 	input         nCS,
+ 
+ 	input  [7:0]  cram_di,
+-	inout  [7:0]  cram_do_b,
+-	inout [16:0]  cram_addr_b,
++	`MAPPER_INOUT  [7:0]  cram_do_b,
++	`MAPPER_INOUT [16:0]  cram_addr_b,
+ 
+-	inout [22:0]  mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT [22:0]  mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -57,16 +58,16 @@ wire        RTC_inuse = 1;
+ 
+ wire        is_cram_addr = ~nCS & ~cart_addr[14];
+ 
+-assign mbc_addr_b         = enable ? mbc_addr         : 23'hZ;
+-assign cram_do_b          = enable ? cram_do          :  8'hZ;
+-assign cram_addr_b        = enable ? cram_addr        : 17'hZ;
+-assign cart_oe_b          = enable ? cart_oe          :  1'hZ;
+-assign ram_enabled_b      = enable ? ram_enabled      :  1'hZ;
+-assign has_battery_b      = enable ? has_battery      :  1'hZ;
+-assign savestate_back_b   = enable ? savestate_back   : 64'hZ;
+-assign RTC_timestampOut_b = enable ? RTC_timestampOut : 32'hZ;
+-assign RTC_savedtimeOut_b = enable ? RTC_savedtimeOut : 48'hZ;
+-assign RTC_inuse_b        = enable ? RTC_inuse        :  1'hZ;
++assign mbc_addr_b         = enable ? mbc_addr         : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b          = enable ? cram_do          :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b        = enable ? cram_addr        : `MAPPER_IDLE0(17'hZ);
++assign cart_oe_b          = enable ? cart_oe          :  `MAPPER_IDLE0(1'hZ);
++assign ram_enabled_b      = enable ? ram_enabled      :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b      = enable ? has_battery      :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b   = enable ? savestate_back   : `MAPPER_IDLE0(64'hZ);
++assign RTC_timestampOut_b = enable ? RTC_timestampOut : `MAPPER_IDLE0(32'hZ);
++assign RTC_savedtimeOut_b = enable ? RTC_savedtimeOut : `MAPPER_IDLE0(48'hZ);
++assign RTC_inuse_b        = enable ? RTC_inuse        :  `MAPPER_IDLE0(1'hZ);
+ 
+ // --------------------- CPU register interface ------------------
+ 

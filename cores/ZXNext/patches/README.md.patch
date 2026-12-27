@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 470b35e6adbb3092f624109d76d2171b1ca4dd2a..4b68ca70b8999d77f5b26723353d32fe9624328c 100644
+--- a/README.md
++++ b/README.md
+@@ -11,6 +11,16 @@ Port of original [ZX Spectrum Next core](https://gitlab.com/SpectrumNext/ZX_Spec
+ - Support TZX and CSW(non-compressed) tape formats.
+ 
+ 
++## DE25-Nano
++Status: **ported and simulated, built, starts on a board.** The project is `ZXNext_DE25`; the DE10-Nano build's core text is unchanged.
++
++- The same machine from the same exact clocks: all CPU speeds, video modes and timings, 2 MB of RAM, both disk images, TZX and CSW tapes.
++- A mounted `boot.vhd` is needed: the board has no secondary SD slot. There is no analog video either.
++- Wi-Fi through the UART waits for the framework's serial lane and its kernel part.
++- Tape from the audio input uses the board's own ADC on header J5: read docs/DE25-ADC.md before connecting anything. Not tried on a board yet.
++
++The decisions, clocks, memories, estimates, risks, the checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Installation
+ - Place rbf into root of SD card.
+ - Unpack and place boot.vhd (from releases folder) into `/Games/ZXNext` folder. Alternatively you can rename it to ZXNext.vhd and place into root of SD card.

@@ -1,0 +1,14 @@
+diff --git a/rtl/ROMS.v b/rtl/ROMS.v
+index d0db9a9dff1e8faccde712e01c47b6d272e103a2..7c5adfdbfe27faaa4c4871aa11f9b8f40f21fb52 100644
+--- a/rtl/ROMS.v
++++ b/rtl/ROMS.v
+@@ -27,6 +27,9 @@ module ROMS (
+   input [14:0] LD_ADDR,
+   input  [7:0] LD_DATA
+ );
++`ifdef MISTER_DE25
++assign BTRDYn = 1'b0; // as Quartus takes upstream's, which has no driver
++`endif
+ 
+ assign FCXXn = ~&MADDRBUS[15:10];
+ 

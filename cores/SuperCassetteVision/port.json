@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/SuperCassetteVision_MiSTer",
+  "commit": "16e5bf752cac87baceeb39bc9cd3264f4f9be93e"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "96b32301a78cca2d5f85b7f73bb48129d8379334"
+}

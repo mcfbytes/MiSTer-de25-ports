@@ -1,0 +1,66 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..52cd58c899200ea10a7174c95a378eb613fa76a1 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,55 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The C16 core's files for the DE25-Nano build: files.qip's, packages first. In place of the DE10's:
++#   rtl/gen_dpram.vhd, gen_rom.vhd        de25/rtl/c16_ram_a5.vhd
++#   rtl/c1530.vhd                         de25/rtl/c1530_a5.vhd (tb/de25/c16_vhdl_same.py checks it)
++#   rtl/ddram.sv                          de25/rtl/ddram_a5.sv: the MSX core's, which loses no request while the port is busy
++#   rtl/iec_drive/iecdrv_misc.sv          de25/rtl/iecdrv_misc_a5.sv
++#   rtl/pll.qip, sys/pll_cfg              de25/rtl/pll.sv
++# Left out, nothing instantiates them: rtl/iec_drive's iec_drive.sv, c1581_multi.sv, c1581_drv.sv, fdc1772.v, floppy.v,
++# iecdrv_mos8520.v.
++# the shared modules that de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_cleaner.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++# tape input from the ADC pins: with C16_TAPE_ADC (C16_DE25.qsf)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/ltc2308.sv ]
++# the RAM and FIFO forms of this device
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/snes_fifo_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ddram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/iecdrv_misc_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/ram_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/c16_ram_a5.vhd ]
++# the core
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t65/T65.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/c1530_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid/sid_dac.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid/sid_envelope.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid/sid_filter.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid/sid_tables.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid/sid_voice.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid/sid_top.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/c1541_multi.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/c1541_drv.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/c1541_gcr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/c1541_direct_gcr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/c1541_track.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/c1541_logic.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/iec_drive/iecdrv_via6522.vhd ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/mos8501.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/mos6529.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/colors_to_rgb.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/c16_keymatrix.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/ted.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/sid_card.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/c16.v ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../C16.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../C16_DE25.sdc ]

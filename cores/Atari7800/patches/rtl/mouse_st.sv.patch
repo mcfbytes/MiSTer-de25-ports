@@ -1,0 +1,29 @@
+diff --git a/rtl/mouse_st.sv b/rtl/mouse_st.sv
+index 7234ee1d4dcc8f8afea43c06a000965931a13699..fbb8dd8e442cf4e32321f736dd256bf75ae8828d 100644
+--- a/rtl/mouse_st.sv
++++ b/rtl/mouse_st.sv
+@@ -24,6 +24,11 @@ wire       kbd_release = ~ps2_key[9];
+ wire       kbd_ext = ps2_key[8];
+ reg        mouse_z_up_d, mouse_z_down_d;
+    
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg       mouse_z_up;
++reg       mouse_z_down;
++`endif
+ always @(posedge clk) if (ce) begin
+ 	reg old_stb;
+     
+@@ -183,8 +188,12 @@ reg[15:0] mouse_z;
+ reg [1:0] mouse_x_cnt;   
+ reg [1:0] mouse_y_cnt;   
+ reg [9:0] mouse_ev_cnt;
++`ifndef MISTER_DE25
+ reg       mouse_z_up;
++`endif
++`ifndef MISTER_DE25
+ reg       mouse_z_down;
++`endif
+ 
+ assign mouse_atari = { ps2_mouse[2:0], mouse_y_cnt, mouse_x_cnt };   
+ 

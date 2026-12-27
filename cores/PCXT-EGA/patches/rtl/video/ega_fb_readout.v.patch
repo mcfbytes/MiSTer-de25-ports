@@ -1,0 +1,21 @@
+diff --git a/rtl/video/ega_fb_readout.v b/rtl/video/ega_fb_readout.v
+index d0b5ecc9b4775a0c53c0b70bf3b213b9dd9c2f95..e0cda1df5c6e0a2bc48eb969d58266d1151e4fca 100644
+--- a/rtl/video/ega_fb_readout.v
++++ b/rtl/video/ega_fb_readout.v
+@@ -206,8 +206,16 @@ module ega_fb_readout #(
+     //------------------------------------------------------------------------
+     // Line buffers. Two banks: one being shown, one being filled from DDRAM.
+     //------------------------------------------------------------------------
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg [63:0] lb0 [0:511];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg [63:0] lb0 [0:511];
++`endif
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg [63:0] lb1 [0:511];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg [63:0] lb1 [0:511];
++`endif
+     reg [63:0] lb_q0 = 64'd0;
+     reg [63:0] lb_q1 = 64'd0;
+ 

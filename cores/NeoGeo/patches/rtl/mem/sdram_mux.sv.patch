@@ -1,0 +1,149 @@
+diff --git a/rtl/mem/sdram_mux.sv b/rtl/mem/sdram_mux.sv
+index b74246f5d107d40e067a9810f8d301cc92455f62..9553b315309b13a07d2870b2ef52cac822836211 100644
+--- a/rtl/mem/sdram_mux.sv
++++ b/rtl/mem/sdram_mux.sv
+@@ -61,6 +61,15 @@ module sdram_mux(
+ 	input             SDRAM_READY,
+ 	output reg  [1:0] SDRAM_BS,
+ 	output reg        SDRAM_RFSH,
++`ifdef MISTER_DE25
++	output reg        SDRAM_ONE,	// this read uses its first word only
++	// The Z80's M1 ROM (cartridges): 8 bytes a request, started only when Z_GATE is high (de25/NOTES.md, "M1")
++	input             Z_GATE,
++	input             Z_REQ,
++	input      [18:1] Z_ADDR,
++	output reg        Z_ACK,		// follows Z_REQ with the first word; the other three come on the next clocks
++	output reg [63:0] Z_DATA,
++`endif
+ 
+ 	input             DL_EN,
+ 	input      [15:0] DL_DATA,
+@@ -96,18 +105,44 @@ module sdram_mux(
+ 
+ 	wire SDRAM_M68K_SIG = ~&{nSROMOE, nROMOE, nPORTOE};
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire CD_RD_SDRAM_SIG;
++`endif
+ 	wire REQ_CD_RD   = (~CD_RD_SDRAM_SIG_SR & CD_RD_SDRAM_SIG);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire CD_WR_SDRAM_SIG;
++`endif
+ 	wire REQ_CD_WR   = (~CD_WR_SDRAM_SIG_SR & CD_WR_SDRAM_SIG);
+ 	wire REQ_M68K_RD = (~SDRAM_M68K_SIG_SR & SDRAM_M68K_SIG) | REQ_CD_RD;
+ 	wire REQ_CROM_RD = (SDRAM_CROM_SIG_SR & ~PCK1) & SPR_EN & ~CD_USE_SPR & ~REFRESH_EN;
+ 	wire REQ_SROM_RD = (SDRAM_SROM_SIG_SR & ~PCK2) & FIX_EN & ~CD_USE_FIX & ~REFRESH_EN;
+ 	wire REQ_RFSH    = (SDRAM_CROM_SIG_SR & ~PCK1) & REFRESH_EN;
+ 
++`ifdef MISTER_DE25
++	assign CD_RD_SDRAM_SIG = CD_EXT_RD | CD_TR_RD_FIX | CD_TR_RD_SPR;
++`else
+ 	wire CD_RD_SDRAM_SIG = CD_EXT_RD | CD_TR_RD_FIX | CD_TR_RD_SPR;
++`endif
++`ifdef MISTER_DE25
++	assign CD_WR_SDRAM_SIG = CD_EXT_WR | CD_TR_WR_FIX | CD_TR_WR_SPR;
++`else
+ 	wire CD_WR_SDRAM_SIG = CD_EXT_WR | CD_TR_WR_FIX | CD_TR_WR_SPR;
++`endif
+ 	wire CD_LDS_ONLY_WR = CD_TR_WR_FIX;
+ 
++`ifdef MISTER_DE25
++	logic [24:0] CD_REMAP_TR_ADDR;
++
++	// the M1 line in flight: words left after the first, and where the next one goes
++	reg       Z_RUN = 0;
++	reg [1:0] z_left = 0;
++	reg [1:0] z_word;
++	initial begin SDRAM_RFSH = 0; SDRAM_WR = 0; SDRAM_RD = 0; Z_ACK = 0; end
++`else
+ 	wire [24:0] CD_REMAP_TR_ADDR;
++`endif
+ 	always_comb begin
+ 		casez({CD_EXT_RD, CD_EXT_WR, CD_TR_AREA})
+ 			// Read P1 (CD DMA) or Extended RAM (CD DMA+68K) $0100000~$01FFFFF
+@@ -150,6 +185,13 @@ module sdram_mux(
+ 			CR_DOUBLE[cr_shift*16 +:16] <= SDRAM_DOUT;
+ 			cr_shift <= cr_shift - 1'd1;
+ 		end
++`ifdef MISTER_DE25
++		if(|z_left) begin
++			Z_DATA[{z_word, 4'd0} +:16] <= SDRAM_DOUT;
++			z_word <= z_word + 1'd1;
++			z_left <= z_left - 1'd1;
++		end
++`endif
+ 
+ 		nAS_PREV <= nAS;
+ 
+@@ -173,6 +215,10 @@ module sdram_mux(
+ 			M68K_RD_RUN <= 0;
+ 			CD_TR_RUN   <= 0;
+ 			RFSH_REQ    <= 0;
++`ifdef MISTER_DE25
++			Z_RUN       <= 0;
++			z_left      <= 0;
++`endif
+ 
+ 			if(!refresh_cnt) SDRAM_RFSH <= ~SDRAM_RFSH;
+ 
+@@ -232,11 +278,23 @@ module sdram_mux(
+ 					CROM_RD_RUN    <= 0;
+ 					cr_shift       <= 2;
+ 				end
++`ifdef MISTER_DE25
++				if (Z_RUN) begin
++					Z_DATA[{Z_ADDR[2:1], 4'd0} +:16] <= SDRAM_DOUT;
++					z_word         <= Z_ADDR[2:1] + 1'd1;
++					z_left         <= 3;
++					Z_ACK          <= Z_REQ;
++					Z_RUN          <= 0;
++				end
++`endif
+ 
+ 				// Start requested access, if needed
+ 				if (M68K_RD_REQ | REQ_M68K_RD) begin
+ 					M68K_RD_REQ    <= 0;
+ 					M68K_RD_RUN    <= 1;
++`ifdef MISTER_DE25
++					SDRAM_ONE      <= 1;
++`endif
+ 					CD_TR_RUN      <= CD_RD_SDRAM_SIG;
+ 					SDRAM_RD       <= 1;
+ 					DMA_SDRAM_BUSY <= DMA_RUNNING;
+@@ -261,12 +319,18 @@ module sdram_mux(
+ 				else if (CROM_RD_REQ | REQ_CROM_RD) begin
+ 					CROM_RD_REQ    <= 0;
+ 					CROM_RD_RUN    <= 1;
++`ifdef MISTER_DE25
++					SDRAM_ONE      <= 0;
++`endif
+ 					SDRAM_RD       <= 1;
+ 					SDRAM_ADDR     <= CROM_ADDR[26:1];
+ 				end
+ 				else if (SROM_RD_REQ | REQ_SROM_RD) begin
+ 					SROM_RD_REQ    <= 0;
+ 					SFIX_RD_RUN    <= 1;
++`ifdef MISTER_DE25
++					SDRAM_ONE      <= 1;
++`endif
+ 					SDRAM_RD       <= 1;
+ 
+ 					// SFIX ROM (CD)		$0080000~$009FFFF
+@@ -293,6 +357,15 @@ module sdram_mux(
+ 					RFSH_REQ       <= 0;
+ 					SDRAM_RFSH     <= ~SDRAM_RFSH;
+ 				end
++`ifdef MISTER_DE25
++				// M1 at SDRAM $0100000~$017FFFF, the CD system's work RAM area, free on cartridges
++				else if(Z_GATE && Z_REQ != Z_ACK && ~Z_RUN && ~SYSTEM_CDx) begin
++					Z_RUN          <= 1;
++					SDRAM_ONE      <= 0;
++					SDRAM_RD       <= 1;
++					SDRAM_ADDR     <= {8'b0_0000_010, Z_ADDR};
++				end
++`endif
+ 			end
+ 		end
+ 	end

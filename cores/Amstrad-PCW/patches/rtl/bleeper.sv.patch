@@ -1,0 +1,16 @@
+diff --git a/rtl/bleeper.sv b/rtl/bleeper.sv
+index 1f004885005155b773789290bb50ba6f93a47ea5..3733da01f9d40d217533df9c33dfc780c11e9534 100644
+--- a/rtl/bleeper.sv
++++ b/rtl/bleeper.sv
+@@ -54,7 +54,11 @@ begin
+     begin
+        if(cnt == 'd0) begin
+            sq_wave <= ~sq_wave;
++`ifdef MISTER_DE25
++           cnt <= clkdivider;
++`else
+            cnt = clkdivider;
++`endif
+        end 
+        else cnt <= cnt - 'd1;
+     end

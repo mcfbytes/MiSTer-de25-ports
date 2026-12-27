@@ -1,0 +1,23 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..9b4013b0ead7c70be442685af7ebcdb954038d74 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,12 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The PDP-1 core's files for the DE25-Nano build: files.qip's, with de25/rtl/pll.sv and pdp1_mem_a5.sv for the DE10's
++# PLL and src/memory.v. src/definitions.v is not listed: every file that uses it includes it (de25/NOTES.md).
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pdp1_mem_a5.sv ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../src/pdp1_vga_console.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../src/pdp1_vga_typewriter.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../src/pdp1_vga_crt.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../src/keyboard.v ]
++set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../src/cpu.v ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../PDP1.sv ]

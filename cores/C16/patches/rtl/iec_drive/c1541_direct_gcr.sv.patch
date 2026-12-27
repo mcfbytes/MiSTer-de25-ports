@@ -1,0 +1,60 @@
+diff --git a/rtl/iec_drive/c1541_direct_gcr.sv b/rtl/iec_drive/c1541_direct_gcr.sv
+index add3e9542393180c406c30a2c5c563c79ee3d873..f4bfc704809387d4d1a2cb9b56c21ccbf21124b1 100644
+--- a/rtl/iec_drive/c1541_direct_gcr.sv
++++ b/rtl/iec_drive/c1541_direct_gcr.sv
+@@ -29,20 +29,36 @@ module c1541_direct_gcr
+ 	input        sd_buff_wr
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg  [13:0] track_len;
++wire  [7:0] sd_buff_do;
++reg  [15:0] buff_addr;
++reg   [2:0] bit_cnt;
++wire        buff_do;
++reg   [7:0] buff_di;
++reg         buff_we;
++wire  [9:0] shcur;
++reg   [1:0] bt_n;
++`endif
+ assign sync_n      = ~mtr | busy | ~&shcur | ~mode;
+ assign byte_n      = ~mtr | busy | ~&bit_cnt | bt_n[1];
+ assign we          = buff_we;
+ assign sd_buff_din = (sd_buff_addr > track_len) ? 8'hFF : sd_buff_do;
+ assign dout        = shcur[7:0];
+ 
++`ifndef MISTER_DE25
+ reg [13:0] track_len;
++`endif
+ always @(posedge sd_clk) if(sd_buff_wr && !sd_buff_addr[13:1]) begin
+ 	// size and possible flags
+ 	if(sd_buff_addr[0] == 0) track_len[7:0]  <= sd_buff_dout;
+ 	if(sd_buff_addr[0] == 1) track_len[13:8] <= sd_buff_dout[4:0];
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] sd_buff_do;
++`endif
+ iecdrv_bitmem #(13) buffer
+ (
+ 	.clock_a(sd_clk),
+@@ -58,6 +74,10 @@ iecdrv_bitmem #(13) buffer
+ 	.q_b(buff_do)
+ );
+ 
++`ifdef MISTER_DE25
++reg  [9:0] shreg;
++assign     shcur = {shreg[8:0], buff_do};
++`else
+ reg [15:0] buff_addr;
+ reg  [2:0] bit_cnt;
+ wire       buff_do;
+@@ -67,6 +87,7 @@ reg        buff_we;
+ reg  [9:0] shreg;
+ wire [9:0] shcur = {shreg[8:0], buff_do};
+ reg  [1:0] bt_n;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg [5:0] bit_clk_cnt;

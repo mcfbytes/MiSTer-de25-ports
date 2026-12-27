@@ -1,0 +1,95 @@
+diff --git a/rtl/iec_drive/c1541_track.sv b/rtl/iec_drive/c1541_track.sv
+index 0cbe7b771b9bb34ddc550027cc5af2a04a90bbf1..199b59f98bc4420a08387d8870b7a07a88827e8c 100644
+--- a/rtl/iec_drive/c1541_track.sv
++++ b/rtl/iec_drive/c1541_track.sv
+@@ -146,6 +146,17 @@ wire [28:0] ddr_base_addr_q = 29'h06000000 + (drive_num ? 29'h00040000 : 29'h0);
+ reg  [28:0] ddr_offset_q;
+ 
+ assign DDRAM_ADDR     = ddr_base_addr_q + ddr_offset_q;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [7:0] be_mask;
++reg [63:0] dma_data_latch;
++reg [13:0] dma_ptr;
++reg [2:0] dma_align;
++reg [3:0] dma_state;
++reg [2:0] dma_last_sum;
++wire [7:0] dma_burst_len;
++wire [13:0] bytes_left;
++`endif
+ assign DDRAM_BURSTCNT = (dma_state == REQ_BURST_RD) ? dma_burst_len : 8'd1;
+ assign DDRAM_RD       = (dma_state == REQ_OFFSET_RD) || (dma_state == REQ_BURST_RD);
+ assign DDRAM_WE       = (dma_state == WRITE_TO_DDRAM);
+@@ -153,7 +164,9 @@ assign DDRAM_DIN      = dma_data_latch;
+ assign DDRAM_BE       = (dma_state == WRITE_TO_DDRAM) ? be_mask : 8'hFF;
+ 
+ // Combinatorial byte enable mask generation
++`ifndef MISTER_DE25
+ reg [7:0] be_mask;
++`endif
+ always @(*) begin
+ 	reg [3:0] end_byte;
+ 	reg [3:0] start_byte;
+@@ -175,14 +188,20 @@ assign     sd_blk_cnt = 6'd31; // (31+1) * 256 = 8192 bytes
+ // Internal DMA & Buffer Interface Logic
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [63:0]  dma_data_latch;
++`endif
+ reg [63:0]  dma_prev_dout;
+ reg [15:0]  dma_total_len;
++`ifndef MISTER_DE25
+ reg [13:0]  dma_ptr;
++`endif
+ reg [7:0]   dma_burst_count;
++`ifndef MISTER_DE25
+ reg [2:0]   dma_align;
+ reg [3:0]   dma_state;
+ reg [2:0]   dma_last_sum;
++`endif
+ reg         dma_first_q;
+ 
+ 
+@@ -201,9 +220,18 @@ wire   dma_bram_wr   = (dma_state == GEN_DUMMY) ? 1'b1 :
+                        (dma_state == BURST_DDRAM_TO_BUFF && DDRAM_DOUT_READY) ?
+                        ((dma_align == 0) ? 1'b1 : !dma_first_q) : 1'b0;
+ 
++`ifdef MISTER_DE25
++assign dma_burst_len = (bytes_left < 14'(BURST_LEN * 8)) ?
++                             8'(bytes_left >> 3) : 8'(BURST_LEN);
++`else
+ wire [7:0]  dma_burst_len  = (bytes_left < 14'(BURST_LEN * 8)) ?
+                              8'(bytes_left >> 3) : 8'(BURST_LEN);
++`endif
++`ifdef MISTER_DE25
++assign bytes_left = 14'h2000 - dma_ptr;
++`else
+ wire [13:0] bytes_left     = 14'h2000 - dma_ptr;
++`endif
+ 
+ assign dma_buff_addr = dma_ptr;
+ assign dma_buff_wr   = bg_state ? 1'b0 : dma_bram_wr;
+@@ -228,14 +256,22 @@ assign busy_flushing = (|dirty_tracks) || sd_state || ((dma_state != IDLE) && bg
+ // DMA Control FSM
+ // -----------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++reg [6:0] cur_track = 0;
++reg       update = 0, old_change = 0, old_save_track = 0, old_ack = 0;
++`endif
+ always @(posedge clk) begin
+     reg [31:0] cur_track_offset; // G64 image track offset in bytes
++`ifndef MISTER_DE25
+ 	reg [6:0]  cur_track = 0;
++`endif
+ 	reg [6:0]  track_new;
++`ifndef MISTER_DE25
+ 	reg update     = 0;
+ 	reg old_change = 0;
+ 	reg old_save_track = 0;
+ 	reg old_ack = 0;
++`endif
+ 
+ 	track_new <= track_s;
+ 

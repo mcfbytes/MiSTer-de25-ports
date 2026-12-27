@@ -1,0 +1,80 @@
+diff --git a/rtl/cartridge.v b/rtl/cartridge.v
+index 8cd487941a36cca1c05b50e5613231ef1685866d..157ab35bfb9049f9e20e4c236cd44183bc5da8f6 100644
+--- a/rtl/cartridge.v
++++ b/rtl/cartridge.v
+@@ -65,6 +65,11 @@ reg        IOF_wr_ena;
+ 
+ reg        exrom_overide;
+ reg        game_overide;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg force_ultimax;
++reg [24:0] addr_out;
++`endif
+ assign     {exrom, game} = force_ultimax ? 2'b10 : {exrom_overide, game_overide};
+ 
+ (* ramstyle = "logic" *) reg [6:0] lobanks[0:63];
+@@ -135,16 +140,23 @@ reg  ram_bank;
+ reg  reu_map;
+ reg  clock_port;
+ reg  rom_kbb;
++`ifndef MISTER_DE25
+ reg  force_ultimax;
++`endif
+ reg  ezrom_en;
+ 
+ // 0018 - EXROM line status
+ // 0019 - GAME line status
+ 
++`ifdef MISTER_DE25
++reg init_n = 0, allow_freeze = 0, saved_d6 = 0;
++`endif
+ always @(posedge clk32) begin
++`ifndef MISTER_DE25
+ 	reg        init_n = 0;
+ 	reg        allow_freeze = 0;
+ 	reg        saved_d6 = 0;
++`endif
+ 	reg [15:0] count;
+ 	reg        count_ena;
+ 	reg [15:0] old_id;
+@@ -590,7 +602,11 @@ always @(posedge clk32) begin
+ 					game_overide  <= ~cart_boot;
+ 					bank_lo <= lobanks[0];
+ 					bank_hi <= hibanks[0];
++`ifdef MISTER_DE25
++					bank_no <= 0;
++`else
+ 					bank_no = 0;
++`endif
+ 					ezrom_en <= 1;
+ 				end
+ 
+@@ -824,9 +840,15 @@ begin
+ end
+ endfunction
+ 
++`ifndef MISTER_DE25
+ reg [24:0] addr_out;
++`endif
+ 
++`ifdef MISTER_DE25
++always @(*) begin
++`else
+ always begin
++`endif
+ 	IOE_rd = 0;
+ 	IOF_rd = 0;
+ 	IO_data = 8'hFF;
+@@ -856,7 +878,11 @@ always begin
+ 					addr_out[24:13] = get_bank(2, 0);
+ 				end
+ 			99: if(IOE) begin
++`ifdef MISTER_DE25
++					addr_out[24:8] = {3'b011, geo_bank};
++`else
+ 					addr_out[24:8] <= {3'b011, geo_bank};
++`endif
+ 				end
+ 		default:;
+ 		endcase

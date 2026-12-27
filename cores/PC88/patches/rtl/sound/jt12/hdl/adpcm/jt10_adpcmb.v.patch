@@ -1,0 +1,35 @@
+diff --git a/rtl/sound/jt12/hdl/adpcm/jt10_adpcmb.v b/rtl/sound/jt12/hdl/adpcm/jt10_adpcmb.v
+index 55c04ee8d482a6e76e802c7219d35114aa527336..ca1278eb854926858bf2becb299579e0b77700da 100644
+--- a/rtl/sound/jt12/hdl/adpcm/jt10_adpcmb.v
++++ b/rtl/sound/jt12/hdl/adpcm/jt10_adpcmb.v
+@@ -39,6 +39,10 @@ localparam stepw = 15, xw=17;
+ reg signed [xw-1:0] x1, next_x5;
+ reg [stepw-1:0] step1;
+ reg [stepw+1:0] next_step3;
++`ifdef MISTER_DE25
++reg  [xw-1:0] d3,d4;   // above their use
++reg sign_data2, sign_data3, sign_data4, sign_data5;
++`endif
+ assign pcm = x1[15:0];
+ assign dx  = d3[15:0];
+ assign dsign = sign_data3;
+@@ -47,7 +51,9 @@ wire [xw-1:0] limpos = { {xw-15{1'b0}}, {15{1'b1}} };
+ wire [xw-1:0] limneg = { {xw-15{1'b1}}, {15{1'b0}} };
+ 
+ reg  [18:0] d2l;
++`ifndef MISTER_DE25
+ reg  [xw-1:0] d3,d4;
++`endif
+ reg  [3:0]  d2;
+ reg  [7:0]  step_val;
+ reg  [22:0] step2l;
+@@ -69,7 +75,9 @@ end
+ // 666 kHz -> 18.5 kHz = 55.5/3 kHz
+ 
+ reg [3:0] data2;
++`ifndef MISTER_DE25
+ reg sign_data2, sign_data3, sign_data4, sign_data5;
++`endif
+ 
+ reg [3:0] adv2;
+ reg need_clr;

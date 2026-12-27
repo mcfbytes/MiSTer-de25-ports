@@ -1,0 +1,24 @@
+diff --git a/rtl/cassette.v b/rtl/cassette.v
+index e63b23f1ff9734623f25bed2b371e8bc3983f32a..2f2da01b78904ad15677c89af3a5531c60103cf7 100644
+--- a/rtl/cassette.v
++++ b/rtl/cassette.v
+@@ -15,7 +15,9 @@ module cassette(
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ assign status = state;
++`endif
+ 
+ reg old_en;
+ reg ffrewind;
+@@ -23,6 +25,9 @@ reg ffrewind;
+ reg [23:0] seq;
+ reg [7:0] ibyte;
+ reg [2:0] state;
++`ifdef MISTER_DE25
++assign status = state;
++`endif
+ reg sq_start;
+ reg [1:0] eof;
+ reg name;

@@ -1,0 +1,21 @@
+diff --git a/rtl/ram.sv b/rtl/ram.sv
+index 499abee0c288374ce25ccce83c1d7d052aab5931..578c4da59f9a910fe9a8d495a0df8b38a287d831 100644
+--- a/rtl/ram.sv
++++ b/rtl/ram.sv
+@@ -14,9 +14,16 @@ module ram (
+     input wire [1:0] lcd_h,
+ 
+     // Comb
++`ifdef MISTER_DE25
++    // always_comb drives them: an initial value would be a second driver
++    output reg [15:0] segment_a,
++    output reg [15:0] segment_b,
++    output reg [15:0] segment_c,
++`else
+     output reg [15:0] segment_a = 0,
+     output reg [15:0] segment_b = 0,
+     output reg [15:0] segment_c = 0,
++`endif
+ 
+     output reg [3:0] sm530_segment_a[16],
+     output reg [3:0] sm530_segment_b[16]

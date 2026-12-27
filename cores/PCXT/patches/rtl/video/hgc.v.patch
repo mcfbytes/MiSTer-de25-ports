@@ -1,0 +1,25 @@
+diff --git a/rtl/video/hgc.v b/rtl/video/hgc.v
+index 1995f2d44cb22762f31fd78943ab5a3fa8cbda9b..bd171e040181930613d80b8110aa3985ae50ae17 100644
+--- a/rtl/video/hgc.v
++++ b/rtl/video/hgc.v
+@@ -6,7 +6,9 @@
+ // http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative
+ // Commons, PO Box 1866, Mountain View, CA 94042, USA.
+ //
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ module hgc(
+     // Clocks
+     input clk,
+@@ -195,6 +197,10 @@ module hgc(
+         .CLOCK(clk),
+ 		  .CLKEN(crtc_clk), 
+ 		  // .nCLKEN(),
++`ifdef MISTER_DE25
++		  .nCLKEN(1'b0), .hres_mode(1'b0), .crt_h_offset(4'd0), .crt_v_offset(3'd0),
++		  .vsync_width_osd(3'd0), .hsync_width_osd(3'd0),
++`endif
+ 		  .nRESET(1'b1),
+ 		  .CRTC_TYPE(1'b1),
+ 		  

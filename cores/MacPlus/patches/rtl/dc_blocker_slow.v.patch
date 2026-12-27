@@ -1,0 +1,21 @@
+diff --git a/rtl/dc_blocker_slow.v b/rtl/dc_blocker_slow.v
+index 01893c04b8dcb4353024271b4ae0b096d1246abb..9419af62f4b4a55f4121ce430864ed46094d7525 100644
+--- a/rtl/dc_blocker_slow.v
++++ b/rtl/dc_blocker_slow.v
+@@ -38,10 +38,16 @@ module dc_blocker_slow #(parameter K = 12)
+ );
+ 	wire signed [39:0] x  = {din[15], din, 23'd0};
+ 	wire signed [39:0] x0 = x - {{(K+1){x[39]}}, x[39:(K+1)]};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	reg  signed [39:0] x1 = 0, y = 0;
++`endif
+ 	wire signed [39:0] y1 = y - {{K{y[39]}},     y[39:K]};
+ 	wire signed [39:0] y0 = x0 - x1 + y1;
+ 
++`ifndef MISTER_DE25
+ 	reg  signed [39:0] x1 = 0, y = 0;
++`endif
+ 	always @(posedge clk) if(ce) begin
+ 		x1 <= x0;
+ 		// Saturate rather than wrap: an overflow here would be an audible

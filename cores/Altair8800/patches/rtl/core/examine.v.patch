@@ -1,0 +1,26 @@
+diff --git a/rtl/core/examine.v b/rtl/core/examine.v
+index 2d3e3364014115760d6876464199b6b15c2dbb9c..adc97389c8d095318be7b03b6c4736e9d8d8fa00 100644
+--- a/rtl/core/examine.v
++++ b/rtl/core/examine.v
+@@ -29,6 +29,9 @@ in turn pulls PRDY low and stops the processor.
+ 
+ module examine(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input reset,
+   input rd,
+   input examine,
+@@ -42,7 +45,11 @@ module examine(
+   reg prev_rd = 1'b0;
+   reg en_lt = 1'b0;
+   
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+     begin
+       if (reset)
+       begin

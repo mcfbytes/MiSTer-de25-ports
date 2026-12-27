@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/X68000_MiSTer",
+  "commit": "4ed1454d6ae6e04249e46a5cfe269399f307c9cc"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "a5510bd6cfb2274836020824bb36cae529c1906f"
+}

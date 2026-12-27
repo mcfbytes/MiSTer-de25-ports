@@ -1,0 +1,18 @@
+diff --git a/rtl/ariel_ramdac.sv b/rtl/ariel_ramdac.sv
+index dc4894638deb838f1820d40d6df0049a200434d3..6da070aa48c92b08e12b04cf0ace36f649e21bc4 100644
+--- a/rtl/ariel_ramdac.sv
++++ b/rtl/ariel_ramdac.sv
+@@ -61,8 +61,13 @@ wire [1:0] byte_reg = {reg_addr[0], ~lds_n};
+ // header). On `palette_cpu`: a reload never reads an address written in the
+ // same cycle (a REG_ADDR write touches no palette entry; the wrap writes
+ // entry N and reads N+1).
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *) reg [23:0] palette     [0:255];
++(* ramstyle = "M20K,no_rw_check" *) reg [23:0] palette_cpu [0:255];
++`else
+ (* ramstyle = "M10K,no_rw_check" *) reg [23:0] palette     [0:255];
+ (* ramstyle = "M10K,no_rw_check" *) reg [23:0] palette_cpu [0:255];
++`endif
+ 
+ // Palette address counter
+ reg [7:0] palette_addr;

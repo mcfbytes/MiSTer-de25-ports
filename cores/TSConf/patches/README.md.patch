@@ -1,0 +1,22 @@
+diff --git a/README.md b/README.md
+index d493f3d233d5bd69f712076654808b32433c236d..950d0cc2f2897eaaab2acdf67687eb729453fd3e 100644
+--- a/README.md
++++ b/README.md
+@@ -129,6 +129,17 @@ Run `make build`, or build the project directly in the Quartus GUI.
+ The resulting bitstream is written to `output_files/TSConf.rbf`.
+ 
+ 
++## DE25-Nano
++
++Status: **ported, elaborated and simulated, built, starts on a board.** The project is `TSConf_DE25`; the DE10-Nano build and its text are unchanged.
++
++- The machine, its clocks and its options are the DE10-Nano's, but for one entry of the boot list (below).
++- Waiting for the DE25 framework: ZiFi, MIDI output and tape input, which need a serial link to the host. The core's side is in place.
++- Not on this board: a physical second SD card (so the boot list has no "SD2 Z-controller") and analog video.
++
++The build is described in [de25/README.md](de25/README.md); the port, its benches and the test plan are in [de25/NOTES.md](de25/NOTES.md).
++
++
+ ## Credits
+ 
+ - [TSConf / ZX Evolution](https://github.com/tslabs/zx-evo)

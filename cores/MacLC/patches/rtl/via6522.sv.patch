@@ -1,0 +1,25 @@
+diff --git a/rtl/via6522.sv b/rtl/via6522.sv
+index c1f86206389f698115c51c37300deb1189d2e100..ca7136cf95a87d884cdd9d73c659634208a8a623 100644
+--- a/rtl/via6522.sv
++++ b/rtl/via6522.sv
+@@ -67,6 +67,10 @@ module via6522 (
+     output wire        sr_dbg_fall_pending, // Falling edge pending (shift-out)
+     output wire [7:0]  sr_dbg_shift_reg     // Current shift register value
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg ext_edge_pending = 1'b0;
++`endif
+     localparam [15:0] latch_reset_pattern = 16'h5550;
+ 
+     // PIO signals (replaces record type)
+@@ -776,7 +780,9 @@ module via6522 (
+ `endif
+ 
+     // In external clock mode, latch rising edges until consumed by falling phase
++`ifndef MISTER_DE25
+     reg ext_edge_pending = 1'b0;
++`endif
+     reg ext_fall_edge_pending = 1'b0;  // Latch CB1 falling edges for shift-out in ext clock mode
+     reg cb2_latched = 1'b0;            // kept for debug port but not used in logic
+ 

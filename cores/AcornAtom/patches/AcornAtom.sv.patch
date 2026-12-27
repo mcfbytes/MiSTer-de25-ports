@@ -1,0 +1,251 @@
+diff --git a/AcornAtom.sv b/AcornAtom.sv
+index fdf103d1e2a47c401feffa2eb54f7e8fec534b40..5deb28a874bfd58786bb23f37545535bd76b1d9a 100644
+--- a/AcornAtom.sv
++++ b/AcornAtom.sv
+@@ -24,11 +24,36 @@ module emu
+ );
+ 
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a net it meets too early no driver (Warning 16788).
++wire        clk_sys, clk_32, reset;
++reg         vsd_sel = 0, sd_act;
++wire        sdclk, sdmosi, sdmiso, sdss, vsdmiso;
++wire        tape_adc;
++wire [17:0] sid_audio;
++wire        a_audio;
++wire        hs, vs, hblank, vblank, field, vga80_on;
++wire  [1:0] r, g, b;
++reg   [2:0] scale;
++wire        scandoubler;      // reaches video_mixer through its .*
++
++`ifndef ATOM_TAPE_ADC
++assign ADC_BUS  = 'Z;       // else ltc2308_tape's, its only driver
++`endif
++`else
+ assign ADC_BUS  = 'Z;
++`endif
+ assign USER_OUT = '1;
+ assign UART_RTS = UART_CTS;
+ assign UART_DTR = UART_DSR;
++`ifdef MISTER_DE25
++// The SDRAM is not used: clock stopped, no command. The shell inverts SDRAM_nCS for the second chip, so it must have a level.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_CLK, SDRAM_CKE, SDRAM_A, SDRAM_BA} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ assign UART_TXD = 0;
+ //assign LED_USER  = 0;
+@@ -54,7 +79,11 @@ assign HDMI_BOB_DEINT = 0;
+ // select to Speaker/SID enables (v,1), and Keyboard layout's values were
+ // reordered to put PC (US) first (v,2).
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"AcornAtom;", `SYS_LW_CAPS ";",
++`else
+ 	"AcornAtom;;",
++`endif
+ 	"-;",
+ 	"SC0,VHD,Pri. disk (SD);",
+ 	"F1,UEFCSW,Tape;",
+@@ -104,15 +133,27 @@ parameter CONF_STR = {
+ // outputs (31.5 and 16 MHz, the old CPU clock and an unused one) are left
+ // unconnected.
+ wire clk_main = clk_sys;
++`ifdef MISTER_DE25
++assign clk_sys = clk_32;
++`else
+ wire clk_sys = clk_32;
+ wire clk_32;
++`endif
+ wire clk_42;
+ 
+ pll pll
+ (
++`ifdef MISTER_DE25
++	.refclk(PLL_REFCLK),
++	.rst(PLL_REFRST),
++	.clk_fab(CLK_50M),
++	.outclk_0(clk_42),
++	.locked()
++`else
+ 	.refclk(CLK_50M),
+ 	.rst(0),
+ 	.outclk_0(clk_42)
++`endif
+ );
+ 
+ pll_cpu pll_cpu
+@@ -278,7 +319,14 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ /////////////////  RESET  /////////////////////////
+ 
+ // A ROM load (index 0) holds the machine in reset; a tape (index 1) does not.
++`ifdef MISTER_DE25
++// RESET is on the link's clock: it takes effect at once and ends in step with clk_sys.
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++assign reset = reset_sys | status[0] | buttons[1] | (ioctl_download && ioctl_index == 8'd0);
++`else
+ wire reset = RESET | status[0] | buttons[1] | (ioctl_download && ioctl_index == 8'd0);
++`endif
+ 
+ ////////////////  MEMORY  /////////////////////////
+ 
+@@ -484,8 +532,10 @@ AtomFpga_Core AcornAtom
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ wire [17:0] sid_audio;
+ wire a_audio;
++`endif
+ 
+ // Mixed, not selected (rtl/audio_mix.sv): beeper + SID + tape tone, each with
+ // its OSD enable, signed 16-bit.
+@@ -506,8 +556,10 @@ assign AUDIO_R = audio_mixed;
+ assign AUDIO_MIX = 0;
+ assign AUDIO_S = 1'b1;
+ 
++`ifndef MISTER_DE25
+ wire hs, vs, hblank, vblank,  clk_sel;
+ wire field, vga80_on;   // GODIL VGA80x40: 640x480 interlaced, field 1 = top
++`endif
+ 
+ // Aspect ratio "Original": the shape the frame has on a TV. At 15 kHz a
+ // square pixel is 780 clocks a line and a 240p line is two pixels tall; the
+@@ -522,7 +574,9 @@ wire [7:0] ar_y = vga80_on ? 8'd3 : status[23] ? 8'd7 : 8'd81;
+ 
+ assign VIDEO_ARX = (!ar) ? {5'd0, ar_x} : (ar - 1'd1);
+ assign VIDEO_ARY = (!ar) ? {5'd0, ar_y} : 12'd0;
++`ifndef MISTER_DE25
+ wire [1:0] r,g,b;
++`endif
+ 
+ assign CLK_VIDEO = clk_42;// clk_25;
+ wire freeze_sync;
+@@ -652,23 +706,36 @@ video_mixer #(.GAMMA(1)) video_mixer
+ // MiSTer's VGA_F1 is 1 for the lower field (checked on mister192: with
+ // VGA_F1 = field every glyph row traded places with its neighbour).
+ assign VGA_F1 = vga80_on & ~field;
++`ifndef MISTER_DE25
+ reg [2:0] scale;
++`endif
+ always @(posedge clk_42) scale <= status[3:1];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`ifdef MISTER_DE25
++assign     scandoubler = ((scale && !vga80_on) || forced_scandoubler);
++`else
+ wire       scandoubler = ((scale && !vga80_on) || forced_scandoubler);
++`endif
+ assign VGA_SL = sl[1:0];
+ 
+ //////////////////   SD   ///////////////////
+ 
++`ifdef MISTER_DE25
++assign sdmiso = vsd_sel ? vsdmiso : SD_MISO;
++
++`else
+ wire sdclk;
+ wire sdmosi;
+ wire sdmiso = vsd_sel ? vsdmiso : SD_MISO;
+ wire sdss;
+ 
+ reg vsd_sel = 0;
++`endif
+ always @(posedge clk_sys) if(img_mounted) vsd_sel <= |img_size;
+ 
++`ifndef MISTER_DE25
+ wire vsdmiso;
++`endif
+ sd_card #(0) sd_card
+ (
+ 	.*,
+@@ -688,11 +755,19 @@ assign SD_CS   = sdss   |  vsd_sel;
+ assign SD_SCK  = sdclk  & ~vsd_sel;
+ assign SD_MOSI = sdmosi & ~vsd_sel;
+ 
++`ifndef MISTER_DE25
+ reg sd_act;
++`endif
+ 
++`ifdef MISTER_DE25
++integer timeout = 0;    // outside the block: Quartus Prime Pro ignores an initial value there (Warning 16754)
++always @(posedge clk_sys) begin
++	reg old_mosi, old_miso;
++`else
+ always @(posedge clk_sys) begin
+ 	reg old_mosi, old_miso;
+ 	integer timeout = 0;
++`endif
+ 
+ 	old_mosi <= sdmosi;
+ 	old_miso <= sdmiso;
+@@ -706,6 +781,20 @@ always @(posedge clk_sys) begin
+ 	if((old_mosi ^ sdmosi) || (old_miso ^ sdmiso)) timeout <= 0;
+ end
+ 
++`ifdef MISTER_DE25
++`ifdef ATOM_TAPE_ADC
++ltc2308_tape ltc2308_tape
++(
++	.reset(1'b0),
++	.clk(CLK_50M),
++	.ADC_BUS(ADC_BUS),
++	.dout(tape_adc),
++	.active()
++);
++`else
++assign tape_adc = 1'b0;   // a silent tape, until the framework reads this board's ADC (de25/NOTES.md, "Cassette input")
++`endif
++`else
+ wire tape_adc, tape_adc_act;
+ ltc2308_tape ltc2308_tape
+ (
+@@ -714,6 +803,7 @@ ltc2308_tape ltc2308_tape
+ 	.dout(tape_adc),
+ 	.active(tape_adc_act)
+ );
++`endif
+ 
+ 
+ endmodule
+@@ -729,6 +819,28 @@ module spram #(parameter DATAWIDTH=8, ADDRWIDTH=8, NUMWORDS=1<<ADDRWIDTH, MEM_IN
+ 	output [DATAWIDTH-1:0] q
+ );
+ 
++`ifdef MISTER_DE25
++// A write reads back its own data, as upstream's NEW_DATA does; a one-port M20K alone does not promise that.
++wire [DATAWIDTH-1:0] ram_q;
++reg  [DATAWIDTH-1:0] din_d;
++reg                  we_d = 0;
++always @(posedge clock) begin
++	we_d  <= wren;
++	din_d <= data;
++end
++assign q = we_d ? din_d : ram_q;
++
++a5_spram_sz #(.addr_width(ADDRWIDTH), .data_width(DATAWIDTH), .numwords(NUMWORDS), .mem_init_file(MEM_INIT_FILE)) ram
++(
++	.clock(clock),
++	.address(address),
++	.data(data),
++	.enable(1'b1),
++	.wren(wren),
++	.q(ram_q),
++	.cs(1'b1)
++);
++`else
+ altsyncram altsyncram_component
+ (
+ 	.address_a (address),
+@@ -771,6 +883,7 @@ defparam
+ 	altsyncram_component.widthad_a = ADDRWIDTH,
+ 	altsyncram_component.width_a = DATAWIDTH,
+ 	altsyncram_component.width_byteena_a = 1;
++`endif
+ 
+ 
+ endmodule

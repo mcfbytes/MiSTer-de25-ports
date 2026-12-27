@@ -1,0 +1,13 @@
+diff --git a/tb/de25/top_tb.sv b/tb/de25/top_tb.sv
+index 1aa75cad8bf6b382d0ecfb3e0f04f2a07b3e3644..f8b7afee814b719407f7aa1832ede8439e62d880 100644
+--- a/tb/de25/top_tb.sv
++++ b/tb/de25/top_tb.sv
+@@ -1447,8 +1447,6 @@ initial begin
+ 	wr(GPO, IOVIEW | OC_RUN);
+ 	oc_wait(OC_ARMED, 2000, k);
+ 	expect1("OCRAM: a run for the warm reboot, ARMED", k[0], 1'b1);
+-	// not while a response is owed: the master would wait for it and raise no VALID
+-	while (dut.hps.o_aw | dut.hps.o_ar) @(negedge dut.clk_f2h);
+ 	dut.hps.ocram_stall = 1'b1;
+ 	k = 0;
+ 	while (!(dut.ocram_awvalid === 1'b1 || dut.ocram_arvalid === 1'b1) && k < 100000) begin

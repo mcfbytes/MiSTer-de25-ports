@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/archie_src.py lets pass: text in the finding|the reason. A line nothing matches fails.
+a23_cache.valid_bits_r has several drivers|upstream: one always block in each arm of a generate on WAYS
+floppy.start_sector is used and nothing drives it|upstream: a register with an initial value that nothing writes, sector 1
+podule_ide.ide_req has several drivers|upstream: bits 5:3 assigned, bits 2:0 from ide.v
+podule_ide.rd_rom is used and nothing drives it|upstream: a ROM, $readmemh of rtl/riscdevide_rom.hex
+archie_cmos_lane.mem has several drivers|a RAM with two write ports on one clock, one always block each
+EEPROM_24C0x.state is driven and declared nowhere|upstream: declared by an enum type this reader does not know
+fdc1772.img_ds, an input, is open|upstream: read for IMG_TYPE BBC only
+archimedes_top.MEM_ERR_I, an input, is open|upstream: nothing reads it
+archimedes_top.MEM_RTY_I, an input, is open|upstream: nothing reads it
+gamma_fast.HBlank, an input, is open|upstream: only its delayed copy reads it, and that is open too
+gamma_fast.VBlank, an input, is open|upstream: only its delayed copy reads it, and that is open too

@@ -1,0 +1,18 @@
+diff --git a/docs/DE25.md b/docs/DE25.md
+index f8b9983a688211db3635d3c1083813d5791cae30..15168200c7b6e72f38ffa2487c2cdf5d29e1e054 100644
+--- a/docs/DE25.md
++++ b/docs/DE25.md
+@@ -327,10 +327,9 @@ What a host does before it releases:
+    100 ms before calling it a failure. The first access after it is served; the directory reads `LWDR` from then on.
+ 4. **The core's reset**: after `released` only the reset latch holds the core: GPO bits 31:30 go from `00` to `10`
+    (the I/O view), as on the DE10, and a store of `01` holds it. So a mount or a file sent after that store does not
+-   fall into the start-up `RESET`, where a core may forget it (ZXNext on a board, 2026-12-25: `boot.vhd`, mounted by
+-   the host at the start, was not seen while `released` rose at once; with this order it boots, 3 of 3 loads). A core
+-   with `MISTER_DE25_DDRAM2` (without `_SELF_HOLD`) also stays in reset until `CRAM_READY`: wait for that bit too.
+-   The core's `pll` holds its IOPLL for 15 more reference cycles.
++   fall into the start-up `RESET`, where a core may forget it. A core with `MISTER_DE25_DDRAM2` (without
++   `_SELF_HOLD`) also stays in reset until `CRAM_READY`: wait for that bit too. The core's `pll` holds its IOPLL for
++   15 more reference cycles.
+ 5. **DDR**: set `DDR_CTRL.RUN` before the core needs memory (see "DDR and the framebuffer"), but not before `released`:
+    until then `ddr_idle` reads 1 whatever the master does, so a stop could not be checked.
+ 

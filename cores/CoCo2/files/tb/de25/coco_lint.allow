@@ -1,0 +1,72 @@
+# Allowances of coco_lint_check.py: CODE | FILE (yosys: MODULE) | NAME | reason
+# `upstream`: the line and its widths are upstream's; `framework`: text of sys/ or de25/rtl/ram_a5.sv, not the core's
+PINMISSING | de25/rtl/ram_a5.sv | clock1 | framework; in a5_spram_sz, which this core does not use
+PINMISSING | CoCo2.sv | joystick_0_rumble | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_1_rumble | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_2_rumble | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_3_rumble | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_4_rumble | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_5_rumble | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_0_ffb | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_1_ffb | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_2_ffb | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_3_ffb | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_4_ffb | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | joystick_5_ffb | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ps2_kbd_clk_in | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ps2_kbd_data_in | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ps2_kbd_led_status | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ps2_kbd_led_use | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ps2_mouse_clk_in | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ps2_mouse_data_in | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | video_rotated | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | new_vmode | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | status_in | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | save_idle | the LW save word, not set (MISTER_LW_SAVE_STAT); an open input is 0, "not known"
+PINMISSING | CoCo2.sv | status_set | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | info_req | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | info | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ioctl_upload_req | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ioctl_upload_index | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | ioctl_din | upstream leaves this input of hps_io open too; an open input is 0
+PINMISSING | CoCo2.sv | o_g | outputs of the VHDL entity ovo, left open upstream too
+PINMISSING | CoCo2.sv | o_b | outputs of the VHDL entity ovo, left open upstream too
+WIDTHEXPAND | CoCo2.sv | hps_status | upstream; the core takes the low bits of an hps_io output
+WIDTHEXPAND | CoCo2.sv | ioctl_addr | upstream; the core takes the low bits of an hps_io output
+WIDTHEXPAND | CoCo2.sv | ioctl_index | upstream; the core takes the low bits of an hps_io output
+WIDTHEXPAND | CoCo2.sv | img_size | upstream; the core takes the low bits of an hps_io output
+WIDTHEXPAND | CoCo2.sv | sd_buff_addr | upstream; the core takes the low bits of an hps_io output
+WIDTHTRUNC | CoCo2.sv | coco_joy1 | upstream; 16 of 32 button bits, the machine uses 0 to 4
+WIDTHTRUNC | CoCo2.sv | coco_joy2 | upstream; 16 of 32 button bits, the machine uses 0 to 4
+UNOPTFLAT | rtl/mc6809i.v | __Vcellinp__cpu__D | upstream; word-level only: coco_lint.sh's `loops` step finds no loop bit by bit, data input tied to the address included
+UNOPTFLAT | rtl/mc6809i.v | ALU16 | upstream; word-level only: coco_lint.sh's `loops` step finds no loop bit by bit, data input tied to the address included
+UNOPTFLAT | rtl/mc6809i.v | ALU | upstream; word-level only: coco_lint.sh's `loops` step finds no loop bit by bit, data input tied to the address included
+UNOPTFLAT | rtl/mc6809i.v | EXGTFRRegA | upstream; word-level only: coco_lint.sh's `loops` step finds no loop bit by bit, data input tied to the address included
+UNOPTFLAT | rtl/mc6809i.v | EXGTFRRegB | upstream; word-level only: coco_lint.sh's `loops` step finds no loop bit by bit, data input tied to the address included
+slang | sys/hps_io.sv | VD | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | AW | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | DW | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | fp_dout | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | byte_cnt | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | gamma_en | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_int | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_hcnt | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_vcnt | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_htime | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_vtime | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_pix | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_vtime_hdmi | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_ccnt | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_pixrep | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_de_h | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_de_v | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hps_io.sv | vid_fclks | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/video_mixer.sv | DWIDTH | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/gamma_corr.sv | gamma | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/gamma_corr.sv | gamma_index | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/scandoubler.v | DWIDTH | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/scandoubler.v | hbo | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hq2x.sv | DWIDTH | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hq2x.sv | nextpatt | framework; Quartus Prime Pro builds this text in the released cores
+slang | sys/hq2x.sv | AWIDTH | framework; Quartus Prime Pro builds this text in the released cores
+yosys | a5_tdp | i | framework; the loop variable that two always blocks share, no hardware

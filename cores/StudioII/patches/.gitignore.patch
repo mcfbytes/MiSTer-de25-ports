@@ -1,0 +1,17 @@
+diff --git a/.gitignore b/.gitignore
+index 34ad9ba076ae67a45ef3d38147a14802ff65960e..5d71f438760bf883e4bba387ef4ec3c041fee2a8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -104,3 +104,12 @@ Studio-II.dse
+ /tmp
+ /software_archive
+ docs/fujinet-test.md
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/
++/de25/tools/__pycache__/

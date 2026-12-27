@@ -1,0 +1,403 @@
+diff --git a/CoCo2.sv b/CoCo2.sv
+index 13b29b7e9cc2e871f5db7af0e17c62495355f7ee..ab3c9c2841cb799ec1f39154089f70305e7fda59 100644
+--- a/CoCo2.sv
++++ b/CoCo2.sv
+@@ -21,6 +21,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -172,8 +175,38 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a net it meets too early no driver (Warning 16788).
++wire         clk_sys;
++wire  [31:0] status;
++wire  [11:0] sound;
++wire  [15:0] sound_pad;
++wire         casdout;
++reg          dragon;
++reg          disk_cart_enabled;
++reg          machine_select_reset;
++wire   [3:0] roms_found;
++wire   [8:0] HCount, VCount;
++wire [159:0] DLine1, DLine2;
++wire         clk_Q_out;
++wire   [7:0] rr, gg, bb;
++wire   [7:0] C_R, C_G, C_B, CN_R;
++
++// Tape input from the ADC waits for the framework (de25/NOTES.md, "Tape input"): until then its menu bit reads 0.
++wire  [31:0] hps_status;
++`ifdef COCO2_DE25_ADC
++reg          adc_cassette_bit;
++assign status = hps_status;
++`else
++`define COCO2_NO_ADC
++wire         adc_cassette_bit = 1'b0;
++assign status = {hps_status[31:13], 1'b0, hps_status[11:0]};
++assign ADC_BUS = 'Z;       // else ltc2308's, its only driver
++`endif
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -182,12 +215,24 @@ assign USER_OUT = '1;
+ 
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// Not used, the cassette image is in block RAM: idle levels, CKE low (the shell drives chip 1's select from ~SDRAM_nCS)
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH} = '0;
++assign {SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
+ 
+ assign VGA_F1 = 0;
+ assign VGA_DISABLE = 0;
+ assign VGA_SCALER = 0;
++`ifdef MISTER_DE25
++assign HDMI_FREEZE = 0;
++assign HDMI_BLACKOUT = 0;
++assign HDMI_BOB_DEINT = 0;
++`endif
+ 
+ assign AUDIO_S = 0;
+ assign AUDIO_L = AUDIO_R;
+@@ -200,7 +245,11 @@ wire sndout;
+ // sound is next (12-bit sound from ADC - or top 6 bits is DAC)
+ // if the user chose to monitor the cassette sound, it it mixed in as a single bit at a low level
+ //
++`ifdef MISTER_DE25
++assign      sound_pad =  {sndout,sound[11:6], sound[5] ^ (status[13] ? (status[12] ? adc_cassette_bit : casdout) : 1'b0), sound[4:0], 3'b0};
++`else
+ wire [15:0] sound_pad =  {sndout,sound[11:6], sound[5] ^ (status[13] ? (status[12] ? adc_cassette_bit : casdout) : 1'b0), sound[4:0], 3'b0};
++`endif
+ assign AUDIO_MIX = 0;
+ 
+ assign LED_DISK = 0;
+@@ -220,7 +269,11 @@ assign VIDEO_ARY = (!ar) ? 13'd3 : 13'd9;
+ `include "build_id_num.v"
+ 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"CoCo2;", `SYS_LW_CAPS ";",
++`else
+ 	"CoCo2;;",
++`endif
+ 	"-;",
+ 	"OE,Cart Slot,Cartridge,Disk;",
+ 	"-;",
+@@ -230,7 +283,9 @@ localparam CONF_STR = {
+ 	"H2S2,DSK,Load Disk Drive 2;",
+ 	"H2S3,DSK,Load Disk Drive 3;",
+ 	"-;",
++`ifndef COCO2_NO_ADC
+ 	"OC,Tape Input,File,ADC;",
++`endif
+     "-;",
+ 	"H0F2,CAS,Load Cassette;",
+ 	"H0TR,Stop & Rewind;",
+@@ -281,7 +336,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire [10:0] ps2_key;
+ wire        ioctl_download;
+ wire        ioctl_wr;
+@@ -319,12 +376,20 @@ hps_io #(.CONF_STR(CONF_STR),.VDNUM(5),.BLKSZ(2)) hps_io
+ 	.clk_sys(clk_sys),
+ 	.HPS_BUS(HPS_BUS),
+ 	.EXT_BUS(),
++`ifdef MISTER_DE25
++	.ioctl_wait(1'b0),         // every download goes to block RAM
++`else
+ 	.gamma_bus(),
++`endif
+ 
+ 	.forced_scandoubler(forced_scandoubler),
+ 
+ 	.buttons(buttons),
++`ifdef MISTER_DE25
++	.status(hps_status),
++`else
+ 	.status(status),
++`endif
+ 	.status_menumask({dragon,~disk_cart_enabled,disk_cart_enabled,status[12]}),
+ 
+ 	.ioctl_download(ioctl_download),
+@@ -366,6 +431,15 @@ hps_io #(.CONF_STR(CONF_STR),.VDNUM(5),.BLKSZ(2)) hps_io
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifdef MISTER_DE25
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_sys),        // 57.272727 MHz (de25/core_mhz)
++	.locked()
++);
++`else
+ wire clk_sys; // 57.272M
+ pll pll
+ (
+@@ -374,23 +448,53 @@ pll pll
+ 	.outclk_0(clk_sys),
+ 	.locked(locked)
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++// RESET is on the link's clock: it takes effect at once and ends in step with clk_sys. The download term is
++// registered: `reset` is an asynchronous clear in the machine, and a comparator can glitch.
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++reg cart_dl = 0;
++always @(posedge clk_sys) cart_dl <= ioctl_download & ioctl_index == 1;
++wire reset = reset_sys | status[0] | buttons[1] | cart_dl | machine_select_reset;
++`else
+ wire reset = RESET | status[0] | buttons[1] | (ioctl_download & ioctl_index == 1) | machine_select_reset;
++`endif
+ 
+ /////////////////////// ADC Module  //////////////////////////////
+ 
+ 
++`ifdef COCO2_NO_ADC
++wire [11:0] adc_value = 12'd0;    // a silent cassette input
++`else
+ wire [11:0] adc_data;
+ wire        adc_sync;
+ reg [11:0] adc_value;
+ reg adc_sync_d;
+ 
++`ifdef MISTER_DE25
++// upstream's 512 x 12 shift register as a ring in one M20K: adc_old is the sample of 512 samples ago
++(* ramstyle = "M20K, no_rw_check" *) reg [11:0] adc_hist[0:511];
++reg  [8:0] adc_wp = 0;
++reg [11:0] adc_old = 0;
++always @(posedge CLK_50M) begin
++	adc_old <= adc_hist[adc_wp];
++	if(adc_sync_d ^ adc_sync) begin
++		adc_hist[adc_wp] <= adc_value;
++		adc_wp <= adc_wp + 1'd1;
++	end
++end
++`else
+ integer ii=0;
+ reg [11:0] adc_val[0:511];
++`endif
+ reg [21:0] adc_total = 0;
+ reg [11:0] adc_avg;
+ 
++`ifndef MISTER_DE25
+ reg adc_cassette_bit;
++`endif
+ 
+ 
+ // interface to ADC via framework
+@@ -418,11 +522,15 @@ always @(posedge CLK_50M) begin
+ 	if(adc_sync_d ^ adc_sync) begin
+ 		adc_value <= adc_data;					// latch in current value, adc_Value
+ 		
++`ifdef MISTER_DE25
++		adc_total  <= adc_total - adc_old + adc_value;
++`else
+ 		adc_val[0] <= adc_value;				
+ 		adc_total  <= adc_total - adc_val[511] + adc_value;
+ 
+ 		for (ii=0; ii<511; ii=ii+1)
+ 			adc_val[ii+1] <= adc_val[ii];
++`endif
+ 			
+ 		adc_avg <= adc_total[20:9];			// update average value every fetch
+ 		
+@@ -434,6 +542,7 @@ always @(posedge CLK_50M) begin
+ 		
+ 	end
+ end
++`endif
+ 
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -448,7 +557,9 @@ wire [7:0] red;
+ wire [7:0] green;
+ wire [7:0] blue;
+ 
++`ifndef MISTER_DE25
+ wire [11:0] sound;
++`endif
+ 
+ 
+ wire [9:0] center_joystick_y1   =  8'd128 + joya1[15:8];
+@@ -467,17 +578,27 @@ wire show_cas_overlay = ~status[26];
+ 
+ wire CASS_REWIND_RECORD = status[28];
+ 
++`ifndef MISTER_DE25
+ wire casdout;
++`endif
+ wire cas_relay;
+ 
+ reg dragon64;
++`ifndef MISTER_DE25
+ reg dragon;
++`endif
+ reg [1:0]machineselect_r;
+ reg hard_reset_r;
++`ifndef MISTER_DE25
+ reg machine_select_reset;
++`endif
+ reg [3:0]reset_count;
+ reg [1:0] hard_reset_state = 2'b00;
++`ifdef MISTER_DE25
++reg disk_cart_enabled_r;
++`else
+ reg disk_cart_enabled, disk_cart_enabled_r;
++`endif
+ //wire disk_cart_enabled = status[14] & status[9:8]==2'b00;
+ reg hard_reset;
+ 
+@@ -569,7 +690,11 @@ dragoncoco dragoncoco(
+   .ioctl_index(ioctl_index),
+   .ioctl_wr(ioctl_wr),
+   .roms_loaded(roms_found),
++`ifdef MISTER_DE25
++  .roms_reset(reset_sys),
++`else
+   .roms_reset(RESET),
++`endif
+   
+   .casdout(status[12] ? adc_cassette_bit : casdout),
+   .cas_relay(cas_relay),
+@@ -623,9 +748,13 @@ dragoncoco dragoncoco(
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ wire clk_Q_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire locked;
++`endif
+ wire [24:0] sdram_addr;
+ wire [7:0] sdram_data;
+ wire sdram_rd;
+@@ -635,6 +764,31 @@ always @(posedge clk_sys) begin
+  if (load_tape) tape_end <= ioctl_addr;
+ end
+ 
++`ifdef MISTER_DE25
++// The cassette image: 64 KB of block RAM. ioctl_addr has 16 bits, so upstream's SDRAM never held more either.
++// As its controller does, a byte is fetched on the rise of sdram_rd and held until the next one.
++wire [7:0] tape_q;
++reg  [7:0] tape_hold = 0;
++reg  [1:0] tape_rd_d = 0;
++dpram_1r1w #(65536, 16) tape_ram
++(
++	.wrclock(clk_sys),
++	.wrclocken(1'b1),
++	.wren(ioctl_wr & load_tape),
++	.wraddress(ioctl_addr),
++	.data(ioctl_data),
++
++	.rdclock(clk_sys),
++	.rdclocken(1'b1),
++	.rdaddress(sdram_addr[15:0]),
++	.q(tape_q)
++);
++always @(posedge clk_sys) begin
++	tape_rd_d <= {tape_rd_d[0], sdram_rd};
++	if (tape_rd_d == 2'b01) tape_hold <= (|sdram_addr[24:16]) ? 8'd0 : tape_q;
++end
++assign sdram_data = tape_hold;
++`else
+ sdram sdram
+ (
+ 	.*,
+@@ -648,6 +802,7 @@ sdram sdram
+ 	.we(ioctl_wr & load_tape),
+ 	.ready()
+ );
++`endif
+ 
+ 
+ cassette cassette(
+@@ -703,7 +858,9 @@ wire       scandoubler = (scale || forced_scandoubler);
+ assign VGA_SL = sl[1:0];
+ 
+ wire freeze_sync;
++`ifndef MISTER_DE25
+ wire [3:0] sam_a01;
++`endif
+ 
+ // debug on USER port (I use a physical oscilloscope and data analyzer)
+ //assign USER_OUT[0] = sam_a01[1] ;//hblank
+@@ -733,6 +890,11 @@ video_mixer #(.LINE_LENGTH(380), .GAMMA(1)) video_mixer
+ );
+ 
+ 
++`ifdef MISTER_DE25
++assign rr = o_r | C_R | CN_R;
++assign gg = o_g | C_R | CN_R;
++assign bb = o_b | C_R ;
++`else
+ `ifdef USE_OVERLAY
+ 	// mix in overlay!
+ 	wire [7:0]rr = o_r | C_R | CN_R;
+@@ -743,19 +905,24 @@ video_mixer #(.LINE_LENGTH(380), .GAMMA(1)) video_mixer
+ 	wire [7:0]gg = o_g | CN_R;
+ 	wire [7:0]bb = o_b ;
+ `endif
++`endif
+ 
+ assign LED_USER    = 1'b0;
+ 
++`ifndef MISTER_DE25
+ reg [8:0] HCount,VCount;
++`endif
+ 
+ // Overlay!
+ 
+ `ifdef USE_OVERLAY
+ 
++`ifndef MISTER_DE25
+ reg [7:0] C_R,C_G,C_B;
+ 
+ wire [159:0]DLine1;
+ wire [159:0]DLine2;
++`endif
+ 
+ 
+ ovo OVERLAY
+@@ -779,10 +946,14 @@ ovo OVERLAY
+ 
+ `endif
+ 
++`ifndef MISTER_DE25
+ wire [3:0] roms_found ;
++`endif
+ wire [159:0]NOrom1;
+ wire [159:0]NOrom2;
++`ifndef MISTER_DE25
+ reg [7:0]  CN_R ;
++`endif
+ 
+ ovo #(.COLS(32), .LINES(32)) NOROMOVO
+ (

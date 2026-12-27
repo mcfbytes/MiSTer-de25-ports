@@ -1,0 +1,660 @@
+diff --git a/Atari7800.sv b/Atari7800.sv
+index 5b6e7fcb81508188b6a46ff10c9630b36a7f273e..9f8832682c63786e48b2ec1589c82f408d2cee22 100644
+--- a/Atari7800.sv
++++ b/Atari7800.sv
+@@ -1,7 +1,12 @@
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses emu_ports.vh under it (Error 17440)
+ `default_nettype none
++`endif
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2019-2026 Jamie Blanks
+ 
++`ifdef MISTER_DE25
++import a78_banks_pkg::*;
++`endif
+ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+@@ -13,9 +18,22 @@ assign BUTTONS   = 0;
+ 
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ 
++`ifdef MISTER_DE25
++assign USER_OUT  = '1;       // no user port
++`endif
+ assign AUDIO_S   = 0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic [127:0] status, status_in;
++`endif
+ assign AUDIO_MIX = status[3:2];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cart_download;
++reg  bk_state = 0;
++reg bk_pending;
++`endif
+ assign LED_USER  = cart_download | bk_state | bk_pending;
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+@@ -25,7 +43,9 @@ assign VGA_DISABLE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ 
++`ifndef MISTER_DE25   // assigned above already
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`endif
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
+ 
+@@ -36,6 +56,34 @@ wire clk_vid;
+ wire clk_sys;
+ wire clk_tia;
+ wire clk_arm;
++`ifdef MISTER_DE25
++// Two fixed PLLs and a selector: the region moves the selector, with the core in reset (de25/rtl/pll.sv)
++wire clk_vid_ph;               // clk_vid at the SDRAM chip's phase
++wire pll_switching;            // on CLK_50M
++wire region_select, cart_busy_any;
++wire sdram_idle;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.pal(region_select),
++	.quiet(sdram_idle & ~cart_busy_any),
++	.outclk_0(clk_sys),
++	.outclk_1(clk_vid),
++	.outclk_2(clk_arm),
++	.outclk_3(clk_vid_ph),
++	.busy(pll_switching),
++	.locked(clock_locked),
++	.status()
++);
++
++// the PLL's two levels, taken into each clock by two flops
++reg [1:0] pll_busy_s = 2'b11, pll_busy_v = 2'b11, arm_reset_s = 2'b11;
++always @(posedge clk_sys) pll_busy_s  <= {pll_busy_s[0], pll_switching | ~clock_locked};
++always @(posedge clk_vid) pll_busy_v  <= {pll_busy_v[0], pll_switching};
++always @(posedge clk_arm) arm_reset_s <= {arm_reset_s[0], ~clock_locked};
++wire pll_busy = pll_busy_s[1];
++`else
+ wire [63:0] reconfig_to_pll, reconfig_from_pll;
+ logic       pll_busy = 1'b0;   // holds the core in reset across a PLL relock
+ 
+@@ -51,6 +99,7 @@ pll pll
+ 	.reconfig_to_pll(reconfig_to_pll),
+ 	.reconfig_from_pll(reconfig_from_pll)
+ );
++`endif
+ 
+ // 7.1590909 = NTSC pixel clock
+ // 14.318189 = NTSC Master clock
+@@ -72,18 +121,43 @@ end
+ // clk_sys: every term but the OSD bits is already a clk_sys register, and so is
+ // almost everything reset drives. It also reaches the ARM's reset, and clk_vid
+ // leaves only 3.5 ns to get there.
++`ifdef MISTER_DE25
++wire bios_download;
++wire  [1:0] buttons;
++reg old_cart_download = 1'b0;
++logic mapper_init_busy;
++wire reset_next = RESET | buttons[1] | status[0] | cart_download | bios_download |
++	status[48] | old_cart_download | mapper_init_busy | pll_busy;
++always @(posedge clk_sys) reset <= reset_next;
++`else
+ always @(posedge clk_sys) begin
+ 	reset <= RESET | buttons[1] | status[0] | cart_download | bios_download |
+ 		status[48] | old_cart_download | mapper_init_busy |
+ 		pll_busy | ~clock_locked;
+ end
++`endif
+ 
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire        ioctl_download;
++wire [7:0]  ioctl_index;
++`endif
++`ifdef MISTER_DE25
++assign cart_download = ioctl_download & (ioctl_index[5:0] == 6'd1);
++`else
+ wire cart_download = ioctl_download & (ioctl_index[5:0] == 6'd1);
++`endif
++`ifdef MISTER_DE25
++assign bios_download = ioctl_download & ((ioctl_index[5:0] == 6'd0) && (ioctl_index[7:6] == 0)) || (ioctl_index[5:0] == 2);
++`else
+ wire bios_download = ioctl_download & ((ioctl_index[5:0] == 6'd0) && (ioctl_index[7:6] == 0)) || (ioctl_index[5:0] == 2);
++`endif
+ wire pal_download  = ioctl_download & (ioctl_index[5:0] == 6'd3);
+ 
++`ifndef MISTER_DE25
+ reg old_cart_download = 1'b0;
++`endif
+ 
+ ////////////////////////////  HPS I/O  //////////////////////////////////
+ // Status Bit Map:
+@@ -94,7 +168,11 @@ reg old_cart_download = 1'b0;
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"ATARI7800;", `SYS_LW_CAPS ";",
++`else
+ 	"ATARI7800;;",
++`endif
+ 	"FS1,A78A26BIN;",
+ 	"FC2,ROMBIN,Load BIOS;",
+ 	"-;",
+@@ -123,11 +201,20 @@ parameter CONF_STR = {
+ 	"P2OIJ,High Score Cart,Auto,On,Off;",
+ 	"P2O7,Swap Joysticks,No,Yes;",
+ 	"P2-;",
++`ifdef MISTER_DE25   // no user port
++	"P2o69,Port1 Input,Auto,None,Joystick,Lightgun,Paddle,Trakball,Keypad,Driving,STMouse,AmigaMouse,BoosterGrip,Robotron,SaveKey;",
++	"P2oAD,Port2 Input,Auto,None,Joystick,Lightgun,Paddle,Trakball,Keypad,Driving,STMouse,AmigaMouse,BoosterGrip,Robotron,SaveKey;",
++`else
+ 	"P2o69,Port1 Input,Auto,None,Joystick,Lightgun,Paddle,Trakball,Keypad,Driving,STMouse,AmigaMouse,BoosterGrip,Robotron,SaveKey,SNAC;",
+ 	"P2oAD,Port2 Input,Auto,None,Joystick,Lightgun,Paddle,Trakball,Keypad,Driving,STMouse,AmigaMouse,BoosterGrip,Robotron,SaveKey,SNAC;",
++`endif
++`ifndef MISTER_DE25
+ 	"h1P2O5,SNAC Analog,Yes,No;",
++`endif
+ 	"P2oK,Allow Multi Paddles,No,Yes;",
++`ifndef MISTER_DE25
+ 	"h1P2O6,Sega Phaser Mode,No,Yes;",
++`endif
+ 	"P2oH,Swap Paddle A<->B,No,Yes;",
+ 	"P2oE,Quadtari,Off,On;",
+ 	"P2O[72:70],Gun X Tuning,0,1,2,3,4,5,6,7;",
+@@ -176,18 +263,26 @@ parameter CONF_STR = {
+ };
+ 
+ 
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
++`endif
++`ifndef MISTER_DE25
+ logic [127:0] status, status_in;
++`endif
+ wire         status_set;
+ wire        forced_scandoubler;
+ wire        img_mounted;
+ wire        img_readonly;
+ wire [63:0] img_size;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire [24:0] ioctl_addr;
+ wire [7:0]  ioctl_dout;
+ wire        ioctl_wr;
++`ifndef MISTER_DE25
+ wire [7:0]  ioctl_index;
++`endif
+ wire [21:0] gamma_bus;
+ 
+ wire [15:0] joy0,joy1,joy2,joy3;
+@@ -214,6 +309,11 @@ logic [1:0] last_paddle;
+ logic pad0_assigned, pad1_assigned, pad2_assigned, pad3_assigned;
+ logic old_auto_paddle, auto_paddle;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic tia_en;
++wire use_composite;
++`endif
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ (
+ 	.clk_sys            (clk_sys),
+@@ -273,7 +373,9 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ );
+ 
+ ////////////////////////////  SYSTEM  ///////////////////////////////////
++`ifndef MISTER_DE25
+ logic tia_en;
++`endif
+ logic [3:0] idump;
+ 
+ logic [1:0] ilatch;
+@@ -285,7 +387,11 @@ wire HBlank;
+ wire VBlank, VBlank_orig;
+ 
+ wire [15:0] bios_addr;
++`ifdef MISTER_DE25
++wire [7:0] cart_data, bios_data;
++`else
+ reg [7:0] cart_data, bios_data;
++`endif
+ reg [7:0] joy0_type, joy1_type, cart_region, cart_save;
+ reg [7:0] header_version, header_mapper;
+ 
+@@ -331,9 +437,21 @@ wire sc;
+ logic [15:0] rnd;
+ wire PAread;
+ 
++`ifdef MISTER_DE25
++lfsr #(.N(15)) random(clk_sys, rnd);
++`else
+ lfsr #(.N(15)) random(rnd);
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic tia_pal, tia_f1;
++`endif
++`ifdef MISTER_DE25
++assign region_select = ~|status[16:15] ? (tia_en ? tia_pal : cart_region[0]) : status[16];
++`else
+ wire region_select = ~|status[16:15] ? (tia_en ? tia_pal : cart_region[0]) : status[16];
++`endif
+ 
+ // PAL is a real clock rather than a stolen
+ // MARIA cycle. NTSC and PAL differ in exactly one PLL value - the fractional
+@@ -360,6 +478,8 @@ wire region_select = ~|status[16:15] ? (tia_en ? tia_pal : cart_region[0]) : sta
+ //
+ // This runs on CLK_50M, not clk_sys: clk_sys is what stops while the PLL
+ // relocks, so a machine clocked from it could not finish the sequence.
++`ifdef MISTER_DE25
++`else
+ localparam [31:0] PLL_FRAC_NTSC = 32'd1952257862;
+ localparam [31:0] PLL_FRAC_PAL  = 32'd1503513432;
+ 
+@@ -422,9 +542,12 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
+ logic [3:0] iout;
+ logic tia_hsync;
++`ifndef MISTER_DE25
+ logic tia_pal, tia_f1;
++`endif
+ logic signed [23:0] comp;
+ logic comp_tog, comp_maria;
+ logic [7:0] rval;
+@@ -450,6 +573,9 @@ wire cartram_wr;
+ wire [7:0] cartram_wrdata;
+ wire cartram_rd;
+ wire [7:0] cartram_data;
++`ifdef MISTER_DE25
++assign cartram_data = 8'd0; // read with EXTERNAL_CARTRAM only
++`endif
+ wire cartram_busy;
+ logic [3:0] i_read;
+ logic halted;
+@@ -466,7 +592,9 @@ logic [7:0] fa2_nvram_rdata;
+ logic fa2_nvram_ready;
+ logic fa2_nvram_dirty;
+ logic arm_load_wait;
++`ifndef MISTER_DE25
+ logic mapper_init_busy;
++`endif
+ 
+ wire [5:0] selected_2600_mapper = cart_is_7800 ? BANK00 :
+ 	(use_tape ? BANKAR : (|status[60:56] ? {1'b0, status[60:56]} : force_bs));
+@@ -519,6 +647,14 @@ end
+ 
+ assign HDMI_FREEZE = core_paused_eff;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cart_ref_slot, cart_quiet;
++wire ln_en, ln_req, ln_tog;
++wire [19:2] ln_addr;
++wire [5:0] ln_ord;
++wire [31:0] ln_w0, ln_w1;
++`endif
+ Atari7800 main
+ (
+ 	.clk_sys      (clk_sys),
+@@ -582,7 +718,14 @@ Atari7800 main
+ 	.mapper_load_end  (old_cart_download && ~cart_download),
+ 	.mapper_load_wait (arm_load_wait),
+ 	.mapper_init_busy,
++`ifdef MISTER_DE25
++	.arm_reset        (arm_reset_s[1]),
++	.cart_ref_slot    (cart_ref_slot),
++	.cart_quiet       (cart_quiet),
++	.ln_en, .ln_req, .ln_addr, .ln_ord, .ln_tog, .ln_w0, .ln_w1,
++`else
+ 	.arm_reset        (!clock_locked),
++`endif
+ 	.ddram_clk        (DDRAM_CLK),
+ 	.ddram_addr       (DDRAM_ADDR),
+ 	.ddram_burstcnt   (DDRAM_BURSTCNT),
+@@ -688,8 +831,13 @@ initial begin
+ 	header_mapper = 0;
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clk_sys) begin
++	cart_is_7800 <= (cart_header == "ATARI");
++`else
+ always_ff @(posedge clk_sys) begin
+ 	cart_is_7800 <= (cart_header == "ATARI");
++`endif
+ 	if (bios_download && ioctl_wr) // This assumes bootrom is always power of two
+ 		bios_mask <= ioctl_addr[14:0];
+ 	if (cart_download) begin
+@@ -775,8 +923,36 @@ spram #(.addr_width(15), .mem_name("BIOS")) bios
+ );
+ 
+ always @(posedge clk_vid)
++`ifdef MISTER_DE25
++	ioctl_wait <= cart_download && (cart_busy || arm_load_wait || pll_busy_v[1]);
++`else
+ 	ioctl_wait <= cart_download && (cart_busy || arm_load_wait);
++`endif
+ 
++`ifdef MISTER_DE25
++assign cart_busy_any = cart_busy | arm_load_wait | ioctl_wr;
++
++// where the SDRAM may refresh unseen: the console's own slots, every other clk_sys inside a reset, and any time in a
++// download, whose writes the controller keeps; never while the clocks change
++reg  reset_tick = 1'b0;
++always @(posedge clk_sys) reset_tick <= ~reset_tick;
++wire sdram_quiet = reset ? (reset_next & ~cart_download & ~pll_busy) : cart_quiet;
++wire sdram_slot = reset ? (reset_next & ~cart_download & ~pll_busy & reset_tick) : cart_ref_slot;
++
++sdram sdram
++(
++	.*,
++
++	// system interface
++	.clk        ( clk_vid         ),
++	.clk_ph     ( clk_vid_ph      ),
++	.init       ( !clock_locked   ),
++	.ref_slot   ( sdram_slot      ),
++	.ref_any    ( cart_download & ~pll_busy_v[1] ),
++	.idle       ( sdram_idle      ),
++	.quiet      ( sdram_quiet     ),
++	.ln_stop    ( cart_download | pll_busy_v[1] ),
++`else
+ sdram sdram
+ (
+ 	.*,
+@@ -784,11 +960,16 @@ sdram sdram
+ 	// system interface
+ 	.clk        ( clk_vid         ),
+ 	.init       ( !clock_locked   ),
++`endif
+ 
+ 	// cpu/chipset interface
+ 	.ch0_addr   (cart_download ? cart_write_addr : cart_addr),
+ 	.ch0_wr     (cart_download ? (ioctl_wr & cart_download) : 1'b0),
++`ifdef MISTER_DE25
++	.ch0_din    (ioctl_dout),      // written in a download only
++`else
+ 	.ch0_din    (cart_download ? ioctl_dout : cart_din),
++`endif
+ 	.ch0_rd     (cart_read & ~cart_download & ~reset),
+ 	.ch0_dout   (cart_data_sd),
+ 	.ch0_busy   (cart_busy)
+@@ -802,6 +983,13 @@ sdram sdram
+ // 7800: Bits PB 0,1,3,6,7 are used for reset, select, pause, left diff, right diff
+ // 7800: Bits PB 2 & 4 are used for output to select 2 button mode.
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire toggle_rdiff;
++wire toggle_ldiff;
++wire toggle_bw;
++wire toggle_paddle;
++`endif
+ assign info_req = pad0_assigned | pad1_assigned | pad2_assigned |
+ 	pad3_assigned | toggle_bw | toggle_ldiff | toggle_rdiff | toggle_paddle;
+ 
+@@ -829,12 +1017,24 @@ assign PBin[7] = ~status[12];              // Right diff
+ assign PBin[6] = ~status[13];              // Left diff
+ assign PBin[5] = PBout[5];                 // Unused (Not connected)
+ assign PBin[4] = PBout[4];                 // Unused (used for 2 button sensing)
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic [15:0] joya, joyb;
++`endif
+ assign PBin[3] = tia_en ? ~status[62] : (~joya[6] & ~joyb[6]);    // Pause/B&W
+ assign PBin[2] = PBout[2];                 // Unused (used for 2 button sensing)
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic keystart, keyselect, keyhalt, keyrdiff, keyldiff, keybw;
++`endif
+ assign PBin[1] = (~joya[7] & ~joyb[7] & ~keyselect);    // Select
+ assign PBin[0] = (~joya[8] & ~joyb[8] & ~keystart);     // Start/Reset
+ 
++`ifdef MISTER_DE25
++logic [7:0] porta_type, portb_type;     // assigned in an always block
++`else
+ wire [7:0] porta_type, portb_type;
++`endif
+ wire [1:0] gun_mode = status[33:32];
+ wire       gun_btn_mode = status[34];
+ wire       gun_port = (portb_type == 2) ? 1'b1 : 1'b0;
+@@ -926,10 +1126,26 @@ wire is_halt = joya[12] | joyb[12] | keyhalt;
+ wire is_bw = (joya[6] | joyb[6] | keybw) && tia_en;
+ 
+ logic old_rdiff, old_ldiff, old_bw, old_halt;
++`ifdef MISTER_DE25
++assign toggle_rdiff = ~old_rdiff && is_rdiff;
++`else
+ wire toggle_rdiff = ~old_rdiff && is_rdiff;
++`endif
++`ifdef MISTER_DE25
++assign toggle_ldiff = ~old_ldiff && is_ldiff;
++`else
+ wire toggle_ldiff = ~old_ldiff && is_ldiff;
++`endif
++`ifdef MISTER_DE25
++assign toggle_bw = ~old_bw && is_bw;
++`else
+ wire toggle_bw = ~old_bw && is_bw;
++`endif
++`ifdef MISTER_DE25
++assign toggle_paddle = old_auto_paddle != auto_paddle;
++`else
+ wire toggle_paddle = old_auto_paddle != auto_paddle;
++`endif
+ wire toggle_halt = old_halt && ~is_halt;
+ 
+ assign status_set = toggle_rdiff || toggle_ldiff || toggle_bw;
+@@ -999,7 +1215,9 @@ ps2 mouse_st (
+ wire joya_b2 = ~PBout[2] && ~tia_en && joy0_type != 5;
+ wire joyb_b2 = ~PBout[4] && ~tia_en && joy1_type != 5;
+ 
++`ifndef MISTER_DE25
+ logic [15:0] joya, joyb;
++`endif
+ assign joya = (status[46] && ~iout[0]) ? joy2 : (status[7] ? joy1 : joy0);
+ assign joyb = (status[46] && ~iout[0]) ? joy3 : (status[7] ? joy0 : joy1);
+ 
+@@ -1009,7 +1227,9 @@ logic key6, key5, key4; // Row 1
+ logic key9, key8, key7; // Row 2
+ logic keyh, key0, keya; // Row 3
+ 
++`ifndef MISTER_DE25
+ logic keystart, keyselect, keyhalt, keyrdiff, keyldiff, keybw;
++`endif
+ 
+ // Follows the format of il, id[1:0], pa[3:0]
+ logic [6:0] keypad0, keypad1;
+@@ -1133,7 +1353,11 @@ wire snac_il_in = (status[6] ? USER_IN[4] : USER_IN[2]);
+ //   8 = ST mouse
+ //   9 = Amiga mouse
+ wire [6:0] amiga_mouse = {st_mouse[6:5], st_mouse[0], st_mouse[2:1], st_mouse[3]};
++`ifdef MISTER_DE25
++logic [3:0] pad_muxa, pad_muxb;
++`else
+ wire [3:0] pad_muxa, pad_muxb;
++`endif
+ 
+ logic [7:0] header_type0, header_type1;
+ always_comb begin
+@@ -1177,12 +1401,14 @@ always_comb begin
+ 
+ 	is_snac0 = porta_type == snac_type;
+ 	is_snac1 = portb_type == snac_type;
++`ifndef MISTER_DE25
+ 	USER_OUT = '1;
+ 	if (is_snac0) begin
+ 		{USER_OUT[6], USER_OUT[4], USER_OUT[3], USER_OUT[5], USER_OUT[0], USER_OUT[1]} = {iout[1:0], PAout[7:4]};
+ 	end else if (is_snac1) begin
+ 		{USER_OUT[6], USER_OUT[4], USER_OUT[3], USER_OUT[5], USER_OUT[0], USER_OUT[1]} = {iout[3:2], PAout[3:0]};
+ 	end
++`endif
+ 	porta_type = |status[41:38] ? {4'd0, status[41:38] - 1'd1} : (auto_paddle ? 2'd3 : header_type0);
+ 	portb_type = |status[45:42] ? {4'd0, status[45:42] - 1'd1} : (auto_paddle ? 2'd3 : header_type1);
+ 
+@@ -1240,14 +1466,26 @@ reg ce_pix;
+ 
+ assign VGA_F1 = tia_f1;
+ assign CLK_VIDEO = clk_vid;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [2:0] sl;
++`endif
+ assign VGA_SL = sl[1:0];
+ 
+ wire       vcrop_en = status[22];
+ wire [3:0] vcopt    = status[26:23];
+ reg  [4:0] voff;
+ wire [1:0] ar = status[51:50];
++`ifdef MISTER_DE25
++logic [11:0] arx,ary;
++`else
+ wire [11:0] arx,ary;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [2:0] scale;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= ((HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scale);
+ 	voff <= (vcopt < 6) ? {vcopt,1'b0} : ({vcopt,1'b0} - 5'd24);
+@@ -1311,8 +1549,16 @@ video_freak video_freak
+ 	.SCALE(status[28:27])
+ );
+ 
++`ifdef MISTER_DE25
++assign scale = status[11:9];
++`else
+ wire [2:0] scale = status[11:9];
++`endif
++`ifdef MISTER_DE25
++assign sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`endif
+ wire       scandoubler = (scale || forced_scandoubler);
+ 
+ reg ce_pix_old;
+@@ -1339,7 +1585,11 @@ always @(posedge CLK_VIDEO) comp_reset_s <= {comp_reset_s[0], reset};
+ // their fringes away. The decoded stream is one pixel per 4*fsc sample on
+ // CLK_VIDEO, so the scandoubler and HQ2x stay off while it is selected.
+ wire [1:0] composite_set = status[65:64];
++`ifdef MISTER_DE25
++assign use_composite = |composite_set;
++`else
+ wire use_composite = |composite_set;
++`endif
+ wire composite_premium = composite_set[1];
+ 
+ wire comp_pix, comp_hs, comp_vs, comp_hb, comp_vb;
+@@ -1409,10 +1659,16 @@ video_mixer #(.LINE_LENGTH(372), .HALF_DEPTH(0), .GAMMA(1)) video_mixer
+ );
+ 
+ /////////////////////////  STATE SAVE/LOAD  /////////////////////////////
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic sk_read, sk_write;
++`endif
+ wire bk_save_write = use_sk ? sk_write : (~RW & hsc_ram_cs);
+ wire downloading = cart_download;
+ reg  bk_loading = 0;
++`ifndef MISTER_DE25
+ reg  bk_state = 0;
++`endif
+ reg  fa2_file_load_complete = 0;
+ wire fa2_backing_cs;
+ wire fa2_backing_write;
+@@ -1439,8 +1695,14 @@ fa2_nvram_bridge fa2_nvram_bridge
+ 	.backing_wdata      (fa2_backing_wdata)
+ );
+ 
++`ifndef MISTER_DE25
+ reg bk_pending;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg bk_ena = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if (bk_ena && ((~OSD_STATUS && bk_save_write) || fa2_nvram_dirty))
+ 		bk_pending <= 1'b1;
+@@ -1450,7 +1712,9 @@ end
+ 
+ logic [7:0] sk_data;
+ logic [14:0] sk_addr;
++`ifndef MISTER_DE25
+ logic sk_read, sk_write;
++`endif
+ 
+ logic [7:0] sk_ram_do;
+ logic [14:0] sk_ram_addr;
+@@ -1506,7 +1770,9 @@ dpram #(.widthad_a(15)) hsc_ram
+ );
+ 
+ reg old_downloading = 0;
++`ifndef MISTER_DE25
+ reg bk_ena = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 
+ 	old_downloading <= downloading;
+@@ -1519,8 +1785,13 @@ end
+ wire bk_load    = 0;
+ wire bk_save    = (bk_pending & OSD_STATUS);
+ 
++`ifdef MISTER_DE25
++reg old_load = 0, old_save = 0, old_ack = 0;
++`endif
+ always @(posedge clk_sys) begin : save_block
++`ifndef MISTER_DE25
+ 	reg old_load = 0, old_save = 0, old_ack;
++`endif
+ 
+ 	old_load <= bk_load & bk_ena;
+ 	old_save <= bk_save & bk_ena;
+@@ -1563,6 +1834,26 @@ end
+ endmodule
+ 
+ 
++`ifdef MISTER_DE25
++// noise for "Clear Memory: Random" and the 2600's floating bus: a 31-bit LFSR, 8 steps a clock, in place of the lcell ring
++module lfsr #(parameter N = 63)
++(
++	input  wire         clk,
++	output wire [N-1:0] rnd
++);
++
++reg [30:0] r = 31'd1;
++reg [30:0] n;
++integer i;
++always @* begin
++	n = r;
++	for (i = 0; i < 8; i = i + 1) n = {n[29:0], n[30] ^ n[27]};
++end
++always @(posedge clk) r <= n;
++assign rnd = r[N-1:0];
++
++endmodule
++`else
+ module lfsr(
+ 	output [N-1:0] rnd
+ );
+@@ -1578,3 +1869,4 @@ generate
+ endgenerate
+ 
+ endmodule
++`endif

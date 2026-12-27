@@ -1,0 +1,21 @@
+diff --git a/.gitignore b/.gitignore
+index 32f0b75c7b7439ff52459c5f1eaa8bbdadf1a6b4..2a0dac2508cafebf78521b9dded0d11024af08ef 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -139,3 +139,16 @@ vsim/sdram_tb/*.vvp
+ 
+ # Local Quartus output copied to the repo root (releases/*.rbf stay tracked)
+ /*.rbf
++
++# ---------------------------------------------------------------------------
++# Quartus Prime Pro (the DE25-Nano build, de25/README.md)
++# ---------------------------------------------------------------------------
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

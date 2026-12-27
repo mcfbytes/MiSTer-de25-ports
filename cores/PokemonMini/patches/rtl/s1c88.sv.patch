@@ -1,0 +1,321 @@
+diff --git a/rtl/s1c88.sv b/rtl/s1c88.sv
+index 7e64c0f0002230f090c70977af51db932b0a3344..80338e2295aa69caa0dbd49df252df6edf420b63 100644
+--- a/rtl/s1c88.sv
++++ b/rtl/s1c88.sv
+@@ -1,4 +1,5 @@
+ 
++`ifndef MISTER_DE25
+ enum bit [1:0]
+ {
+     BUS_COMMAND_IDLE      = 2'd0,
+@@ -6,6 +7,7 @@ enum bit [1:0]
+     BUS_COMMAND_MEM_WRITE = 2'd2,
+     BUS_COMMAND_MEM_READ  = 2'd3
+ }BusCommand;
++`endif
+ 
+ module s1c88
+ (
+@@ -212,6 +214,10 @@ module s1c88
+     //    This is very similar to the first suggestion!
+ 
+ 
++`ifdef MISTER_DE25
++    `include "de25/rtl/pm_defs.vh"
++    reg [7:0] SC;
++`endif
+     reg bus_ack_negedge, bus_ack_posedge, bus_request_latch;
+     assign bus_ack = bus_ack_negedge & bus_ack_posedge;
+     assign i01 = SC[7:6];
+@@ -387,6 +393,25 @@ module s1c88
+     reg [10:0] translation_rom[0:767];
+     reg [35:0] rom[0:2047];
+ 
++`ifdef MISTER_DE25
++    reg [3:0] microprogram_counter;
++    reg [10:0] microaddress;
++    wire [1:0] micro_op_type;
++    wire micro_bus_op;
++    reg [2:0] state = STATE_IDLE;
++    reg [2:0] exception = EXCEPTION_TYPE_NONE;
++    reg [3:0] exception_process_step;
++    reg [15:0] PC = 16'hFACE;
++    reg [15:0] top_address;
++    reg [7:0] opext;
++    reg [7:0] imm_low;
++    reg [7:0] imm_high;
++    wire [15:0] imm;
++    wire need_opext;
++    wire [9:0] extended_opcode;
++    reg fetch_opcode;
++
++`endif
+     assign write = pl && pk &&
+           (exception != EXCEPTION_TYPE_RESET) &&
+         (((state == STATE_EXECUTE) &&
+@@ -408,7 +433,9 @@ module s1c88
+     reg [7:0] XP;
+     reg [7:0] YP;
+     reg [7:0] BR;
++`ifndef MISTER_DE25
+     reg [7:0] SC;
++`endif
+     reg [7:0] CB;
+     reg [7:0] NB;
+     reg [15:0] SP;
+@@ -470,7 +497,11 @@ module s1c88
+     // @todo: Checked and at least the rom can alrady be made synchronous.
+     wire [35:0] micro_op = rom[microaddress + {7'd0, microprogram_counter}];
+ 
++`ifdef MISTER_DE25
++    assign micro_op_type = micro_op[35:34];
++`else
+     wire [1:0] micro_op_type = micro_op[35:34];
++`endif
+ 
+     wire [5:0] micro_mov_src = micro_op[5:0];
+     wire [5:0] micro_mov_dst = micro_op[11:6];
+@@ -482,7 +513,11 @@ module s1c88
+ 
+     wire [5:0] micro_bus_reg = micro_op[19:14];
+     wire [5:0] micro_bus_add = micro_op[25:20];
++`ifdef MISTER_DE25
++    assign micro_bus_op = micro_op[26];
++`else
+     wire micro_bus_op = micro_op[26];
++`endif
+ 
+     wire [4:0] micro_alu_op = micro_op[31:27];
+     wire micro_alu_size = micro_op[32];
+@@ -497,11 +532,18 @@ module s1c88
+         (16'd1 << (micro_jmp_long | (extended_opcode[9:8] != 0))) +
+         (micro_jmp_long? imm: {{8{imm[7]}}, imm[7:0]});
+ 
++`ifndef MISTER_DE25
+     reg [3:0] microprogram_counter;
+     reg [10:0] microaddress;
++`endif
+ 
+     // @todo: Bundle all errors into one wide register.
+ 
++`ifdef MISTER_DE25
++`define CPU_SELF
++`else
++`define CPU_SELF s1c88.
++`endif
+     task map_microinstruction_register(input [5:0] reg_id, output logic [15:0] register, output logic not_implemented_error);
+         not_implemented_error = 0;
+         case(reg_id)
+@@ -509,106 +551,106 @@ module s1c88
+                 register = 0;
+ 
+             MICRO_MOV_A:
+-                register = {8'd0, s1c88.A};
++                register = {8'd0, `CPU_SELF A};
+ 
+             MICRO_MOV_B:
+-                register = {8'd0, s1c88.B};
++                register = {8'd0, `CPU_SELF B};
+ 
+             MICRO_MOV_BA:
+-                register = s1c88.BA;
++                register = `CPU_SELF BA;
+ 
+             MICRO_MOV_IX:
+-                register = s1c88.IX;
++                register = `CPU_SELF IX;
+ 
+             MICRO_MOV_IXL:
+-                register = {8'd0, s1c88.IX[7:0]};
++                register = {8'd0, `CPU_SELF IX[7:0]};
+ 
+             MICRO_MOV_IXH:
+-                register = {8'd0, s1c88.IX[15:8]};
++                register = {8'd0, `CPU_SELF IX[15:8]};
+ 
+             MICRO_MOV_IY:
+-                register = s1c88.IY;
++                register = `CPU_SELF IY;
+ 
+             MICRO_MOV_IYL:
+-                register = {8'd0, s1c88.IY[7:0]};
++                register = {8'd0, `CPU_SELF IY[7:0]};
+ 
+             MICRO_MOV_IYH:
+-                register = {8'd0, s1c88.IY[15:8]};
++                register = {8'd0, `CPU_SELF IY[15:8]};
+ 
+             MICRO_MOV_ALU_A:
+-                register = s1c88.alu_A;
++                register = `CPU_SELF alu_A;
+ 
+             MICRO_MOV_ALU_AL:
+-                register = {8'd0, s1c88.alu_A[7:0]};
++                register = {8'd0, `CPU_SELF alu_A[7:0]};
+ 
+             MICRO_MOV_ALU_AH:
+-                register = {8'd0, s1c88.alu_A[15:8]};
++                register = {8'd0, `CPU_SELF alu_A[15:8]};
+ 
+             MICRO_MOV_ALU_B:
+-                register = s1c88.alu_B;
++                register = `CPU_SELF alu_B;
+ 
+             MICRO_MOV_ALU_BL:
+-                register = {8'd0, s1c88.alu_B[7:0]};
++                register = {8'd0, `CPU_SELF alu_B[7:0]};
+ 
+             MICRO_MOV_ALU_BH:
+-                register = {8'd0, s1c88.alu_B[15:8]};
++                register = {8'd0, `CPU_SELF alu_B[15:8]};
+ 
+             MICRO_MOV_IMM:
+-                register = s1c88.imm;
++                register = `CPU_SELF imm;
+ 
+             MICRO_MOV_IMML:
+-                register = {8'd0, s1c88.imm_low};
++                register = {8'd0, `CPU_SELF imm_low};
+ 
+             MICRO_MOV_IMMH:
+-                register = {8'd0, s1c88.imm_high};
++                register = {8'd0, `CPU_SELF imm_high};
+ 
+             MICRO_MOV_ALU_R:
+-                register = s1c88.alu_R;
++                register = `CPU_SELF alu_R;
+ 
+             MICRO_MOV_H:
+-                register = {8'd0, s1c88.H};
++                register = {8'd0, `CPU_SELF H};
+ 
+             MICRO_MOV_L:
+-                register = {8'd0, s1c88.L};
++                register = {8'd0, `CPU_SELF L};
+ 
+             MICRO_MOV_HL:
+-                register = s1c88.HL;
++                register = `CPU_SELF HL;
+ 
+             MICRO_MOV_SP:
+-                register = s1c88.SP;
++                register = `CPU_SELF SP;
+ 
+             MICRO_MOV_SPL:
+-                register = {8'd0, s1c88.SP[7:0]};
++                register = {8'd0, `CPU_SELF SP[7:0]};
+ 
+             MICRO_MOV_SPH:
+-                register = {8'd0, s1c88.SP[15:8]};
++                register = {8'd0, `CPU_SELF SP[15:8]};
+ 
+             MICRO_MOV_SC:
+-                register = {8'd0, s1c88.SC};
++                register = {8'd0, `CPU_SELF SC};
+ 
+             MICRO_MOV_BR:
+-                register = {8'd0, s1c88.BR};
++                register = {8'd0, `CPU_SELF BR};
+ 
+             MICRO_MOV_PC:
+-                register = s1c88.PC;
++                register = `CPU_SELF PC;
+ 
+             MICRO_MOV_DATA:
+-                register = {8'd0, s1c88.data_in};
++                register = {8'd0, `CPU_SELF data_in};
+ 
+             MICRO_MOV_NB:
+-                register = {8'd0, s1c88.NB};
++                register = {8'd0, `CPU_SELF NB};
+ 
+             MICRO_MOV_CB:
+-                register = {8'd0, s1c88.CB};
++                register = {8'd0, `CPU_SELF CB};
+ 
+             MICRO_MOV_EP:
+-                register = {8'd0, s1c88.EP};
++                register = {8'd0, `CPU_SELF EP};
+ 
+             MICRO_MOV_XP:
+-                register = {8'd0, s1c88.XP};
++                register = {8'd0, `CPU_SELF XP};
+ 
+             MICRO_MOV_YP:
+-                register = {8'd0, s1c88.YP};
++                register = {8'd0, `CPU_SELF YP};
+ 
+             MICRO_MOV_ZERO:
+                 register = 16'd0;
+@@ -624,6 +666,8 @@ module s1c88
+         endcase
+     endtask
+ 
++`undef CPU_SELF
++
+     reg [15:0] src_reg;
+     reg [15:0] src_reg_sec;
+     reg not_implemented_mov_src_error;
+@@ -636,7 +680,9 @@ module s1c88
+     end
+ 
+ 
++`ifndef MISTER_DE25
+     reg [2:0] state = STATE_IDLE;
++`endif
+ 
+     wire [2:0] next_state =
+         (state == STATE_IDLE)?
+@@ -654,28 +700,52 @@ module s1c88
+                                                 STATE_EXECUTE):
+                                                 STATE_EXC_PROCESS;
+ 
++`ifndef MISTER_DE25
+     reg [15:0] PC = 16'hFACE;
+     reg [15:0] top_address;
++`endif
+ 
+     reg [7:0] opcode;
++`ifndef MISTER_DE25
+     reg [7:0] opext;
++`endif
++`ifndef MISTER_DE25
+     reg [7:0] imm_low;
+     reg [7:0] imm_high;
++`endif
++`ifdef MISTER_DE25
++    assign imm = {imm_high, imm_low};
++`else
+     wire [15:0] imm = {imm_high, imm_low};
++`endif
+ 
+     reg [1:0] reset_counter;
++`ifndef MISTER_DE25
+     reg [2:0] exception = EXCEPTION_TYPE_NONE;
++`endif
+ 
++`ifndef MISTER_DE25
+     reg [3:0] exception_process_step;
++`endif
+     reg [7:0] irq_vector_address;
+ 
++`ifdef MISTER_DE25
++    assign need_opext = (opcode == 8'hCE) | (opcode == 8'hCF);
++`else
+     wire need_opext = (opcode == 8'hCE) | (opcode == 8'hCF);
++`endif
+ 
+     assign sync = fetch_opcode;
++`ifndef MISTER_DE25
+     reg fetch_opcode;
++`endif
+     wire opcode_error = (microaddress == 0 && state == STATE_EXECUTE);
+     wire [7:0] opcode_extension = opcode - 8'hCD;
++`ifdef MISTER_DE25
++    assign extended_opcode = need_opext?
++`else
+     wire [9:0] extended_opcode = need_opext?
++`endif
+         {opcode_extension[1:0], opext}:
+         {2'd0, opcode};
+ 

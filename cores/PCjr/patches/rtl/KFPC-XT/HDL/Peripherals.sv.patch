@@ -1,0 +1,221 @@
+diff --git a/rtl/KFPC-XT/HDL/Peripherals.sv b/rtl/KFPC-XT/HDL/Peripherals.sv
+index d838e13d49af785f1352531211ea8a0ea9947f06..7310d8a316bc8259906fd35801c52e17318be45a 100644
+--- a/rtl/KFPC-XT/HDL/Peripherals.sv
++++ b/rtl/KFPC-XT/HDL/Peripherals.sv
+@@ -36,6 +36,9 @@ module PERIPHERALS #(
+         output  logic   [5:0]   VGA_G,
+         output  logic   [5:0]   VGA_B,
+         output  logic           VGA_HSYNC,
++`ifdef MISTER_DE25
++        output  logic           VGA_HSYNC_next,
++`endif
+         output  logic           VGA_VSYNC,
+         output  logic           VGA_HBlank,
+         output  logic           VGA_VBlank,
+@@ -160,6 +163,10 @@ module PERIPHERALS #(
+     //
+     logic   [7:0]   chip_select_n;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire iorq;
++`endif
+     always_comb
+     begin
+         if (iorq & ~address_enable_n & ~address[9] & ~address[8] & ~address[4])
+@@ -191,7 +198,11 @@ module PERIPHERALS #(
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    assign iorq = ~io_read_n | ~io_write_n;
++`else
+     wire    iorq = ~io_read_n | ~io_write_n;
++`endif
+ 
+     assign  dma_chip_select_n       = chip_select_n[0]; // 0x00 .. 0x1F
+     wire    interrupt_chip_select_n = chip_select_n[1]; // 0x20 .. 0x3F
+@@ -219,6 +230,10 @@ module PERIPHERALS #(
+     wire    lpt_chip_select         = (iorq && ~address_enable_n && address[15:1] == (16'h0378 >> 1)); // 0x378 ... 0x379
+ 	 wire    lpt_ctrl_select         = (iorq && ~address_enable_n && address[15:0] == 16'h037A); // 0x37A
+     wire    tandy_page_chip_select  = tandy_video_en && iorq && ~address_enable_n && address[15:0] == 16'h03DF;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    reg [7:0] tandy_page_data = 8'h00;
++`endif
+     wire    pcjr_memctrl_32k        = (tandy_page_data[7:6] == 2'b11);
+     wire    [1:0] pcjr_addr_mode    = tandy_page_data[7:6];
+     // In 32K mode, VRAM selects a 32K block (bits[2:1]); B800 selects a 32K block
+@@ -226,6 +241,10 @@ module PERIPHERALS #(
+     wire    [2:0] pcjr_b8000_page   = pcjr_memctrl_32k ? {tandy_page_data[5:4], 1'b0} : tandy_page_data[5:3];
+     wire    [2:0] pcjr_vram_page    = pcjr_memctrl_32k ? {tandy_page_data[2:1], 1'b0} : tandy_page_data[2:0];
+     wire    [2:0] pcjr_phys_page    = address[16:14];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    reg       pcjr_page_map_enabled = 1'b0;
++`endif
+     wire    video_mem_select        = tandy_video_en && pcjr_page_map_enabled && ~iorq && ~address_enable_n &&
+                                       (address[19:17] == 3'b000) &&
+                                       (pcjr_memctrl_32k ? ((address[16:15] == pcjr_vram_page[2:1]) ||
+@@ -267,6 +286,10 @@ module PERIPHERALS #(
+     logic   [7:0]   interrupt_data_bus_out;
+     logic           interrupt_to_cpu_buf;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic         video_irq;
++`endif
+     KF8259 u_KF8259 
+     (
+         // Bus
+@@ -313,6 +336,10 @@ module PERIPHERALS #(
+ 
+     logic   timer_clock;
+     logic   timer_1_clock;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    reg [7:0] nmi_mask_register_data = 8'hFF;
++`endif
+     wire    channel_1_clock_select = nmi_mask_register_data[5];
+     always_ff @(posedge clock, posedge reset)
+     begin
+@@ -746,6 +773,17 @@ module PERIPHERALS #(
+     assign jtopl2_snd_e = 16'd0;
+ 
+     reg clk_en_opl2;
++`ifdef MISTER_DE25
++    reg [27:0] sum_opl2 = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++    always @(posedge clock) begin
++        clk_en_opl2 <= 0;
++        sum_opl2 = sum_opl2 + 28'd3579545;
++        if(sum_opl2 >= clk_rate) begin
++            sum_opl2 = sum_opl2 - clk_rate;
++            clk_en_opl2 <= 1;
++        end
++    end
++`else
+     always @(posedge clock) begin
+         reg [27:0] sum = 0;
+ 
+@@ -756,6 +794,7 @@ module PERIPHERALS #(
+             clk_en_opl2 <= 1;
+         end
+     end
++`endif
+ 
+     wire [10:0] tandy_snd_e_int;
+     wire        tandy_snd_rdy_int;
+@@ -778,6 +817,17 @@ module PERIPHERALS #(
+ //------------------------------------------------------------------------------
+ 
+ reg ce_1us;
++`ifdef MISTER_DE25
++reg [27:0] sum_1us = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++always @(posedge clock) begin
++	ce_1us <= 0;
++	sum_1us = sum_1us + 28'd1000000;
++	if(sum_1us >= clk_rate) begin
++		sum_1us = sum_1us - clk_rate;
++		ce_1us <= 1;
++	end
++end
++`else
+ always @(posedge clock) begin
+ 	reg [27:0] sum = 0;
+ 
+@@ -788,6 +838,7 @@ always @(posedge clock) begin
+ 		ce_1us <= 1;
+ 	end
+ end	 
++`endif
+ 	 
+ //------------------------------------------------------------------------------ c/ms
+ 
+@@ -873,9 +924,15 @@ end
+     reg [7:0] lpt_reg = 8'hFF;
+ 	 reg [7:0] lpt_ctrl = 8'h00;
+ 	 reg [7:0] lpt_enable_irq = 8'h00;
++`ifndef MISTER_DE25
+     reg [7:0] tandy_page_data = 8'h00;
++`endif
++`ifndef MISTER_DE25
+     reg       pcjr_page_map_enabled = 1'b0;
++`endif
++`ifndef MISTER_DE25
+     reg [7:0] nmi_mask_register_data = 8'hFF;
++`endif
+     always_ff @(posedge clock, posedge reset)
+     begin
+         if (reset)        
+@@ -1020,8 +1077,14 @@ end
+     logic          video_mem_write_select_1 = 1'b0;
+     logic  [14:0]  video_io_address;
+     logic  [7:0]   video_io_data;
++`ifdef MISTER_DE25
++    // the SDC names them; else they are merged with prev_io_*
++    (* preserve *) logic video_io_write_n;
++    (* preserve *) logic video_io_read_n;
++`else
+     logic          video_io_write_n;
+     logic          video_io_read_n;
++`endif
+     logic          video_address_enable_n;
+     logic  [14:0]  cga_io_address_1;
+     logic  [14:0]  cga_io_address_2;
+@@ -1177,17 +1240,35 @@ end
+     end
+ 
+ 
++`ifdef MISTER_DE25
++    wire  [5:0]   R_CGA;
++    wire  [5:0]   G_CGA;
++    wire  [5:0]   B_CGA;
++`else
+     reg   [5:0]   R_CGA;
+     reg   [5:0]   G_CGA;
+     reg   [5:0]   B_CGA;
++`endif
+     wire          HSYNC_CGA;
++`ifdef MISTER_DE25
++    wire          VSYNC_CGA;
++`else
+     reg           VSYNC_CGA;
++`endif
+     logic         vsync_sync_1;
+     logic         vsync_sync_2;
++`ifndef MISTER_DE25
+     logic         video_irq;
++`endif
++`ifdef MISTER_DE25
++    wire          HBLANK_CGA;
++    wire          VBLANK_CGA;
++    wire          de_o_cga;
++`else
+     reg           HBLANK_CGA;
+     reg           VBLANK_CGA;
+     reg           de_o_cga;
++`endif
+ 
+     wire        hsync_cga_raw;
+     wire        hsync_cga_sd;
+@@ -1199,6 +1280,10 @@ end
+     assign VGA_G = G_CGA;
+     assign VGA_B = B_CGA;
+     assign VGA_HSYNC = HSYNC_CGA;
++`ifdef MISTER_DE25
++    wire        hsync_cga_next;
++    assign VGA_HSYNC_next = cga_scandouble_en ? hsync_cga_sd : hsync_cga_next;
++`endif
+     assign VGA_VSYNC = VSYNC_CGA;
+     // PCjr generates IRQ5 while vertical retrace is active (level).
+     always_ff @(posedge clock, posedge reset) begin
+@@ -1280,6 +1365,9 @@ end
+         .ram_a                      (CGA_VRAM_ADDR),
+         .ram_d                      (CGA_VRAM_DOUT),
+         .hsync                      (hsync_cga_raw),
++`ifdef MISTER_DE25
++        .hsync_next                 (hsync_cga_next),
++`endif
+         .dbl_hsync                  (hsync_cga_sd),
+         .hblank                     (HBLANK_CGA),
+         .vsync                      (VSYNC_CGA),

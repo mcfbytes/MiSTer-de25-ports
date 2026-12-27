@@ -1,0 +1,121 @@
+diff --git a/rtl/floppy.v b/rtl/floppy.v
+index 586195b01910bd6a8b135eb9da79da79852b914f..d13dbe0941db88e3761e22a64d60a33cf800c201 100644
+--- a/rtl/floppy.v
++++ b/rtl/floppy.v
+@@ -117,10 +117,18 @@ module floppy
+ 	output [21:0] dskCommitAddr    // image byte offset of sector byte 0, valid at dskCommitDone
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	reg [15:0] driveRegs;
++wire lstrbEdge;
++	reg diskSwitched;
++`endif
+ 	assign motor = ~driveRegs[`DRIVE_REG_MOTORON];
+ 	assign act = lstrbEdge;
+ 
++`ifndef MISTER_DE25
+ 	reg [15:0] driveRegs;
++`endif
+ 	reg [6:0] driveTrack;
+ 	reg driveSide;
+ 	reg [7:0] diskDataIn; // incoming byte from the floppy disk
+@@ -167,6 +175,11 @@ module floppy
+ 	reg         wrEnd;
+ 
+ 	// include track encoder
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire doubleSidedDisk;
++	reg        decReady;
++`endif
+ 	floppy_track_encoder enc
+ 	(
+ 
+@@ -196,6 +209,10 @@ module floppy
+ 	// header at mount, or the format byte of the last formatted track)
+ 	reg fmtSeen; // an address field's format byte has been read since the mount
+ 	reg fmtDs;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire writePathReset;
++`endif
+ 	always @(posedge clk) begin
+ 		// cleared on the same eject/mount events as the decoder
+ 		if (!_reset || writePathReset) begin
+@@ -208,14 +225,20 @@ module floppy
+ 		end
+ 	end
+ 
++`ifdef MISTER_DE25
++	assign doubleSidedDisk = drive800k && img800k && (fmtSeen ? fmtDs : mediaSides);
++`else
+ 	wire doubleSidedDisk = drive800k && img800k && (fmtSeen ? fmtDs : mediaSides);
++`endif
+ 
+ 	// Write path. iwm.v paces the bytes and owns the write handshake; each byte
+ 	// arrives as it enters the IWM's shifter and goes straight to
+ 	// floppy_track_decoder. A checksum-valid sector is drained to SDRAM by
+ 	// floppy_write_committer over the shared extra-slot-3 port.
+ 	reg [7:0]  pendingWriteByte;
++`ifndef MISTER_DE25
+ 	reg        decReady;
++`endif
+ 
+ 	// Any disk change (OS eject or a fresh mount) resets the write path, so a
+ 	// half-decoded field cannot complete with the next image's bytes.
+@@ -228,12 +251,20 @@ module floppy
+ 	wire insertDiskEdge = insertDisk && !insertDiskPrev;
+ 	wire insertDiskFall = !insertDisk && insertDiskPrev;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [2:0] driveWriteAddr;
++`endif
+ 	wire ejectPulse = cep && _enable == 1'b0 && lstrbEdge == 1'b1 &&
+ 	                   driveWriteAddr == `DRIVE_REG_EJECT && ca2 == 1'b1;
+ 
+ 	// both edges of insertDisk reset the write path: it drops at img_mounted
+ 	// and rises at ldr_*_done
++`ifdef MISTER_DE25
++	assign writePathReset = ejectPulse || (cep && (insertDiskEdge || insertDiskFall));
++`else
+ 	wire writePathReset = ejectPulse || (cep && (insertDiskEdge || insertDiskFall));
++`endif
+ 
+ 	always @(posedge clk or negedge _reset) begin
+ 		if (_reset == 1'b0) begin
+@@ -502,14 +533,22 @@ module floppy
+ 	reg lstrbPrev;
+ 	always @(posedge clk) if(cep) lstrbPrev <= lstrb;
+ 
++`ifdef MISTER_DE25
++	assign lstrbEdge = lstrb == 1'b0 && lstrbPrev == 1'b1;
++`else
+ 	wire lstrbEdge = lstrb == 1'b0 && lstrbPrev == 1'b1;
++`endif
+ 
+ 	assign readData = _enable ? 8'hFF :
+ 	                  (driveReadAddr == `DRIVE_REG_RDDATA0 || driveReadAddr == `DRIVE_REG_RDDATA1) ? diskDataIn :
+ 							{ driveRegsAsRead[driveReadAddr], 7'h00 };
+ 		
+ 	// write drive registers
++`ifdef MISTER_DE25
++	assign driveWriteAddr = {ca1,ca0,SEL};
++`else
+ 	wire [2:0] driveWriteAddr = {ca1,ca0,SEL};
++`endif
+ 	
+ 	// DRIVE_REG_DIRTN		0  /* R/W: step direction (0=toward track 79, 1=toward track 0) */
+ 	always @(posedge clk or negedge _reset) begin
+@@ -552,7 +591,9 @@ module floppy
+ 
+ 	// SWITCHED: set on eject or a fresh mount, cleared by the reset-disk-switched
+ 	// register write
++`ifndef MISTER_DE25
+ 	reg diskSwitched;
++`endif
+ 	always @(posedge clk or negedge _reset) begin
+ 		if (_reset == 1'b0) begin
+ 			diskSwitched <= 1'b0;

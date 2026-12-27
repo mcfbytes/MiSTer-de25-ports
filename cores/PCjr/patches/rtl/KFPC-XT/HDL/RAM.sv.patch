@@ -1,0 +1,150 @@
+diff --git a/rtl/KFPC-XT/HDL/RAM.sv b/rtl/KFPC-XT/HDL/RAM.sv
+index 2a39cb805fdb6a7c2c857576983d3328d00e0127..eeba2f708345e541bc05bc86fcc15645772fbc1a 100644
+--- a/rtl/KFPC-XT/HDL/RAM.sv
++++ b/rtl/KFPC-XT/HDL/RAM.sv
+@@ -28,7 +28,11 @@ module RAM (
+     output  logic   [1:0]   sdram_ba,
+     input   logic   [15:0]  sdram_dq_in,
+     output  logic   [15:0]  sdram_dq_out,
++`ifdef MISTER_DE25
++    output  logic   [15:0]  sdram_dq_io,    // one register per pin, 0 = drive
++`else
+     output  logic           sdram_dq_io,
++`endif
+     output  logic           sdram_ldqm,
+     output  logic           sdram_udqm,
+      // EMS
+@@ -223,8 +227,16 @@ module RAM (
+         .sdram_we           (sdram_we),
+         .sdram_ba           (sdram_ba),
+         .sdram_dq_in        (sdram_dq_in),
++`ifdef MISTER_DE25
++        .sdram_dq_o         (sdram_dq_out),
++`else
+         .sdram_dq_out       (sdram_dq_out),
++`endif
++`ifdef MISTER_DE25
++        .sdram_dq_io_n      (sdram_dq_io)
++`else
+         .sdram_dq_io        (sdram_dq_io)
++`endif
+     );
+ 
+ 
+@@ -276,10 +288,17 @@ module RAM (
+     end
+ 
+     always_ff @(posedge clock, posedge reset) begin
++`ifdef MISTER_DE25
++        if (reset)
++            state <= IDLE;
++        else
++            state <= next_state;
++`else
+         if (reset)
+             state = IDLE;
+         else
+             state = next_state;
++`endif
+     end
+ 
+     always_ff @(posedge clock, posedge reset) begin
+@@ -303,8 +322,10 @@ module RAM (
+                 access_data_in  = {8'h00, latch_data};
+                 write_request   = write_command ? 1'b1 : 1'b0;
+                 read_request    = read_command  ? 1'b1 : 1'b0;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
++`endif
+             end
+             RAM_WRITE_1: begin
+                 access_address  = {7'h00, latch_address};
+@@ -312,8 +333,10 @@ module RAM (
+                 access_data_in  = {8'h00, latch_data};
+                 write_request   = 1'b1;
+                 read_request    = 1'b0;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
++`endif
+             end
+             RAM_WRITE_2: begin
+                 access_address  = {7'h00, latch_address};
+@@ -321,8 +344,10 @@ module RAM (
+                 access_data_in  = {8'h00, latch_data};
+                 write_request   = 1'b0;
+                 read_request    = 1'b0;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
++`endif
+             end
+             RAM_READ_1: begin
+                 access_address  = {7'h00, latch_address};
+@@ -330,8 +355,10 @@ module RAM (
+                 access_data_in  = 16'h0000;
+                 write_request   = 1'b0;
+                 read_request    = 1'b1;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
++`endif
+             end
+             RAM_READ_2: begin
+                 access_address  = {7'h00, latch_address};
+@@ -339,8 +366,10 @@ module RAM (
+                 access_data_in  = 16'h0000;
+                 write_request   = 1'b0;
+                 read_request    = 1'b0;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
++`endif
+             end
+             COMPLETE_RAM_RW: begin
+                 access_address  = 25'h0000000;
+@@ -348,8 +377,10 @@ module RAM (
+                 access_data_in  = 16'h0000;
+                 write_request   = 1'b0;
+                 read_request    = 1'b0;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
++`endif
+             end
+             WAIT: begin
+                 access_address  = 25'h0000000;
+@@ -357,11 +388,32 @@ module RAM (
+                 access_data_in  = 16'h0000;
+                 write_request   = 1'b0;
+                 read_request    = 1'b0;
++`ifndef MISTER_DE25
+                 sdram_ldqm      = 1'b1;
+                 sdram_udqm      = 1'b1;
++`endif
++            end
++`ifdef MISTER_DE25
++            default: begin                               // as COMPLETE_RAM_RW: no latch
++                access_address  = 25'h0000000;
++                access_num      = 10'h001;
++                access_data_in  = 16'h0000;
++                write_request   = 1'b0;
++                read_request    = 1'b0;
+             end
++`endif
+         endcase
+     end
++`ifdef MISTER_DE25
++
++    // DQM is 1 in WAIT alone, as upstream, from registers. It must not be tied to 0: it stops a stray write (de25/NOTES.md)
++    (* preserve *) logic ldqm_q, udqm_q;
++    always_ff @(posedge clock, posedge reset)
++        if (reset) {ldqm_q, udqm_q} <= 2'b00;
++        else       {ldqm_q, udqm_q} <= {2{next_state == WAIT}};
++    assign sdram_ldqm = ldqm_q;
++    assign sdram_udqm = udqm_q;
++`endif
+ 
+ 
+     //

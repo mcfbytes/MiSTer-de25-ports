@@ -1,0 +1,24 @@
+diff --git a/README.md b/README.md
+index 2b6e594859f6c9f33d330c5cb020882145f3d071..c69e9e9a2c07968ccf022e06350683e6eb3e0161 100644
+--- a/README.md
++++ b/README.md
+@@ -172,6 +172,19 @@ re-defaults itself, so a fresh file cannot brick anything.
+ 
+ The core implements true 910-pixel / 312-line 50 Hz PAL video timing (with unstretched 1.023 MHz `PH0` and centered 290-line visible framing), selected via `LANGSEL` (`$C02B`) bit 4 or the Apple IIgs Control Panel **Display → 50 Hz** setting.
+ 
++## DE25-Nano
++
++Status: **ported, elaborated and simulated, built, starts on a board.** The project is `Apple-IIgs_DE25`; the core's own sources (`Apple-IIgs.sv`, `rtl/`) read unchanged in the DE10-Nano build.
++`sys/` is the framework's and newer than upstream's, so a DE10-Nano build of this branch also gets its changes, and it has upstream's fix for mounts on slots 7 and 8 on the DE25-Nano only. Do not use this branch for the DE10-Nano.
++
++- Same clock rates and machine as the DE10-Nano build. Not offered by the board or the framework: MT32-pi and SNAC (no user port), analog video, direct video, S/PDIF and ALSA.
++- Waiting for the framework or for Main, with the core side in place: the serial port's link to the outside, Uthernet II, and fast disk transfers. Until the last one some copy-protected and flux disks may fail.
++- **Do not mount a read-only image as Hard Disk 4** until Main sends the wide mount word: Hard Disk 3 would take its size (de25/NOTES.md, "Mounts").
++- Open: the first Quartus Prime Pro build, and whether the core fits. **Until writes are proven on a board, use copies of your disk images.**
++- Before a build run `sh de25/chr_mem.sh` once; it makes the character ROM.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Development & Simulation
+ 
+ The core can be simulated with Verilator. Build and run it from the `vsim/`

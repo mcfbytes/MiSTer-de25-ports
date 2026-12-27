@@ -1,0 +1,14 @@
+diff --git a/rtl/KFPC-XT/HDL/warm_boot_marker_detector.sv b/rtl/KFPC-XT/HDL/warm_boot_marker_detector.sv
+index 469d5021fbc97d3f17f4bdb3881d7ccf7869d052..2e4d4ff98ae90a058b351d607167083cc411da31 100644
+--- a/rtl/KFPC-XT/HDL/warm_boot_marker_detector.sv
++++ b/rtl/KFPC-XT/HDL/warm_boot_marker_detector.sv
+@@ -5,7 +5,9 @@
+ // 12h at 0473h); the 8086 path can issue the same value as one word write.
+ // This deliberately observes the memory bus rather than the keyboard, so a
+ // program that masks Ctrl+Alt+Del does not cause a false warm-boot clear.
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ module warm_boot_marker_detector (
+     input  logic        clock,

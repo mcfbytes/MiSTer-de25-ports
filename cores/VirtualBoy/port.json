@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/VirtualBoy_MiSTer",
+  "commit": "d0baa2f59d1ace195796f3b4f9993c6ebb6cdb4e"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "7082a31045c937fada3db59a3ff57a7ac4635904"
+}

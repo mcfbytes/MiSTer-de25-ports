@@ -1,0 +1,123 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..ed442a19fe57eda641ac472bdd0a5d3ea23aabd0 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
++//  pll.sv -- the Neo Geo core's clocks on the DE25-Nano (de25/NOTES.md, "Clocks")
+ //
+ //  This program is free software; you can redistribute it and/or modify it
+ //  under the terms of the GNU General Public License as published by the Free
+@@ -18,28 +18,95 @@
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
++// neogeo.sv's `pll` under MISTER_DE25: two fixed IOPLLs (AES and CD de25_pll_core, MVS de25_pll_vid) and three
++// glitch-free selectors, moved only while the SDRAM is parked and DDR is idle (de25/NOTES.md, "The clock switch").
+ 
+ module pll
+ (
+-	input  wire refclk,
+-	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire       refclk,       // PLL_UPCLK: pll_up's 14.450867 MHz
++	input  wire       permit_cal,   // PLL_UPLOCKED
++	input  wire       refclk_mvs,   // PLL_REFCLK: BF23 from user mode
++	input  wire       rst_mvs,      // PLL_REFRST
++	input  wire       clk_fab,      // CLK_50M: the FSM's clock; its first edges are the release
++	input  wire       rst,
++	input  wire       mvs,          // the system type the core latched (any domain)
++	input  wire       parked,       // sdram: no bank open, no command pending (outclk_0's domain)
++	input  wire       ddr_idle,     // ddram and the ROM copy: nothing owed (outclk_0's domain)
++	output reg        quiesce,      // to both memory controllers, held across a switch
++	output wire       outclk_0,     // CLK_96M
++	output wire       outclk_1,     // CLK_48M
++	output wire       outclk_2,     // the SDRAM clock at its phase
++	output wire       locked,       // the selected PLL's, on clk_fab; it stays high across a switch
++	output wire [7:0] status        // {state[2:0], sel, 1'b0, lk_mvs, lk_aes, lk_up}
+ );
+ 
++// the IOPLL leaves reset 15 CLK_50M cycles after the release, pll_up on the third
+ reg [3:0] por = 4'hF;
+-always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
++always @(posedge clk_fab) if (por != 4'd0) por <= por - 4'd1;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++wire a0, a1, a2, m0, m1, m2, lk_aes_a, lk_mvs_a;
++de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .permit_cal(permit_cal),
++	.outclk_0(a0), .outclk_1(a1), .outclk_2(a2), .locked(lk_aes_a));
++de25_pll_vid  pll_vid (.refclk(refclk_mvs), .rst(rst_mvs), .outclk_0(m0), .outclk_1(m1), .outclk_2(m2),
++	.locked(lk_mvs_a));
++
++reg sel = 1'b0;
++ng_clkmux mux_96 (.inclk0x(a0), .inclk1x(m0), .clkselect(sel), .outclk(outclk_0));
++ng_clkmux mux_48 (.inclk0x(a1), .inclk1x(m1), .clkselect(sel), .outclk(outclk_1));
++ng_clkmux mux_sdr(.inclk0x(a2), .inclk1x(m2), .clkselect(sel), .outclk(outclk_2));
++
++// a slow toggle in each output domain, seen on clk_fab: running once each toggles again
++reg [3:0] t0 = 4'd0, t1 = 4'd0, t2 = 4'd0;
++always @(posedge outclk_0) t0 <= t0 + 4'd1;
++always @(posedge outclk_1) t1 <= t1 + 4'd1;
++always @(posedge outclk_2) t2 <= t2 + 4'd1;
++
++reg  [2:0] ts0 = 3'd0, ts1 = 3'd0, ts2 = 3'd0;
++reg  [5:0] q0 = 6'd0, q1 = 6'd0, q2 = 6'd0;
++reg  [1:0] s_aes = 2'd0, s_mvs = 2'd0, s_up = 2'd0, s_park = 2'd0, s_idle = 2'd0;
++reg  [2:0] s_want = 3'd0;
++always @(posedge clk_fab) begin
++	ts0 <= {ts0[1:0], t0[3]};
++	ts1 <= {ts1[1:0], t1[2]};
++	ts2 <= {ts2[1:0], t2[3]};
++	q0 <= (ts0[2] ^ ts0[1]) ? 6'd0 : q0 + {5'd0, ~&q0};
++	q1 <= (ts1[2] ^ ts1[1]) ? 6'd0 : q1 + {5'd0, ~&q1};
++	q2 <= (ts2[2] ^ ts2[1]) ? 6'd0 : q2 + {5'd0, ~&q2};
++	s_aes  <= {s_aes[0], lk_aes_a};
++	s_mvs  <= {s_mvs[0], lk_mvs_a};
++	s_up   <= {s_up[0], permit_cal};
++	s_park <= {s_park[0], parked};
++	s_idle <= {s_idle[0], ddr_idle};
++	s_want <= {s_want[1:0], mvs};
++end
++wire running = ~|q0[5:4] & ~|q1[5:4] & ~|q2[5:4];
++
++assign locked = sel ? s_mvs[1] : s_aes[1];
++
++localparam ST_IDLE = 3'd0, ST_DRAIN = 3'd1, ST_WAIT = 3'd2, ST_SEL = 3'd3, ST_RUN = 3'd4, ST_HOLD = 3'd5;
++reg  [2:0] st = ST_IDLE;
++reg  [6:0] cnt = 7'd0;
++reg        tgt = 1'b0;
++// the system asked for: stable over two samples, as the DE10's pll_cfg block takes it, and its PLL locked
++wire want = s_want[2];
++wire want_ok = (s_want[2] == s_want[1]) && (want ? s_mvs[1] : s_aes[1]);
++
++initial quiesce = 1'b0;
++always @(posedge clk_fab) begin
++	cnt <= cnt + 7'd1;
++	case (st)
++		ST_IDLE:  if (want_ok && (want != sel)) begin tgt <= want; quiesce <= 1'b1; cnt <= 7'd0; st <= ST_DRAIN; end
++		// 16 cycles first: parked and ddr_idle may still show the last switch
++		ST_DRAIN: if (|cnt[6:4] & s_park[1] & s_idle[1]) begin cnt <= 7'd0; st <= ST_WAIT; end
++		ST_WAIT:  if (cnt == 7'd31) begin sel <= tgt; cnt <= 7'd0; st <= ST_SEL; end
++		ST_SEL:   if (&cnt) st <= ST_RUN;
++		ST_RUN:   if (running) begin cnt <= 7'd0; st <= ST_HOLD; end
++		ST_HOLD:  if (&cnt) begin quiesce <= 1'b0; st <= ST_IDLE; end
++		default:  st <= ST_IDLE;
++	endcase
++end
++
++assign status = {st, sel, 1'b0, s_mvs[1], s_aes[1], s_up[1]};
+ 
+ endmodule
+ 

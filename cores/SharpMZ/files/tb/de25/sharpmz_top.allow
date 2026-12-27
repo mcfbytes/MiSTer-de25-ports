@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# tb/de25/sharpmz_top.sh's allowances: Verilator's code | file | text of the source line | reason. A line that allows nothing fails too.
+WIDTHTRUNC|rtl/wd1793.sv|rel       = scan_addr - d_base;|upstream: 20 bits reach the largest image
+WIDTHTRUNC|rtl/direct_start.sv|keep[cpu_a - LO] <= dl_data;|upstream: in_win keeps the index under 272
+WIDTHTRUNC|rtl/direct_start.sv|kept[cpu_a - LO] <= 1;|upstream: in_win keeps the index under 272
+WIDTHTRUNC|rtl/direct_start.sv|if (!kept[cpu_a - LO] \||upstream: in_win keeps the index under 272
+WIDTHTRUNC|rtl/tape_image.sv|cache_lba   <= sd_lba;|upstream: sd_lba was loaded from a 23-bit number
+WIDTHTRUNC|rtl/sharpmz_top.sv|rl_dst <= st_rom_comb ?|upstream: only leading zeros are cut
+WIDTHTRUNC|rtl/sharpmz_top.sv|rl_dst <= st_cg_comb ?|upstream: only leading zeros are cut
+WIDTHEXPAND|SharpMZ.sv|.sd_buff_addr(sd_buff_addr),|upstream: all four slots move blocks of 512 bytes

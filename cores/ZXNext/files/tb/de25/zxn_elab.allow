@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/zxn_elab.sh lets pass: file|tag|text in the message|reason. An unused entry fails. The tree needs the framework's
+# fixes C21 (sys/sd_card.sv) and C22 (sys/ltc2308.sv and the shell's ADC pins); without them the messages of those files fail.
+ZXNext.sv|PINMISSING|missing pin: 'joystick_0_rumble'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_0_ffb'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_1_rumble'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_1_ffb'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_2_rumble'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_2_ffb'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_3_rumble'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_3_ffb'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_4_rumble'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_4_ffb'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_5_rumble'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'joystick_5_ffb'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ps2_kbd_clk_in'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ps2_kbd_data_in'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ps2_kbd_led_status'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ps2_kbd_led_use'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ps2_mouse_clk_in'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ps2_mouse_data_in'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'video_rotated'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'save_idle'|hps_io, for the DE25's save word: open reads 0, not known to the host
+ZXNext.sv|PINMISSING|missing pin: 'new_vmode'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'status_in'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'status_set'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'info_req'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'info'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ioctl_upload_req'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ioctl_upload_index'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'ioctl_din'|an input of hps_io that this core does not use: open upstream too, read as 0
+ZXNext.sv|PINMISSING|missing pin: 'sd_blk_cnt'|an input of hps_io: 0 is one block, as on the DE10
+ZXNext.sv|PINMISSING|missing pin: 'EXT_BUS'|hps_io drives it for a second hps_ext, which this core has not
+ZXNext.sv|PINCONNECTEMPTY|empty reference: 'freeze_sync'|video_mixer's output
+ZXNext.sv|WIDTHEXPAND|Output port connection 'joystick_0'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Output port connection 'joystick_1'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Output port connection 'status'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Output port connection 'sd_buff_addr'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Output port connection 'ioctl_addr'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Output port connection 'ioctl_index'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Output port connection 'ps2_mouse_ext'|the low bits of a wider output of hps_io, as upstream
+ZXNext.sv|WIDTHEXPAND|Input port connection 'status_menumask'|eight rows can hide; the rest is 0, as upstream
+ZXNext.sv|WIDTHEXPAND|Input port connection 'SCALE'|the fifth scaling mode is not offered; the top bit is 0, as upstream
+ZXNext.sv|WIDTHEXPAND|Input port connection 'wraddr'|a tape of at most 32 MB; the top bits are 0, as upstream
+ZXNext.sv|WIDTHEXPAND|Input port connection 'rdaddr'|a tape of at most 32 MB; the top bits are 0, as upstream
+de25/rtl/sprites_a5.vhd|GHDL|TO_UNSIGNED: vector truncated|65535 cut to the 4 bits of spr_x_index: all ones, which is what a mirrored sprite starts from
+sys/gamma_corr.sv|SLANG|identifier 'gamma' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/gamma_corr.sv|SLANG|identifier 'gamma_index' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_int' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_hcnt' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_vcnt' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_htime' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_vtime' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_pix' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_vtime_hdmi' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_ccnt' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_pixrep' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_de_h' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_de_v' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'vid_fclks' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'VD' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'AW' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'DW' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'fp_dout' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'byte_cnt' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hps_io.sv|SLANG|identifier 'gamma_en' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hq2x.sv|SLANG|identifier 'DWIDTH' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hq2x.sv|SLANG|identifier 'AWIDTH' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/hq2x.sv|SLANG|identifier 'nextpatt' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/scandoubler.v|SLANG|identifier 'hbo' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/scandoubler.v|SLANG|identifier 'DWIDTH' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/sd_card.sv|SLANG|identifier 'AW' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/sd_card.sv|SLANG|identifier 'DW' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/sd_card.sv|SLANG|identifier 'SW' used before|framework text in a port list or its own body, unchanged; the released cores build it
+sys/video_mixer.sv|SLANG|identifier 'DWIDTH' used before|framework text in a port list or its own body, unchanged; the released cores build it
+emu|YOSYS|Wire emu.\hps_io.EXT_BUS is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.info is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.info_req is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.ioctl_din is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.ioctl_upload_index is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.ioctl_upload_req is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.joystick_0_rumble is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.joystick_1_rumble is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.joystick_2_rumble is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.joystick_3_rumble is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.joystick_4_rumble is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.joystick_5_rumble is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.new_vmode is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.ps2_kbd_led_status is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.ps2_kbd_led_use is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.sd_blk_cnt is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.status_in is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.status_set is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.video_rotated is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\hps_io.save_idle is used|the same open pin of hps_io, seen from inside after flatten
+emu|YOSYS|Wire emu.\video_mixer.sd.Hq2x.mono is used|scandoubler.v leaves it open and hq2x.sv reads it only with HALF_DEPTH: framework text of the released cores
+emu|YOSYS|copy_a.plain.ram.clock1 is used|the bench's altera_syncram: a single-port RAM has no port B
+emu|YOSYS|copy_a.plain.ram.address_b is used|the bench's altera_syncram: a single-port RAM has no port B
+emu|YOSYS|conflicting drivers for a5_tdp$emu.zxnext_top.nl.zxnext.uart_mod.uart_fifo_rx.ram.\i:|ram_a5.sv: the loop variable of two always blocks, no hardware
+emu|YOSYS|conflicting drivers for emu.\zxnext_top.nl.zxnext.uart_mod.uart_fifo_rx.ram.i:|the same loop variable, after flatten

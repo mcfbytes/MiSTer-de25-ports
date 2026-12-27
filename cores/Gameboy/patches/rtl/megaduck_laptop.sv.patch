@@ -1,0 +1,75 @@
+diff --git a/rtl/megaduck_laptop.sv b/rtl/megaduck_laptop.sv
+index e3f2be73628e045178ccb6eecad9a4ad817ccfcd..cde9fe75a54e2aa7b760bb528447671fbb4d6e3c 100644
+--- a/rtl/megaduck_laptop.sv
++++ b/rtl/megaduck_laptop.sv
+@@ -161,6 +161,40 @@ localparam [6:0] TX_DELAY_SHORT       = 7'd16;
+ localparam [6:0] TX_DELAY_BUFFER      = 7'd82;
+ localparam [6:0] TX_DELAY_BUFFER_GAP  = 7'd66;
+ localparam integer TX_PACKET_MAX      = 10;
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++reg tx_active;
++reg tx_stream_mode;
++reg [8:0] tx_remaining;
++reg [3:0] tx_packet_index;
++reg [2:0] tx_bit_index;
++reg [1:0] tx_half_counter;
++reg [6:0] tx_delay_counter;
++reg [6:0] tx_gap_delay;
++reg [7:0] tx_shift;
++reg [7:0] tx_stream_value;
++reg [7:0] tx_packet[0:TX_PACKET_MAX-1];
++reg shift_down;
++reg capslock_down;
++reg [7:0] current_key;
++reg [1:0] current_shift_mode;
++reg key_pending;
++reg [7:0] pending_key;
++reg [1:0] pending_shift_mode;
++reg pending_shift_down;
++reg pending_capslock_down;
++reg [7:0] last_key_sent;
++reg rtc_custom;
++reg [7:0] rtc_year;
++reg [7:0] rtc_month;
++reg [7:0] rtc_day;
++reg [7:0] rtc_weekday;
++reg [7:0] rtc_hour24;
++reg [7:0] rtc_minute;
++reg [7:0] rtc_second;
++reg [14:0] rtc_subseconds;
++reg rtc_bcd_toggle_last;
++`endif
+ 
+ function automatic [7:0] bcd_to_bin;
+ 	input [7:0] value;
+@@ -553,6 +587,7 @@ reg [7:0]  gb_rx_shift;
+ reg [2:0]  state;
+ reg [7:0]  init_counter;
+ 
++`ifndef MISTER_DE25
+ reg        tx_active;
+ reg        tx_stream_mode;
+ reg [8:0]  tx_remaining;
+@@ -566,9 +601,13 @@ reg [7:0]  tx_stream_value;
+ reg [7:0]  tx_packet[0:TX_PACKET_MAX-1];
+ 
+ reg        shift_down;
++`endif
+ reg        ctrl_down;
++`ifndef MISTER_DE25
+ reg        capslock_down;
++`endif
+ reg        ps2_last;
++`ifndef MISTER_DE25
+ reg [7:0]  current_key;
+ reg [1:0]  current_shift_mode;
+ reg        key_pending;
+@@ -588,6 +627,7 @@ reg [7:0]  rtc_minute;
+ reg [7:0]  rtc_second;
+ reg [14:0] rtc_subseconds;
+ reg        rtc_bcd_toggle_last;
++`endif
+ reg        rtc_filter_boot_set;
+ 
+ reg [2:0]  rx_payload_count;

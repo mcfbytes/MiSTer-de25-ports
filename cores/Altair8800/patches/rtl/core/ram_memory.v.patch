@@ -1,0 +1,33 @@
+diff --git a/rtl/core/ram_memory.v b/rtl/core/ram_memory.v
+index b089473e4df983abe101350a095ff89718ca929d..c0b49e5740911f0c3ae54f79586577e51fb3f9ad 100644
+--- a/rtl/core/ram_memory.v
++++ b/rtl/core/ram_memory.v
+@@ -1,3 +1,23 @@
++`ifdef MISTER_DE25
++// the same byte RAM in a form that is sure to become an M20K; cen is the machine's clock enable
++module ram_memory #(
++  parameter integer ADDR_WIDTH = 8,
++  parameter integer DATA_WIDTH = 8
++) (
++  input clk,
++  input cen,
++  input [ADDR_WIDTH-1:0] addr,
++  input [DATA_WIDTH-1:0] data_in,
++  input rd,
++  input we,
++  output [DATA_WIDTH-1:0] data_out
++);
++  altair_ram_a5 #(.AW(ADDR_WIDTH)) ram
++  (
++    .clk(clk), .we(cen & we), .wa(addr), .wd(data_in), .rd(cen & rd), .ra(addr), .q(data_out)
++  );
++endmodule
++`else
+ module ram_memory(
+   input clk,
+   input [ADDR_WIDTH-1:0] addr,
+@@ -27,3 +47,4 @@ module ram_memory(
+       data_out <= ram[addr];
+   end
+ endmodule
++`endif

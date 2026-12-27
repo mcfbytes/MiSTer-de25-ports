@@ -1,0 +1,115 @@
+diff --git a/rtl/cd/cd.sv b/rtl/cd/cd.sv
+index b26cd300c9c65f855b5376bf2d609f3274b03347..a430e211c3dd60cadbd9358201957688d4aad903 100644
+--- a/rtl/cd/cd.sv
++++ b/rtl/cd/cd.sv
+@@ -23,7 +23,12 @@ module cd_sys(
+ 	//input CLK_68KCLK,
+ 	input CLK_68KCLK_EN,
+ 	input [23:1] M68K_ADDR,
++`ifdef MISTER_DE25
++	input [15:0] M68K_DATA,
++	output [15:0] M68K_DOUT,		// 0 when not driving
++`else
+ 	inout [15:0] M68K_DATA,
++`endif
+ 	input A22Z, A23Z,
+ 	input nLDS, nUDS,
+ 	input M68K_RW, nAS, nDTACK,
+@@ -117,7 +122,12 @@ module cd_sys(
+ 	reg [3:0] CDD_DIN;
+ 	wire [3:0] CDD_DOUT;
+ 
++`ifdef MISTER_DE25
++	reg  HOCK;
++	wire CDCK, CDD_nIRQ;
++`else
+ 	wire HOCK, CDCK, CDD_nIRQ;
++`endif
+ 
+ 	cd_drive DRIVE(
+ 		.clk_sys(clk_sys),
+@@ -135,6 +145,12 @@ module cd_sys(
+ 	wire CDC_nIRQ;
+ 	wire [31:0] HEADER_DIN;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg SECTOR_READY; // For decoder interrupt
++wire LC8951_RD;
++wire LC8951_WR;
++`endif
+ 	lc8951 LC8951(
+ 		.nRESET(nRESET),
+ 		.clk_sys(clk_sys),
+@@ -172,7 +188,9 @@ module cd_sys(
+ 	                              (CD_SPEED == 2'd2) ? SECTOR_TIME_3X[20:0] :
+ 	                                                   SECTOR_TIME_4X[20:0];
+ 
++`ifndef MISTER_DE25
+ 	reg SECTOR_READY; // For decoder interrupt
++`endif
+ 	reg SECTOR_FILLED[2];
+ 	reg [23:0] SECTOR_TIME_CNT;
+ 
+@@ -192,6 +210,10 @@ module cd_sys(
+ 	assign HEADER_DIN = { HEAD_3[CACHE_RD_BANK], HEAD_2[CACHE_RD_BANK], HEAD_1[CACHE_RD_BANK], HEAD_0[CACHE_RD_BANK] };
+ 
+ 	wire [7:0] CACHE_DIN = CACHE_WR_ADDR[0] ? CD_DATA_DIN[15:8] : CD_DATA_DIN[7:0];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire CD_DATA_WR_START;
++`endif
+ 	wire CACHE_WR = CACHE_WR_EN & (CD_DATA_WR_START | FORCE_WR);
+ 	wire [7:0] CACHE_DOUT;
+ 
+@@ -228,7 +250,11 @@ module cd_sys(
+ 	localparam DMA_RW_CYCLES = MCLK / 4800000; // TODO: Tune this
+ 	
+ 	reg CD_DATA_WR_PREV;
++`ifdef MISTER_DE25
++	assign CD_DATA_WR_START = CD_DATA_WR & ~CD_DATA_WR_PREV;
++`else
+ 	wire CD_DATA_WR_START =  CD_DATA_WR & ~CD_DATA_WR_PREV;
++`endif
+ 	wire CD_DATA_WR_END   = ~CD_DATA_WR &  CD_DATA_WR_PREV;
+ 
+ 	always @(posedge clk_sys)
+@@ -565,8 +591,16 @@ module cd_sys(
+ 	wire READING = ~nAS & M68K_RW & (M68K_ADDR[23:12] == 12'hFF0) & SYSTEM_CDx;
+ 	wire WRITING = ~nAS & ~M68K_RW & (M68K_ADDR[23:12] == 12'hFF0) & SYSTEM_CDx;
+ 	
++`ifdef MISTER_DE25
++	assign LC8951_RD = (READING & (M68K_ADDR[11:2] == 10'b0001_000000));
++`else
+ 	wire LC8951_RD = (READING & (M68K_ADDR[11:2] == 10'b0001_000000));	// FF0101, FF0103
++`endif
++`ifdef MISTER_DE25
++	assign LC8951_WR = (WRITING & (M68K_ADDR[11:2] == 10'b0001_000000));
++`else
+ 	wire LC8951_WR = (WRITING & (M68K_ADDR[11:2] == 10'b0001_000000));	// FF0101, FF0103
++`endif
+ 	
+ 	// nAS used ?
+ 	wire TR_ZONE = (DMA_RUNNING ? (DMA_ADDR_OUT[23:20] == 4'hE) : (M68K_ADDR[23:20] == 4'hE)) & SYSTEM_CDx;
+@@ -799,7 +833,11 @@ module cd_sys(
+ 	assign CD_VBLANK_IRQ_EN = &{REG_FF0004[5:4]};
+ 	assign CD_TIMER_IRQ_EN = &{REG_FF0004[9:8]};
+ 
++`ifdef MISTER_DE25
++	assign M68K_DOUT = (SYSTEM_CDx & ~nAS & M68K_RW & IACK) ? {8'h00, CD_IRQ_VECTOR} :		// Vectored interrupt handler
++`else
+ 	assign M68K_DATA = (SYSTEM_CDx & ~nAS & M68K_RW & IACK) ? {8'h00, CD_IRQ_VECTOR} :		// Vectored interrupt handler
++`endif
+ 							(READING & {M68K_ADDR[11:1], 1'b0} == 12'h004) ? {4'h0, REG_FF0004} :
+ 							(READING & {M68K_ADDR[11:1], 1'b0} == 12'h11C) ? {3'b110, CD_LID, CD_JUMPERS, 8'h00} :	// Top mech
+ 							(READING & {M68K_ADDR[11:1], 1'b0} == 12'h160) ? {11'b00000000_000, CDCK, CDD_DOUT} :	// REG_CDDINPUT
+@@ -807,5 +845,9 @@ module cd_sys(
+ 							(READING & {M68K_ADDR[11:1], 1'b0} == 12'h188) ? bit_reverse(CD_AUDIO_L) :	// CDDA L
+ 							(READING & {M68K_ADDR[11:1], 1'b0} == 12'h18A) ? bit_reverse(CD_AUDIO_R) :	// CDDA R
+ 							(LC8951_RD) ? {8'h00, LC8951_DOUT} :
++`ifdef MISTER_DE25
++							16'd0;
++`else
+ 							16'bzzzzzzzz_zzzzzzzz;
++`endif
+ endmodule

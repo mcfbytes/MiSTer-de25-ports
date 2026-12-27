@@ -1,0 +1,52 @@
+diff --git a/rtl/cdf_fastjump_table.sv b/rtl/cdf_fastjump_table.sv
+index 2e785265d514b526704fbb41e0c9e9b0e7eee74c..657f20c5eadec832de53a2dec8ea85ae806cc0be 100644
+--- a/rtl/cdf_fastjump_table.sv
++++ b/rtl/cdf_fastjump_table.sv
+@@ -39,6 +39,31 @@ module cdf_fastjump_table
+ 		end
+ 	end
+ 
++`ifdef MISTER_DE25
++	// 2K x 16, not 32K x 1: an M20K is at most 2K deep. The load runs upwards, so each bit is written
++	// with the ones before it in its word.
++	logic [15:0] map_word, map_word_next, map_word_q;
++	logic  [3:0] map_bit_q;
++	always_comb begin
++		map_word_next = |map_addr[3:0] ? map_word : 16'b0;
++		map_word_next[map_addr[3:0]] = map_wdata;
++	end
++	always @(posedge clk_sys) begin
++		if (map_wren) map_word <= map_word_next;
++		map_bit_q <= map_addr[3:0];
++	end
++	cache_ram #(
++		.ADDR_WIDTH (11),
++		.DATA_WIDTH (16)
++	) map_ram (
++		.clk_i   (clk_sys),
++		.addr_i  (map_addr[14:4]),
++		.wren_i  (map_wren),
++		.wdata_i (map_word_next),
++		.q_o     (map_word_q)
++	);
++	assign map_q = map_word_q[map_bit_q];
++`else
+ 	cache_ram #(
+ 		.ADDR_WIDTH (15),
+ 		.DATA_WIDTH (1)
+@@ -49,10 +74,15 @@ module cdf_fastjump_table
+ 		.wdata_i (map_wdata),
+ 		.q_o     (map_q)
+ 	);
++`endif
+ 
+ 	assign query_valid = map_q;
+ 
++`ifdef MISTER_DE25
++	always @(posedge clk_sys) begin
++`else
+ 	always_ff @(posedge clk_sys) begin
++`endif
+ 		if (load_start) begin
+ 			byte_minus_two <= 8'b0;
+ 			byte_minus_one <= load_valid ? load_data : 8'b0;

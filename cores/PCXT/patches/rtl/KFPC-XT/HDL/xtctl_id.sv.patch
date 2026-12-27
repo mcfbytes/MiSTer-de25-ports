@@ -1,0 +1,14 @@
+diff --git a/rtl/KFPC-XT/HDL/xtctl_id.sv b/rtl/KFPC-XT/HDL/xtctl_id.sv
+index 8518b51415bfbd78735cb61c895127f4d6843d22..12215fa7304be84eb5fc8e80a343562cd417bcda 100644
+--- a/rtl/KFPC-XT/HDL/xtctl_id.sv
++++ b/rtl/KFPC-XT/HDL/xtctl_id.sv
+@@ -20,7 +20,9 @@
+ // A capability bit that reads zero says the hardware is not in the RBF at all,
+ // which is how a DOS tool tells a CGA-only build from one that has an EGA.
+ 
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ module xtctl_id #(
+     parameter [7:0] VERSION      = 8'h01,

@@ -1,0 +1,14 @@
+diff --git a/rtl/ARM6/ARM6_CORE.sv b/rtl/ARM6/ARM6_CORE.sv
+index 362e9ee4e7a232716aa83528b0c82b8c419e60bb..9f6d41168cb1aae99eca430f6d221fc85e30a175 100644
+--- a/rtl/ARM6/ARM6_CORE.sv
++++ b/rtl/ARM6/ARM6_CORE.sv
+@@ -254,6 +254,9 @@ module ARM6_CORE
+ 			SHFT_REG:   begin SHIFT_SA = SHIFT_LATCH;                                    SHIFT_TYPE = {1'b0,EX_IC[6:5]}; SHIFT_ZERO = ~|SHIFT_LATCH; end
+ 			SHFT_ROT:   begin SHIFT_SA = {3'b000,EX_IC[11:8],1'b0};                      SHIFT_TYPE = 3'b011;            SHIFT_ZERO = ~|EX_IC[11:8]; end
+ 			SHFT_LSL2:  begin SHIFT_SA = 8'd2;                                           SHIFT_TYPE = 3'b000;            SHIFT_ZERO = 0; end
++`ifdef MISTER_DE25
++			default:    begin SHIFT_SA = '0;                                             SHIFT_TYPE = 3'b000;            SHIFT_ZERO = 1; end // no latch for the codes Decode never gives
++`endif
+ 		endcase
+ 		
+ 		{SHIFT_C,SHIFT_RES} = Shifter(SHIFT_A, SHIFT_SA, SHIFT_TYPE, CPSR.C);

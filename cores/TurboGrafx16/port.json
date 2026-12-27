@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/TurboGrafx16_MiSTer",
+  "commit": "604c8c720826a8114d42942a3836eafb3d6675c9"
+ },
+ "framework": "2f1d795d78b70774b5d475132927347675d21e18",
+ "removed": [],
+ "tree": "382e0aca9ab4db5365ece7caaaf60eeb22cc3f0d"
+}

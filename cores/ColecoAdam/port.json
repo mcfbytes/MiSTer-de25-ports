@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/ColecoAdam_MiSTer",
+  "commit": "a674b351430840bc16ea51525945ac5dd0eb68d7"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "fba618b0df96a265a65de8a3ea8877a62c76dbdd"
+}

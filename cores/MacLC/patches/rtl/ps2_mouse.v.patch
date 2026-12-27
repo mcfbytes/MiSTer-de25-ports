@@ -1,0 +1,24 @@
+diff --git a/rtl/ps2_mouse.v b/rtl/ps2_mouse.v
+index aaa1e46a7f247d6d67b58955c970724a59648303..c5f2b7e3f6357f14603424deae49c05f2afcfb71 100644
+--- a/rtl/ps2_mouse.v
++++ b/rtl/ps2_mouse.v
+@@ -26,13 +26,19 @@ module ps2_mouse
+ 	output reg y2,
+ 	output reg button
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++reg old_stb = 0;
++`endif
+ 
+ reg  [9:0] xacc;
+ reg  [9:0] yacc;
+ reg [11:0] clkdiv;
+ 
+ wire strobe = (old_stb != ps2_mouse[24]);
++`ifndef MISTER_DE25
+ reg  old_stb = 0;
++`endif
+ always @(posedge clk) old_stb <= ps2_mouse[24];
+ 
+ /* Capture button state */

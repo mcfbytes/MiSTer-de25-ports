@@ -1,0 +1,41 @@
+diff --git a/rtl/io/neo_f0.v b/rtl/io/neo_f0.v
+index 32dd248c8b41acfb3796783c4acc7560b6eaea7c..11635405987506b92b92a775fdd19c5e0ae1c8b6 100644
+--- a/rtl/io/neo_f0.v
++++ b/rtl/io/neo_f0.v
+@@ -28,7 +28,12 @@ module neo_f0(
+ 	input [7:0] DIPSW,
+ 	input COIN1, COIN2,
+ 	input [7:4] M68K_ADDR,
++`ifdef MISTER_DE25
++	input [7:0] M68K_DATA,
++	output [7:0] M68K_DOUT,		// 0 when not driving
++`else
+ 	inout [7:0] M68K_DATA,
++`endif
+ 	input SYSTEMB,
+ 	output [5:0] nSLOT,
+ 	output SLOTA, SLOTB, SLOTC,
+@@ -64,14 +69,23 @@ module neo_f0(
+ 	
+ 	// REG_DIPSW $300001~?, odd bytes
+ 	// REG_SYSTYPE $300081~?, odd bytes (TODO: Test switch and stuff... Neutral for now)
++`ifdef MISTER_DE25
++	wire [7:0] DIPRD0_DOUT = nDIPRD0 ? 8'd0 : M68K_ADDR[7] ? 8'b10000000 : DIPSW;
++`else
+ 	assign M68K_DATA = nDIPRD0 ? 8'bzzzzzzzz :
+ 								(M68K_ADDR[7]) ? 8'b10000000 :
+ 								DIPSW;
++`endif
+ 	
+ 	// REG_STATUS_A $320001~?, odd bytes
+ 	// In console mode, reading REG_STATUS_A returns 00. This is used by the Unibios to detect the system type. It detects console if read value is $FF or [4:3] = 0.
++`ifdef MISTER_DE25
++	wire [7:0] DIPRD1_DOUT = nDIPRD1 ? 8'd0 : SYSTEM_TYPE ? {RTC_DOUT, RTC_TP, 4'b0111, COIN2, COIN1} : 8'h00;
++	assign M68K_DOUT = DIPRD0_DOUT | DIPRD1_DOUT;
++`else
+ 	assign M68K_DATA = nDIPRD1 ? 8'bzzzzzzzz :
+ 								SYSTEM_TYPE ? {RTC_DOUT, RTC_TP, 4'b0111, COIN2, COIN1} : 8'h00;
++`endif
+ 
+ 	reg nBITW0_d;
+ 	always @(posedge CLK)

@@ -1,0 +1,58 @@
+diff --git a/rtl/KFPC-XT/HDL/RAM.sv b/rtl/KFPC-XT/HDL/RAM.sv
+index 53e01b17c61ef7b0a4824db718592371d31ca832..8cdecd98ace454cef75f8052aba54d961a8b5e1d 100644
+--- a/rtl/KFPC-XT/HDL/RAM.sv
++++ b/rtl/KFPC-XT/HDL/RAM.sv
+@@ -49,7 +49,11 @@ module RAM (
+     output  logic   [1:0]   sdram_ba,
+     input   logic   [15:0]  sdram_dq_in,
+     output  logic   [15:0]  sdram_dq_out,
++`ifdef MISTER_DE25
++    output  logic   [15:0]  sdram_dq_io,     // one enable per pin
++`else
+     output  logic           sdram_dq_io,
++`endif
+     output  logic           sdram_ldqm,
+     output  logic           sdram_udqm,
+      // EMS
+@@ -339,8 +343,16 @@ module RAM (
+         .sdram_we           (sdram_we),
+         .sdram_ba           (sdram_ba),
+         .sdram_dq_in        (sdram_dq_in),
++`ifdef MISTER_DE25
++        .sdram_dq_o         (sdram_dq_out),
++`else
+         .sdram_dq_out       (sdram_dq_out),
++`endif
++`ifdef MISTER_DE25
++        .sdram_dq_io_n      (sdram_dq_io)
++`else
+         .sdram_dq_io        (sdram_dq_io)
++`endif
+     );
+ 
+ 
+@@ -490,14 +502,24 @@ module RAM (
+                 sdram_ldqm      = 1'b0;
+                 sdram_udqm      = 1'b0;
+             end
++`ifdef MISTER_DE25
++            default: begin      // WAIT; named so that no state is left without a value
++                access_address  = 24'h000000;
++`else
+             WAIT: begin
+                 access_address  = 24'h000000;
++`endif
+                 access_num      = 9'h001;
+                 access_data_in  = 16'h0000;
+                 write_request   = 1'b0;
+                 read_request    = 1'b0;
++`ifdef MISTER_DE25
++                sdram_ldqm      = 1'b0;     // held still: only a dropped read ends here, never a write (de25/NOTES.md)
++                sdram_udqm      = 1'b0;
++`else
+                 sdram_ldqm      = 1'b1;
+                 sdram_udqm      = 1'b1;
++`endif
+             end
+         endcase
+     end

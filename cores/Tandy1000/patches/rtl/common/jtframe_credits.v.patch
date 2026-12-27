@@ -1,0 +1,17 @@
+diff --git a/rtl/common/jtframe_credits.v b/rtl/common/jtframe_credits.v
+index 165c1c6a429c50f7ed256e0e7dd5a468ff5fff03..0bd774f1d451dbef39e615e7296ea0d4bfca8b86 100644
+--- a/rtl/common/jtframe_credits.v
++++ b/rtl/common/jtframe_credits.v
+@@ -87,7 +87,12 @@ wire              vram_nc;
+ 
+ assign hscan = hn - hoffset;
+ 
++`ifdef MISTER_DE25
++// msg.bin has 16384 words for this 8192-word memory, the second half all 0: here the first half alone
++jtframe_dual_ram #(.dw(10), .aw(MSGW),.synfile("msg_DE25.bin"),.ascii_bin(1)) u_msg(
++`else
+ jtframe_dual_ram #(.dw(10), .aw(MSGW),.synfile("msg.bin"),.ascii_bin(1)) u_msg(
++`endif
+     .clk0   ( clk       ),
+     .clk1   ( clk       ),
+     // Port 0: optional write access

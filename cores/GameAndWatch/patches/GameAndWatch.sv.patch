@@ -1,0 +1,133 @@
+diff --git a/GameAndWatch.sv b/GameAndWatch.sv
+index 478c1a598e5457bd44a31c5f608316725e98960c..63b0ee1a0c43cada3f0036bd6b0c4b18427c4a0d 100644
+--- a/GameAndWatch.sv
++++ b/GameAndWatch.sv
+@@ -75,7 +75,11 @@ module emu (
+   `include "build_id.v"
+ 
+   localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "Game and Watch;", `SYS_LW_CAPS ";",
++`else
+     "Game and Watch;;",
++`endif
+     "FS0,gnw,Load ROM;",
+     "-;",
+     "O[10],Native Video,360x240 CRT,720x720;",
+@@ -106,6 +110,31 @@ module emu (
+   wire clk_video_54;
+   wire pll_video_locked;
+ 
++`ifdef MISTER_DE25
++  // 98.320292 MHz, cascaded from the framework's pll_up; outclk_1 is SDRAM_CLK's phase (de25/core_up).
++  // RESET does not stop this clock: the HPS link runs on it.
++  wire clk_sdram_ph;
++  pll pll (
++      .refclk    (PLL_UPCLK),
++      .permit_cal(PLL_UPLOCKED),
++      .clk_fab   (CLK_50M),
++      .rst       (1'b0),
++      .outclk_0  (clk_sys_99_287),
++      .outclk_1  (clk_sdram_ph),
++      .locked    (pll_core_locked)
++  );
++
++  // The lock and RESET on clk_sys: here both change while the clock runs.
++  (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
++  reg [1:0] core_locked_s = 2'b00;
++  (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
++  reg [1:0] core_reset_s = 2'b11;
++  always @(posedge clk_sys_99_287) begin
++    core_locked_s <= {core_locked_s[0], pll_core_locked};
++    core_reset_s  <= {core_reset_s[0], RESET};
++  end
++  wire core_reset = core_reset_s[1];
++`else
+   pll pll (
+       .refclk  (CLK_50M),
+       .rst     (RESET),
+@@ -113,6 +142,7 @@ module emu (
+       .outclk_1(),
+       .locked  (pll_core_locked)
+   );
++`endif
+ 
+   // Direct Video transports the CRT raster on the canonical 54.000 MHz SD
+   // clock. Rendering remains on the mapped 98.3203125 MHz core clock below; a
+@@ -120,12 +150,22 @@ module emu (
+   // The video PLL is free-running. Its lock participates in the transport's
+   // asynchronously asserted, synchronously released reset instead of being
+   // restarted by the emulated machine reset.
++`ifdef MISTER_DE25
++  video_pll_54 video_pll (
++      .refclk      (PLL_REFCLK),
++      .rst         (PLL_REFRST),
++      .clk_fab     (CLK_50M),
++      .clk_video_54(clk_video_54),
++      .locked      (pll_video_locked)
++  );
++`else
+   video_pll_54 video_pll (
+       .refclk_50  (CLK_50M),
+       .reset      (1'b0),
+       .clk_video_54(clk_video_54),
+       .locked     (pll_video_locked)
+   );
++`endif
+ 
+   wire video_transport_async_reset = RESET || !pll_core_locked || !pll_video_locked;
+   (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
+@@ -269,7 +309,11 @@ module emu (
+       has_rom <= 1;
+     end
+ 
++`ifdef MISTER_DE25
++    if (core_reset) begin
++`else
+     if (RESET) begin
++`endif
+       did_reset <= 0;
+     end else if (status[0]) begin
+       did_reset <= 1;
+@@ -317,7 +361,11 @@ module emu (
+       .SETTLE_CYCLES(4096)
+   ) video_mode_control (
+       .clk_sys(clk_sys_99_287),
++`ifdef MISTER_DE25
++      .reset(core_reset),
++`else
+       .reset(RESET),
++`endif
+       .clocks_ready(pll_core_locked && pll_video_locked),
+       .request_crt(requested_crt_video),
+       .video_vblank(source_vblank),
+@@ -331,9 +379,17 @@ module emu (
+       .clk_sys_99_287(clk_sys_99_287),
+       .clk_vid_33_095(clk_sys_99_287),
+ 
++`ifdef MISTER_DE25
++      .clk_sdram_ph(clk_sdram_ph),
++
++      .reset(core_reset || ioctl_download || ~has_rom || external_reset || hps_buttons[1]),
++      .video_blank(core_reset || ~has_rom || external_reset || hps_buttons[1]),
++      .pll_core_locked(core_locked_s[1]),
++`else
+       .reset(RESET || ioctl_download || ~has_rom || external_reset || hps_buttons[1]),
+       .video_blank(RESET || ~has_rom || external_reset || hps_buttons[1]),
+       .pll_core_locked(pll_core_locked),
++`endif
+ 
+       .button_a(joystick_0[5]),
+       .button_b(joystick_0[4]),
+@@ -384,7 +440,11 @@ module emu (
+       .debug_video(debug_video),
+       .debug_view(debug_view),
+       .debug_freeze(debug_freeze),
++`ifdef MISTER_DE25
++      .debug_clear(core_reset || (ioctl_download && !prev_ioctl_download) || external_reset || hps_buttons[1]),
++`else
+       .debug_clear(RESET || (ioctl_download && !prev_ioctl_download) || external_reset || hps_buttons[1]),
++`endif
+ 
+       .SDRAM_A(SDRAM_A),
+       .SDRAM_BA(SDRAM_BA),

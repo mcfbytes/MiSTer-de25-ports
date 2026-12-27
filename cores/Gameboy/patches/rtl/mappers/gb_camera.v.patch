@@ -1,0 +1,62 @@
+diff --git a/rtl/mappers/gb_camera.v b/rtl/mappers/gb_camera.v
+index 6fd231ef3b85349e951600d784b12f4861f8e9a5..0af07accde1013a1d48edc0b5bd1c95b3cc471d9 100644
+--- a/rtl/mappers/gb_camera.v
++++ b/rtl/mappers/gb_camera.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module gb_camera (
+ 	input         enable,
+ 	input         reset,
+@@ -7,7 +8,7 @@ module gb_camera (
+ 
+ 	input         savestate_load,
+ 	input  [15:0] savestate_data,
+-	inout  [15:0] savestate_back_b,
++	`MAPPER_INOUT  [15:0] savestate_back_b,
+ 
+ 	input   [3:0] ram_mask,
+ 	input   [8:0] rom_mask,
+@@ -20,16 +21,16 @@ module gb_camera (
+ 	input         cart_rd,
+ 	input         cart_wr,
+ 	input   [7:0] cart_di,
+-	inout         cart_oe_b,
++	`MAPPER_INOUT         cart_oe_b,
+ 
+ 	input         cram_rd,
+ 	input   [7:0] cram_di,
+-	inout   [7:0] cram_do_b,
+-	inout  [16:0] cram_addr_b,
++	`MAPPER_INOUT   [7:0] cram_do_b,
++	`MAPPER_INOUT  [16:0] cram_addr_b,
+ 
+-	inout  [22:0] mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT  [22:0] mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -40,13 +41,13 @@ wire ram_enabled;
+ wire has_battery;
+ wire [15:0] savestate_back;
+ 
+-assign mbc_addr_b       = enable ? mbc_addr       : 23'hZ;
+-assign cram_do_b        = enable ? cram_do        :  8'hZ;
+-assign cram_addr_b      = enable ? cram_addr      : 17'hZ;
+-assign cart_oe_b        = enable ? cart_oe        :  1'hZ;
+-assign ram_enabled_b    = enable ? ram_enabled    :  1'hZ;
+-assign has_battery_b    = enable ? has_battery    :  1'hZ;
+-assign savestate_back_b = enable ? savestate_back : 16'hZ;
++assign mbc_addr_b       = enable ? mbc_addr       : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b        = enable ? cram_do        :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b      = enable ? cram_addr      : `MAPPER_IDLE0(17'hZ);
++assign cart_oe_b        = enable ? cart_oe        :  `MAPPER_IDLE0(1'hZ);
++assign ram_enabled_b    = enable ? ram_enabled    :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b    = enable ? has_battery    :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b = enable ? savestate_back : `MAPPER_IDLE0(16'hZ);
+ 
+ // --------------------- CPU register interface ------------------
+ 

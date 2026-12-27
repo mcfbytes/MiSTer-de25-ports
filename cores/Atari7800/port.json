@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Atari7800_MiSTer",
+  "commit": "7bd1fde6a0c17afcbff4c6a22536432bd16d7a29"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "502ad07a637348e2ae0c1a590f8743c1c978ebab"
+}

@@ -1,0 +1,27 @@
+diff --git a/rtl/Pokey/pokey_pots.sv b/rtl/Pokey/pokey_pots.sv
+index 825ad795874c1fb49e5397c5585a5c05c9d30faa..64970523465e7a30e43a1cdeeb2894fdd61d597c 100644
+--- a/rtl/Pokey/pokey_pots.sv
++++ b/rtl/Pokey/pokey_pots.sv
+@@ -176,6 +176,10 @@ module pokey_pots (
+ 
+ 	wire [7:0] cnt_q, cnt_q_n, cnt_bor, cnt_cr;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire pot_clk;
++`endif
+ 	assign cnt_cr[0]   = pot_clk;
+ 	assign cnt_cr[3:1] = cnt_bor[2:0];
+ 	assign cnt_cr[4]   = pot_clk & ~cnt_q[0] & ~cnt_q[1]     // look-ahead line
+@@ -200,7 +204,11 @@ module pokey_pots (
+ 	wire scan_end = ~(cnt_q_n[0] | cnt_q_n[1] | cnt_q  [2] | cnt_q_n[3] |
+ 	                  cnt_q_n[4] | cnt_q  [5] | cnt_q  [6] | cnt_q  [7]);
+ 
++`ifdef MISTER_DE25
++	assign pot_clk = fast_scan ? ph2_en : clk15_en;
++`else
+ 	wire pot_clk = fast_scan ? ph2_en : clk15_en;
++`endif
+ 
+ 	always_ff @(posedge clk)
+ 		if (pot_preset)

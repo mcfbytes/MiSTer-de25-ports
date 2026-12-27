@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Aquarius_MISTer",
+  "commit": "78a8a44488a8b9b9e8715d591e57a9355c981361"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "dd20f78cbb56b193a1c060d320345c33f2cd8d6c"
+}

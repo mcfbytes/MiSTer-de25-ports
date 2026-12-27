@@ -1,0 +1,16 @@
+diff --git a/rtl/periph/mc146818a.v b/rtl/periph/mc146818a.v
+index f3cc481f2f774fd6837e3733e83b63fb38a8e8e2..6e40aafade54fbc3fab6ad5dc7b44a98dc7eb89c 100644
+--- a/rtl/periph/mc146818a.v
++++ b/rtl/periph/mc146818a.v
+@@ -237,7 +237,11 @@ always @(posedge CLK) begin
+ end
+ 
+ // 50 Bytes of General Purpose RAM
++`ifdef MISTER_DE25
++dpram #(.DATAWIDTH(8), .ADDRWIDTH(8), .MEM_INIT_FILE("de25/rtl/CMOS.hex"), .TWO_WRITERS(1)) CMOS
++`else
+ dpram #(.DATAWIDTH(8), .ADDRWIDTH(8), .MEM_INIT_FILE("rtl/periph/CMOS.mif")) CMOS
++`endif
+ (
+   .clock      (CLK),
+   .address_a  (A),

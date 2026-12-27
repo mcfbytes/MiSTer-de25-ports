@@ -1,0 +1,20 @@
+diff --git a/rtl/studio2_input_mapping.svh b/rtl/studio2_input_mapping.svh
+index 3471db1125527f58bf8e83a4a4100f1fdcbe7bd2..a2dd5e66355d9356743020f25d057cb0b77e9c07 100644
+--- a/rtl/studio2_input_mapping.svh
++++ b/rtl/studio2_input_mapping.svh
+@@ -544,8 +544,14 @@ always @* begin
+ 		directB[dk] = joystick_0[18+dk] | joystick_1[18+dk];
+ 	end
+ end
++`ifdef MISTER_DE25
++assign     start_press = joystick_0[6] | joystick_1[6];
++assign     active_start_key =
++`else
+ wire       start_press = joystick_0[6] | joystick_1[6];
+-wire [3:0] active_start_key = (profile == MAP_TENNIS) ? 4'd1
++wire [3:0] active_start_key =
++`endif
++(profile == MAP_TENNIS) ? 4'd1
+ 	                         : cart_s3_menu ? 4'd1
+ 	                         : ((profile == MAP_VIS_ART) && no_cart && builtin_sel) ? builtin_start_key
+ 	                         : no_cart ? ((profile == MAP_ART) ? 4'd1 : resident_start_key)

@@ -1,0 +1,356 @@
+diff --git a/QL.sv b/QL.sv
+index a77426fdea1cea806b6da8e41f75de056c81aeca..9b6587bb00d392f43f87c424d2c62d8e9500a5d7 100644
+--- a/QL.sv
++++ b/QL.sv
+@@ -25,6 +25,45 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire        ioctl_download;
++wire [15:0] ioctl_data;
++wire [31:0] status;
++wire mdv_led;
++reg sd_act;
++integer timeout = 0;             // its value was given inside an always block: Pro applies that on every clock
++wire [1:0] ar;
++reg [1:0] ram_cfg;
++wire clk_sys;
++wire HBlank, VBlank, ce_pix;
++wire sd_phys_cs;
++reg rom_shadow;
++wire rom_shadow_read;
++wire rom_shadow_write;
++wire rom_download;
++wire [14:0] video_addr;
++wire qimi_irq;
++wire cpu_rd;
++wire cpu_wr;
++wire cpu_io;
++wire ql_io;
++wire cpu_ram;
++wire cpu_rom;
++wire cpu_os_rom;
++wire gc_io;
++wire gc_ram1;
++wire gc_ram2;
++wire [23:0] cpu_addr;
++wire [15:0] cpu_dout;
++wire [1:0] cpu_ipl;
++wire cpu_uds;
++wire cpu_lds;
++wire cpu_as;
++wire cpu_rw;
++wire sdram_ready;
++wire reset;
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+@@ -56,7 +95,11 @@ video_freak video_freak
+ /////////////////  CONFIGURATION  /////////////////
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"QL;", `SYS_LW_CAPS ";",
++`else
+ 	"QL;;",
++`endif
+ 	"SC0,WIN,Mount HD image;",	
+ 	"-;",
+ 	"F2,MDV,Load MDV image;",
+@@ -85,22 +128,36 @@ wire [1:0] cpu_speed = status[8:7];
+ wire [1:0] scale = status[10:9];
+ wire ql_mode = cpu_speed == 2'b00;
+ wire gc_en = ram_cfg == 2'b11;
++`ifdef MISTER_DE25
++assign ar = status[12:11];
++`else
+ wire [1:0] ar = status[12:11];
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [1:0] ram_cfg;			// 00 = 128k, 01 = 640k, 10 = 896k, 11 = 4096k
++`endif
+ always @(posedge clk_sys) if (reset) ram_cfg <= status[5:4];
+ 
+ 
+ /////////////////  CLOCKS  ////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire pll_locked;
++`ifdef MISTER_DE25
++wire clk_sdram;
++`endif
+ 
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+ 	.rst(0),
+ 	.outclk_0(clk_sys),						// System clock
++`ifdef MISTER_DE25
++	.outclk_1(clk_sdram),					// the same clock at SDRAM_CLK's phase (de25/core_mhz)
++`endif
+ 	.locked(pll_locked)
+ );
+ 
+@@ -191,6 +248,16 @@ begin
+ 	{ce_11m, cnt_11m} <= cnt_11m + FRACT_11M;
+ end
+ 
++`ifdef MISTER_DE25
++// The QL clock's own tick, which runs through reset: there ce_131k stands at 1 and would run the clock 640 times too fast
++reg [9:0] div_rtc = 0;
++reg       ce_rtc = 0;
++always @(posedge clk_sys) begin
++	div_rtc <= (div_rtc == DIV_131k - 1) ? 10'd0 : div_rtc + 10'd1;
++	ce_rtc <= (div_rtc == 0);
++end
++
++`endif
+ //////////////// QL RAM timing ////////////////////
+ 
+ wire ram_delay_dtack;
+@@ -202,16 +269,22 @@ ql_timing ql_timing(
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire [15:0] joystick_0, joystick_1;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_dout = {ioctl_data[7:0], ioctl_data[15:8]};
++`ifndef MISTER_DE25
+ wire [15:0] ioctl_data;
++`endif
+ reg         ioctl_wait = 0;
+ 
+ wire [31:0] sd_lba;
+@@ -282,7 +355,11 @@ wire sd_clk;
+ wire sd_mosi;
+ wire sd_miso = sd_phys_cs? vsd_miso: SD_MISO;
+ wire sd_cs1, sd_cs2;
++`ifdef MISTER_DE25
++assign sd_phys_cs = vsd_sel? sd_cs2: sd_cs1;
++`else
+ wire sd_phys_cs = vsd_sel? sd_cs2: sd_cs1;	// Physical SD as card2 if vitual SD is enabled
++`endif
+ 
+ sd_card #(.WIDE(1)) sd_card
+ (
+@@ -329,11 +406,15 @@ qlromext qlromext
+ 
+ 
+ // SD led
++`ifndef MISTER_DE25
+ reg sd_act;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg old_mosi, old_miso;
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
++`endif
+ 
+ 	old_mosi <= sd_mosi;
+ 	old_miso <= sd_miso;
+@@ -350,9 +431,21 @@ end
+ /////////////////  RESET  /////////////////////////
+ 
+ reg [11:0] reset_cnt;
++`ifdef MISTER_DE25
++assign reset = (reset_cnt != 0);
++
++// RESET and the PLL's locked are asynchronous to clk_sys: two flops for both
++reg [1:0] run_s = 0;
++always @(posedge clk_sys) run_s <= {run_s[0], pll_locked & ~RESET};
++`else
+ wire reset = (reset_cnt != 0);
++`endif
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	if(!run_s[1] || buttons[1] || osd_reset || !sdram_ready || rom_download)
++`else
+ 	if(RESET || buttons[1] || osd_reset || !pll_locked || rom_download)
++`endif
+ 		reset_cnt <= 12'hfff;
+ 	else if(ce_bus_p && reset_cnt != 0)
+ 		reset_cnt <= reset_cnt - 1'd1;
+@@ -376,6 +469,10 @@ sdram sdram
+ 
+    // system interface
+    .clk		( clk_sys      ),
++`ifdef MISTER_DE25
++	.clk_ph	( clk_sdram    ),
++	.ready	( sdram_ready  ),
++`endif
+ 	.refresh	( ce_131k		),
+    .init  	( !pll_locked  ),
+ 
+@@ -393,9 +490,14 @@ sdram sdram
+ //////////////  GoldCard registers  ///////////////
+ 
+ // GoldCard style ROM shadow RAM
++`ifdef MISTER_DE25
++assign rom_shadow_read = cpu_rd && cpu_os_rom && rom_shadow;
++assign rom_shadow_write = cpu_as && !cpu_rw && cpu_os_rom && !rom_shadow;
++`else
+ reg rom_shadow;
+ wire rom_shadow_read = cpu_rd && cpu_os_rom && rom_shadow;
+ wire rom_shadow_write = cpu_as && !cpu_rw && cpu_os_rom && !rom_shadow;
++`endif
+ 
+ always @(posedge clk_sys)
+ begin
+@@ -412,7 +514,11 @@ end
+ 
+ //////////////////  ROM  //////////////////////////
+ 
++`ifdef MISTER_DE25
++assign rom_download = ioctl_download && (!ioctl_index || ioctl_index == ROM_IOCTL_INDEX);
++`else
+ wire rom_download = ioctl_download && (!ioctl_index || ioctl_index == ROM_IOCTL_INDEX);
++`endif
+ wire rom_ioctl_write = ioctl_wr && (!ioctl_index || ioctl_index == ROM_IOCTL_INDEX);
+ 
+ wire [15:0] ql_rom_dout;
+@@ -459,7 +565,9 @@ dpram #(15) vram
+ 
+ wire video_r, video_g, video_b;
+ wire HS, VS;
++`ifndef MISTER_DE25
+ wire HBlank, VBlank, ce_pix;
++`endif
+ 
+ reg HSync, VSync;
+ always @(posedge CLK_VIDEO) begin
+@@ -484,7 +592,9 @@ video_mixer #(.HALF_DEPTH(1), .GAMMA(1)) video_mixer
+ 	.B({4{video_b}})
+ );
+ 
++`ifndef MISTER_DE25
+ wire [14:0] video_addr;
++`endif
+ 
+ // The zx8301 has only one write-only register at $18063
+ wire zx8301_ce = ql_io && ({cpu_addr[6:5], cpu_addr[1]} == 3'b111) && cpu_wr && cpu_lds;
+@@ -539,7 +649,9 @@ assign AUDIO_R = {15{audio}};
+ assign AUDIO_S = 0;
+ assign AUDIO_MIX = 0;
+ 
++`ifndef MISTER_DE25
+ wire mdv_led;
++`endif
+ 
+ zx8302 zx8302
+ (
+@@ -557,7 +669,11 @@ zx8302 zx8302
+ 	.cep          ( ce_bus_p     ),
+ 	.cen          ( ce_bus_n     ),
+ 
++`ifdef MISTER_DE25
++	.ce_131k      ( ce_rtc       ),
++`else
+ 	.ce_131k      ( ce_131k      ),
++`endif
+ 	.rtc_data     ( TIMESTAMP    ),
+ 
+ 	.cpu_sel      ( zx8302_sel   ),
+@@ -589,7 +705,9 @@ zx8302 zx8302
+ // qimi is at 1bfxx
+ wire qimi_sel = cpu_io && ql_io && (cpu_addr[13:8] == 6'b111111);
+ wire [7:0] qimi_data;
++`ifndef MISTER_DE25
+ wire qimi_irq;
++`endif
+ 	
+ qimi qimi
+ (
+@@ -619,24 +737,46 @@ wire [23:0] cpu_addr_mask =
+ 							  24'h7FFFFF;		// Wrap address space at 8MB (4MB RAM + extended I/O space)
+ 
+ // Address decoding
++`ifdef MISTER_DE25
++assign cpu_rd = cpu_as &&  cpu_rw && (cpu_uds || cpu_lds);
++assign cpu_wr = cpu_as && !cpu_rw && (cpu_uds || cpu_lds);
++assign cpu_io = cpu_rd || cpu_wr;
++assign ql_io = {cpu_addr[23:14], 2'b00} == 12'h018;
++`else
+ wire cpu_rd   = cpu_as &&  cpu_rw && (cpu_uds || cpu_lds);
+ wire cpu_wr   = cpu_as && !cpu_rw && (cpu_uds || cpu_lds);
+ wire cpu_io   = cpu_rd || cpu_wr;
+ wire ql_io    = {cpu_addr[23:14], 2'b00} == 12'h018; 							// internal IO 	$18000-$1bfff
++`endif
+ wire cpu_bram = cpu_addr[23:17] == 5'b00001; 	       						// 128k RAM   		$20000-$3ffff
+ wire cpu_ram512 = ram_512 && !cpu_addr[23:20] && ^cpu_addr[19:18];		// ExtRAM 512k  	$40000-$bffff
+ wire cpu_ram768 = ram_768 && !cpu_addr[23:20] && |cpu_addr[19:18];		// ExtRAM 768k		$40000-$fffff
+ wire cpu_ram4k  = ram_4k  && !cpu_addr[23:22] && |cpu_addr[21:18];		// ExtRAM 4096k	$40000-$3fffff
+ wire cpu_xram = cpu_ram512 || cpu_ram768 || cpu_ram4k;						// ExtRAM 512k/768k/4096k
++`ifdef MISTER_DE25
++assign cpu_ram = (cpu_bram || cpu_xram || gc_ram1 || gc_ram2);
++assign cpu_rom = cpu_addr[23:16] == 8'h00;
++`else
+ wire cpu_ram  = (cpu_bram || cpu_xram || gc_ram1 || gc_ram2);				// any RAM
+ wire cpu_rom  = cpu_addr[23:16] == 8'h00;	 										// 64k     ROM $0000-$ffff
++`endif
+ wire cpu_ext_rom = {cpu_addr[23:14], 2'b00} == 12'h00C;						// 16k ext ROM $c000-$ffff
++`ifdef MISTER_DE25
++assign cpu_os_rom = cpu_rom && !cpu_ext_rom;
++`else
+ wire cpu_os_rom  = cpu_rom && !cpu_ext_rom;										// 48k OS  ROM $0000-$bfff
++`endif
+ 
+ // Additional (Super)GoldCard spaces
++`ifdef MISTER_DE25
++assign gc_io = gc_en && ({cpu_addr[23:8]} == 16'h01C0);
++assign gc_ram1 = gc_en && {cpu_addr[23:15], 3'b000} == 12'h010;
++assign gc_ram2 = gc_en && {cpu_addr[23:14], 2'b00} == 12'h01C && !gc_io;
++`else
+ wire gc_io  = gc_en && ({cpu_addr[23:8]} == 16'h01C0);						// GoldCard IO $1c000-$1c0ff
+ wire gc_ram1 = gc_en && {cpu_addr[23:15], 3'b000} == 12'h010;				// 32kb additional SuperGoldCard RAM $10000-$17fff
+ wire gc_ram2 = gc_en && {cpu_addr[23:14], 2'b00} == 12'h01C && !gc_io; 	// 16kb additional SuperGoldCard RAM $1c100-$1ffff
++`endif
+ wire gc_boot_rom = gc_en && cpu_addr[23:16] == 8'h04;							// Another copy of the boot ROM $040000-$04ffff
+ wire gc_os_rom = gc_en && cpu_addr[23:16] == 8'h40;							// SuperGoldCard copy of QL ROM $400000-$40ffff
+ //wire gc_ext_io = gc_en && {cpu_addr[23:18], 2'b00} == 8'h4c;				// SuperGoldCard extended I/O $4c0000-$4fffff
+@@ -694,16 +834,29 @@ wire cpu_dtack =
+ //end
+ 
+ wire [23:1] cpu_addr16;
++`ifdef MISTER_DE25
++assign cpu_addr = {cpu_addr16, !cpu_uds && cpu_lds} & cpu_addr_mask;
++`else
+ wire [23:0] cpu_addr = {cpu_addr16, !cpu_uds && cpu_lds} & cpu_addr_mask;
+ wire [15:0] cpu_dout;
+ wire [1:0] cpu_ipl;
++`endif
+ wire cpu_uds_n;
+ wire cpu_lds_n;
++`ifdef MISTER_DE25
++assign cpu_uds = !cpu_uds_n;
++assign cpu_lds = !cpu_lds_n;
++`else
+ wire cpu_uds = !cpu_uds_n;
+ wire cpu_lds = !cpu_lds_n;
++`endif
+ wire cpu_as_n;
++`ifdef MISTER_DE25
++assign cpu_as = !cpu_as_n;
++`else
+ wire cpu_as = !cpu_as_n;
+ wire cpu_rw;
++`endif
+ wire [2:0] cpu_fc;
+ wire cpu_int_ack = &cpu_fc;
+ 

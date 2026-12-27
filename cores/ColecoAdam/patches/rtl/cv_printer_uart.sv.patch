@@ -1,0 +1,28 @@
+diff --git a/rtl/cv_printer_uart.sv b/rtl/cv_printer_uart.sv
+index ba1d364116e5d89ba4e1f124eba01dc46dc87a64..0d02060731a0113b2ca61a4371b70bb4cf7ddb3c 100644
+--- a/rtl/cv_printer_uart.sv
++++ b/rtl/cv_printer_uart.sv
+@@ -61,7 +61,11 @@ module cv_printer_uart
+   logic [31:0]        acc;
+   logic               tick;
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk) begin // an initial block sets some of these too: always_ff forbids that
++`else
+   always_ff @(posedge clk) begin
++`endif
+     tick <= '0;
+     if (!active) begin
+       acc <= '0;
+@@ -77,7 +81,11 @@ module cv_printer_uart
+   logic [8:0]         shift;
+   logic [3:0]         bits_left;
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk) begin // an initial block sets some of these too: always_ff forbids that
++`else
+   always_ff @(posedge clk) begin
++`endif
+     avail <= !empty;
+     if (wr && active && !full) wp <= wp + 1'b1;
+ 

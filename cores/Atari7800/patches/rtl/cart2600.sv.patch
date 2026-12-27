@@ -1,0 +1,74 @@
+diff --git a/rtl/cart2600.sv b/rtl/cart2600.sv
+index 1e2d72458356736048137ad795141b12a7a63fa7..1117fd551c8fb39170d8867fe0ec4d00e8b9684e 100644
+--- a/rtl/cart2600.sv
++++ b/rtl/cart2600.sv
+@@ -1,6 +1,9 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2019-2026 Jamie Blanks
+ 
++`ifdef MISTER_DE25
++import a78_banks_pkg::*;
++`endif
+ module cart2600
+ (
+ 	// Physical Pins
+@@ -99,6 +102,15 @@ module cart2600
+ 	input           state_ready,
+ 	output          state_commit,
+ 
++`ifdef MISTER_DE25
++	output          ln_en,      // a mapper with an ARM is selected
++	output          ln_req,     // its ROM lines from the SDRAM
++	output  [19:2]  ln_addr,
++	output   [5:0]  ln_ord,
++	input           ln_tog,
++	input   [31:0]  ln_w0,
++	input   [31:0]  ln_w1,
++`endif
+ 	// The 6507 is held while either of these runs; the core gates its clock.
+ 	output          arm_call_busy,
+ 	output          arm_dma_busy,
+@@ -144,6 +156,10 @@ module cart2600
+ 	logic [18:0] rom_mask;
+ 
+ 	assign rom_mask = rom_size[18:0] - 1'd1;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire address_change;
++`endif
+ 	assign rom_read = mapper == BANKAR ? ar_read : ~address_change;
+ 	wire is_bad_game = mapper == BANKELF ||
+ 		(mapper == BANKBUS && mapper_revision == 3'd0);
+@@ -220,7 +236,11 @@ module cart2600
+ 	// occur just before or just after phi2 on a real system. On some 7800 systems, A12 is delayed
+ 	// in an atypical way causing this to trigger incorrectly for some games, however this
+ 	// design does not reproduce that issue.
++`ifdef MISTER_DE25
++	assign address_change = old_ain != a_in;
++`else
+ 	wire address_change = old_ain != a_in;
++`endif
+ 
+ 	// A Harmony/Melody powers up in a boot stub that serves ROM and ignores
+ 	// hotspots and registers until the 6507 is running cartridge code. On a
+@@ -436,6 +456,10 @@ module cart2600
+ 		.load_wait,
+ 		.clk_arm,
+ 		.reset_arm,
++`ifdef MISTER_DE25
++		.rom_store_en    (ln_en),
++		.ln_req, .ln_addr, .ln_ord, .ln_tog, .ln_w0, .ln_w1,
++`endif
+ 		.shadow_ready    (arm_shadow_ready),
+ 		.mapper_ram_size,
+ 		.dma_request     (arm_dma_request),
+@@ -569,6 +593,9 @@ module cart2600
+ 	assign fa2_nvram_addr = fa2_nvram_addr_raw;
+ 	assign fa2_nvram_wdata = fa2_nvram_wdata_raw;
+ 	assign fa2_nvram_dirty = fa2_nvram_dirty_raw && mapper == BANKFA2;
++`ifdef MISTER_DE25
++	assign ln_en = |init_family;
++`endif
+ 	assign init_family = mapper == BANKDPCP ? 2'd1 :
+ 		(mapper == BANKBUS ? 2'd2 :
+ 		(mapper == BANKCDF ? 2'd3 : 2'd0));

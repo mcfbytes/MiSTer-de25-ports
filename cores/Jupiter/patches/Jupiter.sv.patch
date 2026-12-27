@@ -1,0 +1,111 @@
+diff --git a/Jupiter.sv b/Jupiter.sv
+index d63a61fff1e4797c6c1879cf6abc7c7239bffda9..6d3fcbadfaa79c303e2b1c93659e1daf19a1bd7a 100644
+--- a/Jupiter.sv
++++ b/Jupiter.sv
+@@ -22,11 +22,25 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// above their first use, which Quartus Prime Pro needs; upstream declares them below
++wire [31:0] status;
++wire        ioctl_download, reset;
++wire        hsync, vsync, hblank, vblank;
++`endif
++
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// Unused, but wired to two chips here: idle levels, CKE low.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ 
+ assign LED_USER  = ioctl_download;
+@@ -55,7 +69,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"Jupiter;", `SYS_LW_CAPS ";",
++`else
+ 	"Jupiter;;",
++`endif
+ 	"-;",
+ 	"F,ACE;",
+ 	"-;",
+@@ -76,6 +94,9 @@ wire clk_sys;
+ pll pll
+ (
+ 	.refclk(CLK_50M),
++`ifdef MISTER_DE25
++	.rst(1'b0),
++`endif
+ 	.outclk_0(clk_sys)
+ );
+ 
+@@ -93,13 +114,17 @@ end
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire [15:0] joya, joyb;
+ wire [10:0] ps2_key;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+@@ -136,10 +161,18 @@ reg        loader_en;
+ reg        loader_reset = 0;
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	// no initial values: each is set by the edge that starts a download, before its first use
++	reg [7:0] cnt;
++	reg [1:0] status;
++	reg       old_download;
++	integer   timeout;
++`else
+ 	reg [7:0] cnt = 0;
+ 	reg [1:0] status = 0;
+ 	reg       old_download;
+ 	integer   timeout = 0;
++`endif
+ 
+ 	old_download <= ioctl_download;
+ 	
+@@ -190,7 +223,11 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign reset = RESET | status[0] | buttons[1];
++`else
+ wire reset = RESET | status[0] | buttons[1];
++`endif
+ 
+ wire mic,spk;
+ 
+@@ -215,7 +252,9 @@ assign AUDIO_R = AUDIO_L;
+ assign AUDIO_MIX = 0;
+ assign AUDIO_S = 0;
+ 
++`ifndef MISTER_DE25
+ wire hsync, vsync, hblank, vblank;
++`endif
+ assign CLK_VIDEO = clk_sys;
+ assign VGA_SL = scale ? scale - 1'd1 : 2'd0;
+ assign VGA_F1 = 0;

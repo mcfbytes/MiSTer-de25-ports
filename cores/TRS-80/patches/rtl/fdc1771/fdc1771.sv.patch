@@ -1,0 +1,351 @@
+diff --git a/rtl/fdc1771/fdc1771.sv b/rtl/fdc1771/fdc1771.sv
+index aebd7ae7df0424b0cf2c98caf8344bd18da9dc53..22922ec1f099785cb4ca3d9c1d9df9963467b5ae 100644
+--- a/rtl/fdc1771/fdc1771.sv
++++ b/rtl/fdc1771/fdc1771.sv
+@@ -74,9 +74,15 @@ module fdc1771 (
+ 	output	  [15:0] spare_out,
+ 	
+ 	// status display graphical UI
++`ifdef MISTER_DE25
++	output reg	[3:0] UI_floppy_ready,
++	output reg	[3:0] UI_floppy_read,
++	output reg	[3:0] UI_floppy_write
++`else
+ 	output	[3:0] UI_floppy_ready,
+ 	output	[3:0] UI_floppy_read,
+ 	output	[3:0] UI_floppy_write
++`endif
+ 
+ );
+ 
+@@ -84,8 +90,31 @@ parameter SYS_CLK = 42578000;
+ 
+ // localparam SECTOR_BASE = 1'b0; // number of first sector on track (archie,trs80 0, dos 1) 
+ localparam MAX_TRACK = 8'd250;	// A seek for a track above this will throw RNF
++`ifdef MISTER_DE25
++logic [31:0] sd_lba0 ;
++logic [1:0] sd_lbaOFF ;
++
++// Declared above their first use, which Quartus Prime Pro needs (Warnings 16746 and 16788); upstream declares them below.
++localparam FDC_REG_CMDSTATUS    = 0;
++localparam FDC_REG_TRACK        = 1;
++localparam FDC_REG_SECTOR       = 2;
++localparam FDC_REG_DATA         = 3;
++reg [7:0] track, sector, cmd;
++reg [7:0] data_in, data_out;
++reg cmd_rx, data_in_strobe, data_lost, step_dir;
++reg had_err_2, had_err_4;
++wire cmd_type_1, cmd_type_2, cmd_type_3, cmd_type_4;
++wire fd_doubleside;
++wire [4:0] fd_spt;
++reg step_in, step_out, set_irq_clr;
++wire [15:0] step_delay_ms;
++reg data_transfer_start, data_transfer_done;
++reg [9:0] fifo_cpuptr;
++reg sd_card_write, sd_card_read, sd_card_done;
++`else
+ wire [31:0] sd_lba0 ;
+ wire [1:0] sd_lbaOFF ;
++`endif
+ 
+ 
+ wire SECTOR_BASE = spt9 ; // if CP/M sectorbase=1
+@@ -133,6 +162,33 @@ always @(posedge clk_sys) begin
+ end
+ 
+ // Rework this to be generic
++`ifdef MISTER_DE25
++// sd_lba_now follows the CPU's track and sector registers; the host gets sd_lba, which holds from request to answer
++logic [31:0] sd_lba_now;
++reg   [3:0] sd_drv;
++always @(*) begin
++	sd_lba0 = ((fd_spt*track[7:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + (sector[4:0] - SECTOR_BASE) ;
++	case(sector_size_code)
++		// CP/M - 128 bytes
++		2'b00: begin
++					sd_lba_now = {2'b00, sd_lba0[31:2]} ;
++					sd_lbaOFF = sd_lba0[1:0] ;
++				 end
++		// TRS-80 - 256 bytes
++		2'b01: begin
++					sd_lba_now = {1'b0, sd_lba0[31:1]} ;
++					sd_lbaOFF = {1'b0, sd_lba0[0]} ;
++				 end
++		// Atari ST - 1024 bytes
++		// 2'b11: sd_lba_now = {(16'd0 + (fd_spt*track[6:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + sector[4:0], s_odd };
++		// Other
++		default: begin
++						sd_lba_now = sd_lba0 ;
++						sd_lbaOFF = 2'b00 ;
++					end
++	endcase
++end
++`else
+ always @(*) begin
+ 	sd_lba0 = ((fd_spt*track[7:0]) << fd_doubleside) + (floppy_side ? 5'd0 : fd_spt) + (sector[4:0] - SECTOR_BASE) ;
+ 	case(sector_size_code)
+@@ -155,6 +211,7 @@ always @(*) begin
+ 					end
+ 	endcase
+ end
++`endif
+ 
+ reg [3:0] floppy_ready = 0;
+ 
+@@ -184,7 +241,11 @@ reg  [22:0] mounted_size[4] ; // size of mounted image per slot, in sectors
+ reg   [4:0] image_spt; // sectors/track
+ reg   [9:0] image_gap_len;
+ reg         image_doubleside;
++`ifdef MISTER_DE25
++logic [1:0] image_hd ;
++`else
+ wire [1:0] image_hd ; //img_size[20];
++`endif
+ 
+ always @(*) begin
+ //	if (sector_size_code == 3) begin
+@@ -325,7 +386,11 @@ end
+ // -------------------------------------------------------------------------
+ // ------------------------------- floppy 0 --------------------------------
+ // -------------------------------------------------------------------------
++`ifdef MISTER_DE25
++logic index_set ;
++`else
+ wire index_set ;
++`endif
+ 
+ wire fd0_index;
+ wire fd0_ready;
+@@ -553,13 +618,21 @@ wire [22:0] mntd_size = (!floppy_drive[0])?mounted_size[0]:
+                        23'd0;							  
+ 							  
+ 							  
++`ifdef MISTER_DE25
++assign fd_doubleside =  image_doubleside ;
++`else
+ wire fd_doubleside =  image_doubleside ;
++`endif
+ // wire fd_doubleside =   (!floppy_drive[0])?doubleside[0]:
+ //							  (!floppy_drive[1])?doubleside[1]:
+ //							  (!floppy_drive[2])?doubleside[2]:
+ //								doubleside[3];
+ 								
++`ifdef MISTER_DE25
++assign fd_spt =  image_spt ;
++`else
+ wire [4:0]  fd_spt =  image_spt ;
++`endif
+ //wire [4:0]  fd_spt =   (!floppy_drive[0])?spt[0]:
+ //								(!floppy_drive[1])?spt[1]:
+ //								(!floppy_drive[2])?spt[2]:
+@@ -582,7 +655,9 @@ wire fd_track0 = (fd_track == 0);
+ //reg [3:0] motor_timeout_index /* verilator public */;
+ reg indexD;
+ reg busy /* verilator public */;
++`ifndef MISTER_DE25
+ reg step_in, step_out;
++`endif
+ //reg [3:0] motor_spin_up_sequence /* verilator public */;
+ 
+ // consider spin up done either if the motor is not supposed to spin at all or
+@@ -592,7 +667,11 @@ reg step_in, step_out;
+ // ---------------------------- step handling ------------------------------
+ // Moved to Floppy.v
+ // the step rate is only valid for command type I
++`ifdef MISTER_DE25
++assign step_delay_ms = 
++`else
+ wire [15:0] step_delay_ms = 
++`endif
+            (cmd[1:0]==2'b00) ? 16'd6:   // 12ms
+            (cmd[1:0]==2'b01) ? 16'd6:   // 12ms
+            (cmd[1:0]==2'b10) ? 16'd12:   // 20ms
+@@ -614,7 +693,9 @@ reg sector_not_found;
+ // Status fields that change based on DAM and 
+ wire sector_read = cmd[7:5] == 3'b100 ? 1'b1 : 1'b0;
+ // wire sector_write = cmd[7:5] == 3'b101 ? 1'b1 : 1'b0;
++`ifndef MISTER_DE25
+ reg set_irq_clr;
++`endif
+ reg notready_wait;
+ reg [1:0] seek_state /* synthesis keep */;
+ reg read_bf_write;
+@@ -801,7 +882,11 @@ always @(posedge clk_sys) begin
+ 					end else begin
+ 						if(cmd[7:5] == 3'b100) begin
+ 						   // RNF if sector incorrect OR track not aligned OR lba past EOF
++`ifdef MISTER_DE25
++							if (((sector - SECTOR_BASE) >= fd_spt) || (track != fd_track) || (sd_lba_now[22:0] >= mntd_size) ) begin
++`else
+ 							if (((sector - SECTOR_BASE) >= fd_spt) || (track != fd_track) || (sd_lba[22:0] >= mntd_size) ) begin
++`endif
+ 								// wait 5 rotations (1 sec) before setting RNF
+ 								sector_not_found <= 1'b1;  // FLYNN test with 100ms, because motor will turn off before this ends, which is bad.
+ 								delay_cnt <= 24'd100 * CLK_EN;
+@@ -928,14 +1013,18 @@ end
+ 
+ // floppy delivers data at a floppy generated rate (usually 250kbit/s), so the start and stop
+ // signals need to be passed forth and back from cpu clock domain to floppy data clock domain
++`ifndef MISTER_DE25
+ reg data_transfer_start;
+ reg data_transfer_done;
++`endif
+ 
+ // ==================================== FIFO ==================================
+ 
+ // 0.5/1 kB buffer used to receive a sector as fast as possible from from the io
+ // controller. The internal transfer afterwards then runs at 250000 Bit/s
++`ifndef MISTER_DE25
+ reg  [9:0] fifo_cpuptr;
++`endif
+ wire [7:0] fifo_q;
+ // reg        s_odd; //odd sector
+ reg  [8:0] fifo_sdptr;
+@@ -972,9 +1061,11 @@ localparam SD_READ = 1;
+ localparam SD_WRITE = 2;
+ 
+ reg [1:0] sd_state;
++`ifndef MISTER_DE25
+ reg       sd_card_write;
+ reg       sd_card_read;
+ reg       sd_card_done;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg sd_ackD;
+@@ -993,24 +1084,56 @@ always @(posedge clk_sys) begin
+ 		// s_odd <= 1'b0;
+ 		if (~sd_card_readD & sd_card_read) begin
+ 			sd_rd <= ~{  floppy_drive[3], floppy_drive[2], floppy_drive[1], floppy_drive[0] };
++`ifdef MISTER_DE25
++			sd_lba <= sd_lba_now;
++			sd_drv <= floppy_drive;
++`endif
+ 			sd_state <= SD_READ;
+ 		end
+ 		else if (~sd_card_writeD & sd_card_write) begin
+ 			sd_wr <= ~{ floppy_drive[3], floppy_drive[2], floppy_drive[1], floppy_drive[0] };
++`ifdef MISTER_DE25
++			sd_lba <= sd_lba_now;
++			sd_drv <= floppy_drive;
++`endif
+ 			sd_state <= SD_WRITE;
+ 		end
+ 	end
+ 
+ 	SD_READ:
+ 	if (sd_ackD & ~sd_ack) begin
++`ifdef MISTER_DE25
++		// the command was replaced while its block was on the way: ask for the new one, if its drive is there to answer
++		if (sd_card_read && floppy_present && (sd_lba != sd_lba_now || sd_drv != floppy_drive)) begin
++			sd_rd <= ~floppy_drive;
++			sd_lba <= sd_lba_now;
++			sd_drv <= floppy_drive;
++			sd_state <= SD_READ;
++		end else begin
++`endif
+ 		sd_state <= SD_IDLE;
+ 		sd_card_done <= 1; // to be on the safe side now, can be issued earlier
++`ifdef MISTER_DE25
++		end
++`endif
+ 	end
+ 
+ 	SD_WRITE:
+ 	if (sd_ackD & ~sd_ack) begin
++`ifdef MISTER_DE25
++		// a new command waits for its block: this answer is not that block
++		if (sd_card_read && floppy_present) begin
++			sd_rd <= ~floppy_drive;
++			sd_lba <= sd_lba_now;
++			sd_drv <= floppy_drive;
++			sd_state <= SD_READ;
++		end else begin
++`endif
+ 		sd_state <= SD_IDLE;
+ 		sd_card_done <= 1;
++`ifdef MISTER_DE25
++		end
++`endif
+ 	end
+ 
+ 	default: ;
+@@ -1157,7 +1280,12 @@ begin
+ // 	Symptom : command 'BOOT' in a DO JCL file gets to non-disk "READY?" state reboot, because @ addr X'696' the status @37EC is 
+ //    checked to be 0xFF or 0x00 (A+1<2 : add a,1;cp A,2;jp c,0x75), and it pretty well could happend in normal operation
+ //    So we need to make sure the status never gets to be all zeroes. I am just surprised that it is suffisant to do so in cmd_type_1 state
++`ifdef MISTER_DE25
++			// from the sources of s1, s2, s4 and s6, which this block sets further down
++			s5 = fd_HLD || ~(!fd_index || fd_track0 || !floppy_present || RNF || floppy_write_protected || s7);
++`else
+ 			s5 = fd_HLD || ~(s1||s2||s4||s6||s7);   	// LDOS fix and more ROM BOOT fix if jmp 0 done from an non-reset state.
++`endif
+ 			s2 = fd_track0;
+ 			s1 = ~fd_index;
+ 		end
+@@ -1180,25 +1308,38 @@ wire [7:0] status = { s7,
+ 		      s1,
+ 		      s0 }; // busy /* synthesis keep */
+ 
++`ifndef MISTER_DE25
+ reg [7:0] track; /* verilator public */
+ reg [7:0] sector;
+ reg [7:0] data_in;
+ reg [7:0] data_out;
+ 
+ reg step_dir;
++`endif
+ //reg motor_on /* verilator public */ = 1'b0;
++`ifndef MISTER_DE25
+ reg data_lost;
++`endif
+ 
+ // ---------------------------- command register -----------------------   
++`ifdef MISTER_DE25
++assign cmd_type_1 = (cmd[7] == 1'b0);
++assign cmd_type_2 = (cmd[7:6] == 2'b10);
++assign cmd_type_3 = (cmd[7:5] == 3'b111) || (cmd[7:4] == 4'b1100);
++assign cmd_type_4 = (cmd[7:4] == 4'b1101);
++`else
+ reg [7:0] cmd /* verilator public */;
+ wire cmd_type_1 = (cmd[7] == 1'b0);
+ wire cmd_type_2 = (cmd[7:6] == 2'b10);
+ wire cmd_type_3 = (cmd[7:5] == 3'b111) || (cmd[7:4] == 4'b1100);
+ wire cmd_type_4 = (cmd[7:4] == 4'b1101);
++`endif
+ assign fdc_new_command = cmd_rx; //FLYNN cmd_rx_i
+ 
++`ifndef MISTER_DE25
+ reg had_err_2 ;  // debug latch to memorize RNF errors
+ reg had_err_4 ;  // debug latch to memorize SEEK errors
++`endif
+ 
+ // output debugging info
+ assign cmd_out = cmd;
+@@ -1212,10 +1353,12 @@ assign status_out = status;
+ //				sd_card_read, data_transfer_done, data_transfer_can_start, data_transfer_start } ;
+ assign spare_out = { 3'b000, no_contr, had_err_2, had_err_4, controller_type, fd_track != track, drq_count_debug } ;
+ 
++`ifndef MISTER_DE25
+ localparam FDC_REG_CMDSTATUS    = 0;
+ localparam FDC_REG_TRACK        = 1;
+ localparam FDC_REG_SECTOR       = 2;
+ localparam FDC_REG_DATA         = 3;
++`endif
+ 
+ // CPU register read
+ reg fake_index;
+@@ -1239,9 +1382,13 @@ always @(*) begin
+ end
+ 
+ // cpu register write
++`ifndef MISTER_DE25
+ reg cmd_rx /* verilator public */;
++`endif
+ // reg cmd_rx_i;
++`ifndef MISTER_DE25
+ reg data_in_strobe;
++`endif
+ // reg trsdd_enable;	// TRS-Disk Doubler
+ 
+ always @(posedge clk_sys) begin

@@ -1,0 +1,16 @@
+diff --git a/rtl/tape_image.sv b/rtl/tape_image.sv
+index e87f62d0eadad4701094b770f3858fdd4c242bbd..67738c8db2ca557260191f0f1358af31a60ba3bb 100644
+--- a/rtl/tape_image.sv
++++ b/rtl/tape_image.sv
+@@ -572,7 +572,11 @@ module tape_sbuf
+ 	output reg [7:0] q_b
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] ram[512];
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] ram[512];
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (we_a) begin

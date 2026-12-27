@@ -1,0 +1,16 @@
+diff --git a/rtl/vmpeg/fmv/mpeg_timestamp_fifo.sv b/rtl/vmpeg/fmv/mpeg_timestamp_fifo.sv
+index 2923b8b24829a1c1bb2b06bd5f77917f2f0ca4dd..932509403c940bfd5184d0feb0da46ed9160fa87 100644
+--- a/rtl/vmpeg/fmv/mpeg_timestamp_fifo.sv
++++ b/rtl/vmpeg/fmv/mpeg_timestamp_fifo.sv
+@@ -9,7 +9,11 @@ module mpeg_timestamp_fifo (
+     // Output
+     input strobe,
+     output bit valid,
++`ifdef MISTER_DE25
++    output bit signed [32:0] q,
++`else
+     output signed [32:0] q,
++`endif
+     // State
+     output [6:0] cnt
+ );

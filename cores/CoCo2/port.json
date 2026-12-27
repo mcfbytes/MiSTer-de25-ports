@@ -1,0 +1,27 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/CoCo2_MiSTer",
+  "commit": "976a83bb4ff5329a96a31a8d47a277bcd9851c4c"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "8e0dc0b9cadc4f657b2e74ca8d3865255824c9f4",
+ "derived": {
+  "de25/rtl/coco_font.hex": {
+   "from": "rtl/cassetteoverlay/font.hex",
+   "form": "rows",
+   "row": 16,
+   "bits": 8,
+   "size": 2048,
+   "case": "x"
+  },
+  "de25/rtl/coco_cassette.hex": {
+   "from": "rtl/cassetteoverlay/background.hex",
+   "form": "rows",
+   "row": 16,
+   "bits": 8,
+   "size": 2048,
+   "case": "x"
+  }
+ }
+}

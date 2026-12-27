@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/ChannelF_MiSTer",
+  "commit": "173e094ccc1864124e97bccfd54361ac44513dde"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "7430117e458678eeb394d649fa80029cb48397f8"
+}

@@ -1,0 +1,34 @@
+diff --git a/rtl/sdram_cache.sv b/rtl/sdram_cache.sv
+index 8f867fe348f1cbd868f976cd7bc01ec5ccdab7a2..2cf889603e61d5ff6d0f5de6d61d9b47fd3144a0 100644
+--- a/rtl/sdram_cache.sv
++++ b/rtl/sdram_cache.sv
+@@ -105,8 +105,10 @@ module sdram_cache #(
+     genvar gw;
+     generate
+         for (gw = 0; gw < LINE_WORDS; gw = gw + 1) begin : gen_lanes
++`ifndef MISTER_DE25
+             (* ramstyle = "MLAB, no_rw_check" *) reg [7:0] lane_lo [0:LINES-1];
+             (* ramstyle = "MLAB, no_rw_check" *) reg [7:0] lane_hi [0:LINES-1];
++`endif
+ 
+             wire            we_lo = fill_write || (snoop_hit && (wr_word == gw[LW-1:0]) && wr_be[0]);
+             wire            we_hi = fill_write || (snoop_hit && (wr_word == gw[LW-1:0]) && wr_be[1]);
+@@ -114,12 +116,18 @@ module sdram_cache #(
+             wire [7:0]      wd_lo = fill_write ? mem_line[gw*16     +: 8] : wr_data[7:0];
+             wire [7:0]      wd_hi = fill_write ? mem_line[gw*16 + 8 +: 8] : wr_data[15:8];
+ 
++`ifdef MISTER_DE25
++            // the arrays in a module each: an array declared in this loop would become registers (de25/rtl/mlab_a5.sv)
++            a5_mlab #(8, IDXW) lane_lo (.clk(clk), .we(we_lo), .wa(wa), .d(wd_lo), .ra(c_idx), .q(lane_rd[gw][7:0]));
++            a5_mlab #(8, IDXW) lane_hi (.clk(clk), .we(we_hi), .wa(wa), .d(wd_hi), .ra(c_idx), .q(lane_rd[gw][15:8]));
++`else
+             always @(posedge clk) begin
+                 if (we_lo) lane_lo[wa] <= wd_lo;
+                 if (we_hi) lane_hi[wa] <= wd_hi;
+             end
+ 
+             assign lane_rd[gw] = {lane_hi[c_idx], lane_lo[c_idx]};
++`endif
+         end
+     endgenerate
+ 

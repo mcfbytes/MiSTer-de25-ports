@@ -1,0 +1,85 @@
+diff --git a/rtl/video.sv b/rtl/video.sv
+index 06a1196747dc56c5e7fbc7903805ede0078662d9..74ef32033476d34d717571461845e477375608e4 100644
+--- a/rtl/video.sv
++++ b/rtl/video.sv
+@@ -50,14 +50,37 @@ module video
+ 	output        irq2
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro)
++reg         irq = 1'b0;
++reg   [9:0] hc;
++reg   [7:0] vcr;
++reg  [15:0] dots;
++reg         dotm;
++reg  [15:0] pal;
++wire        color;
++wire        screen_bank;
++wire        irq_en;
++wire        full_screen;
++wire  [7:0] scroll;
++wire        sel662;
++wire        sel664;
++
++`endif
+ assign irq2 = irq & irq_en;
++`ifndef MISTER_DE25
+ reg irq = 1'b0;
++`endif
+ 
+ assign vram_addr = {screen_bank, vcr, hc[8:4]};
+ 
++`ifndef MISTER_DE25
+ reg  [9:0] hc;
++`endif
+ reg  [8:0] vc;
++`ifndef MISTER_DE25
+ reg  [7:0] vcr;
++`endif
+ reg  [7:0] hbr;
+ 
+ reg  [2:0] blank_mask;
+@@ -126,8 +149,10 @@ always @(posedge CLK_VIDEO) begin
+ end
+ 
+ wire  [1:0] dotc = dots[1:0];
++`ifndef MISTER_DE25
+ reg  [15:0] dots;
+ reg         dotm;
++`endif
+ 
+ wire [15:0] palettes[16] = '{
+ 	16'h9420, 16'h9BD0, 16'hD640, 16'hB260,
+@@ -160,18 +185,31 @@ video_mixer #(.LINE_LENGTH(520), .HALF_DEPTH(1), .GAMMA(1)) video_mixer
+ 
+ reg  [15:0] reg664      = 'o001330;
+ reg  [15:0] reg662      = 'o045400;
++`ifdef MISTER_DE25
++assign      color       = ~monochome;
++assign      screen_bank = ~bk0010 &  reg662[15];
++assign      irq_en      = ~bk0010 & ~reg662[14];
++assign      full_screen = reg664[9];
++assign      scroll      = reg664[7:0];
++`else
+ reg  [15:0] pal;
+ wire        color       = ~monochome;
+ wire        screen_bank = ~bk0010 &  reg662[15];
+ wire        irq_en      = ~bk0010 & ~reg662[14];
+ wire        full_screen = reg664[9];
+ wire  [7:0] scroll      = reg664[7:0];
++`endif
+ 
+ assign bus_dout = sel664 ? reg664 : 16'd0;
+ assign bus_ack  = bus_stb & (sel664 | sel662);
+ 
++`ifdef MISTER_DE25
++assign sel662  = bus_sync && (bus_addr[15:1] == (16'o177662 >> 1)) && bus_we && !bk0010;
++assign sel664  = bus_sync && (bus_addr[15:1] == (16'o177664 >> 1));
++`else
+ wire sel662  = bus_sync && (bus_addr[15:1] == (16'o177662 >> 1)) && bus_we && !bk0010;
+ wire sel664  = bus_sync && (bus_addr[15:1] == (16'o177664 >> 1));
++`endif
+ 
+ wire [15:0] def_reg662 = bk0010 ? 16'o040000 : 16'o047400;
+ 

@@ -1,0 +1,28 @@
+diff --git a/rtl/peripheral/keyboard.sv b/rtl/peripheral/keyboard.sv
+index 2f31311b226689ddb869e55b27f485c3aba09982..3e756d70db7a80f8dfbbc7cf0b8362081501d91e 100644
+--- a/rtl/peripheral/keyboard.sv
++++ b/rtl/peripheral/keyboard.sv
+@@ -70,7 +70,11 @@ logic  [7:0] up_lo;
+ always_ff @(posedge clk)
+    if (upload_memory.we && !upload_memory.addr[0]) up_lo <= upload_memory.data;
+ 
++`ifdef MISTER_DE25
++spram #(.addr_width(9), .mem_name("KBD"), .mem_init_file("rtl/peripheral/kbd.mif")) kbd_ram
++`else
+ spram #(.addr_width(9), .mem_name("KBD"), .mem_init_file("kbd.mif")) kbd_ram
++`endif
+ (
+    .clock(clk),
+    .address(up_pos ? upload_memory.addr[8:0] : ev_code),
+@@ -79,7 +83,11 @@ spram #(.addr_width(9), .mem_name("KBD"), .mem_init_file("kbd.mif")) kbd_ram
+    .wren(upload_memory.we && !upload_memory.chars)
+ );
+ 
++`ifdef MISTER_DE25
++spram #(.addr_width(12), .data_width(16), .mem_name("KBPC"), .mem_init_file("rtl/peripheral/kbd_pc.mif")) pc_rom
++`else
+ spram #(.addr_width(12), .data_width(16), .mem_name("KBPC"), .mem_init_file("kbd_pc.mif")) pc_rom
++`endif
+ (
+    .clock(clk),
+    .address(rom_a),

@@ -1,0 +1,16 @@
+diff --git a/rtl/KFPC-XT/HDL/Bus_Arbiter.sv b/rtl/KFPC-XT/HDL/Bus_Arbiter.sv
+index fb067711259ce0660ccaa660cc50b09346592201..bb81d759da1ba238cb252f65ea806f0079dce9a7 100644
+--- a/rtl/KFPC-XT/HDL/Bus_Arbiter.sv
++++ b/rtl/KFPC-XT/HDL/Bus_Arbiter.sv
+@@ -210,7 +210,11 @@ module BUS_ARBITER (
+     //
+     // 74xx670 (DMA Page Register)
+     //
++`ifdef MISTER_DE25
++    wire    [1:0]   bit_select[4] = '{ 2'b00, 2'b01, 2'b10, 2'b11 };    // a table: a net, not a register nothing writes
++`else
+     logic   [1:0]   bit_select[4] = '{ 2'b00, 2'b01, 2'b10, 2'b11 };
++`endif
+     logic   [3:0]   dma_page_register[4];
+ 
+     genvar dma_page_i;

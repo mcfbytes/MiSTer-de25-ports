@@ -1,0 +1,144 @@
+diff --git a/rtl/Amstrad_motherboard.v b/rtl/Amstrad_motherboard.v
+index a1879cbd397da6e47a92a7086ef2aa70d051a9ad..0de4264f1efb9a163439f5459e88a3aee2f9d70a 100644
+--- a/rtl/Amstrad_motherboard.v
++++ b/rtl/Amstrad_motherboard.v
+@@ -99,6 +99,24 @@ module Amstrad_motherboard
+ 	input         nmi,
+ 	output        cursor
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [15:0] A;
++wire  [7:0] D;
++wire RD_n;
++wire WR_n;
++wire MREQ_n;
++wire IORQ_n;
++wire M1_n;
++wire  [7:0] crtc_dout;
++wire cclk_en_n, cclk_en_p;
++wire e244_n, cpu_n, ras_n, cas_n;
++wire ready;
++wire romen_n;
++wire [7:0] ppi_dout;
++wire [7:0] ch_a, ch_b, ch_c;
++wire [7:0] kbd_out;
++`endif
+ 
+ wire crtc_shift;
+ 
+@@ -117,15 +135,19 @@ assign rd = ~RD_n;
+ assign wr = ~WR_n;
+ assign romen = ~romen_n;
+ assign ga_ready = ready;
++`ifndef MISTER_DE25
+ wire [15:0] A;
+ wire  [7:0] D;
+ wire RD_n;
+ wire WR_n;
+ wire MREQ_n;
+ wire IORQ_n;
++`endif
+ wire RFSH_n;
+ wire INT_n;
++`ifndef MISTER_DE25
+ wire M1_n;
++`endif
+ 
+ T80pa CPU
+ (
+@@ -136,7 +158,11 @@ T80pa CPU
+ 	.cen_n(phi_en_n),
+ 
+ 	.a(A),
++`ifdef MISTER_DE25
++	.DO(D),            // `do` is a SystemVerilog keyword; the VHDL port has no case
++`else
+ 	.do(D),
++`endif
+ 	.di(crtc_dout & ppi_dout & cpu_din),
+ 
+ 	.rd_n(RD_n),
+@@ -146,7 +172,13 @@ T80pa CPU
+ 	.m1_n(M1_n),
+ 	.rfsh_n(RFSH_n),
+ 
++`ifdef MISTER_DE25
++	.busrq_n(1'b1),
++	.OUT0(1'b0),       // the entity's defaults, left open upstream
++	.R800_mode(1'b0),
++`else
+ 	.busrq_n(1),
++`endif
+ 	.int_n(INT_n & ~irq),
+ 	.nmi_n(~nmi),
+ 	.wait_n(ready | (IORQ_n & MREQ_n) | no_wait), // workaround a bug in T80pa: should wait only in memory or io cycles
+@@ -157,7 +189,9 @@ T80pa CPU
+ wire crtc_hs, crtc_vs, crtc_de;
+ wire [13:0] MA;
+ wire  [4:0] RA;
++`ifndef MISTER_DE25
+ wire  [7:0] crtc_dout;
++`endif
+ 
+ UM6845R CRTC
+ (
+@@ -210,11 +244,15 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire cclk_en_n, cclk_en_p;
+ wire e244_n, cpu_n, ras_n, cas_n;
++`endif
+ wire [7:0] ga_din = e244_n ? vram_d : D;
++`ifndef MISTER_DE25
+ wire ready;
+ wire romen_n;
++`endif
+ 
+ wire hsync_ga, hsync_filtered;
+ wire vsync_ga, vsync_filtered;
+@@ -303,7 +341,9 @@ Amstrad_MMU MMU
+ 	.ram_A(mem_addr)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ppi_dout;
++`endif
+ wire [7:0] portC;
+ wire [7:0] portAout;
+ wire [7:0] portAin;
+@@ -340,15 +380,22 @@ assign tape_out   = portC[5];
+ assign audio_l = {1'b0, ch_a[7:1]} + {2'b00, ch_b[7:2]};
+ assign audio_r = {1'b0, ch_c[7:1]} + {2'b00, ch_b[7:2]};
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ch_a, ch_b, ch_c;
++`endif
+ YM2149 PSG
+ (
+ 	.RESET(reset),
+ 
+ 	.CLK(clk),
+ 	.CE(cclk_en_p),
++`ifdef MISTER_DE25
++	.SEL(1'b0),
++	.MODE(1'b0),
++`else
+ 	.SEL(0),
+ 	.MODE(0),
++`endif
+ 
+ 	.BC(portC[6]),
+ 	.BDIR(portC[7]),
+@@ -367,7 +414,9 @@ YM2149 PSG
+ 	.SNA_REGS(sna_psg_regs)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] kbd_out;
++`endif
+ hid HID
+ (
+ 	.reset(reset),

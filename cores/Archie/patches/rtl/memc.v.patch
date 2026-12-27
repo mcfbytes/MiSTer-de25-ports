@@ -1,0 +1,111 @@
+diff --git a/rtl/memc.v b/rtl/memc.v
+index 0c09ae57bedc74aed09c8276ef0ad3c2ffa4ee0d..8076c80534b82fa3ebef3629d99afe4214be8842 100644
+--- a/rtl/memc.v
++++ b/rtl/memc.v
+@@ -130,6 +130,11 @@ localparam REG_Ctrl		= 3'b111;
+ 
+ wire[25:0] phys_address;
+ wire       table_valid;
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro)
++wire [23:2] caddr;
++wire        err, cpu_mem_we, memw, logcs, vidc_cs;
++`endif
+ 
+ memc_translator PAGETABLES
+ (
+@@ -165,9 +170,15 @@ always @(posedge clkcpu) begin : block
+ 		vid_address <= INITIAL_SCREEN_BASE;
+ 		cur_address <= INITIAL_CURSOR_BASE;
+ 
++`ifdef MISTER_DE25
++		vid_load 	<= 1'b0;
++		snd_load 	<= 1'b0;
++		cur_load 	<= 1'b0;
++`else
+ 		vid_load = 1'b0;
+ 		snd_load = 1'b0;
+ 		cur_load = 1'b0;
++`endif
+ 		cpu_load 	<= 1'b0;
+ 		rom_overlay	<= 1'b1; // start with rom overlay 
+ 	
+@@ -182,7 +193,11 @@ always @(posedge clkcpu) begin : block
+ 
+ 		snd_next_valid <= 1'b0;  // sound init.
+ 
++`ifdef MISTER_DE25
++		dma_ack_r <= 4'd0; // video init.
++`else
+ 		dma_ack_r = 4'd0; // video init.
++`endif
+ 
+ 	end else begin 
+ 		flybk_d <= flybk;
+@@ -312,7 +327,11 @@ always @(posedge clkcpu) begin : block
+ 			
+ 		end
+ 		
++`ifdef MISTER_DE25
++		if (dma_request_r) begin
++`else
+ 		if (dma_request_r === 1'b1) begin
++`endif
+ 		
+ 			// priority is to video over sound.
+ 			if (vidrq & ~flybk & ~dma_in_progress & ~cpu_load) begin
+@@ -392,7 +411,11 @@ assign mem_addr_o    = vid_load ? {5'd0, vid_address[18:2]}	:
+                        snd_load ? {5'd0, snd_sptr[18:2]}    :
+                                   caddr;
+ 
++`ifdef MISTER_DE25
++assign caddr         = phycs    ? {2'd0, ram_page}                : // use physical memory
++`else
+ wire [23:2] caddr    = phycs    ? {2'd0, ram_page}                : // use physical memory
++`endif
+                        romcs    ? {3'b010, cpu_address[20:2]} 	   : // use 2mb and up for rom space.  
+                        table_valid	& logcs	? phys_address[23:2] : // use logical memory.
+                        22'd0;
+@@ -404,22 +427,42 @@ assign mem_we_o      = cpu_load ? cpu_mem_we     : 1'b0;
+ assign mem_cti_o     = 3'b010;                   
+ 
+ wire   address_valid = (logcs & table_valid) | rom_low_cs| ioc_cs | memw | tablew | vidc_cs | (phycs & ~cpu_we) | (phycs & spvmd & cpu_we) | romcs; 
++`ifdef MISTER_DE25
++assign err           = ~address_valid;
++`else
+ wire   err           = ~address_valid;
++`endif
+ 
+ assign cpu_ack       = (mem_we_o ? mem_ack_i : cache_ack) & ~err;
+ assign cpu_err       = cpu_load ? mem_ack_i & err : 1'b0;
+ assign cpu_dout      = cache_data[caddr[3:2]];
++`ifdef MISTER_DE25
++assign cpu_mem_we    = cpu_we & ((phycs & spvmd) | (table_valid & logcs)) & ~romcs;
++`else
+ wire   cpu_mem_we    = cpu_we & ((phycs & spvmd) | (table_valid & logcs)) & ~romcs;
++`endif
+ 
+ assign tablew        = cpu_cyc & cpu_we & spvmd & (cpu_address[25:23] == 3'b111) & (cpu_address[12] == 0) & (cpu_address[7] == 0); // &3800000+ 
++`ifdef MISTER_DE25
++assign memw          = cpu_cyc & cpu_we & spvmd & (cpu_address[25:21] == 5'b11011); // &3600000
++`else
+ wire   memw          = cpu_cyc & cpu_we & spvmd & (cpu_address[25:21] == 5'b11011); // &3600000
++`endif
+ assign vidw          = cpu_cyc  & cpu_we & vidc_cs; // &3400000
+ 
+ // bus chip selects
++`ifdef MISTER_DE25
++assign logcs         = cpu_address[25] == 1'b0;                                                        // 0000000 - 1FFFFFF
++`else
+ wire   logcs         = cpu_address[25] == 1'b0;                                                        // 0000000 - 1FFFFFF
++`endif
+ assign phycs         = cpu_address[25:24] == 2'b10;                                                    // 2000000 - 2FFFFFF
+ assign ioc_cs        = spvmd & (cpu_address[25:22] == 4'b1100);                                        // 3000000 - 33FFFFF
++`ifdef MISTER_DE25
++assign vidc_cs       = spvmd & (cpu_address[25:21] == 5'b11010);                                       // 3400000 - 35FFFFF (WE & SPVMD)
++`else
+ wire   vidc_cs       = spvmd & (cpu_address[25:21] == 5'b11010);                                       // 3400000 - 35FFFFF (WE & SPVMD)
++`endif
+ assign rom_low_cs    = (cpu_address[25:22] == 4'b1101);                                                // 3400000 - 37FFFFF
+ assign romcs         = ((cpu_address[25:23] == 3'b111) | (cpu_address[25:19] == 7'h00) & rom_overlay); // 3800000 - 3FFFFFF
+ 

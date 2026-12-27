@@ -1,0 +1,179 @@
+diff --git a/rtl/sdram.v b/rtl/sdram.v
+index 26f8f815a0cd02f1649d08572abcd50dbee8eeda..eaf79b7356aab627e96ad1cb9d96911c520d808e 100644
+--- a/rtl/sdram.v
++++ b/rtl/sdram.v
+@@ -24,7 +24,11 @@ module sdram
+ (
+ 
+ 	// interface to the MT48LC16M16 chip
++`ifdef MISTER_DE25
++	inout      [15:0] SDRAM_DQ,   // 16 bit bidirectional data bus
++`else
+ 	inout  reg [15:0] SDRAM_DQ,   // 16 bit bidirectional data bus
++`endif
+ 	output reg [12:0] SDRAM_A,    // 13 bit multiplexed address bus
+ 	output            SDRAM_DQML, // byte mask
+ 	output            SDRAM_DQMH, // byte mask
+@@ -40,6 +44,10 @@ module sdram
+ 	input             init,			// init signal after FPGA config to initialize RAM
+ 	input             clk,			// sdram is accessed at up to 128MHz
+ 	input             clkref,		// reference clock to sync to
++`ifdef MISTER_DE25
++	input             clk_ph,     // clk at the SDRAM_CLK phase (de25/core_mhz)
++	input             run,        // the CPU is out of reset
++`endif
+ 	
+ 	input      [24:0] raddr,      // 25 bit byte address
+ 	input             rd,         // cpu/chipset requests read
+@@ -69,9 +77,17 @@ localparam MODE = { 3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, B
+ 
+ localparam STATE_IDLE  = 4'd0;   // first state in cycle
+ localparam STATE_START = 4'd1;   // state in which a new command can be started
++`ifdef MISTER_DE25
++localparam [3:0] STATE_CONT = STATE_START+RASCAS_DELAY; // sized: it stands in the concatenations below
++`else
+ localparam STATE_CONT  = STATE_START+RASCAS_DELAY; // 4 command can be continued
++`endif
+ localparam STATE_LAST  = 4'd7;   // last state in cycle
++`ifdef MISTER_DE25
++localparam [3:0] STATE_READY = STATE_CONT+CAS_LATENCY+2;
++`else
+ localparam STATE_READY = STATE_CONT+CAS_LATENCY+2;
++`endif
+ 
+ 
+ reg  [3:0] q;
+@@ -82,9 +98,41 @@ reg        wr;
+ reg        b;
+ reg        ram_req=0;
+ 
++`ifdef MISTER_DE25
++// The board's chip needs 80 ns from AUTO REFRESH to ACTIVE. ce_rom comes at multiples of 12 clk, so only the third
++// round of 16 after it can end short of that: no refresh there, and none from reset's end to the first ce_rom.
++reg  old_ref = 0, old_run = 0, first = 0;
++reg  [1:0] round = 0;
++wire no_ref = (round == 2) | first;
++
++// A download can fill every round: after seven rounds without a refresh its next word waits for one.
++reg  [2:0] unref = 0;
++wire ref_due = ~run & (&unref);
++
++always @(posedge clk) begin
++	old_run <= run;
++	if(~old_ref & clkref) begin
++		round <= 0;
++		first <= 0;
++	end
++	else begin
++		if(&q) round <= (round == 2) ? 2'd0 : round + 1'd1;
++		if(~old_run & run) first <= 1;
++		if(~run) first <= 0;
++	end
++
++	if(q == STATE_START) begin
++		if(~ram_req & ~no_ref) unref <= 0;
++		else if(~&unref) unref <= unref + 1'd1;
++	end
++end
++`endif
++
+ // access manager
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg old_ref;
++`endif
+ 
+ 	old_ref<=clkref;
+ 
+@@ -93,7 +141,11 @@ always @(posedge clk) begin
+ 		ram_req <= 0;
+ 		wr <= 0;
+ 
++`ifdef MISTER_DE25
++		if((we_ack != we_req && ~ref_due) || we) begin
++`else
+ 		if(we_ack != we_req || we) begin
++`endif
+ 			ram_req <= 1;
+ 			wr <= 1;
+ 			{bank,a} <= waddr;
+@@ -125,6 +177,18 @@ localparam MODE_LDM    = 2'b10;
+ localparam MODE_PRE    = 2'b11;
+ 
+ // initialization 
++`ifdef MISTER_DE25
++reg [1:0] mode = MODE_RESET;
++reg [4:0] reset = 5'h1f;
++reg       init_ref = 0;   // the rounds between PRECHARGE and LOAD MODE refresh, as the chip's data sheet asks
++always @(posedge clk) begin
++	if(q == STATE_LAST) init_ref <= (reset < 14) && (reset > 3);
++
++	if(init) begin
++		reset <= 5'h1f;
++		mode  <= MODE_RESET;
++	end
++`else
+ reg [1:0] mode;
+ always @(posedge clk) begin
+ 	reg [4:0] reset=5'h1f;
+@@ -132,6 +196,7 @@ always @(posedge clk) begin
+ 	init_old <= init;
+ 
+ 	if(init_old & ~init) reset <= 5'h1f;
++`endif
+ 	else if(q == STATE_LAST) begin
+ 		if(reset != 0) begin
+ 			reset <= reset - 5'd1;
+@@ -153,15 +218,35 @@ localparam CMD_AUTO_REFRESH    = 3'b001;
+ localparam CMD_LOAD_MODE       = 3'b000;
+ 
+ // SDRAM state machines
++`ifdef MISTER_DE25
++reg [15:0] data_reg;      // DQ input register: every clock, no enable
++reg [15:0] dq_out;        // DQ output register: every clock, no enable
++reg        dq_oe = 0;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'hZZZZ;
++
++always @(posedge clk) begin
++	dq_out <= data;
++	dq_oe  <= ram_req && wr && (mode == MODE_NORMAL) && (q == STATE_CONT);
++`else
+ always @(posedge clk) begin
+ 	reg [15:0] data_reg;
+ 
+ 	SDRAM_DQ <= 16'hZZZZ;
++`endif
+ 	casex({ram_req,wr,mode,q})
+ 		{2'b1X, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_ACTIVE;
++`ifdef MISTER_DE25
++		{2'b11, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
++`else
+ 		{2'b11, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE, SDRAM_DQ} <= {CMD_WRITE, data};
++`endif
+ 		{2'b10, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_READ;
++`ifdef MISTER_DE25
++		{2'b0X, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= no_ref ? CMD_NOP : CMD_AUTO_REFRESH;
++		{2'bXX,  MODE_RESET, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= init_ref ? CMD_AUTO_REFRESH : CMD_NOP;
++`else
+ 		{2'b0X, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_AUTO_REFRESH;
++`endif
+ 
+ 		// init
+ 		{2'bXX,    MODE_LDM, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_LOAD_MODE;
+@@ -185,6 +270,9 @@ always @(posedge clk) begin
+ 	if(q == STATE_READY && ~wr && ram_req) dout <= a[0] ? data_reg[15:8] : data_reg[7:0];
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(clk_ph), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -209,5 +297,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

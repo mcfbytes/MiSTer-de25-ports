@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Jupiter_MiSTer",
+  "commit": "7873bdae683ae2956da068556ccf7a11c6dfb575"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "06767ff6383dc426cc621dc95284bc445b3b04d8"
+}

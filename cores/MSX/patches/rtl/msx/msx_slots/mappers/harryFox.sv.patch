@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/harryFox.sv b/rtl/msx/msx_slots/mappers/harryFox.sv
+index 5e765e24d404587e5ac4b67ba2071031165f9dd3..154dec9f73cecae4ea493b0207988074555da79c 100644
+--- a/rtl/msx/msx_slots/mappers/harryFox.sv
++++ b/rtl/msx/msx_slots/mappers/harryFox.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_harryFox (
+     cpu_bus_if.device_mp    cpu_bus,                // Interface for CPU communication
+     input  MSX::block_info_t block_info,             // Active block (slot layout entry)

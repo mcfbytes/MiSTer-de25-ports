@@ -1,0 +1,88 @@
+diff --git a/rtl/dataController_top.sv b/rtl/dataController_top.sv
+index 7e4f8ccb6d22e129c0fabaf813719519c59e3b1c..04d8f1fefe28b928cc1cf30f00ca86ad1844d597 100644
+--- a/rtl/dataController_top.sv
++++ b/rtl/dataController_top.sv
+@@ -1,4 +1,8 @@
++`ifdef MISTER_DE25
++module dataController_top #(parameter SCSI_DEVS = 2) (   // the port list uses it
++`else
+ module dataController_top(
++`endif
+ 	// clocks:
+ 	input clk32,					// 32.5 MHz pixel clock
+ 	input clk8_en_p,
+@@ -234,8 +238,23 @@ module dataController_top(
+ 	output [31:0] dbg_ism_scan,     // SCAN-WITNESS {run,hunt_ms,par,gap_us}
+ 	output [23:0] dbg_mfm_stall     // {stall_us[15:0], stall_cnt[7:0]}
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire cuda_treq;
++wire cb2_i;
++wire cb2_o, cb2_t;
++reg kbddata_o;
++reg [7:0] kbd_out_data;
++reg kbd_out_strobe;
++reg [7:0] adb_din;
++reg adb_din_strobe;
++wire [7:0] adb_dout;
++wire adb_dout_strobe;
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	parameter SCSI_DEVS = 2;
++`endif
+ 	
+ 	// Mac-Plus-style sound DMA removed — ASC handles all audio in the LC core.
+ 
+@@ -617,7 +636,9 @@ module dataController_top(
+ 	wire       cuda_cb1;
+ 	wire       cuda_cb2;
+ 	wire       cuda_cb2_oe;
++`ifndef MISTER_DE25
+ 	wire       cuda_treq;
++`endif
+ 	wire       cuda_byteack;
+ 	wire       cuda_sr_irq;
+ 	wire       via_sr_active;
+@@ -949,10 +970,16 @@ module dataController_top(
+ 	reg kbd_transmitting, kbd_wait_receiving, kbd_receiving;
+ 	reg [2:0] kbd_bitcnt;
+ 
++`ifdef MISTER_DE25
++	assign cb2_i = kbddata_o;
++`else
+ 	wire cb2_i = kbddata_o;
+ 	wire cb2_o, cb2_t;
++`endif
+ 	wire kbddat_i = ~cb2_t | cb2_o;
++`ifndef MISTER_DE25
+ 	reg kbddata_o;
++`endif
+ 	reg  [7:0] kbd_to_mac;
+ 	reg kbd_data_valid;
+ 
+@@ -1137,8 +1164,10 @@ module dataController_top(
+ 
+ 	wire [7:0] kbd_in_data;
+ 	wire kbd_in_strobe;
++`ifndef MISTER_DE25
+ 	reg  [7:0] kbd_out_data;
+ 	reg  kbd_out_strobe;
++`endif
+ 
+ 	// Keyboard
+ 	ps2_kbd kbd(
+@@ -1153,10 +1182,12 @@ module dataController_top(
+ 		.capslock(capslock)
+ 		);
+ 		
++`ifndef MISTER_DE25
+ 	reg  [7:0] adb_din;
+ 	reg        adb_din_strobe;
+ 	wire [7:0] adb_dout;
+ 	wire       adb_dout_strobe;
++`endif
+ 
+ 	adb adb(
+ 		.clk(clk32),

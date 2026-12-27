@@ -1,0 +1,211 @@
+diff --git a/rtl/vgc.v b/rtl/vgc.v
+index 1ea63ba215e42279f1e5aef9de3a1d83d094d4a1..1512cca393d366a8f224157fc5f077d022abf976 100644
+--- a/rtl/vgc.v
++++ b/rtl/vgc.v
+@@ -55,6 +55,29 @@ output [7:0] shr_bus_byte,
+ // 1 when {R,G,B} is an active 640-window SHR pixel (for mid-line hybrid video_geom)
+ output reg pix_shr
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++reg [22:0] video_addr_shrg;
++reg [7:0] scb;
++reg [3:0] last_pixel;
++wire shr_next_valid;
++wire [7:0] chrom_data_out;
++wire [11:0] chrom_addr;
++reg [5:0] chram_x;
++reg [3:0] graphics_color;
++reg graphics_pixel;
++wire lores_mode;
++wire hires_mode;
++reg  [3:0] m2_sub;
++wire [3:0] xpos;
++reg  [7:0] r0, g0, b0;
++wire [9:0] window_y_w;
++wire GR_c;
++wire GR;
++wire dhires_mode_c;
++wire dhires_mode;
++wire [22:0] video_addr_ii;
++`endif
+ 
+ // Counter values for the border boundaries
+ 
+@@ -90,7 +113,9 @@ assign video_addr = (SHRG || (H >= 10'd750 && H < 10'd872 && shr_next_valid))
+ // The video buffer is $E1/2000-$9CFF with SCBs at $9D00 and palettes at $9E00.
+ 
+ /* SHRG */
++`ifndef MISTER_DE25
+ reg [22:0] video_addr_shrg;
++`endif
+ reg [3:0] r_shrg[16];
+ reg [3:0] g_shrg[16];
+ reg [3:0] b_shrg[16];
+@@ -202,14 +227,20 @@ wire [3:0] first_pix_g = scb[7] ? g_shrg[first_pix_idx_640] : g_shrg[first_pix_i
+ wire [3:0] first_pix_b = scb[7] ? b_shrg[first_pix_idx_640] : b_shrg[first_pix_idx_320];
+ 
+ // one cycle before the end of the left border, pull down the scp
++`ifndef MISTER_DE25
+ reg [7:0] scb;
++`endif
+ reg [1:0] h_counter;
++`ifdef MISTER_DE25
++assign shr_next_valid = (V >= V_SCAN_PRE) && (V < (BB - 9'd1));
++`else
+ reg [3:0] last_pixel;
+ 
+ // Valid V range for prefetching the NEXT SHR scanline (0..199 -> V = 255..454).
+ // At V == 455 (last SHR scanline 199), V+1 is bottom border (not scanline 200),
+ // so $9DC8 must NOT be fetched or checked for a spurious 201st scanline IRQ.
+ wire shr_next_valid = (V >= V_SCAN_PRE) && (V < (BB - 9'd1));
++`endif
+ reg        shrg_prev;
+ reg        shrg_fall_d1;
+ reg  [2:0] shrg_fall_hold;
+@@ -587,12 +618,16 @@ rom #(.memfile("chr.mem"),.AW(12)) charrom(
+   .ce(ce_pix)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] chrom_data_out;
++`endif
+ // KEGS font data: 1 = foreground pixel, 0 = background pixel
+ // No inversion needed for KEGS-based chr.mem
+ wire [7:0] chrom_data_inv = chrom_data_out;
+ wire [11:0] chram_addr;
++`ifndef MISTER_DE25
+ wire [11:0] chrom_addr;
++`endif
+ 
+ // Text mode shift register for FPGA-compatible timing
+ // The character ROM has 1-cycle latency, so we need to pre-fetch and buffer
+@@ -603,7 +638,9 @@ reg [6:0] text_shift_reg;
+ // 40 and 80 column video modes
+ //
+ //wire [2:0] chpos_y = V[2:0];
++`ifndef MISTER_DE25
+ reg [5:0] chram_x;
++`endif
+ // Anticipated column index for the dhires video address, 2 cycles ahead of chram_x
+ // (see aux_bank_early). chram_x increments at xpos==4 (a16==0), one cycle too late for
+ // the next column's aux-byte reload; chram_x_early increments at the aux_bank_early
+@@ -750,8 +787,10 @@ wire line_is_80 = (line_type_w == TEXT80_LINE) | (line_type_w == LORES80_LINE) |
+ 
+ // Pixel buffer system (inspired by apple_video.sv but adapted for vgc.v memory timing)
+ reg [7:0] graphics_pix_shift;    // Shifts out one pixel per clock
++`ifndef MISTER_DE25
+ reg [3:0] graphics_color;        // Current pixel color
+ reg graphics_pixel;              // Current pixel value
++`endif
+ reg buffer_needs_reload;         // Flag to reload buffer when chram_x increments
+ 
+ // Color artifacting for hires mode (simplified version of apple2hack logic)
+@@ -763,9 +802,17 @@ wire hires40_mode_c = (line_type_c == HIRES40_LINE);
+ wire hires_mode_c   = hires40_mode_c | (line_type_c == HIRES80_LINE);
+ wire graphics_mode_c = lores_mode_c | hires_mode_c;
+ wire lores80_mode = (line_type_w == LORES80_LINE);
++`ifdef MISTER_DE25
++assign lores_mode = (line_type_w == LORES40_LINE) | lores80_mode;
++`else
+ wire lores_mode = (line_type_w == LORES40_LINE) | lores80_mode;
++`endif
+ assign hires40_mode = (line_type_w == HIRES40_LINE);
++`ifdef MISTER_DE25
++assign hires_mode = hires40_mode | (line_type_w == HIRES80_LINE);
++`else
+ wire hires_mode = hires40_mode | (line_type_w == HIRES80_LINE);
++`endif
+ wire graphics_mode = lores_mode | hires_mode;
+ 
+ // HIRES40 14M half-pixel delay shifter (Sather Ch. 8 Fig. 8.11):
+@@ -811,9 +858,15 @@ wire ldps_load;
+ wire [3:0] ii_reload_xpos = lores80_mode_c ? 4'd5 : (line_is_80_c ? 4'd3 : 4'd12);
+ assign ldps_load = ((H >= (BLE-4) && H < BLE) || (H >= BLE && (xpos == ii_reload_xpos)));
+ 
++`ifndef MISTER_DE25
+ reg  [3:0] m2_sub;
++`endif
+ wire       eff_is_80 = line_is_80_c;
++`ifdef MISTER_DE25
++assign xpos      = (eff_is_80 && (m2_sub >= 4'd7)) ? (m2_sub - 4'd7) : m2_sub;
++`else
+ wire [3:0] xpos      = (eff_is_80 && (m2_sub >= 4'd7)) ? (m2_sub - 4'd7) : m2_sub;
++`endif
+ reg [16:0] aux;
+ // Double-hi-res anticipated aux/main bank select for the video address. video_data
+ // has a 1-cycle BRAM latency and the per-byte reload reads it ~1 cycle after the
+@@ -1251,7 +1304,9 @@ end
+ // whole pixel in the default sim, where ce_pix is always 1.
+ localparam [2:0] CENTRE_SHR = 3'd7;
+ localparam [2:0] CENTRE_IIE = 3'd3;
++`ifndef MISTER_DE25
+ reg  [7:0] r0, g0, b0;
++`endif
+ wire [15:0] mono_y_sum = (16'd77 * {8'd0, r0}) + (16'd150 * {8'd0, g0}) + (16'd29 * {8'd0, b0});
+ wire [7:0]  mono_y     = mono_y_sum[15:8];
+ wire [7:0]  r0_out = !eff_mono               ? r0 :
+@@ -1351,7 +1406,11 @@ end
+ // Window coordinates derived from H and V
+ // Apple II modes: Active display H=72-632 (560 pixels for 40 chars × 14 pixels)
+ // SHRG modes: Active display H=32-672 (640 pixels)
++`ifdef MISTER_DE25
++assign window_y_w = (V >= V_SCAN) ? {2'b0, V[7:0]} : 10'b0;  // Apple II display starts at V=16 (scanline 0)
++`else
+ wire [9:0] window_y_w = (V >= V_SCAN) ? {2'b0, V[7:0]} : 10'b0;  // Apple II display starts at V=16 (scanline 0)
++`endif
+ 
+ // Apple II coordinate mapping: Now properly centered, window_y_w is 0-191 (192 lines)
+ // No clamping needed since we're properly centered within the 200-line area
+@@ -1360,9 +1419,17 @@ wire [7:0] apple_ii_y_clamped = window_y_w[7:0];
+ // GR signal calculation for mixed mode support  
+ // Mixed mode should switch to text at y=160 in Apple II coordinates (192-line system)
+ wire mixed_mode_active_c = (apple_ii_y_clamped >= 160) & c_MIXG;
++`ifdef MISTER_DE25
++assign GR_c                = ~(c_TEXTG | mixed_mode_active_c);
++`else
+ wire GR_c                = ~(c_TEXTG | mixed_mode_active_c);
++`endif
+ wire mixed_mode_active   = (apple_ii_y_clamped >= 160) & d_MIXG;
++`ifdef MISTER_DE25
++assign GR                  = ~(d_TEXTG | mixed_mode_active);
++`else
+ wire GR                  = ~(d_TEXTG | mixed_mode_active);
++`endif
+ 
+ // Apple II address generation using lineaddr() function with clamped coordinates
+ wire [15:0] lineaddr_result = lineaddr({2'b0, apple_ii_y_clamped});
+@@ -1370,9 +1437,17 @@ wire [22:0] video_addr_ii_base = {7'b0, lineaddr_result} + {17'b0, (dhires_mode_
+ 
+ // 80-column modes (text80, double lo-res, double hi-res) need aux memory bank switching
+ wire text80_mode_c = (!GR_c & c_EIGHTYCOL);
++`ifdef MISTER_DE25
++assign dhires_mode_c = (GR_c & c_HIRES_MODE & c_EIGHTYCOL & !c_AN3);
++`else
+ wire dhires_mode_c = (GR_c & c_HIRES_MODE & c_EIGHTYCOL & !c_AN3);
++`endif
+ wire text80_mode = (!GR & d_EIGHTYCOL);
++`ifdef MISTER_DE25
++assign dhires_mode = (GR & d_HIRES_MODE & d_EIGHTYCOL & !d_AN3);  // Double Hi-Res mode
++`else
+ wire dhires_mode = (GR & d_HIRES_MODE & d_EIGHTYCOL & !d_AN3);  // Double Hi-Res mode
++`endif
+ wire use_aux_bank = (text80_mode_c | lores80_mode_c | dhires_mode_c) & (dhires_mode_c ? aux_bank_early : aux[16]);
+ // 80-column floating-bus fetch: on real Mega II hardware, only the MAIN RAM
+ // byte of each column is connected to the CPU-visible 8-bit bus ("col80 is a
+@@ -1384,9 +1459,15 @@ wire fb_80_main   = (text80_mode_c | lores80_mode_c) &
+ wire fb_dhr_main  = dhires_mode_c &
+                     ((H == (BLE - 10'd1)) | ((H >= BLE) & aux[16] & aux_bank_early));
+ wire fb_main_slot = fb_80_main | fb_dhr_main;
++`ifdef MISTER_DE25
++assign video_addr_ii = fb_main_slot ? video_addr_ii_base :
++                            use_aux_bank ? video_addr_ii_base + 23'h10000 :
++                                           video_addr_ii_base;
++`else
+ wire [22:0] video_addr_ii = fb_main_slot ? video_addr_ii_base :
+                             use_aux_bank ? video_addr_ii_base + 23'h10000 :
+                                            video_addr_ii_base;
++`endif
+ 
+ // Character Y position within 8-pixel character cell (using clamped coordinates)
+ wire [2:0] chpos_y = apple_ii_y_clamped[2:0];

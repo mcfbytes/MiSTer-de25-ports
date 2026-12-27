@@ -1,0 +1,42 @@
+diff --git a/rtl/mk48t08b.sv b/rtl/mk48t08b.sv
+index 2e5bc746d259b408b38ad654d965465e3b058e46..e3ddcb19521ee284483b7404d2ac386e66ec0bfd 100644
+--- a/rtl/mk48t08b.sv
++++ b/rtl/mk48t08b.sv
+@@ -65,6 +65,11 @@ module mk48t08b (
+         endcase
+     end
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    wire nvram_cpu_side_write;
++`endif
++
+     always_ff @(posedge clk) begin
+         // access to time keeper registers don't count as NvRAM change
+         nvram_cpu_changed <= !reset && nvram_cpu_side_write && cpu_address < kControlAdr;
+@@ -76,7 +81,11 @@ module mk48t08b (
+         if (nvram_cpu_side_write && bus_ack) $display("NVRAM Written %x %x", cpu_address, cpu_din);
+     end
+ 
++`ifdef MISTER_DE25
++    assign nvram_cpu_side_write = !reset && cs && write_strobe && nvram_allow_cpu_access;
++`else
+     wire nvram_cpu_side_write = !reset && cs && write_strobe && nvram_allow_cpu_access;
++`endif
+     assign bus_ack = nvram_read_bus_ack || (write_strobe && nvram_allow_cpu_access);
+ 
+ 
+@@ -101,6 +110,7 @@ endmodule
+ // According to
+ // https://www.intel.com/content/www/us/en/docs/programmable/683082/22-1/true-dual-port-synchronous-ram.html
+ // to ensure that this is indeed a True Dual-Port RAM with Single Clock
++`ifndef MISTER_DE25  // de25/rtl/cdi_ram_a5.sv has it there
+ module nvram_dual_port_memory (
+     input clk,
+     input [7:0] data_a,
+@@ -131,4 +141,5 @@ module nvram_dual_port_memory (
+         q_b <= ram[addr_b];
+     end
+ endmodule
++`endif
+ 

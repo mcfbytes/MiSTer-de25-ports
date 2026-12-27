@@ -1,0 +1,16 @@
+diff --git a/rtl/KFPC-XT/HDL/Chipset.sv b/rtl/KFPC-XT/HDL/Chipset.sv
+index 50aae38a9ca6b9df66b4966014546cd44806da0f..b84e2e74669200a7d10a75d2c91c210b5f9bf964 100644
+--- a/rtl/KFPC-XT/HDL/Chipset.sv
++++ b/rtl/KFPC-XT/HDL/Chipset.sv
+@@ -131,7 +131,11 @@ module CHIPSET #(
+         output  logic   [1:0]   sdram_ba,
+         input   logic   [15:0]  sdram_dq_in,
+         output  logic   [15:0]  sdram_dq_out,
++`ifdef MISTER_DE25
++        output  logic   [15:0]  sdram_dq_io,
++`else
+         output  logic           sdram_dq_io,
++`endif
+         output  logic           sdram_ldqm,
+         output  logic           sdram_udqm,
+         // EMS

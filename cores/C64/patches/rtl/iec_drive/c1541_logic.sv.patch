@@ -1,0 +1,105 @@
+diff --git a/rtl/iec_drive/c1541_logic.sv b/rtl/iec_drive/c1541_logic.sv
+index eb7295f894e9ae2ec4a787b2627ea283291ed429..8618be4af54ef4313611dcdabb304fccfde1643e 100644
+--- a/rtl/iec_drive/c1541_logic.sv
++++ b/rtl/iec_drive/c1541_logic.sv
+@@ -48,6 +48,20 @@ module c1541_logic
+ 	output       act			   // activity LED
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [23:0] cpu_a;
++wire [7:0] cpu_do;
++wire cpu_rw;
++wire extram_cs;
++wire [7:0] extram_do;
++wire [7:0] ram_do;
++wire [7:0] uc1_do;
++wire uc1_irq;
++wire [7:0] uc3_do;
++wire uc3_irq;
++wire soe;
++`endif
+ assign rom_addr = cpu_a[14:0];
+ 
+ //same decoder as on real HW
+@@ -66,14 +80,19 @@ wire  [7:0] cpu_di =
+ 	 rom_cs    ? rom_data :
+ 	 8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire [23:0] cpu_a;
+ wire  [7:0] cpu_do;
+ wire        cpu_rw;
++`endif
+ wire        cpu_irq_n = ~(uc1_irq | uc3_irq);
+ wire        cpu_so_n = byte_n | ~soe;
+ 
+ T65 cpu
+ (
++`ifdef MISTER_DE25
++	.BCD_en(1'b1),   // a VHDL default is not relied on across languages
++`endif
+ 	.mode(2'b00),
+ 	.res_n(~reset),
+ 	.enable(ph2_f),
+@@ -89,9 +108,15 @@ T65 cpu
+ 	.DO(cpu_do)
+ );
+ 
++`ifdef MISTER_DE25
++assign extram_cs = ext_en && (cpu_a[15:13] == 'b100);
++`else
+ wire extram_cs = ext_en && (cpu_a[15:13] == 'b100);
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [7:0] extram_do;
++`endif
+ iecdrv_mem #(8,13) extram
+ (
+ 	.clock_a(clk),
+@@ -104,7 +129,9 @@ iecdrv_mem #(8,13) extram
+ 	.q_b(extram_do)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_do;
++`endif
+ iecdrv_mem #(8,11) ram
+ (
+ 	.clock_a(clk),
+@@ -118,8 +145,10 @@ iecdrv_mem #(8,11) ram
+ );
+ 
+ // UC1 (VIA6522) signals
++`ifndef MISTER_DE25
+ wire [7:0] uc1_do;
+ wire       uc1_irq;
++`endif
+ wire [7:0] uc1_pa_o;
+ wire [7:0] uc1_pa_oe;
+ wire       uc1_ca2_o;
+@@ -177,8 +206,10 @@ iecdrv_via6522 uc1
+ 
+ 
+ // UC3 (VIA6522) signals
++`ifndef MISTER_DE25
+ wire [7:0] uc3_do;
+ wire       uc3_irq;
++`endif
+ wire [7:0] uc3_pa_o;
+ wire [7:0] uc3_pa_oe;
+ wire       uc3_ca2_o;
+@@ -190,7 +221,11 @@ wire       uc3_cb1_oe;
+ wire       uc3_cb2_o;
+ wire       uc3_cb2_oe;
+ 
++`ifdef MISTER_DE25
++assign soe = uc3_ca2_o | ~uc3_ca2_oe;
++`else
+ wire       soe  = uc3_ca2_o | ~uc3_ca2_oe;
++`endif
+ assign     dout = uc3_pa_o  | ~uc3_pa_oe;
+ assign     mode = uc3_cb2_o | ~uc3_cb2_oe;
+ 

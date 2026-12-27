@@ -1,0 +1,24 @@
+diff --git a/rtl/mc6809i.v b/rtl/mc6809i.v
+index 9c96d16fd2a0441c700e7ba29862606bf0c0aa09..6136ebad37bd54a435cea2fb2ead82783cd0f249 100644
+--- a/rtl/mc6809i.v
++++ b/rtl/mc6809i.v
+@@ -543,6 +543,9 @@ begin
+         NMILatched <= 1;
+ end
+ */
++`ifdef MISTER_DE25
++reg q_r,e_r;
++`endif
+ always @(negedge clk or posedge wNMIClear)
+ begin
+ 	if (wNMIClear == 1)
+@@ -573,7 +576,9 @@ end
+ // 
+ //always @(negedge Q)
+ 
++`ifndef MISTER_DE25
+ reg q_r,e_r;
++`endif
+ 
+ 
+ 		  

@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index 2094692d8ce65938c08e6ee156a4ceb5edfc94e2..235dee8cfe75041c55a54652d5fe79ce9c3e8f6e 100644
+--- a/README.md
++++ b/README.md
+@@ -72,5 +72,14 @@ ROM contains debugger which can be launched by following commands from Monitor:
+ if disk support in OSD is turned off, then diagnostic utility can be launched by following command from Monitor:
+ - **160000G**
+ 
++### DE25-Nano:
++Status: **ported and simulated, built, starts on a board.** The project is `BK0011M_DE25`; the DE10-Nano build's core text is unchanged.
++
++- Both models, all CPU speeds, every disk controller, floppies, hard disks, A16M, SMK512, AY, Covox, mouse and joysticks are kept. No menu option is hidden. Nothing of the core itself is missing. The board has no analog video or audio output, no S/PDIF and no ALSA; see [docs/DE25.md](docs/DE25.md) for the HDMI options that have no effect.
++- A floppy sector that the host delivers too late stops the virtual disk for a moment. On the DE10-Nano the machine reads the wrong data in that case.
++- Open: the first Quartus Prime Pro build is still to be run, and the SDRAM clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks, the checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Download precompiled binaries:
+ Go to [releases](https://github.com/MiSTer-devel/BK0011M_MiSTer/tree/master/releases) folder.

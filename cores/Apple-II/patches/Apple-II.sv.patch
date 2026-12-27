@@ -1,0 +1,475 @@
+diff --git a/Apple-II.sv b/Apple-II.sv
+index 2f17ff5698ed852bfd83b3e41b7fe10c7b552b6f..38c9ab5a1abdbe8d9ced5a1d630fcdb2302dab7f 100644
+--- a/Apple-II.sv
++++ b/Apple-II.sv
+@@ -23,10 +23,58 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire led;
++wire        ss_busy;
++wire [127:0] status;
++reg  old_stb = 0;
++wire [15:0] joystick_a0_norm;
++wire virtual_keyboard_enabled;
++wire      video_toggle;     // apple2_top drives both: Quartus Prime Pro refuses a reg on an output port (13458)
++wire      palette_toggle;
++wire [2:0] video_mode;
++wire [15:0] ss_menumask;
++wire        ss_info_req;
++wire [7:0]  ss_info;
++wire [1:0] virtual_keyboard_transparency_req;
++reg [1:0] screen_mode_req;
++reg [2:0] mode_req;
++wire        ss_locked_cpu;
++wire [7:0] core_R, core_G, core_B;
++wire HSync, VSync, HBlank, VBlank;
++wire [17:0] ram_addr;
++reg  [15:0] ram_dout;
++wire  [7:0]	ram_din;
++wire        ram_we;
++wire        ram_aux;
++reg  hdd_mounted = 0;
++wire hdd_read;
++wire hdd_write;
++reg  hdd_protect;
++reg  cpu_wait_hdd = 0;
++wire D1_ACTIVE,D2_ACTIVE;
++wire D1_MOTOR_ON,D2_MOTOR_ON;
++wire D1_IO_ACTIVE,D2_IO_ACTIVE;
++wire D1_STEP_ACTIVE,D2_STEP_ACTIVE;
++wire D1_TRACK_ZERO_STEP,D2_TRACK_ZERO_STEP;
++wire [1:0] DISK_READY;	// unused in WOZ mode (no track buffer)
++reg [1:0]disk_mount;
++wire tape_adc, tape_adc_act;
++reg [1:0]disk_mount_re = 2'b00;
++`endif
+ 
+ assign USER_OUT = '1;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// The board's SDRAM is not used: clock off, every command pin at NOP (chip 2's select is the complement of nCS)
++assign {SDRAM_CLK, SDRAM_CKE} = 2'b00;
++assign {SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE, SDRAM_DQML, SDRAM_DQMH} = 6'b111111;
++assign {SDRAM_A, SDRAM_BA} = 15'd0;
++assign SDRAM_DQ = 16'hZZZZ;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+  
+ assign LED_USER  = led;
+ assign LED_DISK  = 0;
+@@ -37,6 +85,10 @@ assign VGA_DISABLE = 0;
+ assign VGA_F1    = 0;
+ assign HDMI_FREEZE = ss_busy;
+ assign HDMI_BLACKOUT = 0;
++`ifdef MISTER_DE25
++assign HDMI_BOB_DEINT = 0;   // upstream leaves it open
++assign DISK_READY = 2'b00;    // likewise; apple2_top does not read it
++`endif
+ 
+ wire [1:0] ar = status[13:12];
+ video_freak video_freak
+@@ -59,7 +111,15 @@ video_freak video_freak
+ 
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"Apple-II;", `SYS_LW_CAPS "SS3E000000:200000",
++`ifdef A2_DE25_UART
++	",UART19200:9600:4800:2400:1200:300",
++`endif
++	";",
++`else
+ 	"Apple-II;SS3E000000:200000,UART19200:9600:4800:2400:1200:300;",
++`endif
+ 	"-;",
+ 	"S0,NIBDSKDO PO WOZ,Drive 1;",
+ 	"S2,NIBDSKDO PO WOZ,Drive 2;",
+@@ -189,7 +249,9 @@ pll pll
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire [21:0] gamma_bus;
+@@ -208,7 +270,9 @@ wire mouse_strobe = (old_stb != ps2_mouse[24]);
+ // Mouse speed: choices as fractions of the x8 maximum (house Full/1/2/.. style),
+ // descending, so the fresh default (00) = Full = x8 = the old-build feel;
+ // SCALE = ~choice. Holding the otherwise-unused right button = 1/4 (x2 gear).
++`ifndef MISTER_DE25
+ reg  old_stb = 0;
++`endif
+ always @(posedge clk_sys) old_stb <= ps2_mouse[24];
+ 
+ wire [1:0] mouse_scale = ps2_mouse[1] ? 2'b01 : ~status[56:55];
+@@ -260,11 +324,22 @@ end
+ 
+ 
+ wire [31:0] sd_lba[3];
++`ifdef MISTER_DE25
++// channel 1 (the hard disk) is set below, channels 0 and 2 come from the WOZ drives' ports: a reg cannot take both (13458)
++reg   [1:1] sd_rd, sd_wr;
++wire  [2:0] sd_rd_all, sd_wr_all;
++assign sd_rd_all[1] = sd_rd[1];
++assign sd_wr_all[1] = sd_wr[1];
++`else
+ reg   [2:0] sd_rd;
+ reg   [2:0] sd_wr;
++`endif
+ wire  [2:0] sd_ack;
+ wire [13:0] sd_buff_addr;   // [13:9]=block index within a multi-block read, [8:0]=byte
+ wire  [5:0] sd_blk_cnt[3];  // blocks-1 per channel (WOZ track reads request up to 32)
++`ifdef MISTER_DE25
++assign sd_blk_cnt[1] = 6'd0;   // the hard disk moves one block a request; upstream leaves it open
++`endif
+ wire  [7:0] sd_buff_dout;
+ wire  [7:0] sd_buff_din[3];
+ wire        sd_buff_wr;
+@@ -344,7 +419,11 @@ savestate_hotkeys savestate_hotkeys (
+ 	.load_request(load_request)
+ );
+ 
++`ifdef MISTER_DE25
++hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1), .VDNUM(3)) hps_io
++`else
+ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
++`endif
+ (
+ 	.clk_sys(clk_sys),
+ 	.HPS_BUS(HPS_BUS),
+@@ -381,8 +460,13 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
+ 
+ 	.sd_blk_cnt(sd_blk_cnt),
+ 	.sd_lba(sd_lba),
++`ifdef MISTER_DE25
++	.sd_rd(sd_rd_all),
++	.sd_wr(sd_wr_all),
++`else
+ 	.sd_rd(sd_rd),
+ 	.sd_wr(sd_wr),
++`endif
+ 	.sd_ack(sd_ack),
+ 	.sd_buff_addr(sd_buff_addr),
+ 	.sd_buff_dout(sd_buff_dout),
+@@ -420,7 +504,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
+ // Negate the analog Y byte once here so both consumers see the same
+ // normalized axis. The X byte, all digital D-pad/button bits, and the
+ // separate paddle input are untouched.
++`ifdef MISTER_DE25
++assign joystick_a0_norm = {-joystick_a0[15:8], joystick_a0[7:0]};
++`else
+ wire [15:0] joystick_a0_norm = {-joystick_a0[15:8], joystick_a0[7:0]};
++`endif
+ 
+ wire [15:0] joya;
+ wire  [7:0] joyd;
+@@ -535,28 +623,53 @@ assign AUDIO_S   = 1'b1;
+ assign AUDIO_MIX = status[8:7];
+ 
+ reg ce_pix;
++`ifdef MISTER_DE25
++// Upstream's divider, with its two low bits set so that the pixel is taken on the edge where clk_sys has its own: the core's
++// colours get four CLK_VIDEO clocks, as Apple-II.sdc promises. Upstream's phase is whatever the start gave (de25/NOTES.md).
++reg clk_tgl = 0;
++always @(posedge clk_sys) clk_tgl <= ~clk_tgl;
++reg       clk_tgl_d = 0;
++reg [2:0] div = 0;
++always @(posedge CLK_VIDEO) begin
++	clk_tgl_d <= clk_tgl;
++	div <= div + 1'd1;
++	if (clk_tgl != clk_tgl_d) div[1:0] <= 2'd2;
++	ce_pix <= status[16] ? &div : &div[1:0];
++end
++`else
+ always @(posedge CLK_VIDEO) begin
+ 	reg [2:0] div = 0;
+ 	
+ 	div <= div + 1'd1;
+ 	ce_pix <= status[16] ? &div : &div[1:0];
+ end
++`endif
+ 
++`ifndef MISTER_DE25
+ wire led;
++`endif
+ wire hbl,vbl;
+ 
+ reg       text_color = 0;
++`ifndef MISTER_DE25
+ reg       video_toggle = 0;
+ reg       palette_toggle = 0;
++`endif
+ wire [1:0] screen_mode;
++`ifndef MISTER_DE25
+ wire [2:0] video_mode;
++`endif
+ wire osd_pause = status[44] && OSD_STATUS;
+ // Start (gamepad bus bit 6) shows/hides the virtual keyboard. This is handled
+ // by the VK controller's own visibility function: bit 6 down-edge drives
+ // enabled_toggle, which toggles status[42] via the hps_io status_set path
+ // (see status_in above). No separate latch here -- a second toggle on the
+ // same bit would cancel the controller's and leave the keyboard stuck.
++`ifdef MISTER_DE25
++assign virtual_keyboard_enabled = status[42];
++`else
+ wire virtual_keyboard_enabled = status[42];
++`endif
+ wire [1:0] virtual_keyboard_visibility = status[41:40];
+ wire current_cpu = ~status[5];
+ wire active_cpu = ss_busy ? ss_locked_cpu : current_cpu;
+@@ -568,10 +681,14 @@ wire [63:0] top_ss_rdata;
+ wire        ss_wren;
+ wire        machine_ce;
+ wire        cpu_frozen;
++`ifndef MISTER_DE25
+ wire        ss_busy;
++`endif
+ wire        ss_done;
+ wire        ss_error;
++`ifndef MISTER_DE25
+ wire        ss_locked_cpu;
++`endif
+ 
+ wire        ram_ss_bank;
+ wire [15:0] ram_ss_addr;
+@@ -592,16 +709,24 @@ wire [1:0]  ss_error_code;
+ wire        ui_save_req;
+ wire        ui_load_req;
+ wire [1:0]  ui_ss_slot;
++`ifndef MISTER_DE25
+ wire [15:0] ss_menumask;
+ wire        ss_info_req;
+ wire [7:0]  ss_info;
++`endif
+ 
+ // "Savestates to SDCard" toggle
+ wire        ss_sd_enabled = status[45];
+ 
++`ifdef MISTER_DE25
++assign virtual_keyboard_transparency_req = virtual_keyboard_visibility + 1'd1;
++`else
+ wire [1:0] virtual_keyboard_transparency_req = virtual_keyboard_visibility + 1'd1;
++`endif
++`ifndef MISTER_DE25
+ reg [1:0] screen_mode_req;
+ reg [2:0] mode_req;
++`endif
+ 
+ assign screen_mode = status[20:19];
+ 
+@@ -621,9 +746,15 @@ video_mode_decode video_mode_decode (
+ wire use_composite;
+ assign use_composite = display_type;
+ 
++`ifdef MISTER_DE25
++reg old_toggle = 0;
++reg old_pal_toggle = 0;
++always @(posedge clk_sys) begin
++`else
+ always @(posedge clk_sys) begin
+ 	reg old_toggle = 0;
+ 	reg old_pal_toggle = 0;
++`endif
+ 
+ 	old_toggle <= video_toggle;
+ 	old_pal_toggle <= palette_toggle;
+@@ -719,14 +850,24 @@ apple2_top apple2_top
+ 	// exactly what the WOZ expects. Track reads request up to 32 blocks per
+ 	// round trip (sd_blk_cnt); writes and the header scan stay single-block.
+ 	.SD_LBA0(sd_lba[0]),
++`ifdef MISTER_DE25
++	.SD_RD0(sd_rd_all[0]),
++	.SD_WR0(sd_wr_all[0]),
++`else
+ 	.SD_RD0(sd_rd[0]),
+ 	.SD_WR0(sd_wr[0]),
++`endif
+ 	.SD_ACK0(sd_ack[0]),
+ 	.SD_BUFF_DIN0(sd_buff_din[0]),
+ 	.SD_BLK_CNT0(sd_blk_cnt[0]),
+ 	.SD_LBA1(sd_lba[2]),
++`ifdef MISTER_DE25
++	.SD_RD1(sd_rd_all[2]),
++	.SD_WR1(sd_wr_all[2]),
++`else
+ 	.SD_RD1(sd_rd[2]),
+ 	.SD_WR1(sd_wr[2]),
++`endif
+ 	.SD_ACK1(sd_ack[2]),
+ 	.SD_BUFF_DIN1(sd_buff_din[2]),
+ 	.SD_BLK_CNT1(sd_blk_cnt[2]),
+@@ -778,11 +919,35 @@ apple2_top apple2_top
+ 
+ 
+ 	.UART_TXD(UART_TXD),
++`ifdef MISTER_DE25
++`ifdef A2_DE25_UART
++	.UART_RXD(UART_RXD),
++`else
++	.UART_RXD(1'b1),   // no serial lane yet: line idle, and clear to send, or the card's transmitter waits for ever
++`endif
++`else
+ 	.UART_RXD(UART_RXD),
++`endif
+ 	.UART_RTS(UART_RTS),
++`ifdef MISTER_DE25
++`ifdef A2_DE25_UART
++	.UART_CTS(UART_CTS),
++`else
++	.UART_CTS(1'b0),
++`endif
++`else
+ 	.UART_CTS(UART_CTS),
++`endif
+ 	.UART_DTR(UART_DTR),
++`ifdef MISTER_DE25
++`ifdef A2_DE25_UART
+ 	.UART_DSR(UART_DSR),
++`else
++	.UART_DSR(1'b0),
++`endif
++`else
++	.UART_DSR(UART_DSR),
++`endif
+ 	.RTC(RTC),
+ 	
+ 	.mouse_x(virtual_keyboard_active ? 9'sd0 : {ps2_mouse[4],ps2_mouse[15:8]}),
+@@ -806,9 +971,13 @@ wire       scandoubler = (scale || forced_scandoubler);
+ 
+ assign VGA_SL = sl[1:0];
+ 
++`ifndef MISTER_DE25
+ wire [7:0] core_R, core_G, core_B;
++`endif
+ wire [7:0] R,G,B;
++`ifndef MISTER_DE25
+ wire HSync, VSync, HBlank, VBlank;
++`endif
+ wire [23:0] drive_overlay_rgb;
+ wire [6:0] virtual_font_character;
+ wire [2:0] virtual_font_row;
+@@ -846,9 +1015,17 @@ drive_status_overlay drive_status_overlay
+ 	.vblank(VBlank),
+ 	.rgb_in({core_R, core_G, core_B}),
+ 	.drive1_motor(D1_ACTIVE),
++`ifdef MISTER_DE25
++	.drive1_activity(sd_rd_all[0] | sd_wr_all[0]),	// WOZ: activity = SD traffic
++`else
+ 	.drive1_activity(sd_rd[0] | sd_wr[0]),	// WOZ: activity = SD traffic
++`endif
+ 	.drive2_motor(D2_ACTIVE),
++`ifdef MISTER_DE25
++	.drive2_activity(sd_rd_all[2] | sd_wr_all[2]),
++`else
+ 	.drive2_activity(sd_rd[2] | sd_wr[2]),
++`endif
+ 	.hdd_mounted(hdd_mounted),
+ 	.hdd_activity(hdd_read | hdd_write),
+ 	.rgb_out(drive_overlay_rgb)
+@@ -902,11 +1079,13 @@ video_mixer #(.LINE_LENGTH(580), .GAMMA(1)) video_mixer
+ 	.freeze_sync()
+ );
+ 
++`ifndef MISTER_DE25
+ wire [17:0] ram_addr;
+ reg  [15:0] ram_dout;
+ wire  [7:0]	ram_din;
+ wire        ram_we;
+ wire        ram_aux;
++`endif
+ 
+ wire dd_reset = RESET | status[0] | buttons[1] | virtual_keyboard_reset | soft_reset;
+ wire ram_main_select = ram_addr[17:16] == 2'b00;
+@@ -1005,9 +1184,11 @@ savestate_ddr #(.BASE_ADDR(29'h07C00000)) ddr_ss (
+ 	.ddram_we(DDRAM_WE)
+ );
+ 
++`ifndef MISTER_DE25
+ reg  hdd_mounted = 0;
+ wire hdd_read;
+ wire hdd_write;
++`endif
+ 
+ hdv_seek_sound hdv_seek_sound_i
+ (
+@@ -1023,14 +1204,24 @@ hdv_seek_sound hdv_seek_sound_i
+ 
+ // routed via a wire: Quartus 17 is happier than with a nested part-select
+ assign hdv_sector = sd_lba[1][15:0];
++`ifndef MISTER_DE25
+ reg  hdd_protect;
+ reg  cpu_wait_hdd = 0;
++`endif
+ 
++`ifdef MISTER_DE25
++reg state = 0;
++reg old_ack = 0;
++reg hdd_read_pending = 0;
++reg hdd_write_pending = 0;
++always @(posedge clk_sys) begin
++`else
+ always @(posedge clk_sys) begin
+ 	reg state = 0;
+ 	reg old_ack = 0;
+ 	reg hdd_read_pending = 0;
+ 	reg hdd_write_pending = 0;
++`endif
+ 
+ 	old_ack <= sd_ack[1];
+ 	hdd_read_pending <= hdd_read_pending | hdd_read;
+@@ -1164,6 +1355,7 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 	
++`ifndef MISTER_DE25
+ wire D1_ACTIVE,D2_ACTIVE;
+ wire D1_MOTOR_ON,D2_MOTOR_ON;
+ wire D1_IO_ACTIVE,D2_IO_ACTIVE;
+@@ -1172,6 +1364,7 @@ wire D1_TRACK_ZERO_STEP,D2_TRACK_ZERO_STEP;
+ wire [1:0] DISK_READY;	// unused in WOZ mode (no track buffer)
+ reg [1:0]disk_mount;
+ reg [1:0]disk_mount_re = 2'b00;
++`endif
+ 
+ 
+ 
+@@ -1181,7 +1374,26 @@ reg [1:0]disk_mount_re = 2'b00;
+ // buffer bridge needed).
+ 
+ 
++`ifndef MISTER_DE25
+ wire tape_adc, tape_adc_act;
++`endif
++`ifdef MISTER_DE25
++`ifdef A2_DE25_ADC
++ltc2308_tape ltc2308_tape
++(
++	.reset(1'b0),
++	.clk(CLK_50M),
++	.ADC_BUS(ADC_BUS),
++	.dout(tape_adc),
++	.active(tape_adc_act)
++);
++`else
++// without the macro the tape input is silent, as on a DE10-Nano without the add-on
++assign ADC_BUS = 'Z;
++assign tape_adc = 0;
++assign tape_adc_act = 0;
++`endif
++`else
+ ltc2308_tape ltc2308_tape
+ (
+ 	.clk(CLK_50M),
+@@ -1189,5 +1401,6 @@ ltc2308_tape ltc2308_tape
+ 	.dout(tape_adc),
+ 	.active(tape_adc_act)
+ );
++`endif
+ 
+ endmodule

@@ -1,0 +1,14 @@
+diff --git a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv
+index 98d2a96898903a0702337836b0b20813d0e28133..d49e0ec7a306eba8792692df06d51ad83c117672 100644
+--- a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv
++++ b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv
+@@ -4,7 +4,9 @@
+ //
+ // Written by Kitune-san
+ //
++`ifndef MISTER_DE25    // de25/files_de25.qip lists the package once
+ `include "KF8237_Common_Package.svh"
++`endif
+ 
+ module KF8237_Priority_Encoder (
+     input   logic           clock,

@@ -1,0 +1,36 @@
+diff --git a/rtl/scv/cart_rom.sv b/rtl/scv/cart_rom.sv
+index 941ec1fe6c2e23f2b57d9d293022078990c66bae..c5b2bd6ceee7b409e7cc156617b60e8f90926253 100644
+--- a/rtl/scv/cart_rom.sv
++++ b/rtl/scv/cart_rom.sv
+@@ -21,19 +21,31 @@ module cart_rom
+    input             CSB
+    );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem [1 << 17];
++`else
+ logic [7:0] mem [1 << 17];
++`endif
+ 
+ logic [31:0] cksum;
+ logic [4:0]  size_log2;
+ logic        init_sel_d;
+ 
+ always @(posedge CLK) begin
++`ifdef MISTER_DE25
++  DB <= mem[A];
++`else
+   DB <= CSB ? 8'hxx : mem[A];
++`endif
+ end
+ 
+ always @(posedge CLK) begin
+   if (INIT_SEL & INIT_VALID) begin
++`ifdef MISTER_DE25
++    mem[INIT_ADDR] <= INIT_DATA;
++`else
+     mem[INIT_ADDR] = INIT_DATA;
++`endif
+   end
+ end
+ 

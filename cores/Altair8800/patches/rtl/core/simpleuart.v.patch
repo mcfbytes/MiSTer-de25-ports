@@ -1,0 +1,38 @@
+diff --git a/rtl/core/simpleuart.v b/rtl/core/simpleuart.v
+index a3f172ace65c1bd45f5c223578d107fd80389bde..7b411d85dbbcdeaa03bfe2175c2e7c496f26ab49 100644
+--- a/rtl/core/simpleuart.v
++++ b/rtl/core/simpleuart.v
+@@ -19,6 +19,9 @@
+ 
+ module simpleuart (
+ 	input clk,
++`ifdef MISTER_DE25
++	input cen,
++`endif
+ 	input resetn,
+ 
+ 	output ser_tx,
+@@ -48,7 +51,11 @@ module simpleuart (
+ 	assign reg_dat_wait = reg_dat_we && (send_bitcnt || send_dummy);
+ 	assign reg_dat_do = recv_buf_valid ? recv_buf_data : ~8'd0;
+ 
++`ifdef MISTER_DE25
++	always @(posedge clk) if (cen) begin
++`else
+ 	always @(posedge clk) begin
++`endif
+ 		if (!resetn) begin
+ 			recv_state <= 0;
+ 			recv_divcnt <= 0;
+@@ -91,7 +98,11 @@ module simpleuart (
+ 
+ 	assign ser_tx = send_pattern[0];
+ 
++`ifdef MISTER_DE25
++	always @(posedge clk) if (cen) begin
++`else
+ 	always @(posedge clk) begin
++`endif
+ 		send_divcnt <= send_divcnt + 1;
+ 		if (!resetn) begin
+ 			send_pattern <= ~10'd0;

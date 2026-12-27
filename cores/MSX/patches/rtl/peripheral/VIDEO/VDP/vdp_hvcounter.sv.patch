@@ -1,0 +1,14 @@
+diff --git a/rtl/peripheral/VIDEO/VDP/vdp_hvcounter.sv b/rtl/peripheral/VIDEO/VDP/vdp_hvcounter.sv
+index 28544a0a1c2ba6cde063a7feb4cf40ca251b1428..e9b1835e625a2d3860c21eb241906afd69bd11b8 100644
+--- a/rtl/peripheral/VIDEO/VDP/vdp_hvcounter.sv
++++ b/rtl/peripheral/VIDEO/VDP/vdp_hvcounter.sv
+@@ -58,6 +58,9 @@
+ //-----------------------------------------------------------------------------
+ //
+ 
++`ifdef MISTER_DE25
++import VDP_PACKAGE::*;
++`endif
+ module VDP_HVCOUNTER (
+     input  logic          RESET,
+     input  logic          CLK21M,

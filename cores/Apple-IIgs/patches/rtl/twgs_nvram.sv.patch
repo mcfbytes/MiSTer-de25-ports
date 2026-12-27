@@ -1,0 +1,16 @@
+diff --git a/rtl/twgs_nvram.sv b/rtl/twgs_nvram.sv
+index f0e42c9fd8eab7ca60e79fb96bea8058f4f1a7b8..c276d67fd65f450f2ea316f7f9e1eec05af8d99c 100644
+--- a/rtl/twgs_nvram.sv
++++ b/rtl/twgs_nvram.sv
+@@ -67,7 +67,11 @@ module twgs_nvram (
+ );
+ 
+   // ---- 64 x 8-bit M10K-backed store (0..31 = SRAM, 32..63 = EEPROM) ---------
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K, no_rw_check" *) reg [7:0] mem [0:63];
++`else
+   (* ramstyle = "M10K, no_rw_check" *) reg [7:0] mem [0:63];
++`endif
+   reg [7:0] ram_q;
+   reg [7:0] bk_q_reg;
+   reg [7:0] word2_lo;

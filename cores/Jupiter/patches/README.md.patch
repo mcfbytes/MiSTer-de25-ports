@@ -1,0 +1,15 @@
+diff --git a/README.md b/README.md
+index 1b962231efa0a9fd093a594b655b2e5bffa99964..89e956a994ae9552936408a988ca16d279bf51c9 100644
+--- a/README.md
++++ b/README.md
+@@ -6,5 +6,10 @@
+ - Scandoubler with HQ2x
+ - Supports *.ACE snapshots
+ 
++### DE25-Nano
++The core has been ported to the Terasic DE25-Nano (Agilex 5). Status: ported and simulated, built, starts on a board.
++All features are kept, at the DE10-Nano's exact clock. The core needs no SDRAM or DDR memory of its own. The board has no analog video output.
++The build is described in [de25/README.md](de25/README.md); the port, its open checks and the test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Install
+ copy *.rbf to the root of SD card.

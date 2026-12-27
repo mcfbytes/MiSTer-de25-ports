@@ -1,0 +1,37 @@
+diff --git a/rtl/cpu/cpu_z80.v b/rtl/cpu/cpu_z80.v
+index f0559eb2fe82b6a336234d92d9168837bc199381..51295f0e89bf4b6da6fcf846d9717a575ce818e4 100644
+--- a/rtl/cpu/cpu_z80.v
++++ b/rtl/cpu/cpu_z80.v
+@@ -26,13 +26,22 @@ module cpu_z80(
+ 	output [15:0] SDA,
+ 	output reg nIORQ,
+ 	output nMREQ,
++`ifdef MISTER_DE25
++	output T1,					// the first T state of a bus cycle
++`endif
+ 	output reg nRD, nWR,
+ 	input nBUSRQ,
+ 	output nBUSAK,
+ 	input nINT, nNMI, nWAIT
+ );
+ 
++`ifdef MISTER_DE25
+ 	wire RFSH_n, MREQ_n;
++	wire [2:0] TS;
++	assign T1 = (TS == 3'd1);
++`else
++	wire RFSH_n, MREQ_n;
++`endif
+ 	assign nMREQ = MREQ_n | ~RFSH_n;
+ 
+ 	T80pa cpu(
+@@ -51,6 +60,9 @@ module cpu_z80(
+ 		.BUSRQ_n(nBUSRQ),
+ 		.BUSAK_n(nBUSAK),
+ 		.A(SDA),
++`ifdef MISTER_DE25
++		.TS(TS),
++`endif
+ 		.DI(SDD_IN),
+ 		.DO(SDD_OUT)
+ 	);

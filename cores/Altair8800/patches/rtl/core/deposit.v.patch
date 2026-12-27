@@ -1,0 +1,26 @@
+diff --git a/rtl/core/deposit.v b/rtl/core/deposit.v
+index 7093e6be71475cdf359c7e6f64a4bbffd281c7ca..d22662ee0fdd48d1a20c40661c00a3d119a1edaf 100644
+--- a/rtl/core/deposit.v
++++ b/rtl/core/deposit.v
+@@ -10,6 +10,9 @@ location currently addressed.
+ 
+ module deposit(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input reset,
+   input deposit,
+   input [7:0] data_sw,
+@@ -20,7 +23,11 @@ module deposit(
+   reg [2:0] state = 3'b000;
+   reg de_lt = 1'b0;
+   
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+     begin
+       if (reset)
+       begin

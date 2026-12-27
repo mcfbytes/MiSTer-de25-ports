@@ -1,0 +1,17 @@
+diff --git a/rtl/msx/devices/latch_port.sv b/rtl/msx/devices/latch_port.sv
+index 64e9e0445c57fc4af8ec47a9aa64ba81f1460f30..c980f2fdf3c776474a36031823111ae7fb17fa06 100644
+--- a/rtl/msx/devices/latch_port.sv
++++ b/rtl/msx/devices/latch_port.sv
+@@ -20,7 +20,12 @@ module dev_latch_port (
+     cpu_bus_if.device_mp    cpu_bus,
+     input  MSX::device_bus_t device_bus,
+     input  MSX::io_device_t io_device[3],
++`ifdef MISTER_DE25
++// MISTER_DE25: a net cannot be assigned in an always block (Quartus Prime Pro, error 13386)
++    output logic      [7:0] data_to_mapper
++`else
+     output            [7:0] data_to_mapper
++`endif
+ );
+ 
+     logic [7:0] data_to_mapper_ar[0:2];

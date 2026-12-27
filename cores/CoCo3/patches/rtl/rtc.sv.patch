@@ -1,0 +1,42 @@
+diff --git a/rtl/rtc.sv b/rtl/rtc.sv
+index c6a49891d206c944e8c7f174c749a39414689b4d..ee1166adbca57a66c01a798aa97358794bead3cf 100644
+--- a/rtl/rtc.sv
++++ b/rtl/rtc.sv
+@@ -22,7 +22,11 @@
+ //
+ //============================================================================
+ 
++`ifdef MISTER_DE25
++module rtc #(parameter CLOCK_RATE = 50000000)
++`else
+ module rtc #(parameter CLOCK_RATE)
++`endif
+ (
+ 	input        clk,
+ 
+@@ -49,6 +53,9 @@ localparam CTL  = 7;
+ 
+ reg  [7:0] data[8];
+ reg        flg = 0;
++`ifdef MISTER_DE25
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] rtc_s = 2'b00;
++`endif
+ reg [31:0] seccnt = 1;
+ 
+ 
+@@ -148,8 +155,15 @@ begin
+ 		end
+ 	end
+ 
++`ifdef MISTER_DE25
++	// RTC comes from clk_sys: its toggle passes two flops, and the time behind it has long settled then
++	rtc_s <= {rtc_s[0], RTC[64]};
++	flg <= rtc_s[1];
++	if (flg != rtc_s[1])
++`else
+ 	flg <= RTC[64];
+ 	if (flg != RTC[64])
++`endif
+ 	begin
+ 		data[SEC]  <= RTC[6:0];
+ 		data[MIN]  <= RTC[15:8];

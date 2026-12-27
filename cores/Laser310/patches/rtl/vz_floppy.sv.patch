@@ -1,0 +1,54 @@
+diff --git a/rtl/vz_floppy.sv b/rtl/vz_floppy.sv
+index 3fc4fdb836bee902aa9bfbd32bf59f0cd3a28bcd..d24bf26956afcdb39243175fbca010f1e0fb2486 100644
+--- a/rtl/vz_floppy.sv
++++ b/rtl/vz_floppy.sv
+@@ -83,13 +83,24 @@ function [3:0] smap(input [3:0] s);   // physical slot -> logical sector
+ endfunction
+ 
+ // sector index (drive, track, sector) -> 0..1279, byte address = index*128 + n
++`ifdef MISTER_DE25
++// two processes call it: each needs its own arguments
++function automatic [10:0] sidx(input d, input [5:0] t, input [3:0] s);
++`else
+ function [10:0] sidx(input d, input [5:0] t, input [3:0] s);
++`endif
+ 	sidx = (d ? 11'd640 : 11'd0) + {1'b0, t, s};
+ endfunction
+ 
+ // ---------------------------------------------------------------------------
+ // Sector data RAM: port A = drive engine, port B = SD side
+ // ---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++reg  [17:0] a_addr;  reg [7:0] a_din;  reg a_we;  wire [7:0] a_q;
++reg  [17:0] b_addr;  reg [7:0] b_din;  reg b_we;  wire [7:0] b_q;
++vz_sector_ram mem (.clock(clk), .address_a(a_addr), .data_a(a_din), .wren_a(a_we), .q_a(a_q),
++	.address_b(b_addr), .data_b(b_din), .wren_b(b_we), .q_b(b_q));
++`else
+ reg  [17:0] a_addr;  reg [7:0] a_din;  reg a_we;  reg [7:0] a_q;
+ reg  [17:0] b_addr;  reg [7:0] b_din;  reg b_we;  reg [7:0] b_q;
+ reg   [7:0] mem[0:163839];
+@@ -102,6 +113,7 @@ always @(posedge clk) begin
+ 	if (b_we) begin mem[b_addr] <= b_din; b_q <= b_din; end
+ 	else b_q <= mem[b_addr];
+ end
++`endif
+ 
+ // ---------------------------------------------------------------------------
+ // Controller and drives
+@@ -381,10 +393,16 @@ reg  [17:0] w_off;
+ reg   [7:0] w_i;
+ reg  [15:0] w_sum;
+ reg         w_second;
++`ifndef MISTER_DE25
+ reg         ack_old;
++`endif
+ 
+ wire [17:0] fpos = {lba, sd_buff_addr};
+ wire        md   = !mnt_req[0];          // drive to mount next
++`ifdef MISTER_DE25
++// No reset reaches these; the DE10 build starts them at 0 without saying so
++initial begin s = S_IDLE; sd_rd = 0; sd_wr = 0; mnt_req = 0; ready = 0; wprot = 0; dirty = 0; end
++`endif
+ 
+ always @(posedge clk) begin
+ 	b_we <= 0;  o_we <= 0;  k_we <= 0;

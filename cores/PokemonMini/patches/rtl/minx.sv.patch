@@ -1,0 +1,150 @@
+diff --git a/rtl/minx.sv b/rtl/minx.sv
+index a8fcbee2e851d2d75e1e5fb351d0dcdefb9b3cb0..17fb86bb111f005c6bb3248ad4cfcd8ae4956b96 100644
+--- a/rtl/minx.sv
++++ b/rtl/minx.sv
+@@ -23,7 +23,11 @@ module minx
+     output [5:0] lcd_contrast,
+     input [7:0] lcd_read_x,
+     input [3:0] lcd_read_y,
++`ifdef MISTER_DE25
++    output [7:0] lcd_read_column,
++`else
+     output logic [7:0] lcd_read_column,
++`endif
+ 
+     output frame_complete,
+ 
+@@ -43,6 +47,27 @@ module minx
+     output [7:0] eeprom_read_data
+ );
+ 
++`ifdef MISTER_DE25
++    `include "de25/rtl/pm_defs.vh"
++    wire clk_ce;
++    reg cpu_clk_prescale = 0;
++    wire [8:0] key_irqs;
++    wire [2:0] t1_irqs, t2_irqs, t3_irqs;
++    wire [3:0] t256_irqs;
++    wire [7:0] prc_data_out;
++    wire [23:0] prc_address_out;
++    wire prc_write;
++    wire prc_read;
++    wire irq_copy_complete;
++    wire irq_render_done;
++    wire [1:0] prc_bus_status;
++    wire [7:0] cpu_data_out;
++    wire [23:0] cpu_address_out;
++    wire cpu_write;
++    wire cpu_read;
++    wire [1:0] cpu_bus_status;
++
++`endif
+     // @todo: Design question: Move this logic to inside the eeprom module?
+     // The idea of putting this logic here is that eeprom is part of the gpio
+     // and gpio, as a module is not implemented (yet).
+@@ -64,8 +89,12 @@ module minx
+     end
+     assign rumble = reg_io_dir[4] ? reg_io_data[4]: 0;
+ 
++`ifdef MISTER_DE25
++    assign clk_ce = cpu_clk_prescale & clk_ce_4mhz;
++`else
+     wire clk_ce = cpu_clk_prescale & clk_ce_4mhz;
+     reg cpu_clk_prescale = 0;
++`endif
+     always_ff @ (posedge clk)
+     begin
+         if(clk_ce_4mhz)
+@@ -92,6 +121,9 @@ module minx
+     end
+ 
+     wire [31:0]  irqs;
++`ifdef MISTER_DE25
++    assign {irqs[2:0], irqs[5'h0F], irqs[5'h14:5'h11], irqs[5'h1F:5'h1D]} = 0; // no source here
++`endif
+     assign irqs[5'h03] = irq_copy_complete;
+     assign irqs[5'h04] = irq_render_done;
+     assign irqs[5'h05] = t2_irqs[1];
+@@ -134,7 +166,9 @@ module minx
+     );
+ 
+     wire [7:0] key_data_out;
++`ifndef MISTER_DE25
+     wire [8:0] key_irqs;
++`endif
+     key_input key_input
+     (
+         .clk            (clk),
+@@ -173,7 +207,9 @@ module minx
+         .sound_volume   (sound_volume)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [2:0] t1_irqs;
++`endif
+     wire [7:0] timer1_data_out;
+     wire osc256;
+     timer
+@@ -202,7 +238,9 @@ module minx
+         .osc256         (osc256)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [2:0] t2_irqs;
++`endif
+     wire [7:0] timer2_data_out;
+     timer
+     #(
+@@ -230,7 +268,9 @@ module minx
+         .osc256         ()
+     );
+ 
++`ifndef MISTER_DE25
+     wire [2:0] t3_irqs;
++`endif
+     wire [7:0] timer3_data_out;
+     timer
+     #(
+@@ -272,7 +312,9 @@ module minx
+         .bus_data_out   (rtc_data_out)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [3:0] t256_irqs;
++`endif
+     wire [7:0] timer256_data_out;
+     timer256 timer256
+     (
+@@ -332,14 +374,18 @@ module minx
+         .read_column  (lcd_read_column)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] prc_data_out;
+     wire [23:0] prc_address_out;
++`endif
+     wire [7:0] prc_data_in = bus_ack? data_in: cpu_data_out;
++`ifndef MISTER_DE25
+     wire prc_write;
+     wire prc_read;
+     wire irq_copy_complete;
+     wire irq_render_done;
+     wire [1:0] prc_bus_status;
++`endif
+     prc prc
+     (
+         .clk               (clk),
+@@ -385,11 +431,13 @@ module minx
+         (bus_status == BUS_COMMAND_MEM_READ)
+     )? reg_data_out: data_in;
+ 
++`ifndef MISTER_DE25
+     wire [7:0] cpu_data_out;
+     wire [23:0] cpu_address_out;
+     wire cpu_write;
+     wire cpu_read;
+     wire [1:0] cpu_bus_status;
++`endif
+     s1c88 cpu
+     (
+         .clk                   (clk),

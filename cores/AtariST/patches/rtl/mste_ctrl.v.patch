@@ -1,0 +1,21 @@
+diff --git a/rtl/mste_ctrl.v b/rtl/mste_ctrl.v
+index 70632abc6d19677a8da3b46ff833a071bf8341d4..3d4e59d3bbcd0c1f450070e613329a0a6d2f5812 100644
+--- a/rtl/mste_ctrl.v
++++ b/rtl/mste_ctrl.v
+@@ -32,10 +32,16 @@ module mste_ctrl (
+ 	output enable_16mhz
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] mste_config;
++`endif
+ assign enable_16mhz = mste_config[1];
+ assign enable_cache = mste_config[0];
+ 
++`ifndef MISTER_DE25
+ reg [7:0] mste_config;
++`endif
+ 
+ always @(sel, rw, mste_config) begin
+ 	dout = 8'd0;

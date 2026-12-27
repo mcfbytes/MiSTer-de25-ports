@@ -1,0 +1,28 @@
+diff --git a/rtl/cmt_serial.sv b/rtl/cmt_serial.sv
+index 6d10b078eafeb4141ed116ddb08fc503796a52ba..a00ff96396e4d22a851822e8a08798715c25e844 100644
+--- a/rtl/cmt_serial.sv
++++ b/rtl/cmt_serial.sv
+@@ -53,15 +53,23 @@ module cmt_serial (
+ 
+ localparam S_IDLE = 2'd0, S_START = 2'd1, S_DATA = 2'd2, S_TAIL = 2'd3;
+ 
++`ifdef MISTER_DE25
++reg  [1:0]  state = S_IDLE;
++reg         stop_hold = 0;
++`endif
+ assign busy = (state != S_IDLE) || stop_hold;
+ 
++`ifndef MISTER_DE25
+ reg  [1:0]  state = S_IDLE;
++`endif
+ reg  [15:0] cnt   = 0;
+ reg  [3:0]  idx   = 0;
+ reg  [7:0]  sh    = 0;
+ reg         par   = 0;
+ reg  [2:0]  tail  = 0;      // parity and stop bits still to go
++`ifndef MISTER_DE25
+ reg         stop_hold = 0;  // held until the final stop bit has had its bit time
++`endif
+ 
+ wire [2:0] stop_n = (stop_bits == 2'd0) ? 3'd1 : {1'b0, stop_bits};
+ 

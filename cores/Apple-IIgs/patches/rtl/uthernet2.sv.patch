@@ -1,0 +1,39 @@
+diff --git a/rtl/uthernet2.sv b/rtl/uthernet2.sv
+index cfd35057691458a341af8cb9a7b1241d4dd4a2f8..8ac99e0ae5d9522bb7fc183df5e938d11a8e1a09 100644
+--- a/rtl/uthernet2.sv
++++ b/rtl/uthernet2.sv
+@@ -116,6 +116,9 @@ reg         op_wptr;
+ reg         op_fill;
+ reg         op_ack;
+ reg  [1:0]  op_init;   // 3 = WPTR, 2 = GEN, 1 = MAGIC, 0 = done
++`ifdef MISTER_DE25
++reg         init_owed; // no card at the last reset: the three words wait until there is one
++`endif
+ 
+ localparam S_IDLE = 2'd0, S_REQ = 2'd1, S_WAIT = 2'd2;
+ reg  [1:0]  st;
+@@ -174,13 +177,24 @@ always @(posedge clk) begin
+         op_wptr     <= 1'b0;
+         op_fill     <= 1'b0;
+         op_ack      <= 1'b0;
++`ifdef MISTER_DE25
++        op_init     <= {2{enable}};
++        init_owed   <= ~enable;
++`else
+         op_init     <= 2'd3;
++`endif
+         st          <= S_IDLE;
+         DDRAM_RD    <= 1'b0;
+         DDRAM_WE    <= 1'b0;
+         ack_timer   <= 10'd0;
+         rst_timeout <= 23'd0;
+     end else begin
++`ifdef MISTER_DE25
++        if (init_owed & enable) begin
++            init_owed <= 1'b0;
++            op_init   <= 2'd3;
++        end
++`endif
+         // ------------------------------------------------ CPU side
+         // A data-port read that misses asks for a line fill once.
+         if (enable & data_rd & ~rd_ready & ~op_fill & (st == S_IDLE) & ~writes_pending)

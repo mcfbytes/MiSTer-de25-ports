@@ -1,0 +1,28 @@
+diff --git a/rtl/t77_decode.v b/rtl/t77_decode.v
+index ac0cbbaefdf924359135318d81ca47659c6131c9..990aaa88fa89280dca41b6efe984dfc187747774 100644
+--- a/rtl/t77_decode.v
++++ b/rtl/t77_decode.v
+@@ -19,6 +19,9 @@ module t77_decode(
+   output playing,
+   output reg [31:0] position = 32'd0
+ );
++`ifdef MISTER_DE25
++`include "clocks.svh" // Quartus Prime Pro compiles each file alone: its constants are not visible here otherwise
++`endif
+ 
+ reg clk_tick = 0;
+ reg pstart;
+@@ -100,7 +103,13 @@ always @(posedge CLKSYS) begin
+   else if (tick_t77 && playing) position <= position + 32'd1;
+ end
+ 
++`ifdef MISTER_DE25
++wire ev_tick;
++de25_ev ev_clk_tick(.clk(CLKSYS), .s(clk_tick), .rise(ev_tick), .fall());
++always @(negedge CLKSYS) if (ev_tick | rewind) begin
++`else
+ always @(posedge clk_tick, posedge rewind) begin
++`endif
+   if (rewind) begin
+     addr <= 25'd18;
+     sdram_addr <= 25'd18;

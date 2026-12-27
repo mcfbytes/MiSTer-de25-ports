@@ -1,0 +1,8 @@
+upstream_late~slang .*used before its declaration~rtl/wd1793.sv|s/`ifdef MISTER_DE25/`ifdef NOT_HERE/; s/`ifndef MISTER_DE25/`ifndef NOT_HERE/
+no_driver~UNDRIVEN|no driver~rtl/sharpmz_top.sv|s/^assign ext_io_oe .*//
+two_assigns~conflicting drivers~rtl/sharpmz_top.sv|s/^assign ext_io_oe .*/&\nassign ext_io_oe = reset;/
+wrong_pin~PINNOTFOUND|pin~rtl/sharpmz_top.sv|s/\.b_busy\(/.b_busyx(/
+open_input~PINMISSING.*tape_ddr|PINMISSING.*b_rd~rtl/sharpmz_top.sv|/^\t\.b_rd\(/d
+cut_bus~WIDTH.*b_addr~rtl/sharpmz_top.sv|s/\.b_addr\(mz_ioctl_addr\[15:0\]\)/.b_addr(mz_ioctl_addr[16:0])/
+narrow_net~WIDTH.*(fdc_io_din|io_dout|dout)~rtl/sharpmz_top.sv|s/^wire \[7:0\] fdc_io_din;/wire [6:0] fdc_io_din;/
+latch~LATCH|logic loop~SharpMZ.sv|s/^assign LED_DISK .*/&\nreg lt; always @* if (reset) lt = ce_pix_emu;/

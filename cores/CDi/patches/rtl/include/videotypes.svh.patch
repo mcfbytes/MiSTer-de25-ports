@@ -1,0 +1,21 @@
+diff --git a/rtl/include/videotypes.svh b/rtl/include/videotypes.svh
+index 9e1402dcffb38d47b83f48a0ba7ddb1dbe8e75b0..89f680d0cd8a55d7578f1683ce7828a5696f9e1e 100644
+--- a/rtl/include/videotypes.svh
++++ b/rtl/include/videotypes.svh
+@@ -1,6 +1,9 @@
+ `ifndef VIDEO_TYPES_SVH
+ `define VIDEO_TYPES_SVH
+ 
++`ifdef MISTER_DE25
++import cdi_types::*;    // de25/rtl/cdi_types.sv
++`else
+ typedef struct packed {
+     bit [5:0] r;
+     bit [5:0] g;
+@@ -62,5 +65,6 @@ typedef struct {
+     bit hblank_pre2;
+     bit hblank_pre3;
+ } mcd212_hires_raster_position;
++`endif
+ 
+ `endif

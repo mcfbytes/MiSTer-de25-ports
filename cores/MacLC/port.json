@@ -1,0 +1,11 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/MacLC_MiSTer",
+  "commit": "0b6db885a8554ba060aeb6a415fd2f8760387682"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [
+  "tb/de25/sd_overlap_tb.sv"
+ ],
+ "tree": "bc6824835620a766c28d7d941b562ba5213e74d9"
+}

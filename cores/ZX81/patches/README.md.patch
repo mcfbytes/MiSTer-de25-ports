@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index e4066e94a9079b62bec67bbc9296d01a29247f7b..62f8a1101707e18ec028732af65493ecd5e60af2 100644
+--- a/README.md
++++ b/README.md
+@@ -17,6 +17,15 @@ Port of MiST version by Szombathelyi Gyorgy
+ - Load alternative ROM.
+ - Load colorization and char files
+ 
++### DE25-Nano
++The core has been ported to the Terasic DE25-Nano (Agilex 5). Status: ported and simulated, built, starts on a board.
++- Both machines and all options above are kept, at the DE10-Nano's exact clock. The core needs no SDRAM or DDR memory of its own.
++- Loading from a real cassette uses the board's own ADC: J5 pin 2, ground pin 10, never above 3.4 V. Not tried on a board yet.
++- In the 50Hz setting the picture runs at 50.65 Hz. Use `vsync_adjust=0` or `1`, and for `1` a 720p mode.
++- The board has no analog video output.
++
++The build is described in [de25/README.md](de25/README.md); the port, its open checks and the test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Install
+ copy *.rbf to the root of SD card.
+ 

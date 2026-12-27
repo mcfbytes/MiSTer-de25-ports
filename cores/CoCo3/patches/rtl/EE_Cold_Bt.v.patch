@@ -1,0 +1,37 @@
+diff --git a/rtl/EE_Cold_Bt.v b/rtl/EE_Cold_Bt.v
+index cbc30bf1e9dfef488a11f52edaff1834c6bd6682..6c94a7235efa259787008eecaadcb85c36218e5f 100644
+--- a/rtl/EE_Cold_Bt.v
++++ b/rtl/EE_Cold_Bt.v
+@@ -86,6 +86,16 @@ reg		[23:0]	timer = 24'h000000;
+ localparam	SHORT_TIME	=	24'h0aecdf;	//	.05 sec @ 14.32 Mhz
+ localparam	LONG_TIME	=	24'h418D40;	// .3 sec @ 14.32 Mhz
+ 
++`ifdef MISTER_DE25   // before their first use
++localparam inst_NULL = 			4'd0;
++localparam inst_EE_ACTIVE = 	4'd1;
++localparam inst_EE_INACTIVE = 	4'd2;
++localparam inst_RESET_ACTIVE = 	4'd3;
++localparam inst_RESET_INACTIVE =4'd4;
++localparam inst_SHORT_TIMER = 	4'd5;
++localparam inst_LONG_TIMER = 	4'd6;
++localparam inst_START = 		4'd8;
++`endif
+ localparam	EE_PROG =			{16'h0000, inst_EE_INACTIVE, inst_LONG_TIMER, inst_LONG_TIMER, inst_RESET_INACTIVE, inst_LONG_TIMER, inst_RESET_ACTIVE,
+ 								inst_EE_ACTIVE, inst_START};
+ // Orignal Easter Egg Cold Boot
+@@ -94,6 +104,7 @@ localparam	EE_PROG =			{16'h0000, inst_EE_INACTIVE, inst_LONG_TIMER, inst_LONG_T
+ localparam	Cold_Boot_PROG =	{28'h0000000,  
+ 								inst_LONG_TIMER, inst_RESET_INACTIVE, inst_SHORT_TIMER, inst_RESET_ACTIVE, inst_START};
+ 
++`ifndef MISTER_DE25
+ localparam inst_NULL = 			4'd0;
+ localparam inst_EE_ACTIVE = 	4'd1;
+ localparam inst_EE_INACTIVE = 	4'd2;
+@@ -102,6 +113,7 @@ localparam inst_RESET_INACTIVE =4'd4;
+ localparam inst_SHORT_TIMER = 	4'd5;
+ localparam inst_LONG_TIMER = 	4'd6;
+ localparam inst_START = 		4'd8;
++`endif
+ 
+ assign		Start_Display_EE = ((Display_EE == 1'b1) & (Display_EE_D == 1'b0));
+ assign		Start_Cold_Boot = ((Cold_Boot == 1'b1) & (Cold_Boot_D == 1'b0));

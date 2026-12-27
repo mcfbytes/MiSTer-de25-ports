@@ -1,0 +1,18 @@
+diff --git a/rtl/osdinfo.sv b/rtl/osdinfo.sv
+index 7f06a27fcf6b34bd32d09dc03d974461c67b3e3f..63acc015018f2668322aab4d04cd6ab9055a70d6 100644
+--- a/rtl/osdinfo.sv
++++ b/rtl/osdinfo.sv
+@@ -18,8 +18,13 @@ module osdinfo #(
+ 	input        d4080_sense,
+ 	input        noscr_sense,
+ 
++`ifdef MISTER_DE25
++	output reg       info_req,
++	output reg [7:0] info
++`else
+ 	output       info_req,
+ 	output [7:0] info
++`endif
+ );
+ 
+ localparam ROM_LOAD_DELAY_BITS = $clog2(ROM_LOAD_DELAY);

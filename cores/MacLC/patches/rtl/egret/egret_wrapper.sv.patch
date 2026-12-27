@@ -1,0 +1,174 @@
+diff --git a/rtl/egret/egret_wrapper.sv b/rtl/egret/egret_wrapper.sv
+index 558a79bc609e33f8be511fbd3aa6f793a3e6f188..f0d91ba5a8bcddacaecdd79e6ba18a0cd0ada6a4 100644
+--- a/rtl/egret/egret_wrapper.sv
++++ b/rtl/egret/egret_wrapper.sv
+@@ -70,6 +70,15 @@ module egret_wrapper (
+     output wire [7:0]  dbg_pc_out,           // Egret Port C output register
+     output wire        dbg_cpu_running       // HC05 is executing (not in reset)
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire       iram_we;
++wire [8:0] iram_a;
++wire [7:0] iram_d;
++reg port_test_done;
++wire via_tip_effective;
++reg reset_680x0_latched;
++`endif
+ 
+ // ============================================================================
+ // Clock generation for 68HC05
+@@ -131,11 +140,19 @@ reg  [7:0] pc_out;  // 8 bits for port test (only lower 4 bits used for actual I
+ // per cen), the CPU is frozen (cen gated) for the whole boot-copy, and the
+ // mirror block never reads intram. The MacIIvi parent commit shipped plain
+ // "MLAB" and its intram silently stayed fabric — same 276009 in their map.
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg  [7:0] intram[0:367];
++`else
+ (* ramstyle = "MLAB, no_rw_check" *) reg  [7:0] intram[0:367];    // Internal RAM: intram[x] = CPU addr 0x90+x (RAM at 0x90-0x1FF)
++`endif
+ reg  [7:0] ram_dout;
+ 
+ // ROM
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg  [7:0] rom[0:8191];
++`else
+ reg  [7:0] rom[0:8191];  // 2^13 to match 13-bit rom_addr width (only 4352 bytes used)
++`endif
+ reg  [7:0] rom_dout;
+ 
+ // PRAM storage (256 bytes loaded from disk)
+@@ -395,7 +412,9 @@ wire [7:0] pb_external = {
+ };
+ 
+ // Port test mode: use latch reads for first N cycles, then switch to DDR mode
++`ifndef MISTER_DE25
+ reg port_test_done;
++`endif
+ reg [15:0] port_test_counter;
+ 
+ always @(posedge clk) begin
+@@ -464,7 +483,11 @@ always @(posedge clk) begin
+ end
+ 
+ // Gate value 0 = idle (PB5=0 on host = no session). Matches MAME: sys_session=0 means idle.
++`ifdef MISTER_DE25
++assign via_tip_effective = tip_gate_holding ? 1'b0 : via_tip_stable;
++`else
+ wire via_tip_effective = tip_gate_holding ? 1'b0 : via_tip_stable;
++`endif
+ 
+ always @(posedge clk) begin
+     if (reset) begin
+@@ -581,7 +604,9 @@ wire [7:0] pc_in = {pc_latch[7:4], (pc_ddr[3] ? pc_latch[3] : 1'b0), pc_latch[2:
+ // We latch the reset state so that when the firmware switches pc_ddr[3] back to input
+ // (at $1291: BCLR3 $06), the 68020 stays in its last commanded state (released).
+ // Hold in reset until port_test_done AND firmware has configured PC bit 3 as output.
++`ifndef MISTER_DE25
+ reg reset_680x0_latched;
++`endif
+ 
+ always @(posedge clk) begin
+     if (reset) begin
+@@ -723,6 +748,24 @@ end
+ // RAM (368 bytes at 0x90-0x1FF for M68HC05E1)
+ // ============================================================================
+ // RAM read is combinational, write is synchronous
++`ifdef MISTER_DE25
++// a registered read: the CPU keeps its address for the 8 clocks between two cen (de25/NOTES.md, "Egret").
++// The byte written on the clock of the read is taken from the write, so the output follows the RAM as upstream's does.
++reg  [7:0] ram_q, ram_wq;
++reg        ram_hit;
++always @(posedge clk) begin
++    ram_q   <= intram[ram_addr];
++    ram_wq  <= iram_d;
++    ram_hit <= iram_we && (iram_a == ram_addr);
++end
++always @(*) begin
++    if (ram_cs) begin
++        ram_dout = ram_hit ? ram_wq : ram_q;
++    end else begin
++        ram_dout = 8'h00;
++    end
++end
++`else
+ always @(*) begin
+     if (ram_cs) begin
+         ram_dout = intram[ram_addr];
+@@ -730,6 +773,7 @@ always @(*) begin
+         ram_dout = 8'h00;
+     end
+ end
++`endif
+ 
+ `ifdef VERBOSE_TRACE
+ // Debug RAM access around stack area - only log first 100 and critical writes
+@@ -768,6 +812,16 @@ reg [8:0]  pram_copy_idx;             // 0-255 = PRAM bytes, 256-259 = RTC seed
+ wire [7:0] pram_copy_rdata = pram[pram_copy_idx[7:0]];
+ // Unix epoch (1970) -> Mac epoch (1904): see the seed comment below.
+ wire [31:0] mac_seconds = timestamp[31:0] + 32'd2082844800;
++`ifdef MISTER_DE25
++// intram's one write port: the boot-copy, or the CPU's write as the block below orders them
++wire iram_start = !pram_loaded && !pram_copy_busy && !reset_680x0_latched && pram_ready;
++assign iram_we = !reset && (pram_copy_busy || (!iram_start && ram_cs && !cpu_wr && cen));
++assign iram_a  = !pram_copy_busy ? ram_addr : pram_copy_idx[8] ? {7'd6, pram_copy_idx[1:0]} + 9'd3 : pram_copy_idx + 9'h070;
++assign iram_d  = !pram_copy_busy ? cpu_dout : !pram_copy_idx[8] ? pram_copy_rdata :
++                 pram_copy_idx[1:0] == 2'd0 ? mac_seconds[31:24] : pram_copy_idx[1:0] == 2'd1 ? mac_seconds[23:16] :
++                 pram_copy_idx[1:0] == 2'd2 ? mac_seconds[15:8]  : mac_seconds[7:0];
++always @(posedge clk) if (iram_we) intram[iram_a] <= iram_d;
++`endif
+ always @(posedge clk) begin
+     if (reset) begin
+         pram_loaded    <= 1'b0;
+@@ -800,6 +854,7 @@ always @(posedge clk) begin
+             // 1960->2026 contain the same number of leap days, so the error
+             // hid in the menu-bar clock and only showed in dates). Wraps in
+             // 2040, when the 32-bit Mac epoch ends anyway.
++`ifndef MISTER_DE25
+             case (pram_copy_idx)
+                 9'd256:  intram[16'hAB - 16'h90] <= mac_seconds[31:24];
+                 9'd257:  intram[16'hAC - 16'h90] <= mac_seconds[23:16];
+@@ -807,13 +862,16 @@ always @(posedge clk) begin
+                 9'd259:  intram[16'hAE - 16'h90] <= mac_seconds[7:0];
+                 default: intram[pram_copy_idx + 9'h070] <= pram_copy_rdata;
+             endcase
++`endif
+             if (pram_copy_idx == 9'd259) begin
+                 pram_copy_busy <= 1'b0;
+                 pram_loaded    <= 1'b1;
+             end else
+                 pram_copy_idx <= pram_copy_idx + 9'd1;
+         end else if (ram_cs && !cpu_wr && cen) begin  // !cpu_wr means write
++`ifndef MISTER_DE25
+             intram[ram_addr] <= cpu_dout;
++`endif
+         `ifdef VERBOSE_TRACE
+         if (ram_addr == 9'h04) begin
+             $display("EGRET_RAM_WRITE[%0d]: PC=%04x addr=$94 data=%02x",
+@@ -893,6 +951,18 @@ end
+ // ROM (4KB at 0x0F00-0x1FFF for M68HC05E1)
+ // ============================================================================
+ // CRITICAL: Make ROM read combinational (not registered) so data is available same cycle
++`ifdef MISTER_DE25
++// a registered read, as the RAM's: the address holds for 8 clocks
++reg  [7:0] rom_q;
++always @(posedge clk) rom_q <= rom[rom_addr];
++always @(*) begin
++    if (rom_cs) begin
++        rom_dout = rom_q;
++    end else begin
++        rom_dout = 8'hFF;
++    end
++end
++`else
+ always @(*) begin
+     if (rom_cs) begin
+         rom_dout = rom[rom_addr];
+@@ -900,6 +970,7 @@ always @(*) begin
+         rom_dout = 8'hFF;
+     end
+ end
++`endif
+ 
+ `ifdef SIMULATION
+ // Debug ROM reads (commented out - enable if needed for debugging)

@@ -1,0 +1,60 @@
+diff --git a/rtl/atom_tape.sv b/rtl/atom_tape.sv
+index fa2f5750dfbf13523a43abac1fabe513505e73ee..2c14e65f3b21b42d02cc54dcba7d26de2714aba7 100644
+--- a/rtl/atom_tape.sv
++++ b/rtl/atom_tape.sv
+@@ -117,7 +117,12 @@ wire [AW-1:0] gz_ra;
+ reg         dl_d;
+ always @(posedge clk) dl_d <= dl_in;
+ 
++`ifdef MISTER_DE25
++// block RAM; no byte is read in the clock that writes it (gunzip.sv, "a distance of 1")
++(* ramstyle = "M20K, no_rw_check" *) reg  [7:0] mem [0:(1 << AW) - 1];
++`else
+ reg  [7:0] mem [0:(1 << AW) - 1];
++`endif
+ reg  [AW-1:0] rd_addr;
+ reg  [7:0] rd_data;
+ 
+@@ -273,6 +278,9 @@ reg  [4:0] nfiles;
+ // {start, end, name, length, exec, load, lowest address, end address}
+ localparam FW = 25 + 25 + 104 + 4 + 16 + 16 + 16 + 17;
+ reg [FW-1:0] ftab [0:NF-1];
++`ifdef MISTER_DE25
++reg        ftab_we;                           // one write statement, so that the table is a RAM
++`endif
+ 
+ // the previous block was its file's last: repair it if it says otherwise
+ task automatic prev_was_last;
+@@ -283,7 +291,11 @@ task automatic prev_was_last;
+ 	end
+ 	// the file it ends goes in the table
+ 	if (f_open && !f_skip && nfiles != NF) begin
++`ifdef MISTER_DE25
++		ftab_we = 1'b1;
++`else
+ 		ftab[nfiles[3:0]] <= {f_off, p_ck_off + 1'd1, f_name, f_len, f_exec, f_load, f_lo, f_hi};
++`endif
+ 		nfiles <= nfiles + 1'd1;
+ 	end
+ 	f_open <= 1'b0;
+@@ -402,6 +414,9 @@ reg old_dl;
+ always @(posedge clk) begin
+ 	old_dl <= dl;
+ 	info_req <= 1'b0;
++`ifdef MISTER_DE25
++	ftab_we = 1'b0;
++`endif
+ 	// &0116's gap, two clocks after its last byte (no other chunk adds so soon)
+ 	g_v <= {g_v[0], 1'b0};
+ 	if (g_v[1]) begin
+@@ -492,6 +507,10 @@ always @(posedge clk) begin
+ 		info_req <= 1'b1;
+ 		info <= too_big ? 8'd3 : (p_state == 4'd15 || len <= 25'd12 || bad_image) ? 8'd2 : 8'd1;
+ 	end
++`ifdef MISTER_DE25
++	// the clock of prev_was_last, as upstream: every value here is a register's old one
++	if (ftab_we) ftab[nfiles[3:0]] <= {f_off, p_ck_off + 1'd1, f_name, f_len, f_exec, f_load, f_lo, f_hi};
++`endif
+ end
+ 
+ //----------------------------------------------------------------------------

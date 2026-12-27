@@ -1,0 +1,327 @@
+diff --git a/pokemon_mini.sv b/pokemon_mini.sv
+index 61ad430b89e5a607f27e0cf55aecae59f01358b8..ee06fc2ddeaa2016a9c66d54331d5955ceec9d82 100644
+--- a/pokemon_mini.sv
++++ b/pokemon_mini.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++    `include "sys/emu_ports.vh"
++`else
+     //Master input clock
+     input         CLK_50M,
+ 
+@@ -171,8 +174,41 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++`include "de25/rtl/pm_defs.vh"
++
++// Declared here because the DE10 text uses them before it declares them (Quartus Prime Pro: Warnings 16746, 16788).
++wire         clk_sys, clk_ram, clk_ph;
++wire         pll_locked;
++wire [127:0] status;
++wire         bus_request = 0, bus_ack = 0;   // the DE10 text never connects them
++wire         cart_download, bios_download;
++wire         zoom_enable;
++wire   [1:0] zoom_mode;
++reg    [8:0] xpos, ypos;
++wire   [5:0] lcd_contrast;
++reg    [7:0] lcd_read_xpos;
++reg    [3:0] lcd_read_ypos;
++wire   [7:0] lcd_read_column;
++wire         frame_complete;
++wire         minx_rumble;
++reg          eeprom_we_rtc;
++reg   [12:0] eeprom_write_address_rtc;
++reg    [7:0] eeprom_write_data_rtc;
++reg          validate_rtc;
++wire  [12:0] bk_addr;
++wire         bk_wr;
++wire   [7:0] bk_data;
++wire   [7:0] bk_q;
++reg          bk_loading  = 0;
++reg          bk_state    = 0;
++reg          sav_pending = 0;
++reg          cart_ready  = 0;
++
++`endif
+ // TODO list:
+ // * Loadable color palettes.
+ // * Convert s1c88 from using posedge/negedge to just using posedge?
+@@ -185,7 +221,9 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifndef MISTER_DE25
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
+ 
+ assign VGA_SL = 0;
+@@ -214,7 +252,11 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "PokemonMini;", `SYS_LW_CAPS ";",
++`else
+     "PokemonMini;;",
++`endif
+     "-;",
+     "FS1,min,Load ROM;",
+     "-;",
+@@ -240,7 +282,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire   [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [10:0] ps2_key;
+ wire [21:0] gamma_bus;
+ 
+@@ -319,22 +363,31 @@ hps_io
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
+ wire clk_rt;
+ wire clk_ram;
+ wire pll_locked;
++`endif
+ pll pll
+ (
+     .refclk   (CLK_50M),
+     .rst      (0),
+     .outclk_0 (clk_ram), // 40 MHz
++`ifdef MISTER_DE25
++    .outclk_1 (clk_sys), // 32 MHz
++    .outclk_2 (clk_ph),  // clk_ram at the SDRAM_CLK phase
++`else
+     .outclk_1 (clk_rt),  // 4.194756 MHz
+     .outclk_2 (clk_sys), // 32 MHz
++`endif
+     .locked   (pll_locked)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [6:0] clk_rt_prescale = 0;
+ always_ff @ (posedge clk_rt) clk_rt_prescale <= clk_rt_prescale + 1;
++`endif
+ 
+ reg [3:0] clk_prescale = 0;
+ reg [2:0] minx_clk_prescale = 0;
+@@ -346,6 +399,17 @@ begin
+     minx_clk_prescale  <= minx_clk_prescale + 1;
+ end
+ 
++`ifdef MISTER_DE25
++// 32768 Hz exactly, as a clk_sys enable on the 4 MHz grid: 4 MHz x 128 / 15625
++reg [13:0] rt_phase = 0;
++wire rt_wrap   = (rt_phase >= 14'd15497);
++wire clk_rt_ce = rt_wrap & (&minx_clk_prescale);
++always_ff @ (posedge clk_sys)
++begin
++    if(&minx_clk_prescale) rt_phase <= rt_wrap ? rt_phase - 14'd15497 : rt_phase + 14'd128;
++end
++
++`endif
+ //reg sdram_read = 0;
+ //always_ff @ (posedge clk_sys) sdram_read <= ~sdram_read;
+ 
+@@ -413,8 +477,10 @@ wire [7:0] fb_read[0:3];
+ assign fb_read = '{fb0_read, fb1_read, fb2_read, fb3_read};
+ reg [5:0] lcd_contrast_latch[0:3];
+ 
++`ifndef MISTER_DE25
+ reg [7:0] lcd_read_xpos;
+ reg [3:0] lcd_read_ypos;
++`endif
+ always @ (posedge clk_sys)
+ begin
+     if(reset)
+@@ -581,18 +647,29 @@ endfunction
+ // 5-shades
+ wire [9:0] pixel_4frame_blend = 
+     {2'b0, get_pixel_intensity(fb_read[fb_read_index-0][img_ypos[2:0]], lcd_contrast_latch[fb_read_index-0])} +
++`ifdef MISTER_DE25
++    {2'b0, get_pixel_intensity(fb_read[2'(fb_read_index-2'd1)][img_ypos[2:0]], lcd_contrast_latch[2'(fb_read_index-2'd1)])} +
++    {2'b0, get_pixel_intensity(fb_read[2'(fb_read_index-2'd2)][img_ypos[2:0]], lcd_contrast_latch[2'(fb_read_index-2'd2)])} +
++    {2'b0, get_pixel_intensity(fb_read[2'(fb_read_index-2'd3)][img_ypos[2:0]], lcd_contrast_latch[2'(fb_read_index-2'd3)])};
++`else
+     {2'b0, get_pixel_intensity(fb_read[fb_read_index-1][img_ypos[2:0]], lcd_contrast_latch[fb_read_index-1])} +
+     {2'b0, get_pixel_intensity(fb_read[fb_read_index-2][img_ypos[2:0]], lcd_contrast_latch[fb_read_index-2])} +
+     {2'b0, get_pixel_intensity(fb_read[fb_read_index-3][img_ypos[2:0]], lcd_contrast_latch[fb_read_index-3])};
++`endif
+ 
+ wire [7:0] pixel_intensity =
+     (blend_mode == 0)?
+         get_pixel_intensity(fb_read[fb_read_index][img_ypos[2:0]], lcd_contrast_latch[fb_read_index]):
+         pixel_4frame_blend[9:2];
+ 
++`ifdef MISTER_DE25
++assign zoom_enable = !status[30];
++assign zoom_mode = 2'd2 - status[29:28];
++`else
+ wire zoom_enable = !status[30];
+ wire [1:0] zoom_mode = 2'd2 - status[29:28];
+ reg [8:0] xpos, ypos;
++`endif
+ // 3x integer scaling
+ reg [1:0] subpixel_x;
+ reg [1:0] subpixel_y;
+@@ -701,17 +778,23 @@ wire [8:0] keys_active =
+     joystick_0[4]  //      (A) A
+ };
+ 
++`ifndef MISTER_DE25
+ wire [5:0] lcd_contrast;
++`endif
+ wire [7:0] minx_data_in;
+ wire [7:0] minx_data_out;
+ wire [23:0] minx_address_out;
+ 
++`ifndef MISTER_DE25
+ wire bus_request;
+ wire bus_ack;
++`endif
+ wire minx_we;
+ wire [1:0] bus_status;
++`ifndef MISTER_DE25
+ wire [7:0] lcd_read_column;
+ wire frame_complete;
++`endif
+ 
+ // @todo: Need access to eeprom for initialization. While initializing it, we
+ // can set clk_ce to low so that the cpu is paused.
+@@ -721,13 +804,21 @@ wire eeprom_internal_we;
+ wire eeprom_we = eeprom_we_rtc | bk_wr;
+ wire [12:0] eeprom_address   = eeprom_we_rtc ? eeprom_write_address_rtc: bk_addr;
+ wire [7:0] eeprom_write_data = eeprom_we_rtc ? eeprom_write_data_rtc: bk_data;
++`ifndef MISTER_DE25
+ wire minx_rumble;
++`endif
+ minx minx
+ (
+     .clk                   (clk_sys),
+     .clk_ce_4mhz           (&minx_clk_prescale),
++`ifdef MISTER_DE25
++    .clk_rt                (1'b0),
++    .clk_rt_ce             (clk_rt_ce),
++    .F                     (4'd0),
++`else
+     .clk_rt                (clk_rt),
+     .clk_rt_ce             (&clk_rt_prescale),
++`endif
+     .reset                 (reset | (|reset_counter)),
+     .data_in               (minx_data_in),
+     .keys_active           (keys_active),
+@@ -799,10 +890,12 @@ spram #(
+ );
+ 
+ /////////////   EEPROM saving/loading/RTC   //////////////////////
++`ifndef MISTER_DE25
+ reg eeprom_we_rtc;
+ reg [12:0] eeprom_write_address_rtc;
+ reg [7:0] eeprom_write_data_rtc;
+ reg validate_rtc;
++`endif
+ 
+ 
+ function [7:0] bcd2bin(input [7:0] bcd);
+@@ -902,10 +995,16 @@ end
+ 
+ // @note: Since bk_loading is taken into account in the reset signal, this
+ // means that rtc setting will always come after the eeprom is already loaded.
++`ifdef MISTER_DE25
++assign bk_addr = {sd_lba[3:0], sd_buff_addr[8:0]};
++assign bk_wr = sd_buff_wr & sd_ack;
++assign bk_data = sd_buff_dout;
++`else
+ wire [12:0] bk_addr = {sd_lba[3:0], sd_buff_addr[8:0]};
+ wire bk_wr = sd_buff_wr & sd_ack;
+ wire [7:0] bk_data = sd_buff_dout;
+ wire [7:0] bk_q;
++`endif
+ 
+ assign sd_buff_din = bk_q;
+ wire downloading = cart_download;
+@@ -913,8 +1012,10 @@ wire downloading = cart_download;
+ reg bk_ena          = 0;
+ reg new_load        = 0;
+ reg old_downloading = 0;
++`ifndef MISTER_DE25
+ reg sav_pending     = 0;
+ reg cart_ready      = 0;
++`endif
+ 
+ wire downloading_negedge = old_downloading & ~downloading;
+ wire downloading_posedge = ~old_downloading & downloading;
+@@ -944,8 +1045,10 @@ end
+ 
+ wire bk_load    = status[9] | new_load;
+ wire bk_save    = status[10] | (sav_pending & OSD_STATUS & status[11]);
++`ifndef MISTER_DE25
+ reg  bk_loading = 0;
+ reg  bk_state   = 0;
++`endif
+ 
+ 
+ reg old_load = 0, old_save = 0, old_ack;
+@@ -1000,10 +1103,19 @@ end
+ 
+ 
+ // @check: Correct filetype?
++`ifdef MISTER_DE25
++assign cart_download = ioctl_download && filetype == 8'h01;
++assign bios_download = ioctl_download && filetype == 8'h00;
++`else
+ wire cart_download = ioctl_download && filetype == 8'h01;
+ wire bios_download = ioctl_download && filetype == 8'h00;
++`endif
+ wire [7:0] cartridge_data;
++`ifdef MISTER_DE25
++cart_sdram cartridge_rom
++`else
+ sdram cartridge_rom
++`endif
+ (
+     .SDRAM_DQ   (SDRAM_DQ),
+     .SDRAM_A    (SDRAM_A),
+@@ -1017,6 +1129,21 @@ sdram cartridge_rom
+     .SDRAM_CLK  (SDRAM_CLK),
+     .SDRAM_CKE  (SDRAM_CKE),
+ 
++`ifdef MISTER_DE25
++    .init       (~pll_locked),
++    .clk        (clk_ram),
++    .clk_ph     (clk_ph),
++
++    // The address has settled at prescale 0 (it moves with the CPU's enable, at prescale 7); a read each 4 MHz clock.
++    .clk_sys    (clk_sys),
++    .rd_stb     (~cart_download & (minx_clk_prescale == 3'd0)),
++    .rd_addr    ({4'd0, minx_address_out[20:0]}),
++    .rd_data    (cartridge_data),
++    .wr_stb     (cart_download & ioctl_wr),
++    .wr_addr    (ioctl_addr),
++    .wr_data    (ioctl_dout),
++    .wr_busy    (cart_busy)
++`else
+     .init       (~pll_locked),
+     .clk        (clk_ram),
+ 
+@@ -1026,6 +1153,7 @@ sdram cartridge_rom
+     .ch0_din    (ioctl_dout),
+     .ch0_dout   (cartridge_data),
+     .ch0_busy   (cart_busy)
++`endif
+ );
+ 
+ assign minx_data_in =

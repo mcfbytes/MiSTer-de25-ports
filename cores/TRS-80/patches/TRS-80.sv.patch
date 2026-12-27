@@ -1,0 +1,371 @@
+diff --git a/TRS-80.sv b/TRS-80.sv
+index 6b8b2f89842faef7ca2c0503e6fd02106c98502a..bec13187e0279b12f401f8a0d023e354c63af76c 100644
+--- a/TRS-80.sv
++++ b/TRS-80.sv
+@@ -12,6 +12,9 @@ localparam VD = NBDRIV-1;
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -165,8 +168,28 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// Declared above their first use, which Quartus Prime Pro needs (Warnings 16746 and 16788); upstream declares them below.
++wire        clk_sys, LED, ioctl_download;
++reg   [7:0] info;
++reg         info_req = 0;
++logic       omkr_reset;
++wire  [7:0] trsram_din;
++wire [15:0] exec_stack;
++wire [23:0] RGB;
++wire        HSync, VSync, HBlank, VBlank, ce_pix;
++wire  [8:0] audiomix;
++wire        uart_cts, uart_dcd, uart_dsr, uart_rts, uart_dtr;
++wire        uart_tx, uart_rx;
++wire        mt32_use, mt32_mute, mt32_lcd;
++wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
++wire [15:0] mt32_i2s_r, mt32_i2s_l;
++reg         mt32_ce_pix;
++`endif
++
+ assign VGA_F1=0;
+ assign HDMI_FREEZE = 0;
+ assign HDMI_BLACKOUT = 0;
+@@ -175,14 +198,25 @@ assign VGA_SCALER  = 0;
+ assign VGA_DISABLE = 0;
+ 
+ // assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = '1;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ 
+ // assign USER_OUT = '1 ;
+ 
+ // assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ assign DDRAM_CLK =  clk_sys ;
+ assign ADC_BUS  = 'Z;
++`ifdef MISTER_DE25
++// The SDRAM is not used: clock stopped, no command. The shell inverts SDRAM_nCS for the second chip, so it must have a level.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign BUTTONS = 0;
+ 
+@@ -201,7 +235,16 @@ assign LED_USER  = ioctl_download;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"TRS-80;", `SYS_LW_CAPS "SS3E000000:10000",
++`ifdef MISTER_DE25_UART
++	",UART31250:9600:4800:2400:1200:300:110,MIDI;",
++`else
++	";",	// no serial menu until the framework has its UART lane
++`endif
++`else
+ 	"TRS-80;SS3E000000:10000,UART31250:9600:4800:2400:1200:300:110,MIDI;",
++`endif
+ 	"S1,DSKJV1,Mount Disk 0:;",  // Don't use slot0 because it gets overwritten when using file FS3 below. Probably a MisterMain bug.
+  	"S2,DSKJV1,Mount Disk 1:;",
+  	"S3,DSKJV1,Mount Disk 2:;",
+@@ -216,7 +259,11 @@ localparam CONF_STR = {
+ 	"D1RH,Load State;",
+ 	"D1RI,Save State;",
+ 	"-;",
++`ifdef MISTER_DE25
++	"P1,Display Options;",
++`else
+ 	"P1,Display and MT32 Options;",
++`endif
+ 	"P1-,Display Options;",
+ 	"P1-;",
+ 	"P1O56,Screen Color,White,Green,Amber;",
+@@ -226,6 +273,7 @@ localparam CONF_STR = {
+ 	"P1OF,Overscan Status Line,Off,On;",
+ 	"P1O13,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"P1ON,TRS80 Skin,Off,On;",
++`ifndef MISTER_DE25
+ 	"P1-;",
+ 	
+ 	"P1o1,Use MT32-pi,No,Yes;",
+@@ -235,6 +283,7 @@ localparam CONF_STR = {
+ 	"P1o57,SoundFont,0,1,2,3,4,5,6,7;",
+ 	"P1-;",
+ 	"P1r0,Reset Hanging Notes;",
++`endif
+ 	
+ 	"-;",
+ 	"O4,Kbd Layout,TRS-80,PC;",
+@@ -246,6 +295,7 @@ localparam CONF_STR = {
+ 	"RG,Erase memory and reset;",
+ 	"R0,Reset;",
+ 	"J,Fire;",
++`ifndef MISTER_DE25
+ 	"I,",
+ 	"MT32-pi: SoundFont #0,",
+ 	"MT32-pi: SoundFont #1,",
+@@ -259,22 +309,35 @@ localparam CONF_STR = {
+ 	"MT32-pi: MT-32 v2,",
+ 	"MT32-pi: CM-32L,",
+ 	"MT32-pi: Unknown mode;",
++`endif
+ 	"V,v",`BUILD_DATE
+ };
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ pll pll
+ (
+ 	.refclk   (CLK_50M),
++`ifdef MISTER_DE25
++	.rst      (1'b0),
++`else
+ 	.rst      (0),
++`endif
+ 	.outclk_0 (clk_sys) // 42 MHz
+ );
+ 
+ wire [63:0] status;
++`ifdef MISTER_DE25
++logic [15:0] menumask = 0;
++`else
+ wire [15:0] menumask ;
++`endif
+ wire  [1:0] buttons;
+ wire			cpum1;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [15:0] ioctl_addr;
+ wire  [7:0] ioctl_data;
+@@ -303,6 +366,15 @@ wire [15:0] joystick_0, joystick_1;
+ wire [31:0] uart_speed;
+ wire [7:0] uart_mode;
+ 
++`ifdef MISTER_DE25
++wire  [5:0] sd_blk_cnt[NBDRIV];		// one block a request
++assign sd_blk_cnt[0]=6'd0;
++assign sd_blk_cnt[1]=6'd0;
++assign sd_blk_cnt[2]=6'd0;
++assign sd_blk_cnt[3]=6'd0;
++assign sd_blk_cnt[4]=6'd0;
++`endif
++
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(0), .VDNUM(NBDRIV) ) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -329,6 +401,9 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(0), .VDNUM(NBDRIV) ) hps_io
+ 	.ioctl_index(ioctl_index),
+ 	
+ 	.sd_lba(sd_lba),
++`ifdef MISTER_DE25
++	.sd_blk_cnt(sd_blk_cnt),
++`endif
+ 	.sd_rd(sd_rd),
+ 	.sd_wr(sd_wr),
+ 	.sd_ack(sd_ack),
+@@ -357,18 +432,34 @@ wire [7:0] loader_data;
+ wire [15:0] execute_addr;
+ wire execute_enable;
+ wire loader_wait;
++`ifdef MISTER_DE25
++logic debug_select_line ; 
++logic prev_status_15 ;
++`else
+ wire debug_select_line ; 
+ wire prev_status_15 ;
++`endif
+ wire [15:0] dgb_min_addr;
+ wire [15:0] dgb_max_addr;
++`ifdef MISTER_DE25
++logic [15:0] prev_execute_addr;
++logic old_omikron ;
++logic [3:0] omkr_ctr ; 
++`else
+ wire [15:0] prev_execute_addr;
+ wire old_omikron ;
+ wire omkr_reset ;
+ wire [3:0] omkr_ctr ; 
++`endif
+ 
+ 
+ //(* preserve *) wire [31:0] iterations;
++`ifdef MISTER_DE25
++// synchronous: the reset arm loads execute_addr, and this chip has no asynchronous load
++always_ff @(posedge clk_sys) begin
++`else
+ always_ff @(posedge clk_sys or posedge reset) begin
++`endif
+ 	if (reset) begin
+ 		debug_select_line <= 1'b0 ; 
+ 		prev_execute_addr <= execute_addr ;
+@@ -429,11 +520,13 @@ wire trsram_rd;			// Reading loader data from ram
+ wire trsram_download;	// Download in progress (active high)
+ wire [16:0] trsram_addr;
+ wire [7:0] trsram_data;
++`ifndef MISTER_DE25
+ wire [7:0] trsram_din;
+ 
+ wire [15:0] dbg_min_addr ;
+ wire [15:0] dbg_max_addr ;
+ wire [15:0] exec_stack ;
++`endif
+ 
+ assign trsram_wr = loader_download ? loader_wr : |ioctl_index[7:1]==1'b0 ?  ioctl_wr : 1'b0 ; // we don't want a spurious write if loader_download is late
+ assign trsram_rd = loader_download ;
+@@ -441,6 +534,7 @@ assign trsram_download = loader_download ? loader_download : ioctl_index == 1 ?
+ assign trsram_addr = loader_download ? {1'b0, loader_addr} : {|ioctl_index[7:0],ioctl_addr};
+ assign trsram_data = loader_download ? loader_data : ioctl_data;
+ 
++`ifndef MISTER_DE25
+ wire LED;
+ 
+ // wire [1:0] fdc_wp = 2'b0;
+@@ -452,6 +546,7 @@ wire       fdc_rw;
+ wire [7:0] fdc_din;
+ wire [7:0] fdc_dout;
+ 
++`endif
+ wire [13:0] omkr_addr ;
+ wire [7:0]  omkr_data ;
+ 
+@@ -490,8 +585,13 @@ trs80 trs80
+ //	.omkr_write(status[25]),
+ 	.reset_mapper(CPMreset),
+ 
++`ifdef MISTER_DE25
++	.joy0(joystick_0[7:0]),
++	.joy1(joystick_1[7:0]),
++`else
+ 	.joy0(joystick_0),
+ 	.joy1(joystick_1),
++`endif
+ 	.joytype(status[11:10]),
+ 
+ 	.RGB(RGB),
+@@ -532,8 +632,13 @@ trs80 trs80
+ 	.dbg_max_addr(dgb_max_addr),
+ 
+ 	.img_mounted(img_mounted[4:1]), // we avoid drive0, because it gets overrided if FS3 is opened ...
++`ifdef MISTER_DE25
++	.img_readonly({3'b000, img_readonly}),	// as Quartus 17 joins 1 bit to 4: drive 0 only (de25/NOTES.md)
++	.img_size(img_size[31:0]),
++`else
+ 	.img_readonly(img_readonly),
+ 	.img_size(img_size),
++`endif
+ 
+ 	.sd_lba(sd_lba_0),
+ 	.sd_rd(sd_rd[4:1]),
+@@ -575,8 +680,10 @@ trs80 trs80
+ 
+ /// UART1
+ 
++`ifndef MISTER_DE25
+ wire uart_cts, uart_dcd, uart_dsr, uart_rts, uart_dtr;
+ wire uart_tx, uart_rx;
++`endif
+ wire midi_tx, midi_rx;
+ 
+ wire hps_mpu = (uart_mode == 0 || mt32_use);
+@@ -605,9 +712,11 @@ assign sd_lba[4]=sd_lba_0;
+ 
+ 
+ ///////////////////////////////////////////////////
++`ifndef MISTER_DE25
+ wire        ce_pix;
+ wire [23:0] RGB;
+ wire        HSync,VSync,HBlank,VBlank;
++`endif
+ 
+ wire  [2:0] scale = status[3:1];
+ wire  [2:0] sl = scale > 1'd1 ? scale - 1'd1 : 3'b000;
+@@ -652,7 +761,9 @@ always @(posedge CLK_AUDIO) begin
+ 	out_r <= (^tmp_r[16:15]) ? {tmp_r[16], {15{tmp_r[15]}}} : tmp_r[15:0];
+ end
+ 
++`ifndef MISTER_DE25
+ wire  [8:0] audiomix;
++`endif
+ 
+ assign AUDIO_S=1 ;
+ assign AUDIO_L=out_l ;
+@@ -664,20 +775,35 @@ assign AUDIO_R=out_r;
+ ////////////////////////////  MT32pi  ////////////////////////////////// 
+ 
+ wire        mt32_reset    = status[32] | reset;
++`ifdef MISTER_DE25
++wire        mt32_disable  = 1'b1;		// no user port here: a saved option must not switch it on
++`else
+ wire        mt32_disable  = ~status[33];
++`endif
+ wire        mt32_mode_req = status[34];
+ wire  [1:0] mt32_rom_req  = status[36:35];
+ wire  [7:0] mt32_sf_req   = status[39:37];
++`ifdef MISTER_DE25
++wire  [1:0] mt32_info     = 2'd0;
++`else
+ wire  [1:0] mt32_info     = status[41:40];
+ 
+ wire [15:0] mt32_i2s_r, mt32_i2s_l;
++`endif
+ wire  [7:0] mt32_mode, mt32_rom, mt32_sf;
++`ifndef MISTER_DE25
+ wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
++`endif
+ 
+ wire mt32_newmode;
+ wire mt32_available;
++`ifdef MISTER_DE25
++assign mt32_use  = mt32_available & ~mt32_disable;
++assign mt32_mute = mt32_available &  mt32_disable;
++`else
+ wire mt32_use  = mt32_available & ~mt32_disable;
+ wire mt32_mute = mt32_available &  mt32_disable;
++`endif
+ 
+ mt32pi mt32pi
+ (
+@@ -709,9 +835,13 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign mt32_lcd = mt32_lcd_on & mt32_lcd_en;
++`else
+ wire mt32_lcd = mt32_lcd_on & mt32_lcd_en;
+ 
+ reg mt32_ce_pix;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	reg [1:0] div;
+ 
+@@ -725,8 +855,10 @@ end
+ 
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ reg [7:0] info;
+ reg       info_req = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_mode;
+ 	reg old_mt32mode;

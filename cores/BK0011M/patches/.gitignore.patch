@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index a80016f186e51cc68ab5a447c4fa8552131f3382..b78d6a0ee4c51a8dfad38a1bd2f829157f1fb39a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -37,3 +37,13 @@ c5_pin_model_dump.txt
+ *.xml
+ *_netlist
+ *.cdf
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

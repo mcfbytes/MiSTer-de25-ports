@@ -1,0 +1,24 @@
+diff --git a/rtl/cdp1802.v b/rtl/cdp1802.v
+index 104616d5f29c72d8b01e582bb3366cd7870b93e7..e7b93d19e5448de111279fa8606384c857602943 100644
+--- a/rtl/cdp1802.v
++++ b/rtl/cdp1802.v
+@@ -23,7 +23,9 @@
+ //
+ //============================================================================
+ 
++`ifndef MISTER_DE25  // the ports name no net type (de25/NOTES.md)
+ `default_nettype none
++`endif
+ /* verilator lint_off UNOPTFLAT */
+ 
+ module cdp1802 (
+@@ -111,6 +113,9 @@ module cdp1802 (
+   reg   [3:0] X;                  // Data Pointer
+   reg   [7:0] T;                  // Temporary Register
+ 
++`ifdef MISTER_DE25
++  (* ramstyle = "logic" *)      // read asynchronously, R[0] has a reset
++`endif
+   reg  [15:0] R[0:15];            // 16x16 register file
+   wire  [3:0] Ra;                 // which register to work on this clock
+   wire [15:0] Rrd = R[Ra];        // read out the selected register

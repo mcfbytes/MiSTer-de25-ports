@@ -1,0 +1,138 @@
+diff --git a/FM-7_MiSTer.sv b/FM-7_MiSTer.sv
+index 63ded3d4c405194a12c1acc5f63dc8be90c05c5f..14b6a57709f05cee6858984ae68e2d445e4757df 100644
+--- a/FM-7_MiSTer.sv
++++ b/FM-7_MiSTer.sv
+@@ -21,6 +21,15 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Above their first use, as Quartus Prime Pro needs them (Warnings 16746, 16788); upstream declares them further down.
++wire [127:0] status;
++wire         clk_sys, locked;
++wire         ioctl_wait;
++wire         kanji_download;
++wire  [16:0] kanji_addr;
++wire         kanji_rd, kanji_gnt, kanji_ready;
++`endif
+ ///////// Default values for ports not used in this core /////////
+ 
+ assign ADC_BUS  = 'Z;
+@@ -87,7 +96,11 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
+ // nothing in this core and are gone. The hole is left as-is deliberately --
+ // renumbering would only invalidate saved .cfg files for no gain.
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++  "FM-7;", `SYS_LW_CAPS ";",
++`else
+   "FM-7;;",
++`endif
+   "-;",
+   "F1,t77,Load Tape;",
+   "S0,d77d88,Mount Disk 1;",
+@@ -132,7 +145,9 @@ localparam CONF_STR = {
+ };
+ 
+ wire   [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [10:0] ps2_key;
+ wire         kbd_caps;
+ 
+@@ -246,6 +261,18 @@ hps_io #(.CONF_STR(CONF_STR),.WIDE(0),.VDNUM(2)) hps_io
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifdef MISTER_DE25
++// One IOPLL (de25/core_mhz). clk_sdram is clk_sys late by the SDRAM pin's phase. Nothing reads upstream's 2 MHz.
++wire clk_sdram;
++pll pll
++(
++  .refclk(CLK_50M),
++  .rst(1'b0),
++  .outclk_0(clk_sys),
++  .outclk_1(clk_sdram),
++  .locked(locked)
++);
++`else
+ wire clk_sys, locked, _2MHz;
+ pll pll
+ (
+@@ -255,6 +282,7 @@ pll pll
+   .outclk_1(_2MHz),
+   .locked(locked)
+ );
++`endif
+ 
+ // Reset sources, and there are exactly three: RESET (sys_top asserts it at
+ // power-on and on core load), status[0] (the OSD's Reset / Reset and close
+@@ -311,12 +339,27 @@ wire romset_changed = romset_sel_d ^ status[19];
+ // the baked ROMs, then romset_valid would go true mid-run, ROMLOAD would
+ // assert BUSY and the user would watch it reboot. Holding reset for the whole
+ // transfer makes it one boot.
++`ifdef MISTER_DE25
++// RESET is on the link's clock: it takes effect at once and ends in step with clk_sys.
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++wire reset_req = reset_sys | status[0] | buttons[1] | machine_mode_changed
++               | romset_changed | romset_download;
++`else
+ wire reset_req = RESET | status[0] | buttons[1] | machine_mode_changed
+                | romset_changed | romset_download;
++`endif
+ reg [19:0] reset_count = {20{1'b1}};
+ 
++`ifdef MISTER_DE25
++reg [1:0] lock_s = 2'b00;   // locked belongs to no clock
++always @(posedge clk_sys) lock_s <= {lock_s[0], locked};
++always @(posedge clk_sys) begin
++  if(reset_req | ~lock_s[1])
++`else
+ always @(posedge clk_sys) begin
+   if(reset_req | ~locked)
++`endif
+     reset_count <= {20{1'b1}};
+   else if(|reset_count)
+     reset_count <= reset_count - 1'd1;
+@@ -397,7 +440,11 @@ wire romset_has_2 = (romset_bytes >= 25'd176128);   // 2*65536 + 45056
+ // whatever the System ROM row says.
+ wire [1:0] romset_sel = machine_fm8 ? 2'd2 : {1'b0, status[19]};
+ 
++`ifdef MISTER_DE25
++assign ioctl_wait = (tape_download | kanji_download | romset_download) & ~sdram_ready;
++`else
+ wire ioctl_wait = (tape_download | kanji_download | romset_download) & ~sdram_ready;
++`endif
+ wire rewind = (old_ioctl_download & ~tape_download) | status[8];
+ 
+ // Size of the mounted tape, latched from the ioctl download, so t77_decode
+@@ -541,9 +588,13 @@ localparam [24:0] ROMSET_BASE = 25'h0420000;
+ // boot.rom is ioctl index 0. Test the low byte, not [15:6]: the tape is
+ // index 1 and [15:6]==0 matches everything from 0 to 63, which would send
+ // tape bytes to the kanji base as well.
++`ifdef MISTER_DE25
++assign      kanji_download = ioctl_download && (ioctl_index[7:0] == 8'd0);
++`else
+ wire        kanji_download = ioctl_download && (ioctl_index[7:0] == 8'd0);
+ wire [16:0] kanji_addr;
+ wire        kanji_rd, kanji_gnt, kanji_ready;
++`endif
+ 
+ wire [24:0] sdc_addr;
+ wire  [7:0] sdc_din;
+@@ -598,7 +649,14 @@ SDRAM_MUX u_sdram_mux(
+   .SD_DOUT_OUT ( )
+ );
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++
++// 180 clocks are 3.75 us: the longest gap between two refreshes is then 7.69 us of the 7.81 allowed (de25/NOTES.md).
++sdram #(.REFRESH(14'd180), .WR_IDLE(4'd3), .EARLY(0)) u_sdram(
++`else
+ sdram u_sdram(
++`endif
+   .*,
+   .init  ( ~locked                                  ),
+   .clk   ( CLKSYS                                   ),

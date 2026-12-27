@@ -1,0 +1,17 @@
+diff --git a/rtl/msx/devices/msx2_ram.sv b/rtl/msx/devices/msx2_ram.sv
+index 58545228c823776e3955f9a31442128e0445b3a0..b70c07bfb6a94aae395b1bd15ea4b032a367156f 100644
+--- a/rtl/msx/devices/msx2_ram.sv
++++ b/rtl/msx/devices/msx2_ram.sv
+@@ -22,7 +22,12 @@ module dev_msx2_ram (
+     input  MSX::io_device_t io_device[3],
+     input                   limit_internal_mapper,
+     output            [7:0] data,
++`ifdef MISTER_DE25
++// MISTER_DE25: a net cannot be assigned in an always block (Quartus Prime Pro, error 13386)
++    output logic      [7:0] data_to_mapper
++`else
+     output            [7:0] data_to_mapper
++`endif
+ );
+ 
+     logic [2:0] mapper_io;

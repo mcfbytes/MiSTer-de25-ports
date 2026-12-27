@@ -1,0 +1,21 @@
+diff --git a/rtl/sound/turbosound.sv b/rtl/sound/turbosound.sv
+index 5cf399aeceb9d41bcddf7d3e147bf06af231ef0b..af7ae166ba52e156688f16709a2f1f0d5cd3e29f 100644
+--- a/rtl/sound/turbosound.sv
++++ b/rtl/sound/turbosound.sv
+@@ -87,9 +87,16 @@ reg fm_ena    = 0;
+ reg ym_wr     = 0;
+ reg [7:0] ym_di;
+ 
++`ifdef MISTER_DE25
++// not inside the block, where Quartus Prime Pro repeats an initial value on every clock (16754)
++reg old_BDIR = 0;
++reg ym_acc = 0;
++`endif
+ always_ff @(posedge CLK or posedge RESET_s) begin
++`ifndef MISTER_DE25
+ 	reg old_BDIR = 0;
+ 	reg ym_acc = 0;
++`endif
+ 
+ 	if (RESET_s) begin
+ 		ay_select <= 1;

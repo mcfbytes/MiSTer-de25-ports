@@ -1,0 +1,26 @@
+diff --git a/rtl/core/reset.v b/rtl/core/reset.v
+index 227f0564c0f35458c22e427daf533814e3aa855a..bb1f7df58e6f00c1a0aed8043de5127136ba0366 100644
+--- a/rtl/core/reset.v
++++ b/rtl/core/reset.v
+@@ -8,6 +8,9 @@ Provides a rapid way to get back to the 1st step of a program.
+ 
+ module reset(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input reset,
+   input rd,
+   input reset_in,
+@@ -19,7 +22,11 @@ module reset(
+   reg prev_rd = 1'b0;
+   reg rs_lt = 1'b0;
+   
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+     begin
+       if (reset)
+       begin

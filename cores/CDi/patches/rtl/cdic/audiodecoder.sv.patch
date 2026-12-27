@@ -1,0 +1,26 @@
+diff --git a/rtl/cdic/audiodecoder.sv b/rtl/cdic/audiodecoder.sv
+index a1e499e499a1eae826d4c18132a21ad209e15ded..55941b8f01f7d07f5c773e01caf7d7b0e839098f 100644
+--- a/rtl/cdic/audiodecoder.sv
++++ b/rtl/cdic/audiodecoder.sv
+@@ -111,6 +111,11 @@ module audiodecoder (
+ 
+     wire channel  /*verilator public_flat_rd*/ = playback_coding.chan == kStereo ? block_cnt[0] : 0;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit signed [15:0] old_samples[2][2];
++`endif
++
+     always_comb begin
+         out.sample = old_samples[sample_channel][0];
+         if (playback_coding.bps == k16Bps) out.sample = sample[15:0];
+@@ -158,7 +163,9 @@ module audiodecoder (
+     bit [3:0] gain_shift;
+     bit [1:0] filter_index;
+ 
++`ifndef MISTER_DE25
+     bit signed [15:0] old_samples[2][2];
++`endif
+     bit signed [31:0] mac;
+     bit abort_playback_latch;
+ 

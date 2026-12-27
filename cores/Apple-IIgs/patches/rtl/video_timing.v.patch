@@ -1,0 +1,45 @@
+diff --git a/rtl/video_timing.v b/rtl/video_timing.v
+index 0fe2c4c304175c66061c9cd1fee00342ec49e225..a1f890d74b9ffbc82c8f612d10964f9d8ccd7163 100644
+--- a/rtl/video_timing.v
++++ b/rtl/video_timing.v
+@@ -37,6 +37,14 @@ module video_timing(
+                           // anchor its PH0 grid to the beam's char grid.
+ 
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++reg [10:0] hcount;
++reg [9:0] vcount;
++localparam [10:0] H_M2_WRAP = 11'd643;
++reg [3:0] hsub;
++reg [9:0] m2_v;
++`endif
+ 
+ assign hpos = hcount;
+ assign vpos = vcount;
+@@ -45,8 +53,10 @@ assign ph0_phase = hsub;
+ assign ph0_stb   = (hsub == 4'd0);
+ assign line_stb  = (hcount == H_M2_WRAP);
+ 
++`ifndef MISTER_DE25
+ reg [10:0] hcount;
+ reg [9:0] vcount;
++`endif
+ 
+ // --- Mega II horizontal counter (per TN.IIGS.039 / $C02F) ---
+ // The 7-bit horizontal counter reads the sequence $00, $40, $41, ... $7F (65
+@@ -81,10 +91,14 @@ localparam [6:0]  HIDX_AT_H0  = 7'd0;
+ // NOTE: this moves ONLY the CPU-visible counters ($C02E/$C02F) and the PH0
+ // grid anchor; rendering (vcount/hcount, SHR SCB prefetch, blanking) is
+ // untouched.
++`ifndef MISTER_DE25
+ localparam [10:0] H_M2_WRAP = 11'd643;
++`endif
+ reg [6:0] hidx;
++`ifndef MISTER_DE25
+ reg [3:0] hsub;
+ reg [9:0] m2_v;
++`endif
+ assign hchar = (hidx == 7'd0) ? 7'h00 : (7'h3F + hidx);
+ 
+ 

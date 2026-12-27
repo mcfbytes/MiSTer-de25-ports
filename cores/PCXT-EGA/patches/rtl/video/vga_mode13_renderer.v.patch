@@ -1,0 +1,64 @@
+diff --git a/rtl/video/vga_mode13_renderer.v b/rtl/video/vga_mode13_renderer.v
+index ea78b2811f07780014ed8279ead4d4cba184c066..ac4dab2f909d5918f3d719c76d2221c7bf50ceee 100644
+--- a/rtl/video/vga_mode13_renderer.v
++++ b/rtl/video/vga_mode13_renderer.v
+@@ -14,6 +14,9 @@ module vga_mode13_renderer(
+ 
+     output wire [15:0] framebuffer_addr,
+     output wire        framebuffer_read_en,
++`ifdef MISTER_DE25
++    output wire        framebuffer_ahead_en,   // framebuffer_addr's read, two clocks before its framebuffer_read_en
++`endif
+     input  wire [7:0]  framebuffer_pixel,
+     input  wire        framebuffer_data_valid,
+ 
+@@ -41,6 +44,12 @@ module vga_mode13_renderer(
+     wire timing_hsync;
+     wire timing_vsync;
+     wire address_render_en;
++`ifdef MISTER_DE25
++    wire [9:0] ahead_x;
++    wire [9:0] ahead_y;
++    wire ahead_active;
++    wire ahead_render_en;
++`endif
+ 
+     reg render_en_q = 1'b0;
+ 
+@@ -55,6 +64,11 @@ module vga_mode13_renderer(
+         .pixel_x        (pixel_x),
+         .pixel_y        (pixel_y),
+         .active         (timing_active),
++`ifdef MISTER_DE25
++        .ahead_x        (ahead_x),
++        .ahead_y        (ahead_y),
++        .ahead_active   (ahead_active),
++`endif
+         .hblank         (timing_hblank),
+         .vblank         (timing_vblank),
+         .hsync          (timing_hsync),
+@@ -64,12 +78,24 @@ module vga_mode13_renderer(
+         .pixel_toggle   (pixel_toggle)
+     );
+ 
++`ifdef MISTER_DE25
++    vga_mode13_address address (
++        .pixel_x            (ahead_x),
++        .pixel_y            (ahead_y),
++        .framebuffer_addr   (framebuffer_addr),
++        .render_en          (ahead_render_en)
++    );
++
++    assign framebuffer_ahead_en = ahead_active & ahead_render_en;
++    assign address_render_en = (pixel_x < 10'd320) && (pixel_y < 10'd200);   // vga_mode13_address's
++`else
+     vga_mode13_address address (
+         .pixel_x            (pixel_x),
+         .pixel_y            (pixel_y),
+         .framebuffer_addr   (framebuffer_addr),
+         .render_en          (address_render_en)
+     );
++`endif
+ 
+     assign framebuffer_read_en = timing_active & address_render_en;
+     assign dac_index = framebuffer_data_valid ? framebuffer_pixel : 8'h00;

@@ -1,0 +1,25 @@
+diff --git a/rtl/bupchip_asset_ddr.sv b/rtl/bupchip_asset_ddr.sv
+index 2b12960a83dbc43d9532119cff86272d960a6d6e..3468b04f2236884372338e325950d345ded506d8 100644
+--- a/rtl/bupchip_asset_ddr.sv
++++ b/rtl/bupchip_asset_ddr.sv
+@@ -151,6 +151,10 @@ module bupchip_asset_ddr #(
+ 	// a few clk_arm cycles, so this almost never fires - but without it a slow
+ 	// DDR3 window could have pub_* overwritten while it was still being
+ 	// written, which would drop eight bytes of a sample with no other symptom.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic        pub_ack;
++`endif
+ 	always_ff @(posedge clk_sys) begin
+ 		pub_ack_sync1 <= pub_ack;
+ 		pub_ack_sync2 <= pub_ack_sync1;
+@@ -162,7 +166,9 @@ module bupchip_asset_ddr #(
+ 	logic end_sync1, end_sync2, end_seen;
+ 	logic start_sync1, start_sync2, start_seen;
+ 
++`ifndef MISTER_DE25
+ 	logic        pub_ack;
++`endif
+ 
+ 	// ---- read cache (clk_arm) ----------------------------------------------
+ 	// Byte address layout: [1:0] byte in word, [2] word in beat,

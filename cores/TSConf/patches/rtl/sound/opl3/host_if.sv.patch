@@ -1,0 +1,14 @@
+diff --git a/rtl/sound/opl3/host_if.sv b/rtl/sound/opl3/host_if.sv
+index f2bc0a5fac8ff746a7a9505d7f76a989d51a6a22..cea51370f036e3e419b46a1fa3041f9fd02c44ef 100644
+--- a/rtl/sound/opl3/host_if.sv
++++ b/rtl/sound/opl3/host_if.sv
+@@ -39,7 +39,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ module host_if
+     import opl3_pkg::*;

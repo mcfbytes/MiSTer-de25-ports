@@ -1,0 +1,112 @@
+diff --git a/rtl/core.v b/rtl/core.v
+index f105eb4771d8f47b1c03d61aebeb4a5a73654ede..db3cc424aec8399c6a044b995ab3be3c410e70fc 100644
+--- a/rtl/core.v
++++ b/rtl/core.v
+@@ -120,6 +120,12 @@ wire [7:0] KANJI_dout;
+ wire [15:0] SADDRBUS;
+ wire [7:0] SDATABUS_in;
+ wire [7:0] SDATABUS_out;
++`ifdef MISTER_DE25
++wire SWTQEn;              // these two before their first use
++wire [7:0] AV_SUBIO_dout;
++wire main_e_fall;         // the falling CLKSYS edge at which the main CPU's E falls
++wire EV0_3;               // the falling CLKSYS edge at which CLK0_3 rises
++`endif
+ wire [7:0] SMEM_dout;
+ wire [7:0] AV_D430_dout;
+ wire AV_NMI_MASK;
+@@ -284,7 +290,9 @@ wire SCPUCLK;
+ wire SUBIRQn;
+ wire KSTROBEn;
+ wire SHALTn;
++`ifndef MISTER_DE25
+ wire SWTQEn;
++`endif
+ wire SQANDEn;
+ wire SRDQEn;
+ wire SQB;
+@@ -571,8 +579,14 @@ CLKCTRL u_CLKCTRL(
+   .switch       ( fm8_switch   ),
+   .CLK2_5       ( CLK2_5       ),
+   .CLK1_2       ( CLK1_2       ),
++`ifdef MISTER_DE25
++  .CLK0_3       ( CLK0_3       ),
++  .EV0_3        ( EV0_3        )
++);
++`else
+   .CLK0_3       ( CLK0_3       )
+ );
++`endif
+ 
+ ROMS u_ROMS(
+   .MADDRBUS ( MADDRBUS    ),
+@@ -646,7 +660,12 @@ wire AV_PALREGn = ~(machine_av && (MRAM_addr[15:4] == 12'hfd3) && ~MRAM_addr[3])
+ //
+ // AV_FM7PAGE_WRITE already carries blk_d_sel, so it is 0 unless the access
+ // really targets $30000-$3FFFF. FM-7 mode is untouched.
++`ifdef MISTER_DE25
++// The strobe, not the whole write cycle: RWBn is up while the address still settles (de25/NOTES.md, "Main RAM").
++wire        MRAM_rwbn = machine_av ? AV_FM7PAGE_WRITE : ~WTQEn;
++`else
+ wire        MRAM_rwbn = machine_av ? AV_FM7PAGE_WRITE : RWBn;
++`endif
+ 
+ MRAM u_MRAM(
+   .RAM1HB1n ( RAM1HB1n     ),
+@@ -747,7 +766,11 @@ wire [7:0] AV_KBD_mmr_dout;
+ // reason, and the kind that hides until another title reads a different bit.
+ // In the Dream does: it waits on $D430 bit 7 through this window and got $FF's
+ // bit 7 = 1 immediately, then hung later on the value behind it.
++`ifdef MISTER_DE25
++assign AV_SUBIO_dout =
++`else
+ wire [7:0] AV_SUBIO_dout =
++`endif
+   SHALTn ? 8'hff :
+   (AV_SUBIO_ADDR == 8'h30) ? AV_D430_dout :
+   ((AV_SUBIO_ADDR == 8'h31) || (AV_SUBIO_ADDR == 8'h32)) ? AV_KBD_mmr_dout :
+@@ -867,8 +890,14 @@ MCPU u_MCPU(
+   .MADDRBUS     ( MADDRBUS     ),
+   .RDEn         ( RDEn         ),
+   .RWBn         ( RWBn         ),
++`ifdef MISTER_DE25
++  .E            ( E            ),
++  .E_FALL       ( main_e_fall  )
++);
++`else
+   .E            ( E            )
+ );
++`endif
+ 
+ TIMER u_TIMER(
+   .CLKSYS       ( CLKSYS       ),
+@@ -889,6 +918,9 @@ TIMER u_TIMER(
+   .EXTDETn      ( EXTDETn      ),
+   .CLK0_3       ( CLK0_3       ),
+   .SOUND        ( SOUND        ),
++`ifdef MISTER_DE25
++  .EV0_3        ( EV0_3        ),
++`endif
+   .SCLKNMIn     ( SCLKNMIn     ),
+   .DMAn         ( DMAn         ),
+   .FIRQn        ( FIRQn        )
+@@ -993,6 +1025,9 @@ SCPU u_SCPU(
+   // the CPU so it fetches the newly selected monitor's reset vector.
+   .RESETBn      ( SRESETn      ),
+   .SCPUCLK      ( SCPUCLK_w    ),
++`ifdef MISTER_DE25
++  .CLKSYS       ( CLKSYS       ),
++`endif
+   .SCLKNMIn     ( SCLKNMIn_gated ),
+   .SUBIRQn      ( SUBIRQn      ),
+   .KSTROBEn     ( KSTROBEn     ),
+@@ -1470,6 +1505,9 @@ KEYBOARD KEYBOARD(
+   .SEB        ( SEB          ),
+   .SCLK2      ( SCLK2        ),
+   .WFD02n     ( WFD02n       ),
++`ifdef MISTER_DE25
++  .E_FALL     ( main_e_fall  ),
++`endif
+   .KSTROBEn   ( KSTROBEn     ),
+   .BREAKn     ( BREAKn       ),
+   .fm8_switch ( fm8_switch   ),

@@ -1,0 +1,9 @@
+no_declaration|IMPLICIT.*ioctl_wait|/^wire        ioctl_wait;/d
+undriven|yosys.*u765_sel.*no driver|/^assign u765_sel = /d
+two_assigns|yosys.*multiple conflicting drivers.*LED_DISK|s/^assign LED_DISK  = 0;/&  assign LED_DISK = 1;/
+wrong_pin|PINNOTFOUND.*clk_phx|s/\.clk_ph(clk_sdram)/.clk_phx(clk_sdram)/
+used_early|slang.*'sdram_ready' used before its declaration|/^wire        sdram_ready;/d; s/^sdram sdram$/wire sdram_ready;\n&/
+narrow|WIDTH.*sd_lba|s/^wire \[31:0\] sd_lba;/wire [30:0] sd_lba;/
+empty_input|PINCONNECTEMPTY.*'clkref'|s/\.clkref(ce_ref)/.clkref()/
+open_input|PINMISSING.*'nWR'|/^\t\.nWR(~(u765_sel & io_wr)),/d
+cut_vector|WIDTHTRUNC.*addr|s/^wire \[22:0\] ram_a;/wire [23:0] ram_a;/

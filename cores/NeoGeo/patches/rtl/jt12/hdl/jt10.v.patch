@@ -1,0 +1,24 @@
+diff --git a/rtl/jt12/hdl/jt10.v b/rtl/jt12/hdl/jt10.v
+index b6caa97c5e4707b0563c6816ec27bb03ba4551c2..eeb083aa142bb021c8bfebb7c3696e0b5e3ef0db 100644
+--- a/rtl/jt12/hdl/jt10.v
++++ b/rtl/jt12/hdl/jt10.v
+@@ -37,6 +37,9 @@ module jt10(
+     output  [19:0]  adpcma_addr,  // real hardware has 10 pins multiplexed through RMPX pin
+     output  [4:0]   adpcma_bank,
+     output          adpcma_roe_n, // ADPCM-A ROM output enable
++`ifdef MISTER_DE25
++    output  [ 5:0]  adpcma_ch,    // the channel adpcma_addr belongs to, a one-hot label
++`endif
+     input   [7:0]   adpcma_data,  // Data from RAM
+     output  [23:0]  adpcmb_addr,  // real hardware has 12 pins multiplexed through PMPX pin
+     output          adpcmb_roe_n, // ADPCM-B ROM output enable
+@@ -74,6 +77,9 @@ u_jt12(
+     .adpcma_addr    ( adpcma_addr  ), // real hardware has 10 pins multiplexed through RMPX pin
+     .adpcma_bank    ( adpcma_bank  ),
+     .adpcma_roe_n   ( adpcma_roe_n ), // ADPCM-A ROM output enable
++`ifdef MISTER_DE25
++    .adpcma_ch      ( adpcma_ch    ),
++`endif
+     .adpcma_data    ( adpcma_data  ), // Data from RAM
+     .adpcmb_addr    ( adpcmb_addr  ), // real hardware has 12 pins multiplexed through PMPX pin
+     .adpcmb_roe_n   ( adpcmb_roe_n ), // ADPCM-B ROM output enable

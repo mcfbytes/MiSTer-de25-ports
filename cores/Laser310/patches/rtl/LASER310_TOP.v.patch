@@ -1,0 +1,427 @@
+diff --git a/rtl/LASER310_TOP.v b/rtl/LASER310_TOP.v
+index 1f8c8231439e69d2898035b83b26f22894089e2d..0ae5487fbe0fee5d06c386b2e85165c4fe47c7b0 100644
+--- a/rtl/LASER310_TOP.v
++++ b/rtl/LASER310_TOP.v
+@@ -134,6 +134,21 @@ output [7:0] disk_sd_buff_din,
+ output       disk_activity
+ 
+ ); 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a name it meets too early a new net without a driver.
++wire	[15:0]		ACPU_A;
++wire	[7:0]		ACPU_DO;
++wire				ACPU_WR_N, ACPU_IORQ_N, ACPU_MREQ_N;
++wire	[211:0]		DIR;
++wire				DIRSet;
++wire	[15:0]		execute_addr;
++wire				execute_enable;
++wire	[7:0]		vz_data;
++wire	[15:0]		vz_addr;
++wire				vz_wr;
++wire	[7:0]		CPU_D_INPORT;
++wire	[7:0]		DOS_ROM_DATA_P;
++`endif
+ 
+ reg		[3:0]		CLK;
+ 
+@@ -152,7 +167,9 @@ reg               AMEM_OP_WR;
+ (*keep*)wire			CPU_RD;
+ (*keep*)wire			CPU_WR;
+ (*keep*)wire			CPU_IORQ;
++`ifndef MISTER_DE25
+ (*keep*)reg				CPU_INT;
++`endif
+ (*keep*)wire			CPU_M1;
+ wire						CPU_BUSRQ;
+ wire						CPU_BUSAK;
+@@ -173,11 +190,17 @@ wire						CPU_BUSRQ_N;
+ wire						CPU_BUSAK_N;
+ wire						CPU_RFSH_N;
+ // VRAM
++`ifndef MISTER_DE25
+ (*keep*)wire[12:0]	VRAM_ADDRESS;
++`endif
+ (*keep*)wire			VRAM_WR;
+ (*keep*)wire [7:0]	VRAM_DATA_OUT;
++`ifdef MISTER_DE25
++(*keep*)wire [12:0]	VDG_ADDRESS;	// the 6847's own width
++`else
+ (*keep*)wire			VDG_RD;
+ (*keep*)wire [14:0]	VDG_ADDRESS;	// 14 for SSHRG 24KB modes
++`endif
+ (*keep*)wire [7:0]	VDG_DATA;
+ // ROM IO RAM
+ reg					LATCHED_DOSROM_EN;
+@@ -200,12 +223,16 @@ wire	[7:0]		RAM_78_DATA;
+ wire				RAM_16K_EXP_WR;
+ wire	[7:0]		RAM_16K_EXP_DATA_OUT;
+ wire				RAM_89AB_WR;
++`ifndef MISTER_DE25
+ wire	[7:0]		RAM_89AB_DATA;
++`endif
+ wire				RAM_CDEF_WR;
++`ifndef MISTER_DE25
+ wire	[7:0]		RAM_CDEF_DATA;
+ wire	[7:0]		MEM_CDEF_DATA_OUT;
+ wire	[7:0]		RAM_89AB_DATA_OUT;
+ wire	[7:0]		RAM_CDEF_DATA_OUT;
++`endif
+ wire				ADDRESS_ROM;
+ wire				ADDRESS_DOSROM;
+ wire				ADDRESS_IO;
+@@ -224,8 +251,10 @@ reg		[7:0]		LATCHED_IO_DATA_WR;
+ //reg	[7:0]		LATCHED_IO_DATA_RD;
+ reg		[7:0]		LATCHED_BANK_0000;
+ reg		[7:0]		LATCHED_BANK_4000;
++`ifndef MISTER_DE25
+ reg		[7:0]		LATCHED_BANK_C000;
+ reg		[7:0]		LATCHED_BANK_4DEF;
++`endif
+ `ifdef SHRG
+ reg				LATCHED_SHRG_EN;
+ reg		[7:0]		LATCHED_IO_SHRG;		// 7:5 unused, 4:2 = 6847 GM[2:0], 1:0 = VRAM bank (4x2KB)
+@@ -233,9 +262,16 @@ reg		[7:0]		LATCHED_IO_SHRG;		// 7:5 unused, 4:2 = 6847 GM[2:0], 1:0 = VRAM bank
+ `endif
+ 
+ // keyboard
++`ifdef MISTER_DE25
++reg		[4:0]		KB_CLK = 5'd0;
++wire				KB_CE = (KB_CLK[3:0] == 4'd7);	// the CLK42MHZ edge on which KB_CLK[3] rises
++`else
+ reg		[4:0]		KB_CLK;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire	[7:0]		SCAN;
++`endif
+ wire				PRESS;
+ wire				PRESS_N;
+ wire				EXTENDED;
+@@ -261,8 +297,10 @@ wire				EMU_KEY_EN;
+ wire			TAPE_LEVEL, TAPE_FAST;	// vz_tape (below)
+ (*keep*)wire			CASS_IN;
+ assign CASS_IN = cass_in | TAPE_LEVEL;	// cass_in: sim harness direct drive (tied 0 on MiSTer)
++`ifndef MISTER_DE25
+ (*keep*)wire			CASS_IN_L;
+ (*keep*)wire			CASS_IN_R;
++`endif
+ 
+ 
+ // 用于外部磁带仿真计数
+@@ -274,6 +312,14 @@ assign CASS_IN = cass_in | TAPE_LEVEL;	// cass_in: sim harness direct drive (tie
+ 
+ reg		[16:0]		RESET_KEY_COUNT;
+ wire				RESET_KEY_N, RESET_N;
++`ifdef MISTER_DE25
++// Upstream reads these and nothing drives them. Quartus 17 makes them 0, and the machine depends on it: a PRESS that
++// works would bring the old F-key functions back, a CPU_BUSRQ of 1 would stop the CPU (de25/NOTES.md, "Undriven nets").
++assign PRESS = 1'b0;
++assign EXTENDED = 1'b0;
++assign CPU_BUSRQ = 1'b0;
++assign AUTOSTART_ROM_DATA = 8'h00;
++`endif
+ 
+ wire				TURBO_SPEED		=	SWITCH[0] | TAPE_FAST;	// OSD Turbo, or 3x while the tape plays
+ 
+@@ -288,6 +334,7 @@ RESET_DE RESET_DE(
+ // 键盘 ctrl + f12 系统复位
+ assign RESET_KEY_N = RESET_KEY_COUNT[16];
+ 
++`ifndef MISTER_DE25
+ reg 		[17:0]	INT_CNT;
+ 
+ always @ (negedge CLK10MHZ)
+@@ -311,11 +358,19 @@ always @ (negedge CLK10MHZ)
+ 			INT_CNT <= INT_CNT + 1;
+ 		end
+ 	endcase
++`endif
+ 
++`ifdef MISTER_DE25
++always @(posedge CLK42MHZ)	// no asynchronous load on Agilex 5; RESET_N lasts 97.6 ms and ends on this clock
++	if(~RESET_N)
++	begin
++		CPU_CLK					<=	1'b0;
++`else
+ always @(posedge CLK42MHZ or negedge RESET_N)
+ 	if(~RESET_N)
+ 	begin
+ 		CPU_CLK					<=	1'b0;
++`endif
+ 		GPIO_CPU_CLK			<=	1'b0;
+ 		// 复位期间设置，避免拨动开关引起错误
+ 		LATCHED_DOSROM_EN		<=	SWITCH[1];
+@@ -436,7 +491,9 @@ assign CPU_RESET_N = ~CPU_RESET;
+ // vertical retrace, not just the 2-line sync pulse (VZ200 Hardware Interrupt
+ // article; MAME fsync_wr_callback -> INT, inverted).
+ assign CPU_INT_N = VDG_FS_N;
++`ifndef MISTER_DE25
+ wire VGA_VS2;
++`endif
+ assign CPU_BUSRQ_N = ~CPU_BUSRQ;
+ 
+ `ifdef VERILATOR
+@@ -465,7 +522,12 @@ tv80s Z80CPU (
+ 
+ );
+ `else
++`ifdef MISTER_DE25
++T80pa Z80CPU (
++	.OUT0(1'b0),
++`else
+ t80pa Z80CPU (
++`endif
+ 	.m1_n(CPU_M1_N),
+ 	.mreq_n(ACPU_MREQ_N),
+ 	.iorq_n(ACPU_IORQ_N),
+@@ -475,7 +537,11 @@ t80pa Z80CPU (
+ 	.halt_n(CPU_HALT_N),
+ 	.busak_n(CPU_BUSAK_N),
+ 	.A(ACPU_A),
++`ifdef MISTER_DE25
++	.DO(ACPU_DO),	// `do` is a SystemVerilog keyword
++`else
+ 	.do(ACPU_DO),
++`endif
+ 	.reset_n(CPU_RESET_N),
+ 	// On the PLL clock with enables, not the GCLK ripple clock (unconstrained in
+ 	// Quartus). CEN_p fires where GCLK used to rise, CEN_n half a T-state later:
+@@ -503,10 +569,12 @@ z80_regset #(16'hB7BB) regset (
+ 	.dir_set(DIRSet)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [211:0] DIR;       // Z80 Register set as defined in T80pa / T80
+ wire DIRSet;                // Signal to set registers
+ wire [15:0] execute_addr;     // Start address for program start
+ wire execute_enable;   	    // Jump to start address (out_execute_addr) - Not implemented
++`endif
+ 
+ `ifndef VERILATOR
+ // .vz autostart on T80pa: DIRSet loads PC but leaves the instruction in
+@@ -528,11 +596,13 @@ assign DIRSET_M1 = DIRSET_M1_R;
+ 
+ 
+ 
++`ifndef MISTER_DE25
+ wire[15:0]	ACPU_A;
+ wire [7:0]	ACPU_DO;
+ wire ACPU_WR_N;
+ wire ACPU_IORQ_N;
+ wire ACPU_MREQ_N;
++`endif
+ 
+ 
+ /*
+@@ -547,20 +617,34 @@ wire GCLK = vz_wr ? 1'b0  : CPU_CLK ;
+ // I/O read: the IN port. Interrupt acknowledge (IORQ with M1): FFh, the VZ's
+ // floating bus, so IM 0 runs RST 38h like IM 1.
+ assign CPU_DI_MUX = CPU_IORQ_N ? CPU_DI : (CPU_M1_N ? CPU_D_INPORT : 8'hFF);
++`ifdef MISTER_DE25
++// After the loader the CPU waits for a whole CLK 1 with its own address: write strobe, key latch, RAM (de25/NOTES.md, "Upstream")
++reg vz_hold = 1'b0;
++always @(posedge CLK42MHZ) if (vz_wr) vz_hold <= 1'b1; else if (CLK == 4'd1) vz_hold <= 1'b0;
++assign CPU_CEN_P = (CLK == 4'd0) & ~vz_wr & ~vz_hold;
++assign CPU_CEN_N = (CLK == (TURBO_SPEED ? 4'd2 : 4'd6)) & ~vz_wr & ~vz_hold;
++`else
+ assign CPU_CEN_P = (CLK == 4'd0) & ~vz_wr;
+ assign CPU_CEN_N = (CLK == (TURBO_SPEED ? 4'd2 : 4'd6)) & ~vz_wr;
++`endif
+ assign CPU_WR_N = vz_wr ? 1'b0 : ACPU_WR_N;
+ assign MEM_OP_WR = vz_wr ? 1'b1 : AMEM_OP_WR;
+ assign CPU_IORQ_N = vz_wr ? 1'b1: ACPU_IORQ_N;
+ assign CPU_MREQ_N = vz_wr ? 1'b0 : ACPU_MREQ_N;
++`ifndef MISTER_DE25
+ wire [7:0] vz_data;
+ wire [15:0] vz_addr;
+ wire vz_wr;
++`endif
+ 
+ 
+ vz_loader vz_loader(
+         .I_CLK(CLK42MHZ),
++`ifdef MISTER_DE25
++		  .CPU_CLOCK((CLK == 4'd0) & ~vz_wr),	// an enable here: true in the clock before the edge that raises GCLK
++`else
+ 		  .CPU_CLOCK(GCLK),
++`endif
+ 	
+         .I_RST(~CPU_RESET_N),
+ 
+@@ -658,8 +742,10 @@ assign RAM_16K_EXP_WR	= ({ADDRESS_RAM_16K_EXP,MEM_OP_WR,CPU_WR,CPU_IORQ} == 4'b1
+ assign RAM_89AB_WR		= ({ADDRESS_89AB,MEM_OP_WR,CPU_WR,CPU_IORQ} == 4'b1110)?1'b1:1'b0;
+ assign RAM_CDEF_WR		= ({ADDRESS_CDEF,MEM_OP_WR,CPU_WR,CPU_IORQ} == 4'b1110)?1'b1:1'b0;
+ 
++`ifndef MISTER_DE25	// the same two drivers again
+ assign RAM_89AB_WR		= ({ADDRESS_89AB,MEM_OP_WR,CPU_WR,CPU_IORQ} == 4'b1110)?1'b1:1'b0;
+ assign RAM_CDEF_WR		= ({ADDRESS_CDEF,MEM_OP_WR,CPU_WR,CPU_IORQ} == 4'b1110)?1'b1:1'b0;
++`endif
+ 
+ 
+ assign CPU_DI = 	
+@@ -678,7 +764,11 @@ assign CPU_DI =
+ `ifdef RAM_16K_EXPANSION
+ 				ADDRESS_RAM_16K_EXP	? RAM_16K_EXP_DATA_OUT	:
+ `endif
++`ifdef MISTER_DE25
++				8'hFF;		// no device: a level, as the unmapped ports have (de25/NOTES.md, "Open bus")
++`else
+ 				8'hzz;
++`endif
+ 
+ 
+ 
+@@ -702,7 +792,11 @@ assign CPU_DI =
+ 	// the 16 KB BASIC ROM. The machine is held in reset while it loads.
+ 	sprom_wr #(
+ 	`ifndef VERILATOR
++`ifdef MISTER_DE25
++		.init_file("rtl/roms/sysrom.mif"),
++`else
+ 		.init_file("./roms/sysrom.mif"),
++`endif
+ 	`else
+ 		.init_file("./roms/sysrom.hex"),
+ 	`endif
+@@ -724,7 +818,11 @@ assign CPU_DI =
+ `ifdef BASE_DOS_ROM
+ sprom #(
+ `ifndef VERILATOR
++`ifdef MISTER_DE25
++	.init_file("rtl/roms/dosrom.mif"),
++`else
+ 	.init_file("./roms/dosrom.mif"),
++`endif
+ `else
+ 	.init_file("./roms/dosrom.hex"),
+ `endif
+@@ -741,7 +839,11 @@ DOS_ROM(
+ // while they wait for a flux they keep clearing the controller's flip-flop and
+ // shifting junk into the byte. MAME: "Obvious bugs... must have worked by
+ // sheer luck and very subtle timings". JP P,5675h / 5685h loop on IN A,(C) only.
++`ifdef MISTER_DE25
++assign DOS_ROM_DATA_P =     (CPU_A[12:0] == 13'h1678) ? 8'h75 :
++`else
+ wire [7:0] DOS_ROM_DATA_P = (CPU_A[12:0] == 13'h1678) ? 8'h75 :
++`endif
+                             (CPU_A[12:0] == 13'h1688) ? 8'h85 : DOS_ROM_DATA;
+ 
+ //====================================================================
+@@ -749,7 +851,11 @@ wire [7:0] DOS_ROM_DATA_P = (CPU_A[12:0] == 13'h1678) ? 8'h75 :
+ `ifdef BOOT_ROM_6000
+ sprom #(
+ `ifndef VERILATOR
++`ifdef MISTER_DE25
++	.init_file("rtl/roms/boot_rom_6000.mif"),
++`else
+ 	.init_file("./roms/boot_rom_6000.mif"),
++`endif
+ `else
+ 	.init_file("./roms/boot_rom_6000.hex"),
+ `endif
+@@ -841,7 +947,11 @@ vram_8k(
+ 	.addr_a_i({LATCHED_IO_SHRG[1:0],CPU_A[10:0]}),
+ 	.data_a_i(CPU_DO),
+ 	.data_a_o(VRAM_DATA_OUT),
++`ifdef MISTER_DE25
++	.clk_b_i(CLK42MHZ),
++`else
+ 	.clk_b_i(VDG_RD),
++`endif
+ 	.addr_b_i(VDG_ADDRESS[12:0]),
+ `ifdef HWDEBUG
+ 	.data_b_o(VDG_DATA_RAM)
+@@ -991,7 +1101,9 @@ mc6847 mc6847(
+   .black_backgnd(1'b1),
+   .pixel_clk(ce_pix)
+ );
++`ifndef MISTER_DE25
+ assign VDG_RD = CLK42MHZ;
++`endif
+ 
+ // ---------------------------------------------------------------------------
+ // Cassette. The VZ has no motor relay: the deck plays while the CPU runs the
+@@ -1216,10 +1328,17 @@ reg				SYM_ON, SYM_NONE, SYM_SHIFT;
+ reg		[5:0]	SYM_KEY;
+ reg		[7:0]	SYM_CODE;
+ 
++`ifdef MISTER_DE25
++always @(posedge CLK42MHZ or negedge RESET)
++`else
+ always @(posedge KB_CLK[3] or negedge RESET)
++`endif
+ begin
+ 	if(~RESET)
+ 		SYM_ON <= 1'b0;
++`ifdef MISTER_DE25
++	else if(~KB_CE) ;						// KB_CLK[3] as an enable, not a clock
++`endif
+ 	else if(!kbd_pc || (!key_pressed && SYM_CODE == key_code))
+ 		SYM_ON <= 1'b0;						// released (also with Ctrl held by then)
+ 	else if(PC_SYM_KEY && key_pressed && !(SYM_ON && SYM_CODE == key_code))
+@@ -1292,7 +1411,11 @@ assign KEY_DATA =
+ 
+ assign A_KEY_PRESSED = (KEY[63:0] == 64'hFFFFFFFFFFFFFFFF) ? 1'b0:1'b1;
+ 
++`ifdef MISTER_DE25
++always @(posedge CLK42MHZ or negedge RESET)
++`else
+ always @(posedge KB_CLK[3] or negedge RESET)
++`endif
+ begin
+ 	if(~RESET)
+ 	begin
+@@ -1309,6 +1432,9 @@ begin
+ 		AUTOSTARTROM_EN		<=	1'b0;
+ 	end
+ 	else
++`ifdef MISTER_DE25
++	if(KB_CE)								// KB_CLK[3] as an enable, not a clock
++`endif
+ 	begin
+ 		//KEY[?] <= CAPS;
+ 		if(RESET_KEY_COUNT[16]==1'b0)
+@@ -1553,6 +1679,9 @@ wire	[15:0]	CASS_BUF_A;
+ wire			CASS_BUF_WR;
+ wire	[7:0]	CASS_BUF_DAT;
+ wire	[7:0]	CASS_BUF_Q;
++`ifdef MISTER_DE25
++assign			CASS_BUF_Q = 8'h00;	// no tape buffer is built (CASS_EMU_16K and the others are off)
++`endif
+ 
+ // F9    CASS PLAY
+ // F10   CASS STOP
+@@ -1720,6 +1849,9 @@ wire [7:0] CPU_D_INPORT	=
+ 	ADDRESS_JOYSTICK_2_B ? JOYSTICK_2_DATA_B :
+ 						8'hzz;
+ */
++`ifdef MISTER_DE25
++// CPU_D_INPORT: below, after the names it reads
++`else
+ wire [7:0] CPU_D_INPORT    =
+ 	ADDRESS_JOYSTICK ?  (
+     (ADDRESS_JOYSTICK_1_A ? JOYSTICK_1_DATA_A : 8'hff) &
+@@ -1728,6 +1860,7 @@ wire [7:0] CPU_D_INPORT    =
+     (ADDRESS_JOYSTICK_2_B ? JOYSTICK_2_DATA_B : 8'hff)) :
+ 	ADDRESS_IO_FDC ? FDC_DOUT :
+     	8'hff;			// unmapped ports read FFh (MAME unmap_value_high)
++`endif
+ 
+ 
+ wire ADDRESS_JOYSTICK = ( CPU_A[7:4]  == 4'b0010 )?1'b1:1'b0;
+@@ -1739,5 +1872,15 @@ wire ADDRESS_JOYSTICK_2_A = (ADDRESS_JOYSTICK & (CPU_A[2] == 1'b0))?1'b1:1'b0;
+ wire [7:0] JOYSTICK_2_DATA_A = { 3'b111, ~fire_2, ~right_2, ~left_2,~down_2,~up_2 };
+ wire ADDRESS_JOYSTICK_2_B = (ADDRESS_JOYSTICK & (CPU_A[3] == 1'b0))?1'b1:1'b0;
+ wire [7:0] JOYSTICK_2_DATA_B = { 3'b111, ~arm_2, 4'b1111};
++`ifdef MISTER_DE25
++assign CPU_D_INPORT    =
++	ADDRESS_JOYSTICK ?  (
++    (ADDRESS_JOYSTICK_1_A ? JOYSTICK_1_DATA_A : 8'hff) &
++    (ADDRESS_JOYSTICK_1_B ? JOYSTICK_1_DATA_B : 8'hff) &
++    (ADDRESS_JOYSTICK_2_A ? JOYSTICK_2_DATA_A : 8'hff) &
++    (ADDRESS_JOYSTICK_2_B ? JOYSTICK_2_DATA_B : 8'hff)) :
++	ADDRESS_IO_FDC ? FDC_DOUT :
++    	8'hff;			// unmapped ports read FFh (MAME unmap_value_high)
++`endif
+ 
+ endmodule

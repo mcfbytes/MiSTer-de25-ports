@@ -1,0 +1,20 @@
+diff --git a/rtl/peripheral/FDC/WD279x/wd279x_demodulator.sv b/rtl/peripheral/FDC/WD279x/wd279x_demodulator.sv
+index 57cf629682edb077157690b3378d557a77931f0b..941a5c9e9579324466717bc68d15dc3a053912fb 100644
+--- a/rtl/peripheral/FDC/WD279x/wd279x_demodulator.sv
++++ b/rtl/peripheral/FDC/WD279x/wd279x_demodulator.sv
+@@ -57,10 +57,15 @@ module wd279x_demodulator #(parameter sysCLK)
+     assign fdd_rx   = DDENn ? fm_rx   : mfm_rx;
+ 
+     // Validace CRC pro DAM
++`ifdef MISTER_DE25
++    logic [15:0] crc_reg = FDC::CRC_INIT, crc_out;
++`endif
+     assign DAM_CRC_valid = crc_out == {DAM_crc[0], DAM_crc[1]};
+ 
+     // CRC of the field: runs while crc_calc, the result is held in crc_out when it drops
++`ifndef MISTER_DE25
+     logic [15:0] crc_reg = FDC::CRC_INIT, crc_out;
++`endif
+     logic        crc_calc_q;
+     always_ff @(posedge clk) begin
+         crc_calc_q <= crc_calc;

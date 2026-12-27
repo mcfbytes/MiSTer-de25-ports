@@ -1,0 +1,29 @@
+diff --git a/rtl/io/c1_regs.v b/rtl/io/c1_regs.v
+index 596bb5507dfcd09c64e8939076cc0a31ce5e21ab..a511d79037067909ba564186cd37592e2273df84 100644
+--- a/rtl/io/c1_regs.v
++++ b/rtl/io/c1_regs.v
+@@ -22,7 +22,12 @@ module c1_regs(
+ 	input CLK,
+ 	input nICOM_ZONE,
+ 	input RW,
++`ifdef MISTER_DE25
++	input [15:8] M68K_DATA,
++	output [15:8] M68K_DOUT,		// 0 when not driving
++`else
+ 	inout [15:8] M68K_DATA,
++`endif
+ 	output [7:0] SDD_RD,
+ 	input [7:0] SDD_WR,
+ 	input nSDZ80R, nSDZ80W, nSDZ80CLR,
+@@ -44,7 +49,11 @@ module c1_regs(
+ 	end
+ 	
+ 	// REG_SOUND read
++`ifdef MISTER_DE25
++	assign M68K_DOUT = (RW & ~nICOM_ZONE) ? SDD_LATCH_REP : 8'd0;
++`else
+ 	assign M68K_DATA = (RW & ~nICOM_ZONE) ? SDD_LATCH_REP : 8'bzzzzzzzz;
++`endif
+ 	
+ 	// REG_SOUND write
+ 	assign nSDW = (RW | nICOM_ZONE);		// Tells Z80 that 68k sent a command

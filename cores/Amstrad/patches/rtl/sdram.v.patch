@@ -1,0 +1,200 @@
+diff --git a/rtl/sdram.v b/rtl/sdram.v
+index 503a2ad8ac2d3b0357859bdd0f35acb9020cfc19..05d761333e3d75941f2a7092daf508152bc5fcc7 100644
+--- a/rtl/sdram.v
++++ b/rtl/sdram.v
+@@ -24,7 +24,11 @@ module sdram
+ (
+ 
+ 	// interface to the MT48LC16M16 chip
++`ifdef MISTER_DE25
++	inout      [15:0] SDRAM_DQ,   // 16 bit bidirectional data bus
++`else
+ 	inout  reg [15:0] SDRAM_DQ,   // 16 bit bidirectional data bus
++`endif
+ 	output reg [12:0] SDRAM_A,    // 13 bit multiplexed address bus
+ 	output            SDRAM_DQML, // byte mask
+ 	output            SDRAM_DQMH, // byte mask
+@@ -39,6 +43,10 @@ module sdram
+ 	// cpu/chipset interface
+ 	input             init,			// init signal after FPGA config to initialize RAM
+ 	input             clk,			// sdram is accessed at up to 128MHz
++`ifdef MISTER_DE25
++	input             clk_ph,		// clk at SDRAM_CLK's phase (the core's pll, de25/core_mhz)
++	output            ready,		// the chip is started: a request before that is lost
++`endif
+ 	input             clkref,		// reference clock to sync to
+ 	
+ 	input       [1:0] bank,
+@@ -67,6 +75,9 @@ assign SDRAM_CKE = 1;
+ assign SDRAM_nCS = 0;
+ assign {SDRAM_DQMH, SDRAM_DQML} = SDRAM_A[12:11];
+ 
++`ifdef MISTER_DE25
++reg [7:0] ram_dout;   // declared before its use
++`endif
+ assign dout = (oe | we) ? ram_dout : 8'hFF;
+ // no burst configured
+ localparam RASCAS_DELAY   = 3'd2;   // tRCD=20ns -> 2 cycles@64MHz
+@@ -91,6 +102,9 @@ reg        wr;
+ reg        ram_req=0;
+ reg        vram_req=0;
+ reg        tape_req=0;
++`ifdef MISTER_DE25
++reg  [7:0] tape_d;
++`endif
+ 
+ // access manager
+ always @(posedge clk) begin
+@@ -112,6 +126,21 @@ always @(posedge clk) begin
+ 			wr <= we;
+ 			a <= addr;
+ 		end
++`ifdef MISTER_DE25
++		// video before tape: the mailbox downloads a tape so fast that video would miss its deadline behind it
++		else if(old_addr[15:1] != vram_addr[15:1]) begin
++			vram_req <= 1;
++			old_addr <= vram_addr;
++			a <= vram_addr;
++		end
++		// one write per byte, with the data taken beside its address (de25/NOTES.md, "Tape download")
++		else if((tape_rd & ~tape_wr) | (tape_wr & ~tape_wr_ack)) begin
++			tape_req <= 1;
++			wr <= tape_wr;
++			a <= tape_addr;
++			tape_d <= tape_din;
++		end
++`else
+ 		else if(tape_rd | tape_wr) begin
+ 			tape_req <= 1;
+ 			wr <= tape_wr;
+@@ -122,6 +151,7 @@ always @(posedge clk) begin
+ 			old_addr <= vram_addr;
+ 			a <= vram_addr;
+ 		end
++`endif
+ 	end
+ 
+ 	q <= q + 3'd1;
+@@ -134,6 +164,31 @@ localparam MODE_LDM    = 2'b10;
+ localparam MODE_PRE    = 2'b11;
+ 
+ // initialization 
++`ifdef MISTER_DE25
++// One frame is 8 clocks, 122 ns or more. From `init` falling: 1790 frames of NOP (over 200 us), PRECHARGE ALL, 8 AUTO
++// REFRESH, LOAD MODE. `mode` is set one frame ahead of its command, and it starts at MODE_RESET (de25/NOTES.md, "SDRAM").
++reg [11:0] reset  = 12'd1800;
++reg  [1:0] init_s = 2'b11;
++reg  [1:0] mode   = MODE_RESET;
++assign ready = (reset == 0) && (mode == MODE_NORMAL);
++always @(posedge clk) begin
++	init_s <= {init_s[0], init};   // init is ~locked: asynchronous
++
++	if(init_s[1]) begin
++		reset <= 12'd1800;
++		mode  <= MODE_RESET;
++	end
++	else if(q == STATE_LAST) begin
++		if(reset != 0) begin
++			reset <= reset - 1'd1;
++			if(reset == 11)     mode <= MODE_PRE;
++			else if(reset == 2) mode <= MODE_LDM;
++			else                mode <= MODE_RESET;
++		end
++		else mode <= MODE_NORMAL;
++	end
++end
++`else
+ reg [1:0] mode;
+ always @(posedge clk) begin
+ 	reg [4:0] reset=5'h1f;
+@@ -151,6 +206,7 @@ always @(posedge clk) begin
+ 		else mode <= MODE_NORMAL;
+ 	end
+ end
++`endif
+ 
+ localparam CMD_NOP             = 3'b111;
+ localparam CMD_ACTIVE          = 3'b011;
+@@ -161,7 +217,17 @@ localparam CMD_PRECHARGE       = 3'b010;
+ localparam CMD_AUTO_REFRESH    = 3'b001;
+ localparam CMD_LOAD_MODE       = 3'b000;
+ 
++`ifdef MISTER_DE25
++// The pins' registers load in every clock: no enable, and none feeds back into itself.
++reg [15:0] dq_o;
++reg        dq_oe = 1'b0;
++initial {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = 3'b111;   // NOP: at 000 the chip's first clock is a LOAD MODE
++reg  [1:0] ba_l;               // the bank, held from ACTIVE to READ or WRITE
++wire [1:0] ba_n = (mode == MODE_NORMAL) ? (tape_req ? 2'b10 : vram_req ? vram_bank : bank) : 2'b00;
++assign SDRAM_DQ = dq_oe ? dq_o : 16'hZZZZ;
++`else
+ reg [7:0] ram_dout;
++`endif
+ 
+ // SDRAM state machines
+ always @(posedge clk) begin
+@@ -179,10 +245,20 @@ always @(posedge clk) begin
+ 
+ 		                          default: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_NOP;
+ 	endcase
++`ifdef MISTER_DE25
++	// the 8 refreshes of the start-up: `reset` is already 9 to 2 in their frames
++	if(mode == MODE_RESET && reset >= 2 && reset <= 9 && q == STATE_START)
++		{SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_AUTO_REFRESH;
++`endif
+ 
+ 	casex({ram_req|vram_req|tape_req,mode,q})
+ 		{1'b1,  MODE_NORMAL, STATE_START}: SDRAM_A <= a[21:9];
++`ifdef MISTER_DE25
++		// column bit A9, which upstream's modules may lack, keeps the tape clear of the CPC 464's ROM and RAM in bank 2
++		{1'b1,  MODE_NORMAL, STATE_CONT }: SDRAM_A <= {~a[0] & wr, a[0] & wr, 1'b1, tape_req, a[22], a[8:1]};
++`else
+ 		{1'b1,  MODE_NORMAL, STATE_CONT }: SDRAM_A <= {~a[0] & wr, a[0] & wr, 2'b10, a[22], a[8:1]};
++`endif
+ 
+ 		// init
+ 		{1'bX,     MODE_LDM, STATE_START}: SDRAM_A <= MODE;
+@@ -191,14 +267,26 @@ always @(posedge clk) begin
+ 		                          default: SDRAM_A <= 13'b0000000000000;
+ 	endcase
+ 
++`ifdef MISTER_DE25
++	SDRAM_BA <= (q == STATE_START) ? ba_n : (q == STATE_CONT) ? ba_l : 2'b00;
++`endif
+ 	if(q == STATE_START) begin
++`ifdef MISTER_DE25
++		ba_l <= ba_n;
++`else
+ 		SDRAM_BA <= (mode == MODE_NORMAL) ? (tape_req ? 2'b10 :vram_req ? vram_bank : bank) : 2'b00;
++`endif
+ 		if(ram_req & wr) ram_dout <= din;
+ 	end
+ 
+ 	data <= SDRAM_DQ;
++`ifdef MISTER_DE25
++	dq_o  <= tape_req ? {tape_d, tape_d} : {din, din};
++	dq_oe <= (q == STATE_CONT) && wr && (mode == MODE_NORMAL);
++`else
+ 	SDRAM_DQ <= 16'hZZZZ;
+ 	if(q == STATE_CONT && wr) SDRAM_DQ <= tape_req ? {tape_din, tape_din} : {din, din};
++`endif
+ 
+ 	tape_wr_ack	<= 0;
+ 	if (q == STATE_READY) begin
+@@ -212,6 +300,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(clk_ph), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -236,5 +327,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

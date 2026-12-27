@@ -1,0 +1,132 @@
+diff --git a/rtl/cr_top.sv b/rtl/cr_top.sv
+index ae9485a6ba6a8b1eb3a37aec05295fd72b0c5851..e5776f80409492eb5b4058ea0a9c0117b299a3d9 100644
+--- a/rtl/cr_top.sv
++++ b/rtl/cr_top.sv
+@@ -35,12 +35,18 @@ logic [15:0] cpu_addr_bus;
+ logic cpu_rwn;
+ logic irq_n;
+ logic phi1, phi2;
++`ifdef MISTER_DE25
++logic [7:0] cpu_dout, data_bus, open_bus, sys_ram_dout, vdp_dout, pia_dout;
++`else
+ logic [7:0] cpu_dout, data_bus, open_bus, sys_ram_dout, vdp_dout, audio_dout, pia_dout;
++`endif
+ logic sys_ram_cs_n, vdp_rcs_n, vdp_wcs_n, pia_cs_n, bootrom_cs_n, cart_cs_n, arb_1_cs_n;
+ logic rom_csn_0, rom_csn_1, rom_csn_2;
+ logic phi_toggle = 0;
+ logic [1:0] vid_div;
++`ifndef MISTER_DE25
+ logic [4:0] phi_div;
++`endif
+ logic ce_vid, ce_vid_tog;
+ logic [15:0] rom1_mask, rom2_mask, rom1_pre, rom2_pre;
+ integer phi_int = 0;
+@@ -207,11 +213,20 @@ T65 m6502
+ 	.Res_n          (~reset),
+ 	.Enable         (phi1),
+ 	.Clk            (clk),
++`ifdef MISTER_DE25
++	.Rdy            (1'b1),
++	.Abort_n        (1'b1),
++`else
+ 	.Rdy            (1),
+ 	.Abort_n        (1),
++`endif
+ 	.IRQ_n          (irq_n),
+ 	.NMI_n          (~nmi),
++`ifdef MISTER_DE25
++	.SO_n           (1'b1),
++`else
+ 	.SO_n           (1),
++`endif
+ 	.R_W_n          (cpu_rwn),
+ 	.A              (cpu_addr_bus),
+ 	.DI             (data_bus),
+@@ -230,12 +245,24 @@ T65 m6502
+ spram #(.addr_width(12), .mem_name("SYS")) sysram
+ (
+ 	.clock          (clk),
++`ifdef MISTER_DE25
++	.address        (cpu_addr_bus[11:0]),   // both arms of the DE10 text give the 12-bit port this
++`else
+ 	.address        (|page0_mode ? cpu_addr_bus[11:0] : {2'b00, cpu_addr_bus[11:0]}),
++`endif
+ 	.data           (cpu_dout),
++`ifdef MISTER_DE25
++	.enable         (1'b1),
++`else
+ 	.enable         (1),
++`endif
+ 	.wren           (~cpu_rwn & ~sys_ram_cs_n),
+ 	.q              (sys_ram_dout),
++`ifdef MISTER_DE25
++	.cs             (1'b1)
++`else
+ 	.cs             (1)
++`endif
+ );
+ 
+ // VDP
+@@ -253,7 +280,11 @@ vdp18_core #(.compat_rgb_g(0)) vdp
+ 	.clk_i          (clk),
+ 	.clk_en_10m7_i  (ce_vid),
+ 	.reset_n_i      (~reset),
++`ifdef MISTER_DE25
++	.is_pal_g       ({31'd0, pal}),   // a VHDL integer
++`else
+ 	.is_pal_g       (pal),
++`endif
+ 	.csr_n_i        (vdp_rcs_n),
+ 	.csw_n_i        (vdp_wcs_n),
+ 	.mode_i         (cpu_addr_bus[0]),
+@@ -283,10 +314,18 @@ spram #(.addr_width(14), .mem_name("VID")) vidram
+ 	.clock          (clk),
+ 	.address        (vdp_addr_bus),
+ 	.data           (vdp_ram_din),
++`ifdef MISTER_DE25
++	.enable         (1'b1),
++`else
+ 	.enable         (1),
++`endif
+ 	.wren           (vdp_wren),
+ 	.q              (vdp_ram_dout),
++`ifdef MISTER_DE25
++	.cs             (1'b1)
++`else
+ 	.cs             (1)
++`endif
+ );
+ 
+ logic audio_cs_n;
+@@ -294,8 +333,16 @@ logic audio_rdy;
+ logic [7:0] pia_pb, pia_pa;
+ logic [7:0] pb_ddr, pa_ddr;
+ wire [7:0] undriven_mask_b = ~pb_ddr & pb_in; // PB is pulled up if undriven.
++`ifdef MISTER_DE25
++// Port A keeps the last level of a pin the PIA lets go. The DE10 text keeps it in a combinational loop, this in a register.
++reg  [7:0] pa_keep = 8'h00;
++wire [7:0] undriven_mask_a = ~pa_ddr & pa_keep;
++wire [7:0] pa_mask = (pa_ddr & pia_pa) | undriven_mask_a;
++always @(posedge clk) pa_keep <= pa_mask;
++`else
+ wire [7:0] undriven_mask_a = ~pa_ddr & pa_out; // PA is NOT pulled up if undriven on CV, but pin 6 is.
+ wire [7:0] pa_mask = (pa_ddr & pia_pa) | undriven_mask_a;
++`endif
+ wire [7:0] pb_mask = (pb_ddr & pia_pb) | undriven_mask_b;
+ logic cb2_oe;
+ logic pia_cb2;
+@@ -353,10 +400,14 @@ module l74ls139
+ 	input e_n, // Enable
+ 	input a0,
+ 	input a1,
++`ifdef MISTER_DE25
++	output logic o0, o1, o2, o3   // variables: an output without a type is a net, which a process may not set
++`else
+ 	output o0,
+ 	output o1,
+ 	output o2,
+ 	output o3
++`endif
+ );
+ 
+ 	always_comb begin

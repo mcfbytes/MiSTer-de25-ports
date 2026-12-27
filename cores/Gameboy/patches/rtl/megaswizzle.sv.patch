@@ -1,0 +1,30 @@
+diff --git a/rtl/megaswizzle.sv b/rtl/megaswizzle.sv
+index c87f69e7f9afccb32269e9c10eed6b0f4db45700..0fdb2c623b6a0bee0f73dfffbb215946741b4aed 100644
+--- a/rtl/megaswizzle.sv
++++ b/rtl/megaswizzle.sv
+@@ -2,13 +2,25 @@ module megaduck_swizzle
+ (
+ 	input megaduck,
+ 	input [15:0] a_in,
++`ifdef MISTER_DE25
++	output reg [15:0] a_out,
++`else
+ 	output [15:0] a_out,
++`endif
+ 
+ 	input [7:0] snd_in_di,
++`ifdef MISTER_DE25
++	output reg [7:0] snd_in_do,
++`else
+ 	output [7:0] snd_in_do,
++`endif
+ 
+ 	input [7:0] snd_out_di,
++`ifdef MISTER_DE25
++	output reg [7:0] snd_out_do
++`else
+ 	output [7:0] snd_out_do
++`endif
+ );
+ 
+ // Swizzle around MegaDuck register to match GB registers.

@@ -1,0 +1,27 @@
+diff --git a/rtl/video/vga_video_clock_mux.v b/rtl/video/vga_video_clock_mux.v
+index 0f4ddb57b45b29b29fadae6caf3939023c3b9674..fe095ebda09815acab9a266fecade7864756b6f5 100644
+--- a/rtl/video/vga_video_clock_mux.v
++++ b/rtl/video/vga_video_clock_mux.v
+@@ -9,6 +9,15 @@ module vga_video_clock_mux (
+     output wire clk_video
+ );
+ 
++`ifdef MISTER_DE25
++    // glitch-free, low between the two, no enable port (de25/ip_core/mm_clkmux.ip); clkselect 1 is inclk1x
++    mm_clkmux video_clock_control (
++        .inclk0x   (clk_legacy),
++        .inclk1x   (clk_native),
++        .clkselect (select_native),
++        .outclk    (clk_video)
++    );
++`else
+ `ifdef ALTERA_RESERVED_QIS
+     // Use the same hard clock selector as MiSTer's HDMI/direct-video path.
+     cyclonev_clkselect video_clock_control (
+@@ -20,5 +29,6 @@ module vga_video_clock_mux (
+ `else
+     assign clk_video = select_native ? clk_native : clk_legacy;
+ `endif
++`endif
+ 
+ endmodule

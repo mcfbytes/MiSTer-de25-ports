@@ -1,0 +1,404 @@
+diff --git a/BK0011M.sv b/BK0011M.sv
+index debcffb571cae54ed01b20df74768021721d303c..d12e118d83bed15b76029e04b79b5c05973741e2 100644
+--- a/BK0011M.sv
++++ b/BK0011M.sv
+@@ -25,11 +25,72 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven 1-bit net of a name it has not seen yet
++wire        clk_sdram;                  // clk_sys at the SDRAM pin's phase
++wire [31:0] status;
++wire        ioctl_download;
++wire        cpu_dout_in;
++reg   [2:0] dout_delay;
++reg  [15:0] cpu_din;
++wire        bus_sync;
++reg         super_flg  = 1'b0;
++wire [15:0] ram_data;
++wire        ram_ack;
++reg         bk0010     = 1'b0;
++reg         disk_rom   = 1'b0;
++wire  [7:0] start_addr;
++wire [15:0] ivec_data;
++wire        ivec_sel;
++wire        ivec_ack;
++reg         key_stop_block;
++wire        key_down;
++wire        key_stop;
++wire        key_reset;
++wire [15:0] keyboard_data;
++wire        keyboard_ack;
++wire [15:0] port_data;
++wire [15:0] joystick;
++reg   [6:0] mouse_state = 0;
++wire        covox_enable;
++wire [15:0] scrreg_data;
++wire        scrreg_ack;
++wire        irq2;
++wire [13:0] vram_addr;
++wire [15:0] vram_data;
++wire        disk_ack;
++wire        reset_req;
++wire        dsk_copy;
++wire        dsk_copy_virt;
++wire [24:0] dsk_copy_addr;
++wire [15:0] dsk_copy_din;
++wire [15:0] dsk_copy_dout;
++wire        dsk_copy_we;
++wire        dsk_copy_rd;
++wire [15:0] fdc_data;
++wire        fdc_ack;
++wire        fdd_motor;
++wire [15:0] ide_data;
++wire        ide_ack;
++wire        hdd_active;
++
++// start values that upstream gives inside always blocks, where Prime Pro would load them on every clock
++reg   [3:0] div = 0;
++reg   [4:0] cpu_div = 0;
++reg   [5:0] psg_div = 0;
++reg         old_rst = 0;
++reg         mouse_enable = 0;
++reg         sys_ready = 0;
++reg         cold_req = 0;
++
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifndef MISTER_DE25
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ 
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+@@ -78,9 +139,16 @@ pll pll
+ 	.rst(0),
+ 	.outclk_0(clk_sys),
+ 	.outclk_1(CLK_VIDEO),
++`ifdef MISTER_DE25
++	.outclk_2(clk_sdram),
++`endif
+ 	.locked(plock)
+ );
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++
++`endif
+ reg  ce_cpu_p;
+ reg  ce_cpu_n;
+ wire ce_bus = ce_cpu_p;
+@@ -93,9 +161,11 @@ reg  turbo;
+ reg  ce_bus_2;
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg  [3:0] div = 0;
+ 	reg  [4:0] cpu_div = 0;
+ 	reg  [5:0] psg_div = 0;
++`endif
+ 
+ 	cpu_div <= cpu_div + 1'd1;
+ 	if(cpu_div == ((5'd23 + {bk0010, 3'b000})>>turbo)) begin
+@@ -128,7 +198,9 @@ wire [15:0] joystick_0;
+ wire [15:0] joystick_1;
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ 
+ // image slots: 0 the hard disk, 1-4 the floppy drives A-D (C and D only
+ // with the standard controller; Main auto-mounts boot0.vhd..boot3.vhd)
+@@ -152,7 +224,9 @@ wire [SLOTS-1:0] img_mounted;
+ wire        img_readonly;
+ wire [63:0] img_size;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_dout;
+@@ -163,7 +237,11 @@ wire [21:0] gamma_bus;
+ `include "build_id.v"
+ localparam CONF_STR = 
+ {
++`ifdef MISTER_DE25
++	"BK0011M;", `SYS_LW_CAPS ";",
++`else
+ 	"BK0011M;;",
++`endif
+ 	"F,BIN;",
+ 	"D2S1,DSKIMGBKD,Mount FDD A;",
+ 	"D2S2,DSKIMGBKD,Mount FDD B;",
+@@ -250,11 +328,54 @@ wire  [2:1]	cpu_psel;
+ wire        bus_reset;
+ wire [15:0] bus_din = cpu_dout;
+ wire [15:0]	bus_addr;
++`ifndef MISTER_DE25
+ wire        bus_sync;
++`endif
+ wire        bus_we;
+ wire  [1:0]	bus_wtbt;
+ wire        bus_stb = cpu_dout_in | cpu_din_out;
+ 
++`ifdef MISTER_DE25
++// CLK_50M is asynchronous to clk_sys here: the request and both outputs pass two flops
++reg        rst_req = 1;
++reg  [1:0] rst_s   = 2'b11;
++reg  [1:0] dclo_s  = 2'b11, aclo_s = 2'b11;
++wire       dclo_50, aclo_50;
++
++always @(posedge clk_sys) rst_req <= ~sys_ready | reset_req | buttons[1] | status[2] | key_reset;
++always @(posedge CLK_50M) rst_s   <= {rst_s[0], rst_req};
++always @(posedge clk_sys) begin
++	dclo_s <= {dclo_s[0], dclo_50};
++	aclo_s <= {aclo_s[0], aclo_50};
++end
++assign cpu_dclo = dclo_s[1];
++assign cpu_aclo = aclo_s[1];
++
++vm1_reset reset
++(
++	.clk(CLK_50M),
++	.reset(rst_s[1]),
++	.dclo(dclo_50),
++	.aclo(aclo_50)
++);
++
++// Wait for bk0011m.rom or initial reset. If the host has not pulsed status[0] 2 s after its last download the machine starts
++// without it (early); when it then does, the machine starts again, cold, with the host's settings and files.
++reg [27:0] ready_cnt = 0;
++reg        early = 0;
++always @(posedge clk_sys) begin
++	old_rst <= status[0];
++
++	if(status[0] | ioctl_download) ready_cnt <= 0;
++	else if(ready_cnt != 28'd192_000_000) ready_cnt <= ready_cnt + 1'd1;
++	else if(~sys_ready) {sys_ready, early} <= 2'b11;
++
++	if(early & status[0]) {sys_ready, early, cold_req} <= 3'b001;
++	else if(sys_ready & ~cpu_dclo) cold_req <= 0;
++
++	if(old_rst & ~status[0]) {sys_ready, early} <= 2'b10;
++end
++`else
+ vm1_reset reset
+ (
+ 	.clk(CLK_50M),
+@@ -270,6 +391,7 @@ always @(posedge clk_sys) begin
+ 	old_rst <= status[0];
+ 	if(old_rst & ~status[0]) sys_ready <= 1;
+ end
++`endif
+ 
+ vm1_se cpu
+ (
+@@ -304,7 +426,11 @@ vm1_se cpu
+ 	.pin_sel(cpu_psel)
+ );
+ 
++`ifdef MISTER_DE25
++assign      cpu_dout_in  = dout_delay[{~bk0010,1'b0}] & cpu_dout_out;
++`else
+ wire        cpu_dout_in  = dout_delay[{~bk0010,1'b0}] & cpu_dout_out;
++`endif
+ wire        sysreg_sel   = cpu_psel[1];
+ wire        port_sel     = cpu_psel[2];
+ wire [15:0]	cpureg_data  = (bus_sync & !cpu_psel & (bus_addr[15:4] == (16'o177700 >> 4))) ? cpu_dout : 16'd0;
+@@ -312,14 +438,20 @@ wire [15:0]	sysreg_data  = sysreg_sel ? {start_addr, 1'b1, ~key_down, 3'b000, su
+ wire        sysreg_write = bus_stb & sysreg_sel & bus_we;
+ wire        port_write   = bus_stb & port_sel   & bus_we;
+ 
++`ifndef MISTER_DE25
+ reg   [2:0] dout_delay;
++`endif
+ always @(posedge clk_sys) if(ce_bus_2) dout_delay <= {dout_delay[1:0], cpu_dout_out};
+ always @(posedge clk_sys) if(ce_bus_2) cpu_ack <= keyboard_ack | scrreg_ack | ram_ack | disk_ack | fdc_ack | ide_ack | ivec_ack;
+ 
++`ifndef MISTER_DE25
+ reg  [15:0] cpu_din;
++`endif
+ always @(posedge clk_sys) cpu_din <= cpureg_data | keyboard_data | scrreg_data | ram_data | sysreg_data | port_data | fdc_data | ide_data | ivec_data;
+ 
++`ifndef MISTER_DE25
+ reg  super_flg  = 1'b0;
++`endif
+ wire sysreg_acc = bus_stb & sysreg_sel;
+ always @(posedge clk_sys) begin
+ 	reg old_acc;
+@@ -329,12 +461,16 @@ end
+ 
+ 
+ /////////////////////////////   MEMORY   //////////////////////////////
++`ifndef MISTER_DE25
+ wire [15:0]	ram_data;
+ wire        ram_ack;
++`endif
+ wire  [1:0] screen_write;
++`ifndef MISTER_DE25
+ reg         bk0010     = 1'bZ;
+ reg         disk_rom   = 1'bZ;
+ wire  [7:0] start_addr;
++`endif
+ wire [15:0] ext_mode;
+ reg         cold_start = 1;
+ reg         mode_start = 1;
+@@ -370,7 +506,11 @@ always @(posedge clk_sys) begin
+ 	old_sel  <= sysreg_sel;
+ 
+ 	if(!old_dclo & cpu_dclo) begin 
++`ifdef MISTER_DE25
++		reset_time   <= cold_req ? 0 : 10000000;
++`else
+ 		reset_time   <= 10000000;
++`endif
+ 		old_bk0010   <= bk0010;
+ 		old_disk_rom <= disk_rom;
+ 	end else if(cpu_dclo) begin 
+@@ -387,10 +527,15 @@ end
+ 
+ ///////////////////////////   INTERRUPTS   ////////////////////////////
+ wire [15:0]	ivec_o;
++`ifdef MISTER_DE25
++assign      ivec_sel  = cpu_iacko & !bus_we;
++assign      ivec_data = ivec_sel ? ivec_o : 16'd0;
++`else
+ wire [15:0] ivec_data = ivec_sel ? ivec_o : 16'd0;
+ 
+ wire ivec_sel = cpu_iacko & !bus_we;
+ wire ivec_ack;
++`endif
+ 
+ wire virq_req60, virq_req274;
+ wire virq_ack60, virq_ack274;
+@@ -411,20 +556,26 @@ vic_wb #(2) vic
+ 
+ 
+ ///////////////////   KEYBOARD, MOUSE, JOYSTICK   /////////////////////
++`ifndef MISTER_DE25
+ reg key_stop_block;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_write;
+ 	old_write <= sysreg_write;
+ 	if(~old_write & sysreg_write & ~cpu_dout[11] & bus_wtbt[1]) key_stop_block <= cpu_dout[12];
+ end
+ 
++`ifndef MISTER_DE25
+ wire        key_down;
+ wire        key_stop;
+ wire        key_reset;
++`endif
+ wire        key_color;
+ wire        key_bw;
++`ifndef MISTER_DE25
+ wire [15:0]	keyboard_data;
+ wire        keyboard_ack;
++`endif
+ 
+ keyboard keyboard
+ (
+@@ -434,16 +585,25 @@ keyboard keyboard
+ );
+ 
+ reg         joystick_or_mouse = 0;
++`ifdef MISTER_DE25
++assign      port_data = port_sel ? (~covox_enable & joystick_or_mouse ? mouse_state : joystick) : 16'd0;
++assign      joystick =  joystick_0 | joystick_1;
++`else
+ wire [15:0] port_data = port_sel ? (~covox_enable & joystick_or_mouse ? mouse_state : joystick) : 16'd0;
+ wire [15:0] joystick =  joystick_0 | joystick_1;
++`endif
+ 
+ wire  [8:0] pointer_dx = {ps2_mouse[4],ps2_mouse[15:8]};
+ wire  [8:0] pointer_dy = {ps2_mouse[5],ps2_mouse[23:16]};
+ 
++`ifndef MISTER_DE25
+ reg   [6:0] mouse_state = 0;
++`endif
+ wire        mouse_write = ~covox_enable & bus_wtbt[0] & port_write;
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg mouse_enable = 0;
++`endif
+ 	reg old_write;
+ 	reg old_status;
+ 
+@@ -506,7 +666,11 @@ YM2149 psg
+ );
+ 
+ // COVOX
++`ifdef MISTER_DE25
++assign covox_enable = status[12];
++`else
+ wire covox_enable = status[12];
++`endif
+ reg [15:0] out_port_data;
+ wire [9:0] def_left_ch, def_right_ch;
+ 
+@@ -535,11 +699,13 @@ assign AUDIO_MIX = status[11:10];
+ 
+ 
+ /////////////////////////////   VIDEO   ///////////////////////////////
++`ifndef MISTER_DE25
+ wire [15:0]	scrreg_data;
+ wire        scrreg_ack;
+ wire        irq2;
+ wire [13:0] vram_addr;
+ wire [15:0] vram_data;
++`endif
+ 
+ wire  [1:0] scale = status[8:7];
+ assign VGA_SL = {scale == 3, scale == 2};
+@@ -558,6 +724,7 @@ video video
+ 
+ 
+ //////////////////////////   TAPE (BIN), EXT MODE   ///////////////////
++`ifndef MISTER_DE25
+ wire        disk_ack;
+ wire        reset_req;
+ wire        dsk_copy;
+@@ -567,6 +734,7 @@ wire [15:0] dsk_copy_din;
+ wire [15:0] dsk_copy_dout;
+ wire        dsk_copy_we;
+ wire        dsk_copy_rd;
++`endif
+ 
+ disk disk(.*, .reset(cpu_dclo), .bus_ack(disk_ack));
+ 
+@@ -587,13 +755,17 @@ always @(posedge clk_sys)
+ 
+ wire [DRIVES-1:0] fdd_wprot = img_ro | {DRIVES{status[17]}};
+ 
++`ifndef MISTER_DE25
+ wire [15:0] fdc_data;
+ wire        fdc_ack;
++`endif
+ wire [15:0] fdd_data_in;      // controller -> drive
+ wire [15:0] fdd_data_out;     // drive -> controller
+ wire        fdd_write;
+ wire  [1:0] fdd_drive;
++`ifndef MISTER_DE25
+ wire        fdd_motor;
++`endif
+ wire        fdd_step;
+ wire        fdd_dir;
+ wire        fdd_head;
+@@ -677,9 +849,11 @@ fdd4 #(.CLK_HZ(96000000)) fdd
+ //////////////////////////   HARD DISK   //////////////////////////////
+ // The SMK512's IDE controller at 177740-177757 or the Samara one at
+ // 177620-177657.
++`ifndef MISTER_DE25
+ wire [15:0] ide_data;
+ wire        ide_ack;
+ wire        hdd_active;
++`endif
+ 
+ smk_ide hdd
+ (

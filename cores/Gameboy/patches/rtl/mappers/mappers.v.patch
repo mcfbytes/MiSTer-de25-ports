@@ -1,0 +1,559 @@
+diff --git a/rtl/mappers/mappers.v b/rtl/mappers/mappers.v
+index dabc65222f5b2027d472a48e79b0a2f3315a4e4b..6e0ba2a4881f6a8b38661c02c22b6e989ea5ad2d 100644
+--- a/rtl/mappers/mappers.v
++++ b/rtl/mappers/mappers.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module mappers(
+ 	input         reset,
+ 
+@@ -83,6 +84,66 @@ module mappers(
+ 
+ );
+ 
++`ifdef MISTER_DE25
++wire [15:0] savestate_back_b_mbc1, savestate_back_b_mbc2, savestate_back_b_mbc3, savestate_back_b_mbc5,
++	savestate_back_b_mbc7, savestate_back_b_huc1, savestate_back_b_gb_camera, savestate_back_b_rocket,
++	savestate_back_b_megaduck, savestate_back_b_misc;
++wire [7:0] cram_do_b_mbc1, cram_do_b_mbc2, cram_do_b_mbc3, cram_do_b_mbc5, cram_do_b_mbc6, cram_do_b_mbc7,
++	cram_do_b_mmm01, cram_do_b_huc1, cram_do_b_huc3, cram_do_b_gb_camera, cram_do_b_tama, cram_do_b_rocket,
++	cram_do_b_sachen, cram_do_b_megaduck, cram_do_b_misc;
++wire [16:0] cram_addr_b_mbc1, cram_addr_b_mbc2, cram_addr_b_mbc3, cram_addr_b_mbc5, cram_addr_b_mbc6,
++	cram_addr_b_mbc7, cram_addr_b_mmm01, cram_addr_b_huc1, cram_addr_b_huc3, cram_addr_b_gb_camera, cram_addr_b_tama,
++	cram_addr_b_rocket, cram_addr_b_sachen, cram_addr_b_megaduck, cram_addr_b_misc;
++wire [22:0] mbc_addr_b_mbc1, mbc_addr_b_mbc2, mbc_addr_b_mbc3, mbc_addr_b_mbc5, mbc_addr_b_mbc6, mbc_addr_b_mbc7,
++	mbc_addr_b_mmm01, mbc_addr_b_huc1, mbc_addr_b_huc3, mbc_addr_b_gb_camera, mbc_addr_b_tama, mbc_addr_b_rocket,
++	mbc_addr_b_sachen, mbc_addr_b_megaduck, mbc_addr_b_misc;
++wire ram_enabled_b_mbc1, ram_enabled_b_mbc2, ram_enabled_b_mbc3, ram_enabled_b_mbc5, ram_enabled_b_mbc6,
++	ram_enabled_b_mbc7, ram_enabled_b_mmm01, ram_enabled_b_huc1, ram_enabled_b_huc3, ram_enabled_b_gb_camera,
++	ram_enabled_b_tama, ram_enabled_b_rocket, ram_enabled_b_sachen, ram_enabled_b_megaduck, ram_enabled_b_misc;
++wire has_battery_b_mbc1, has_battery_b_mbc2, has_battery_b_mbc3, has_battery_b_mbc5, has_battery_b_mbc6,
++	has_battery_b_mbc7, has_battery_b_mmm01, has_battery_b_huc1, has_battery_b_huc3, has_battery_b_gb_camera,
++	has_battery_b_tama, has_battery_b_rocket, has_battery_b_sachen, has_battery_b_megaduck, has_battery_b_misc;
++wire [31:0] RTC_timestampOut_b_mbc3, RTC_timestampOut_b_huc3;
++wire [47:0] RTC_savedtimeOut_b_mbc3, RTC_savedtimeOut_b_huc3;
++wire RTC_inuse_b_mbc3, RTC_inuse_b_huc3;
++wire cart_oe_b_mbc3, cart_oe_b_mbc7, cart_oe_b_huc1, cart_oe_b_huc3, cart_oe_b_gb_camera, cart_oe_b_tama;
++wire [63:0] savestate_back2_b_mbc6, savestate_back2_b_mbc7, savestate_back2_b_mmm01, savestate_back2_b_huc3,
++	savestate_back2_b_tama, savestate_back2_b_sachen;
++wire [7:0] cram_wr_do_b_mbc7, cram_wr_do_b_tama;
++wire cram_wr_b_mbc7, cram_wr_b_tama;
++wire [7:0] rom_do_b_rocket;
++wire [15:0] savestate_back_b = savestate_back_b_mbc1 | savestate_back_b_mbc2 | savestate_back_b_mbc3 |
++	savestate_back_b_mbc5 | savestate_back_b_mbc7 | savestate_back_b_huc1 | savestate_back_b_gb_camera |
++	savestate_back_b_rocket | savestate_back_b_megaduck | savestate_back_b_misc;
++wire [7:0] cram_do_b = cram_do_b_mbc1 & cram_do_b_mbc2 & cram_do_b_mbc3 & cram_do_b_mbc5 & cram_do_b_mbc6 &
++	cram_do_b_mbc7 & cram_do_b_mmm01 & cram_do_b_huc1 & cram_do_b_huc3 & cram_do_b_gb_camera & cram_do_b_tama &
++	cram_do_b_rocket & cram_do_b_sachen & cram_do_b_megaduck & cram_do_b_misc;
++wire [16:0] cram_addr_b = cram_addr_b_mbc1 | cram_addr_b_mbc2 | cram_addr_b_mbc3 | cram_addr_b_mbc5 |
++	cram_addr_b_mbc6 | cram_addr_b_mbc7 | cram_addr_b_mmm01 | cram_addr_b_huc1 | cram_addr_b_huc3 |
++	cram_addr_b_gb_camera | cram_addr_b_tama | cram_addr_b_rocket | cram_addr_b_sachen | cram_addr_b_megaduck |
++	cram_addr_b_misc;
++wire [22:0] mbc_addr_b = mbc_addr_b_mbc1 | mbc_addr_b_mbc2 | mbc_addr_b_mbc3 | mbc_addr_b_mbc5 | mbc_addr_b_mbc6 |
++	mbc_addr_b_mbc7 | mbc_addr_b_mmm01 | mbc_addr_b_huc1 | mbc_addr_b_huc3 | mbc_addr_b_gb_camera | mbc_addr_b_tama |
++	mbc_addr_b_rocket | mbc_addr_b_sachen | mbc_addr_b_megaduck | mbc_addr_b_misc;
++wire ram_enabled_b = ram_enabled_b_mbc1 | ram_enabled_b_mbc2 | ram_enabled_b_mbc3 | ram_enabled_b_mbc5 |
++	ram_enabled_b_mbc6 | ram_enabled_b_mbc7 | ram_enabled_b_mmm01 | ram_enabled_b_huc1 | ram_enabled_b_huc3 |
++	ram_enabled_b_gb_camera | ram_enabled_b_tama | ram_enabled_b_rocket | ram_enabled_b_sachen |
++	ram_enabled_b_megaduck | ram_enabled_b_misc;
++wire has_battery_b = has_battery_b_mbc1 | has_battery_b_mbc2 | has_battery_b_mbc3 | has_battery_b_mbc5 |
++	has_battery_b_mbc6 | has_battery_b_mbc7 | has_battery_b_mmm01 | has_battery_b_huc1 | has_battery_b_huc3 |
++	has_battery_b_gb_camera | has_battery_b_tama | has_battery_b_rocket | has_battery_b_sachen |
++	has_battery_b_megaduck | has_battery_b_misc;
++wire [31:0] RTC_timestampOut_b = RTC_timestampOut_b_mbc3 | RTC_timestampOut_b_huc3;
++wire [47:0] RTC_savedtimeOut_b = RTC_savedtimeOut_b_mbc3 | RTC_savedtimeOut_b_huc3;
++wire RTC_inuse_b = RTC_inuse_b_mbc3 | RTC_inuse_b_huc3;
++wire cart_oe_b = cart_oe_b_mbc3 | cart_oe_b_mbc7 | cart_oe_b_huc1 | cart_oe_b_huc3 | cart_oe_b_gb_camera |
++	cart_oe_b_tama;
++wire [63:0] savestate_back2_b = savestate_back2_b_mbc6 | savestate_back2_b_mbc7 | savestate_back2_b_mmm01 |
++	savestate_back2_b_huc3 | savestate_back2_b_tama | savestate_back2_b_sachen;
++wire [7:0] cram_wr_do_b = cram_wr_do_b_mbc7 | cram_wr_do_b_tama;
++wire cram_wr_b = cram_wr_b_mbc7 | cram_wr_b_tama;
++wire [7:0] rom_do_b = rom_do_b_rocket;
++`else
+ tri1 [7:0] cram_do_b;
+ tri1 [7:0] rom_do_b;
+ tri0 [22:0] mbc_addr_b;
+@@ -96,6 +157,7 @@ tri0 cart_oe_b;
+ tri0 [31:0] RTC_timestampOut_b;
+ tri0 [47:0] RTC_savedtimeOut_b;
+ tri0 RTC_inuse_b;
++`endif
+ 
+ 
+ wire ce = speed ? ce_cpu2x : ce_cpu;
+@@ -114,7 +176,7 @@ mbc1 map_mbc1 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, mbc1) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -129,12 +191,12 @@ mbc1 map_mbc1 (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, mbc1) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, mbc1) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, mbc1) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, mbc1) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, mbc1) )
+ );
+ 
+ mbc2 map_mbc2 (
+@@ -145,7 +207,7 @@ mbc2 map_mbc2 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, mbc2) ),
+ 
+ 	.ram_mask         ( ram_mask ),
+ 	.rom_mask         ( rom_mask ),
+@@ -159,12 +221,12 @@ mbc2 map_mbc2 (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, mbc2) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, mbc2) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, mbc2) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, mbc2) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, mbc2) )
+ );
+ 
+ mbc3 map_mbc3 (
+@@ -177,13 +239,13 @@ mbc3 map_mbc3 (
+ 
+ 	.savestate_load    ( savestate_load ),
+ 	.savestate_data    ( savestate_data ),
+-	.savestate_back_b  ( savestate_back_b ),
++	.savestate_back_b  ( `MAPPER_BUS(savestate_back_b, mbc3) ),
+ 
+ 	.ce_32k            ( ce_32k            ),
+ 	.RTC_time          ( RTC_time         ),
+-	.RTC_timestampOut_b( RTC_timestampOut_b ),
+-	.RTC_savedtimeOut_b( RTC_savedtimeOut_b ),
+-	.RTC_inuse_b       ( RTC_inuse_b      ),
++	.RTC_timestampOut_b( `MAPPER_BUS(RTC_timestampOut_b, mbc3) ),
++	.RTC_savedtimeOut_b( `MAPPER_BUS(RTC_savedtimeOut_b, mbc3) ),
++	.RTC_inuse_b       ( `MAPPER_BUS(RTC_inuse_b, mbc3)      ),
+ 
+ 	.bk_wr             ( bk_wr     ),
+ 	.bk_rtc_wr         ( bk_rtc_wr ),
+@@ -203,17 +265,17 @@ mbc3 map_mbc3 (
+ 	.cart_rd           ( cart_rd ),
+ 	.cart_wr           ( cart_wr ),
+ 	.cart_di           ( cart_di ),
+-	.cart_oe_b         ( cart_oe_b ),
++	.cart_oe_b         ( `MAPPER_BUS(cart_oe_b, mbc3) ),
+ 
+ 	.nCS               ( nCS      ),
+ 
+ 	.cram_di           ( cram_di     ),
+-	.cram_do_b         ( cram_do_b   ),
+-	.cram_addr_b       ( cram_addr_b ),
++	.cram_do_b         ( `MAPPER_BUS(cram_do_b, mbc3)   ),
++	.cram_addr_b       ( `MAPPER_BUS(cram_addr_b, mbc3) ),
+ 
+-	.mbc_addr_b        ( mbc_addr_b    ),
+-	.ram_enabled_b     ( ram_enabled_b ),
+-	.has_battery_b     ( has_battery_b )
++	.mbc_addr_b        ( `MAPPER_BUS(mbc_addr_b, mbc3)    ),
++	.ram_enabled_b     ( `MAPPER_BUS(ram_enabled_b, mbc3) ),
++	.has_battery_b     ( `MAPPER_BUS(has_battery_b, mbc3) )
+ );
+ 
+ mbc5 map_mbc5 (
+@@ -224,7 +286,7 @@ mbc5 map_mbc5 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, mbc5) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -238,12 +300,12 @@ mbc5 map_mbc5 (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, mbc5) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, mbc5) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b ),
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, mbc5) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, mbc5) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, mbc5) ),
+ 	.rumbling         ( rumbling )
+ );
+ 
+@@ -255,7 +317,7 @@ mbc6 map_mbc6 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data2 ),
+-	.savestate_back_b ( savestate_back2_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back2_b, mbc6) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -270,12 +332,12 @@ mbc6 map_mbc6 (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, mbc6) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, mbc6) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, mbc6) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, mbc6) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, mbc6) )
+ );
+ 
+ mbc7 map_mbc7 (
+@@ -287,9 +349,9 @@ mbc7 map_mbc7 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, mbc7) ),
+ 	.savestate_data2  ( savestate_data2 ),
+-	.savestate_back2_b( savestate_back2_b ),
++	.savestate_back2_b( `MAPPER_BUS(savestate_back2_b, mbc7) ),
+ 
+ 	.joystick_analog_x  ( joystick_analog_0[7:0] ),
+ 	.joystick_analog_y  ( joystick_analog_0[15:8] ),
+@@ -306,20 +368,20 @@ mbc7 map_mbc7 (
+ 	.cart_rd          ( cart_rd ),
+ 	.cart_wr          ( cart_wr ),
+ 	.cart_di          ( cart_di ),
+-	.cart_oe_b        ( cart_oe_b ),
++	.cart_oe_b        ( `MAPPER_BUS(cart_oe_b, mbc7) ),
+ 
+ 	.nCS              ( nCS      ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, mbc7) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, mbc7) ),
+ 
+-	.cram_wr_do_b     ( cram_wr_do_b ),
+-	.cram_wr_b        ( cram_wr_b ),
++	.cram_wr_do_b     ( `MAPPER_BUS(cram_wr_do_b, mbc7) ),
++	.cram_wr_b        ( `MAPPER_BUS(cram_wr_b, mbc7) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, mbc7) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, mbc7) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, mbc7) )
+ );
+ 
+ mmm01 map_mmm01 (
+@@ -330,7 +392,7 @@ mmm01 map_mmm01 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data2 ),
+-	.savestate_back_b ( savestate_back2_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back2_b, mmm01) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -345,12 +407,12 @@ mmm01 map_mmm01 (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, mmm01) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, mmm01) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, mmm01) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, mmm01) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, mmm01) )
+ );
+ 
+ huc1 map_huc1 (
+@@ -361,7 +423,7 @@ huc1 map_huc1 (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, huc1) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -375,16 +437,16 @@ huc1 map_huc1 (
+ 	.cart_rd          ( cart_rd ),
+ 	.cart_wr          ( cart_wr ),
+ 	.cart_di          ( cart_di ),
+-	.cart_oe_b        ( cart_oe_b ),
++	.cart_oe_b        ( `MAPPER_BUS(cart_oe_b, huc1) ),
+ 
+ 	.cram_rd          ( cram_rd ),
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, huc1) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, huc1) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, huc1) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, huc1) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, huc1) )
+ );
+ 
+ huc3 map_huc3 (
+@@ -395,13 +457,13 @@ huc3 map_huc3 (
+ 
+ 	.savestate_load    ( savestate_load ),
+ 	.savestate_data    ( savestate_data2 ),
+-	.savestate_back_b  ( savestate_back2_b ),
++	.savestate_back_b  ( `MAPPER_BUS(savestate_back2_b, huc3) ),
+ 
+ 	.ce_32k            ( ce_32k           ),
+ 	.RTC_time          ( RTC_time         ),
+-	.RTC_timestampOut_b( RTC_timestampOut_b ),
+-	.RTC_savedtimeOut_b( RTC_savedtimeOut_b ),
+-	.RTC_inuse_b       ( RTC_inuse_b      ),
++	.RTC_timestampOut_b( `MAPPER_BUS(RTC_timestampOut_b, huc3) ),
++	.RTC_savedtimeOut_b( `MAPPER_BUS(RTC_savedtimeOut_b, huc3) ),
++	.RTC_inuse_b       ( `MAPPER_BUS(RTC_inuse_b, huc3)      ),
+ 
+ 	.bk_rtc_wr         ( bk_rtc_wr ),
+ 	.bk_addr           ( bk_addr   ),
+@@ -419,17 +481,17 @@ huc3 map_huc3 (
+ 	.cart_rd           ( cart_rd ),
+ 	.cart_wr           ( cart_wr ),
+ 	.cart_di           ( cart_di ),
+-	.cart_oe_b         ( cart_oe_b ),
++	.cart_oe_b         ( `MAPPER_BUS(cart_oe_b, huc3) ),
+ 
+ 	.nCS               ( nCS      ),
+ 
+ 	.cram_di           ( cram_di ),
+-	.cram_do_b         ( cram_do_b ),
+-	.cram_addr_b       ( cram_addr_b ),
++	.cram_do_b         ( `MAPPER_BUS(cram_do_b, huc3) ),
++	.cram_addr_b       ( `MAPPER_BUS(cram_addr_b, huc3) ),
+ 
+-	.mbc_addr_b        ( mbc_addr_b ),
+-	.ram_enabled_b     ( ram_enabled_b ),
+-	.has_battery_b     ( has_battery_b )
++	.mbc_addr_b        ( `MAPPER_BUS(mbc_addr_b, huc3) ),
++	.ram_enabled_b     ( `MAPPER_BUS(ram_enabled_b, huc3) ),
++	.has_battery_b     ( `MAPPER_BUS(has_battery_b, huc3) )
+ );
+ 
+ 
+@@ -441,7 +503,7 @@ gb_camera map_gb_camera (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, gb_camera) ),
+ 
+ 	.ram_mask         ( ram_mask ),
+ 	.rom_mask         ( rom_mask ),
+@@ -454,16 +516,16 @@ gb_camera map_gb_camera (
+ 	.cart_rd          ( cart_rd ),
+ 	.cart_wr          ( cart_wr ),
+ 	.cart_di          ( cart_di ),
+-	.cart_oe_b        ( cart_oe_b ),
++	.cart_oe_b        ( `MAPPER_BUS(cart_oe_b, gb_camera) ),
+ 
+ 	.cram_rd          ( cram_rd ),
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, gb_camera) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, gb_camera) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, gb_camera) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, gb_camera) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, gb_camera) )
+ );
+ 
+ // TODO: TAMA RTC
+@@ -476,7 +538,7 @@ tama map_tama (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data2 ),
+-	.savestate_back_b ( savestate_back2_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back2_b, tama) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -490,21 +552,21 @@ tama map_tama (
+ 	.cart_rd          ( cart_rd ),
+ 	.cart_wr          ( cart_wr ),
+ 	.cart_di          ( cart_di ),
+-	.cart_oe_b        ( cart_oe_b ),
++	.cart_oe_b        ( `MAPPER_BUS(cart_oe_b, tama) ),
+ 
+ 	.nCS              ( nCS      ),
+ 
+ 	.cram_rd          ( cram_rd ),
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, tama) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, tama) ),
+ 
+-	.cram_wr_do_b     ( cram_wr_do_b ),
+-	.cram_wr_b        ( cram_wr_b ),
++	.cram_wr_do_b     ( `MAPPER_BUS(cram_wr_do_b, tama) ),
++	.cram_wr_b        ( `MAPPER_BUS(cram_wr_b, tama) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, tama) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, tama) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, tama) )
+ );
+ 
+ rocket map_rocket (
+@@ -515,7 +577,7 @@ rocket map_rocket (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, rocket) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -530,15 +592,15 @@ rocket map_rocket (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.rom_di           ( rom_di ),
+-	.rom_do_b         ( rom_do_b ),
++	.rom_do_b         ( `MAPPER_BUS(rom_do_b, rocket) ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, rocket) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, rocket) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, rocket) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, rocket) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, rocket) )
+ );
+ 
+ sachen map_sachen (
+@@ -551,7 +613,7 @@ sachen map_sachen (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data2 ),
+-	.savestate_back_b ( savestate_back2_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back2_b, sachen) ),
+ 
+ 	.cart_addr        ( cart_addr ),
+ 	.cart_a15         ( cart_a15 ),
+@@ -562,12 +624,12 @@ sachen map_sachen (
+ 	.nCS              ( nCS      ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, sachen) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, sachen) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, sachen) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, sachen) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, sachen) )
+ );
+ 
+ megaduck map_megaduck (
+@@ -579,7 +641,7 @@ megaduck map_megaduck (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, megaduck) ),
+ 
+ 	.has_ram          ( has_ram  ),
+ 	.ram_mask         ( ram_mask ),
+@@ -594,12 +656,12 @@ megaduck map_megaduck (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, megaduck) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, megaduck) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, megaduck) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, megaduck) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, megaduck) )
+ );
+ 
+ // Mani 4-in-1 DMG 601 & Wisdom Tree 32KB bank mappers
+@@ -613,7 +675,7 @@ misc_mapper map_misc (
+ 
+ 	.savestate_load   ( savestate_load ),
+ 	.savestate_data   ( savestate_data ),
+-	.savestate_back_b ( savestate_back_b ),
++	.savestate_back_b ( `MAPPER_BUS(savestate_back_b, misc) ),
+ 
+ 	.rom_mask         ( rom_mask ),
+ 
+@@ -624,12 +686,12 @@ misc_mapper map_misc (
+ 	.cart_di          ( cart_di ),
+ 
+ 	.cram_di          ( cram_di ),
+-	.cram_do_b        ( cram_do_b ),
+-	.cram_addr_b      ( cram_addr_b ),
++	.cram_do_b        ( `MAPPER_BUS(cram_do_b, misc) ),
++	.cram_addr_b      ( `MAPPER_BUS(cram_addr_b, misc) ),
+ 
+-	.mbc_addr_b       ( mbc_addr_b ),
+-	.ram_enabled_b    ( ram_enabled_b ),
+-	.has_battery_b    ( has_battery_b )
++	.mbc_addr_b       ( `MAPPER_BUS(mbc_addr_b, misc) ),
++	.ram_enabled_b    ( `MAPPER_BUS(ram_enabled_b, misc) ),
++	.has_battery_b    ( `MAPPER_BUS(has_battery_b, misc) )
+ );
+ 
+ assign { cram_do } = { cram_do_b };

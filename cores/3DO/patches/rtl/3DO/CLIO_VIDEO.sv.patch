@@ -1,0 +1,18 @@
+diff --git a/rtl/3DO/CLIO_VIDEO.sv b/rtl/3DO/CLIO_VIDEO.sv
+index 8500c6dcaf31b8756b1fcbaa05c1d43ec3dcd0d1..b081e041cf74a30ed657c7adf371ede4266e2502 100644
+--- a/rtl/3DO/CLIO_VIDEO.sv
++++ b/rtl/3DO/CLIO_VIDEO.sv
+@@ -1,8 +1,13 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ `define DEBUG
+ // synopsys translate_on
++`endif
+ 
++`ifdef MISTER_DE25
++import P3DO_PKG::*;
++`endif
+ module CLIO_VIDEO
+ (
+ 	input              CLK,

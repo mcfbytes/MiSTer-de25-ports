@@ -1,0 +1,113 @@
+diff --git a/channel_f.sv b/channel_f.sv
+index 0e00474c753147ab8205f686e5dc6640acf671f3..131352f0497d55d536382378139c40ea66bd5ec4 100644
+--- a/channel_f.sv
++++ b/channel_f.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++     `include "sys/emu_ports.vh"
++`else
+      input         CLK_50M,
+      input         RESET,
+      inout  [48:0] HPS_BUS,
+@@ -106,6 +109,7 @@ module emu
+      output  [6:0] USER_OUT,
+ 
+      input         OSD_STATUS
++`endif
+ );
+ 
+ //////////////////////////////////////////////////////////////////
+@@ -114,7 +118,14 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// The SDRAM is not used: deselected, clock enable low, no clock. The shell needs a driven nCS (nCS2 is its inverse).
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -135,13 +146,23 @@ assign BUTTONS = 0;
+ 
+ //////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro may leave a net used earlier without its driver.
++wire [31:0] status;
++wire        clk_sys, pll_locked;
++`endif
++
+ assign VIDEO_ARX = status[3] ? 8'd16 : 8'd4;
+ assign VIDEO_ARY = status[3] ? 8'd9  : 8'd3; 
+ 
+ `include "build_id.v"
+ 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "ChannelF;", `SYS_LW_CAPS ";",
++`else
+     "ChannelF;;",
++`endif
+     "-;",
+     "FS,ROMBIN;",
+     "O3,Aspect ratio,4:3,16:9;",
+@@ -155,7 +176,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire [10:0] ps2_key;
+ 
+ wire        ioctl_download;
+@@ -188,10 +211,16 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+     .ioctl_addr(ioctl_addr),
+     .ioctl_dout(ioctl_dout),
+     .ioctl_wait(ioctl_wait),
++`ifdef MISTER_DE25
++    .ps2_key(ps2_key)
++`else
+     .ps2_key(ps2_key),
++`endif
+ );
+ 
++`ifndef MISTER_DE25
+ wire clk_sys,pll_locked;
++`endif
+ 
+ wire pal    = status[10];
+ 
+@@ -222,6 +251,16 @@ chf_core chf_core
+     .audio_r(AUDIO_R)
+ );
+ 
++`ifdef MISTER_DE25
++// de25/rtl/pll.sv, one fixed rate: upstream's PAL retune is commented out (de25/NOTES.md)
++pll pll
++(
++    .refclk(CLK_50M),
++    .rst(1'b0),
++    .outclk_0(clk_sys),
++    .locked(pll_locked)
++);
++`else
+ pll pll
+ (
+     .refclk(CLK_50M),
+@@ -237,6 +276,7 @@ wire        cfg_waitrequest;
+ reg         cfg_write;
+ reg   [5:0] cfg_address;
+ reg   [31:0] cfg_data;
++`endif
+ 
+ /*
+ pll_cfg pll_cfg

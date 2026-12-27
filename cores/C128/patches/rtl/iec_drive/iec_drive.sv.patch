@@ -1,0 +1,143 @@
+diff --git a/rtl/iec_drive/iec_drive.sv b/rtl/iec_drive/iec_drive.sv
+index e8449e983930ad39bc50eeab931a209cf7b60c8c..571f1ecb9d2dfa080bbcf3295185d678af686e16 100644
+--- a/rtl/iec_drive/iec_drive.sv
++++ b/rtl/iec_drive/iec_drive.sv
+@@ -26,8 +26,13 @@ module iec_drive #(parameter PARPORT=1,DRIVES=2)
+ 
+    output  [N:0] led,
+    output        disk_ready,
++`ifdef MISTER_DE25
++   output logic [7:0] out_track[NDR],
++   output logic [N:0] out_we,
++`else
+    output  [7:0] out_track[NDR],
+    output  [N:0] out_we,
++`endif
+ 
+    input         iec_atn_i,
+    input         iec_data_i,
+@@ -47,14 +52,25 @@ module iec_drive #(parameter PARPORT=1,DRIVES=2)
+    //clk_sys ports
+    input         clk_sys,
+ 
++`ifdef MISTER_DE25
++   output logic [31:0] sd_lba[NDR],
++   output logic  [5:0] sd_blk_cnt[NDR],
++   output logic  [N:0] sd_rd,
++   output logic  [N:0] sd_wr,
++`else
+    output [31:0] sd_lba[NDR],
+    output  [5:0] sd_blk_cnt[NDR],
+    output  [N:0] sd_rd,
+    output  [N:0] sd_wr,
++`endif
+    input   [N:0] sd_ack,
+    input  [15:0] sd_buff_addr,
+    input   [7:0] sd_buff_dout,
++`ifdef MISTER_DE25
++   output logic  [7:0] sd_buff_din[NDR],
++`else
+    output  [7:0] sd_buff_din[NDR],
++`endif
+    input         sd_buff_wr,
+ 
+    input         clk_video,
+@@ -82,6 +98,24 @@ reg [N:0] img_gcr = 0;   // gcr enabled disk image (d64/g64/d71/g71)
+ reg [N:0] img_mfm = 0;   // mfm enabled disk image (g64/g71)
+ reg [N:0] img_hd = 0;    // HD (3.5") disk image (d81)
+ reg [3:0] rom_bank[NDR]; // ROM bank selector
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire c157x_iec_data, c157x_iec_clk, c157x_iec_fclk, c157x_stb_o;
++wire [7:0] c157x_par_o;
++wire [N:0] c157x_led;
++wire [7:0] c157x_sd_buff_dout[NDR];
++wire [31:0] c157x_sd_lba[NDR];
++wire [N:0] c157x_sd_rd, c157x_sd_wr;
++wire [5:0] c157x_sd_blk_cnt[NDR];
++wire [14:0] c157x_mem_a[NDR];
++wire c1581_iec_data, c1581_iec_clk, c1581_iec_fclk, c1581_stb_o;
++wire [7:0] c1581_par_o;
++wire [N:0] c1581_led;
++wire [7:0] c1581_sd_buff_dout[NDR];
++wire [31:0] c1581_sd_lba[NDR];
++wire [N:0] c1581_sd_rd, c1581_sd_wr;
++wire [14:0] c1581_mem_a[NDR];
++`endif
+ always @(posedge clk_sys)
+    for(int i=0; i<NDR; i=i+1) begin
+       if(img_mounted[i] && img_size)
+@@ -95,7 +129,12 @@ always @(posedge clk_sys)
+          rom_bank[i] = 4'((1*NDR)+i);  // 1571 ROM
+    end
+ 
++`ifdef MISTER_DE25
++logic [14:0] mem_a[NDR];
++wire  [14:0] rom_addr_d[NDR];
++`else
+ wire  [14:0] mem_a[NDR], rom_addr_d[NDR];
++`endif
+ wire  [18:0] rom_io_addr[NDR+1];
+ wire   [7:0] rom_do[NDR];
+ wire   [N:0] empty8k;
+@@ -151,17 +190,36 @@ wire  [N:0] c157x_out_we;
+ wire  [7:0] c1581_out_track[NDR];
+ wire  [N:0] c1581_out_we;
+ 
++`ifdef MISTER_DE25
++// a mount can change img_hd while a request or its ack is up: the block number, count and data stay the asker's
++reg  [N:0] sel_h = 0, sel_hold = 0;
++wire [N:0] sel_hd = (sel_hold & sel_h) | (~sel_hold & img_hd);
++always @(posedge clk_sys) begin
++   sel_hold <= sd_rd | sd_wr | sd_ack;
++   sel_h    <= sel_hd;
++end
++`endif
+ always_comb for(int i=0; i<NDR; i=i+1) begin
++`ifdef MISTER_DE25
++   sd_buff_din[i] = (sel_hd[i] ? c1581_sd_buff_dout[i] : c157x_sd_buff_dout[i] );
++   sd_lba[i]      = (sel_hd[i] ? c1581_sd_lba[i] << 1  : c157x_sd_lba[i]       );
++`else
+    sd_buff_din[i] = (img_hd[i] ? c1581_sd_buff_dout[i] : c157x_sd_buff_dout[i] );
+    sd_lba[i]      = (img_hd[i] ? c1581_sd_lba[i] << 1  : c157x_sd_lba[i]       );
++`endif
+    sd_rd[i]       = (img_hd[i] ? c1581_sd_rd[i]        : c157x_sd_rd[i]        );
+    sd_wr[i]       = (img_hd[i] ? c1581_sd_wr[i]        : c157x_sd_wr[i]        );
++`ifdef MISTER_DE25
++   sd_blk_cnt[i]  = (sel_hd[i] ? 6'd1                  : c157x_sd_blk_cnt[i]   );
++`else
+    sd_blk_cnt[i]  = (img_hd[i] ? 6'd1                  : c157x_sd_blk_cnt[i]   );
++`endif
+    mem_a[i]       = (img_hd[i] ? c1581_mem_a[i]        : c157x_mem_a[i]        );
+    out_track[i]   = (img_hd[i] ? c1581_out_track[i]    : c157x_out_track[i]    );
+    out_we[i]      = (img_hd[i] ? c1581_out_we[i]       : c157x_out_we[i]       );
+ end
+ 
++`ifndef MISTER_DE25
+ wire        c157x_iec_data, c157x_iec_clk, c157x_iec_fclk, c157x_stb_o;
+ wire  [7:0] c157x_par_o;
+ wire  [N:0] c157x_led;
+@@ -170,6 +228,7 @@ wire [31:0] c157x_sd_lba[NDR];
+ wire  [N:0] c157x_sd_rd, c157x_sd_wr;
+ wire  [5:0] c157x_sd_blk_cnt[NDR];
+ wire [14:0] c157x_mem_a[NDR];
++`endif
+ 
+ wire [N:0] dma_req, dma_ready, dma_valid;
+ wire [N:0][28:0] dma_addr;
+@@ -266,6 +325,7 @@ c157x_multi #(.PARPORT(PARPORT), .DRIVES(DRIVES)) c157x
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire        c1581_iec_data, c1581_iec_clk, c1581_iec_fclk, c1581_stb_o;
+ wire  [7:0] c1581_par_o;
+ wire  [N:0] c1581_led;
+@@ -273,6 +333,7 @@ wire  [7:0] c1581_sd_buff_dout[NDR];
+ wire [31:0] c1581_sd_lba[NDR];
+ wire  [N:0] c1581_sd_rd, c1581_sd_wr;
+ wire [14:0] c1581_mem_a[NDR];
++`endif
+ 
+ c1581_multi #(.PARPORT(PARPORT), .DRIVES(DRIVES)) c1581
+ (

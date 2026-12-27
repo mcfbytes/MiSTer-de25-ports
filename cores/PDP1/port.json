@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/PDP1_MiSTer",
+  "commit": "b8059feb429dd4a3b87c538e677b8caadef4c99b"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "18af2f8fa6e4afebaa59ecbb7008159c641d31cf"
+}

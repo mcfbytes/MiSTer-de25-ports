@@ -1,0 +1,58 @@
+diff --git a/rtl/floppy_sd.v b/rtl/floppy_sd.v
+index 99cbccc1ed2ea06dc0de2029a137b3d64c2bbbaf..c0c2daf79c21a181c00fdab98b8d99ac1072bfb8 100644
+--- a/rtl/floppy_sd.v
++++ b/rtl/floppy_sd.v
+@@ -55,6 +55,13 @@ module floppy_loader
+ 	                                 // 838400 payload bytes and matches no
+ 	                                 // size test
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++localparam S_RD = 3'd1;
++reg [2:0] state;
++wire [15:0] sw_data;
++reg [63:0] img_size_l;
++`endif
+ 
+ 	// sector staging RAM: load-then-drain rather than double-buffered, since
+ 	// the SDRAM side is paced by the download slot
+@@ -77,13 +84,17 @@ module floppy_loader
+ 	end
+ 
+ 	localparam S_IDLE   = 3'd0;
++`ifndef MISTER_DE25
+ 	localparam S_RD     = 3'd1;   // sd_rd asserted, waiting for the sector
++`endif
+ 	localparam S_WAIT   = 3'd2;   // sd_ack fell: sector is in buf_ram
+ 	localparam S_DRAIN  = 3'd3;   // push words to SDRAM
+ 	localparam S_NEXT   = 3'd4;
+ 	localparam S_DONE   = 3'd5;
+ 
++`ifndef MISTER_DE25
+ 	reg  [2:0] state;
++`endif
+ 	reg [31:0] sec_total;         // sectors to stream (file size / 512)
+ 	reg [23:0] file_word;         // word index within the FILE
+ 	reg        dc42;              // this image has a DiskCopy 4.2 header
+@@ -97,7 +108,11 @@ module floppy_loader
+ 	//   word 41         = d      : the magic, 16'h0001
+ 	localparam DC42_HDR_WORDS = 24'd42;   // 84 bytes
+ 
++`ifdef MISTER_DE25
++	assign sw_data = {sd_buff_dout[7:0], sd_buff_dout[15:8]};
++`else
+ 	wire [15:0] sw_data = {sd_buff_dout[7:0], sd_buff_dout[15:8]};   // byte swap,
++`endif
+ 	// matching the old download path's `{ioctl_data[7:0], ioctl_data[15:8]}` —
+ 	// the read side depends on this byte order.
+ 
+@@ -304,7 +319,9 @@ module floppy_loader
+ 	end
+ 
+ 	// img_size is only valid at the mount pulse, so hold it for S_DONE.
++`ifndef MISTER_DE25
+ 	reg [63:0] img_size_l;
++`endif
+ 	always @(posedge clk_sys)
+ 		if (img_mounted) img_size_l <= img_size;
+ 

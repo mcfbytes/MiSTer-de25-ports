@@ -1,0 +1,20 @@
+diff --git a/rtl/multiplay_mouse.v b/rtl/multiplay_mouse.v
+index d61a0821b857939d88da2d9b81dadcee46e57128..5b994bcab5c6feb998c2812e73eca33c06b59ff2 100644
+--- a/rtl/multiplay_mouse.v
++++ b/rtl/multiplay_mouse.v
+@@ -30,9 +30,15 @@ module multiplay_mouse
+ 	input  [2:0] addr,
+ 	output [7:0] dout
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [7:0] data;
++`endif
+ 
+ assign dout = data;
++`ifndef MISTER_DE25
+ reg [7:0] data;
++`endif
+ 
+ wire signed [8:0] dxp = {ps2_mouse[4],ps2_mouse[15:8]};
+ wire signed [7:0] dx  = (dxp > 7) ? 8'd7 : (dxp < -8) ? -8'd8 : dxp[7:0];

@@ -1,0 +1,16 @@
+diff --git a/rtl/3DO/MADAM_SPORT.sv b/rtl/3DO/MADAM_SPORT.sv
+index 1f98d76024c8d6d227d5ff6b306ce49c88d8b845..9c9ff530662b842d6563fda37ea08b2057d22aec 100644
+--- a/rtl/3DO/MADAM_SPORT.sv
++++ b/rtl/3DO/MADAM_SPORT.sv
+@@ -13,7 +13,11 @@ module MADAM_SPORT
+ 	input BusState_t   BUS_STATE,
+ 	input              GRANT,
+ 	output AddrGenCtl_t AG_CTL,
++`ifdef MISTER_DE25
++	output logic       LINE0,
++`else
+ 	output             LINE0,
++`endif
+ 	input              LMIDLINE_REQ,
+ 	input              RMIDLINE_REQ,
+ 	

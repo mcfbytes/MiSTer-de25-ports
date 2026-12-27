@@ -1,0 +1,14 @@
+diff --git a/rtl/sn76489/jt89_tone.v b/rtl/sn76489/jt89_tone.v
+index 218db79a886c18f9d54aae6331fb7352a3444c0b..8a62c5748d3bb207bf682ec1738321011b8862b1 100644
+--- a/rtl/sn76489/jt89_tone.v
++++ b/rtl/sn76489/jt89_tone.v
+@@ -35,7 +35,9 @@ module jt89_tone(
+ parameter DEAF_TONE = 5; // The DAC will not react to tones this fast
+ 
+ reg [9:0] cnt;
++`ifndef MISTER_DE25
+ reg last_out;
++`endif
+ 
+ jt89_vol u_vol(
+     .rst    ( rst     ),

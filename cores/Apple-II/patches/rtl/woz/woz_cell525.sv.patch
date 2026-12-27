@@ -1,0 +1,26 @@
+diff --git a/rtl/woz/woz_cell525.sv b/rtl/woz/woz_cell525.sv
+index 705818b5dcbb4e321b5ff279c466058ced336785..2ae900429ea129db9a9585121da9008d182caf8a 100644
+--- a/rtl/woz/woz_cell525.sv
++++ b/rtl/woz/woz_cell525.sv
+@@ -24,6 +24,9 @@
+ // a clock, so that a byte is still never a whole number of CPU cycles.
+ module woz_cell525 (
+     input  wire        clk,
++`ifdef MISTER_DE25
++    input  wire        CE,          // clock enable (de25/NOTES.md)
++`endif
+     input  wire [7:0]  timing,
+     input  wire [31:0] bit_count,   // bits in the current track (0 = unknown)
+     output reg  [5:0]  cell_base,
+@@ -90,7 +93,11 @@ module woz_cell525 (
+     wire [32:0] rem_sub  = ge ? (rem_next - {1'b0, dsr}) : rem_next;
+     wire [31:0] quo_next = {quo[30:0], ge};
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) if (CE) begin
++`else
+     always @(posedge clk) begin
++`endif
+         case (st)
+             3'd0: begin
+                 if (bit_count != bits_seen) begin

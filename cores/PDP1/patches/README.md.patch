@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index 95c65ef041c9bf756deb73273703cfc6d4411397..f588e9cea71279eb9e3157f1c4301b43faf53fc3 100644
+--- a/README.md
++++ b/README.md
+@@ -35,6 +35,14 @@ Copy .rbf to the root of your SD card and load it. Spacewar! is preloaded in mem
+ 
+ [Graphics filters](https://github.com/MiSTer-devel/Filters_MiSTer) are supported. Feel free to try them out and further tweak the graphics to your preference.
+ 
++## DE25-Nano
++
++The core has been ported to the Terasic DE25-Nano (Agilex 5). Status: ported, built, starts on a board.
++
++All features and options are kept, at the DE10-Nano's exact clocks, and the paper tapes load as described below. The core needs no SDRAM. The board has no analog video output. The picture is shown at its full width of 1280 pixels; the DE10-Nano release of July 2026 leaves out the right fifth. Two points are open: whether the scaler keeps up with this wide picture (in simulation it does up to 0.82 us of memory latency), and what a program reads from sense switch 6 (off here; Spacewar tests it).
++
++The build is described in [de25/README.md](de25/README.md). The port, its checks in simulation and the test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Loading paper tape image
+ 
+ First, copy the paper tape image to your SD card. To load it, you first need to select RIM (read-in mode) enable by pressing F10 or from the F12 menu. Then select first option, **load** and select your file.

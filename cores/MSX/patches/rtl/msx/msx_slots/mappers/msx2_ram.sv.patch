@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/msx2_ram.sv b/rtl/msx/msx_slots/mappers/msx2_ram.sv
+index 1850a1a794c6e5aee8be8a24f7ea9bde0e2707c3..80f8cb3eaa296781e7a142d179baf5789729c2cd 100644
+--- a/rtl/msx/msx_slots/mappers/msx2_ram.sv
++++ b/rtl/msx/msx_slots/mappers/msx2_ram.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_msx2_ram (
+     cpu_bus_if.device_mp    cpu_bus,         // Interface for CPU communication
+     input  MSX::block_info_t block_info,      // Active block (slot layout entry)

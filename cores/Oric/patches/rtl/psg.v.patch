@@ -1,0 +1,44 @@
+diff --git a/rtl/psg.v b/rtl/psg.v
+index 91a425ae85eeb8f07fb42fb6ba0c3af8fb773a63..013e8ba3e0e2e1057118e60436cf84a3557a3646 100644
+--- a/rtl/psg.v
++++ b/rtl/psg.v
+@@ -157,7 +157,11 @@ always @(posedge clock, negedge reset)
+ 
+ always @(*)
+ 	if (!bdir && !bc1) begin
++`ifdef MISTER_DE25
++		q = 8'hFF;	// oricatmos.vhd does not use it in this state
++`else
+ 		q = 8'bzzzzzzzz;
++`endif
+ 	end else begin
+ 		case(addr)
+ 			 0: q = a_period[ 7:0];
+@@ -273,6 +277,10 @@ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) e_ff_p <= 1'b0;
+ 	else if(ce) if(stb) begin e_ff_p <= 1'b0; if(e_count_ge) if(!e_ff) e_ff_p <= 1'b1; end
+ 
++`ifdef MISTER_DE25
++reg[3:0] sc;
++reg v_hold;
++`endif
+ reg v_continue;
+ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) v_continue <= 1'b1;
+@@ -283,12 +291,16 @@ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) v_attack <= 1'b0;
+ 	else if(ce) if(stb) if(e_ff_p) if(&sc && e_alternate && !v_hold) v_attack <= ~v_attack;
+ 
++`ifndef MISTER_DE25
+ reg v_hold;
++`endif
+ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) v_hold <= 1'b0;
+ 	else if(ce) if(stb) if(e_ff_p) if(&sc) v_hold <= e_hold;
+ 
++`ifndef MISTER_DE25
+ reg[3:0] sc;
++`endif
+ always @(posedge clock, posedge e_reset)
+ 	if(e_reset) sc <= 1'd0;
+ 	else if(ce) if(stb) if(e_ff_p) if((&sc && !e_hold) || (!(&sc) && !v_hold)) sc <= sc+1'd1;

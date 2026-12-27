@@ -1,0 +1,44 @@
+diff --git a/rtl/mfp/mfp_timer.v b/rtl/mfp/mfp_timer.v
+index cdc9ef29ff46d0eb4a98edac9a0041c4f69615c8..51c83c5a94ba76bd42e4356cc97472a261977d53 100644
+--- a/rtl/mfp/mfp_timer.v
++++ b/rtl/mfp/mfp_timer.v
+@@ -48,12 +48,26 @@ module mfp_timer(
+ 	output [7:0] SET_DATA_OUT
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] data, down_counter, cur_counter;
++`endif
+ assign SET_DATA_OUT = data;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] data, down_counter, cur_counter;
++`endif
+ reg [3:0] control;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire      pulse_mode;
++`endif
+ assign PULSE_MODE = pulse_mode;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire      event_mode;
++`endif
+ assign EVENT_MODE = event_mode;
+ 
+ wire[7:0] prescaler;         // prescaler value
+@@ -65,8 +79,12 @@ reg       count;
+ wire      started;
+ 
+ wire      delay_mode;
++`ifndef MISTER_DE25
+ wire      event_mode;
++`endif
++`ifndef MISTER_DE25
+ wire      pulse_mode;
++`endif
+ 
+ wire xclk_en;
+ CEGen ce_2m457

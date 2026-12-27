@@ -1,0 +1,24 @@
+diff --git a/rtl/c1351.v b/rtl/c1351.v
+index 3d03b4b87b0ae7f7c6ffca032c57fc7efe1daa20..03acc5995e2be4e080d577a672e7553f5b92df94 100644
+--- a/rtl/c1351.v
++++ b/rtl/c1351.v
+@@ -34,12 +34,19 @@ module c1351
+ reg [16:0] lfsr;
+ always @(posedge clk_sys) lfsr <= {(lfsr[0] ^ lfsr[2] ^ !lfsr), lfsr[16:1]};
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [5:0] x;
++reg [5:0] y;
++`endif
+ assign potX = ~{1'b0, x, lfsr[0]};
+ assign potY = ~{1'b0, y, lfsr[8]};
+ assign button = ps2_mouse[1:0];
+ 
++`ifndef MISTER_DE25
+ reg [5:0] x;
+ reg [5:0] y;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg old_status;

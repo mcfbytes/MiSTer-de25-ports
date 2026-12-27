@@ -1,0 +1,95 @@
+diff --git a/rtl/3DO/CLIO.sv b/rtl/3DO/CLIO.sv
+index c8e94688574e752a385a54e7c54c914ddd8e8257..a63cda7b44fe6b18a61cd4b0a275dbccab5559d6 100644
+--- a/rtl/3DO/CLIO.sv
++++ b/rtl/3DO/CLIO.sv
+@@ -1,6 +1,8 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 
+ module CLIO
+ `ifdef SIM
+@@ -82,6 +84,18 @@ module CLIO
+ 	output reg         DBG_HOOK
+ `endif
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit  [31: 0] XBUS_FIFO_Q;
++	bit          XBUS_FIFO_FULL;
++	bit          DSP_CPUINT_REQ;
++	bit  [ 3: 0] EIFIFO_COUNT[13];
++	bit  [15: 0] EOFIFO_Q[4];
++	bit  [ 3: 0] EOFIFO_COUNT[4];
++	bit          EIFIFO_OE_LATCH[13];
++	bit          EOFIFO_WE_LATCH[4];
++	bit  [ 3: 0] EOFIFO_FLUSH;
++`endif
+ 
+ 	parameter bit [31: 0] REV = 32'h02020000;
+ 	
+@@ -1036,8 +1050,10 @@ module CLIO
+ 		.EINT_N(EINT_N)
+ 	);
+ 	
++`ifndef MISTER_DE25
+ 	bit  [31: 0] XBUS_FIFO_Q;
+ 	bit          XBUS_FIFO_FULL;
++`endif
+ 	bit          XBUS_FIFO_EMPTY;
+ 	CLIO_DMA_FIFO XBUS_FIFO (.CLK(CLK), .EN(EN), .RST(~RST_N), .DATA(XBUS_DMA_DO), .WRREQ(DMA_EXP_FIFO_WRITE & IO_EN & CE_R), .RDREQ(DMA_EXP_FIFO_READ & IO_EN & CE_R), .Q(XBUS_FIFO_Q), .FULL(XBUS_FIFO_FULL), .EMPTY(XBUS_FIFO_EMPTY));
+ 	
+@@ -1203,7 +1219,9 @@ module CLIO
+ 	wire PC_OE = (DSP_EI_ADDR == 8'hEE);					//0x0EE
+ 	
+ 	bit  [15: 0] DSP_CPUINT;
++`ifndef MISTER_DE25
+ 	bit          DSP_CPUINT_REQ;
++`endif
+ 	wire CPUINT_WE = DSP_EO_ADDR == 8'hEE && DSP_EO_WE;		//0x3EE
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+@@ -1282,7 +1300,9 @@ module CLIO
+ 											 	 (DMA_TO_DSP_WRITE[1] || DMA_TO_DSP_WRITE[0]) && DMA_CHAN[3:0] == 4'hC};
+ //	bit          EIFIFO_RDREQ[13];
+ 	bit  [15: 0] EIFIFO_Q[13];
++`ifndef MISTER_DE25
+ 	bit  [ 3: 0] EIFIFO_COUNT[13];
++`endif
+ 	CLIO_DSP_FIFO EIFIFO0  (.CLK(CLK), .EN(EN), .RST(FIFOINIT[ 0]), .DATA(EIFIFO_DATA), .WRREQ(EIFIFO_WRREQ[ 0] & IO_EN & CE_R), .RDREQ(EIFIFO0_OE  & DSP_EN & CE_R), .Q(EIFIFO_Q[ 0]), .COUNT(EIFIFO_COUNT[ 0]));
+ 	CLIO_DSP_FIFO EIFIFO1  (.CLK(CLK), .EN(EN), .RST(FIFOINIT[ 1]), .DATA(EIFIFO_DATA), .WRREQ(EIFIFO_WRREQ[ 1] & IO_EN & CE_R), .RDREQ(EIFIFO1_OE  & DSP_EN & CE_R), .Q(EIFIFO_Q[ 1]), .COUNT(EIFIFO_COUNT[ 1]));
+ 	CLIO_DSP_FIFO EIFIFO2  (.CLK(CLK), .EN(EN), .RST(FIFOINIT[ 2]), .DATA(EIFIFO_DATA), .WRREQ(EIFIFO_WRREQ[ 2] & IO_EN & CE_R), .RDREQ(EIFIFO2_OE  & DSP_EN & CE_R), .Q(EIFIFO_Q[ 2]), .COUNT(EIFIFO_COUNT[ 2]));
+@@ -1322,8 +1342,10 @@ module CLIO
+ 	                                 (DMA_FROM_DSP_READ[1] || DMA_FROM_DSP_READ[0]) && DMA_CHAN[3:0] == 4'h1,
+ 												(DMA_FROM_DSP_READ[1] || DMA_FROM_DSP_READ[0]) && DMA_CHAN[3:0] == 4'h2,
+ 												(DMA_FROM_DSP_READ[1] || DMA_FROM_DSP_READ[0]) && DMA_CHAN[3:0] == 4'h3};
++`ifndef MISTER_DE25
+ 	bit  [15: 0] EOFIFO_Q[4];
+ 	bit  [ 3: 0] EOFIFO_COUNT[4];
++`endif
+ 	CLIO_DSP_FIFO EOFIFO0 (.CLK(CLK), .EN(EN), .RST(FIFOINIT[16]), .DATA(DSP_EO_DATA), .WRREQ(EOFIFO0_WE & DSP_EN & CE_R), .RDREQ(EOFIFO_RDREQ[0] & IO_EN & CE_R), .Q(EOFIFO_Q[0]), .COUNT(EOFIFO_COUNT[0]));
+ 	CLIO_DSP_FIFO EOFIFO1 (.CLK(CLK), .EN(EN), .RST(FIFOINIT[17]), .DATA(DSP_EO_DATA), .WRREQ(EOFIFO1_WE & DSP_EN & CE_R), .RDREQ(EOFIFO_RDREQ[1] & IO_EN & CE_R), .Q(EOFIFO_Q[1]), .COUNT(EOFIFO_COUNT[1]));
+ 	CLIO_DSP_FIFO EOFIFO2 (.CLK(CLK), .EN(EN), .RST(FIFOINIT[18]), .DATA(DSP_EO_DATA), .WRREQ(EOFIFO2_WE & DSP_EN & CE_R), .RDREQ(EOFIFO_RDREQ[2] & IO_EN & CE_R), .Q(EOFIFO_Q[2]), .COUNT(EOFIFO_COUNT[2]));
+@@ -1333,8 +1355,10 @@ module CLIO
+ 											  {EOFIFO_COUNT[2]},
+ 											  {EOFIFO_COUNT[3]}};
+ 											  
++`ifndef MISTER_DE25
+ 	bit          EIFIFO_OE_LATCH[13];
+ 	bit          EOFIFO_WE_LATCH[4];
++`endif
+ 	wire EIFIFO_BUF_WE = (DSP_ADDR[7:0] >= 9'h070 && DSP_ADDR[7:0] <= 9'h07E && DSP_EIRAM_WE);//0x070-0x07E
+ 	bit  [15: 0] EIFIFO_BUF[13];
+ //	bit          EIFIFO_BUF_EMPTY[13];
+@@ -1386,7 +1410,9 @@ module CLIO
+ 									  ) & CE_R;
+ `endif
+ 	
++`ifndef MISTER_DE25
+ 	bit  [ 3: 0] EOFIFO_FLUSH;
++`endif
+ 	wire EOFIFO_FLUSH_WE = (DSP_EO_ADDR == 8'hFD) && DSP_EO_WE;	//0x3FD
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin

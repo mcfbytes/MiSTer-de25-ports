@@ -1,0 +1,62 @@
+diff --git a/rtl/iwm_woz.v b/rtl/iwm_woz.v
+index f856ab219d4abf5dd165c036c5baaba5eae0b89d..0ccbef511de763924d76e88b2ba374929d9564b0 100644
+--- a/rtl/iwm_woz.v
++++ b/rtl/iwm_woz.v
+@@ -143,6 +143,13 @@ module iwm_woz (
+     output          DRIVE35_EJECT_REQ,
+     output          DRIVE35_2_EJECT_REQ
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire flux_is_35_inch;
++wire       flux_write_bit;
++wire disk_write_strobe;
++wire disk_write_mode;
++`endif
+ 
+     //=========================================================================
+     // IWM Soft Switch State (SINGLE SOURCE OF TRUTH)
+@@ -1022,11 +1029,19 @@ module iwm_woz (
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    assign flux_is_35_inch = drive35_motor_spinning ? 1'b1 :
++                          drive35_2_motor_spinning ? 1'b1 :
++                          hold_drive35_type ? 1'b1 :
++                          (drive525_motor_spinning || drive525_2_motor_spinning) ? 1'b0 :
++                          is_35_inch;  // Fallback only after the 3.5" cleanup window expires
++`else
+     wire flux_is_35_inch = drive35_motor_spinning ? 1'b1 :
+                           drive35_2_motor_spinning ? 1'b1 :
+                           hold_drive35_type ? 1'b1 :
+                           (drive525_motor_spinning || drive525_2_motor_spinning) ? 1'b0 :
+                           is_35_inch;  // Fallback only after the 3.5" cleanup window expires
++`endif
+ 
+     wire selected_drive35_active = drive_sel ? drive35_2_active : drive35_active;
+     wire selected_drive35_spinning = drive_sel ? drive35_2_motor_spinning : drive35_motor_spinning;
+@@ -1038,7 +1053,9 @@ module iwm_woz (
+ `endif
+ 
+     // Write signals from iwm_flux
++`ifndef MISTER_DE25
+     wire       flux_write_bit;
++`endif
+     wire       flux_write_strobe;
+     wire       flux_write_mode;
+ 
+@@ -1047,8 +1064,13 @@ module iwm_woz (
+     // the disk.  Without this gate the flux_drive overwrites track data during
+     // SmartPort enumeration (SMARTTIME), corrupting subsequent reads.
+     wire       sp_mode_gate = (!immediate_mode[3]) && immediate_mode[1];
++`ifdef MISTER_DE25
++    assign disk_write_strobe = flux_write_strobe && !sp_mode_gate;
++    assign disk_write_mode   = flux_write_mode   && !sp_mode_gate;
++`else
+     wire       disk_write_strobe = flux_write_strobe && !sp_mode_gate;
+     wire       disk_write_mode   = flux_write_mode   && !sp_mode_gate;
++`endif
+ 
+     // Any disk spinning - used for IWM MOTOR_SPINNING independent of is_35_inch
+ `ifdef DEBUG_VERBOSE

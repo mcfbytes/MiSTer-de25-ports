@@ -1,0 +1,29 @@
+diff --git a/README.md b/README.md
+index 7264b9d55336eb6c9d000d340303cadf1beed592..6f75ed5ed6ac1b973878b2f815498b38c59375d8 100644
+--- a/README.md
++++ b/README.md
+@@ -161,6 +161,16 @@ Suggested first-run checks:
+ * Confirm cartridges mount correctly if used
+ * Confirm cassette-related options are visible but shaded
+ 
++## DE25-Nano
++
++Status: **ported and simulated beside the DE10-Nano text, built, no result on a board yet.** The project is `PCjr_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3). The DE10-Nano text of the core is unchanged except for the port list of `emu`, which comes from the newer `sys/`.
++
++* The same machine at the same clock rates, with every option of the OSD.
++* The serial port at 0x3F8 to Linux: in the build, not tried on a board; it needs the kernel's part, which is not merged.
++* Not on this board: the user port and analog video. The composite and scandoubler options stay and act on the HDMI picture.
++
++The decisions, clocks, memories, estimates, risks, the checks that ran and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Build notes
+ 
+ This README reflects the current production-facing state of the core:
+@@ -172,5 +182,5 @@ This README reflects the current production-facing state of the core:
+ 
+ ## Developers
+ 
+-Contributions and pull requests should be prepared against the appropriate development branch before being reviewed and merged.
+-
++Contributions and pull requests should be prepared against the appropriate development branch before being reviewed and merged.
++

@@ -1,0 +1,13 @@
+diff --git a/rtl/3DO/CLIO_DSP.sv b/rtl/3DO/CLIO_DSP.sv
+index df559ab2e7e13a414c7bf40015fc81a94540a33a..4fc4d66584e72985defeb325f7bb62b82cd79bcc 100644
+--- a/rtl/3DO/CLIO_DSP.sv
++++ b/rtl/3DO/CLIO_DSP.sv
+@@ -1,6 +1,8 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 
+ import P3DO_PKG::*; 
+ 

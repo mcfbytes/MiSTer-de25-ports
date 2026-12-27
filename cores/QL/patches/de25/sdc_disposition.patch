@@ -1,0 +1,16 @@
+diff --git a/de25/sdc_disposition b/de25/sdc_disposition
+index 6585dd0dc112c33a2811915d6f89552e6da3ac05..2aab73d5868ed8d0e8c6986879a698a277c2f947 100644
+--- a/de25/sdc_disposition
++++ b/de25/sdc_disposition
+@@ -1,7 +1,8 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# What became of each SDC_FILE of the core's DE10 project (de25/de10_revision) that the DE25 build (the qsf, its qips) does
+-# not list; de25/tools/port-check.py fails on one with no line here. One line each, the path from the root:
++# What became of each SDC_FILE of the core's DE10 files.qip that the DE25 build (the qsf, de25/files_de25.qip) does
++# not list; de25/tools/port-check.py fails on one with no line here. One line each, the path as files.qip has it:
+ #   <path>|dropped|<reason>
+ #   <path>|ported as <de25 path>       (the DE25 copy, listed in de25/files_de25.qip after de25.sdc, its clock
+ #                                       names rewritten for the IOPLL's: port-check --post matches them to the STA)
+-Template.sdc|dropped|derive_pll_clocks and derive_clock_uncertainty only; de25.sdc and the IP SDCs cover it
++QL.sdc|dropped|derive_pll_clocks and derive_clock_uncertainty are de25.sdc's; its two exceptions give fx68k and video_mixer two clocks where registers of both load on every clock (CPU speed Full; the SDRAM controller's inputs), so QL_DE25.sdc does not have them (de25/NOTES.md, "Timing constraints")
++rtl/fx68k/fx68k.sdc|ported as QL_DE25.sdc

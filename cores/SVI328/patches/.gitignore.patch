@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index 0d6aa3c8753dd58789279753a4e77896e6ecffaf..d4f3a5da189218a8adad8e3463fbc72c52a6a3c3 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -46,3 +46,13 @@ verilator/obj_full/
+ verilator/gen/
+ verilator/obj_t80/
+ verilator/obj_full_t80/
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

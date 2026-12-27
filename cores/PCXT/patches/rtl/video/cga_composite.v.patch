@@ -1,0 +1,14 @@
+diff --git a/rtl/video/cga_composite.v b/rtl/video/cga_composite.v
+index 1d221bcc3eacf7e8cf7bf2650c24b62ce1461baf..826913aa2f8eca3d10765e40b691832c2a50007c 100644
+--- a/rtl/video/cga_composite.v
++++ b/rtl/video/cga_composite.v
+@@ -6,7 +6,9 @@
+ // http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative
+ // Commons, PO Box 1866, Mountain View, CA 94042, USA.
+ //
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ module cga_composite(
+     // Clock
+     input clk,

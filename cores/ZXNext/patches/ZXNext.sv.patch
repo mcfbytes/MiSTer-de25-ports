@@ -1,0 +1,395 @@
+diff --git a/ZXNext.sv b/ZXNext.sv
+index a016cc8954eda19aa91de9d1d344e2c1f9df918e..01548e85045b74232b1d2159bf1fa17d9d7db9f9 100644
+--- a/ZXNext.sv
++++ b/ZXNext.sv
+@@ -23,6 +23,59 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [1:0] buttons;
++wire [63:0] status;
++wire [1:0] cpu_speed;
++reg hw_reset = 0;
++wire HBlank_n, VBlank_n;
++wire HSync_n, VSync_n;
++wire ntsc;
++wire [2:0] rgb_r;
++wire [2:0] rgb_g;
++wire [2:0] rgb_b;
++reg [9:0] vcrop;
++reg narrow;
++reg narrow_B1;
++reg narrow_B2;
++reg narrow_B3;
++reg en1080p;
++wire vcrop_en;
++wire vga_de;
++wire sdclk;
++wire sdmosi;
++wire sdmiso;
++reg vsd_sel0 = 0;
++wire sdss0;
++wire vsdmiso0;
++wire sdss1;
++wire vsdmiso1;
++reg [1:0] sd_wait;
++reg sd_act;
++wire i2c_scl_o;
++wire i2c_sda_o;
++wire i2c_sda_i;
++wire tape_in;
++reg ddram_we_req;
++wire ddram_we_ack;
++wire [7:0] tape_data;
++reg tape_req;
++wire tape_ack;
++reg key_restart, tape_restart, play_pause;
++reg audio_out;
++reg [24:0] tape_addr;
++reg tape_ready;
++wire tape_led;
++reg [22:0] act_cnt;
++reg [7:0] g_machine_id = 8'h0A;
++reg [3:0] g_board_issue = 4'h0;
++wire       CLK_112_PH;                  // CLK_112 at SDRAM_CLK's phase (de25/core_mhz)
++wire       sdram_ready;                 // the SDRAM's start-up is done: it holds the reset
++reg [15:0] cnt = 0;                     // these two had their values inside always blocks, where Pro loads
++integer    timeout = 0;                 // them in every clock: no hard reset, and the disk light always on
++reg  [1:0] rst_s = 2'b11;               // RESET is asynchronous to clk_sys: two flops
++`endif
+ 
+ assign USER_OUT = '1;
+ 
+@@ -56,7 +109,11 @@ assign HDMI_BOB_DEINT = 0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"ZXNext;", `SYS_LW_CAPS ";",
++`else
+ 	"ZXNext;;",
++`endif
+ 	"SC0,VHD,Mount C:;",
+ 	"SC1,VHD,Mount D:;",
+ 	"O1,Hard Reset on C: mount,No,Yes;",
+@@ -90,26 +147,49 @@ localparam CONF_STR = {
+  	"V,v",`BUILD_DATE
+ };
+ 
++`ifdef MISTER_DE25
++wire clk_sys, CLK_56, CLK_112;
++`else
+ wire clk_sys, CLK_14, CLK_7, CLK_56, CLK_112;
++`endif
+ wire pll_locked;
+ 
+ pll pll
+ (
++`ifdef MISTER_DE25
+ 	.refclk(CLK_50M),
++	.rst(1'b0),
++`else
++	.refclk(CLK_50M),
++`endif
+ 	.outclk_0(clk_sys),
+ 	.outclk_1(CLK_56),
++`ifdef MISTER_DE25
++	.outclk_2(CLK_112),
++	.outclk_3(CLK_112_PH),
++`else
+ 	.outclk_2(CLK_14),
+ 	.outclk_3(CLK_7),
+ 	.outclk_4(CLK_112),
++`endif
+ 	.locked(pll_locked)
+ );
+ 
+ reg reset = 0;
++`ifdef MISTER_DE25
++always @(posedge clk_sys) begin
++	rst_s <= {rst_s[0], RESET};
++	reset <= rst_s[1] | status[0] | buttons[1] | hw_reset | ~sdram_ready;
++end
++`else
+ always @(posedge clk_sys) reset <= RESET | status[0] | buttons[1] | hw_reset;
++`endif
+ 
+ wire        forced_scandoubler;
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
+ wire [63:0] status;
++`endif
+ wire [10:0] ps2_key;
+ wire [24:0] ps2_mouse;
+ wire  [7:0] ps2_mouse_ext;
+@@ -191,10 +271,16 @@ wire [20:0] RAM_B_ADDR;
+ wire        RAM_B_REQ;
+ wire  [7:0] RAM_B_DO;
+ 
++`ifdef MISTER_DE25
++sdram sdram(.*, .clk(CLK_112), .clk_ph(CLK_112_PH), .clk_56(CLK_56), .init(~pll_locked), .ready(sdram_ready));
++`else
+ sdram sdram(.*, .clk(CLK_112), .init(~pll_locked));
++`endif
+ 
+ wire [11:0] aud_l, aud_r;
++`ifndef MISTER_DE25
+ wire  [1:0] cpu_speed;
++`endif
+ 
+ // active high =  X Z Y START A C B U D L R
+ wire [10:0] j0 = {joy_0[7],joy_0[9],joy_0[8],joy_0[10],joy_0[4],joy_0[6],joy_0[5],joy_0[3:0]};
+@@ -206,8 +292,12 @@ zxnext_top zxnext_top
+ 	.g_board_issue(g_board_issue),
+ 	
+ 	.CLK_28        (clk_sys),
++`ifdef MISTER_DE25
++	.CLK_56        (CLK_56),
++`else
+ 	.CLK_14        (CLK_14),
+ 	.CLK_7         (CLK_7),
++`endif
+ 
+ 	.SW_RESET      (reset),
+ 	.HW_RESET      (hw_reset),
+@@ -240,8 +330,13 @@ zxnext_top zxnext_top
+ 
+ 	.ear_port_i    (~tape_in),
+ 
++`ifdef MISTER_DE25
++	.joy_left      ({1'b0, status[2] ? j1: j0}),
++	.joy_right     ({1'b0, status[2] ? j0: j1}),
++`else
+ 	.joy_left      (status[2] ? j1: j0),
+ 	.joy_right     (status[2] ? j0: j1),
++`endif
+ 
+ 	.uart_rx_i     (UART_RXD),
+ 	.uart_tx_o     (UART_TXD),
+@@ -260,9 +355,13 @@ zxnext_top zxnext_top
+ 	.center        (status[15])
+ );
+ 
++`ifndef MISTER_DE25
+ reg hw_reset = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [15:0] cnt = 0;
++`endif
+ 	
+ 	if(cnt) cnt <= cnt - 1'd1;
+ 	if(status[9] || (status[1] && img_mounted[0])) cnt <= '1;
+@@ -278,13 +377,17 @@ assign CLK_VIDEO = CLK_56;
+ wire [2:0] scale  = status[6:5];
+ assign     VGA_SL = scale ? scale[1:0] - 1'd1 : 2'd0;
+ 
++`ifndef MISTER_DE25
+ wire HBlank_n, VBlank_n;
+ wire HSync_n, VSync_n;
+ wire ntsc;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [2:0] rgb_r;
+ wire [2:0] rgb_g;
+ wire [2:0] rgb_b;
++`endif
+ 
+ reg ce_pix;
+ always @(posedge CLK_VIDEO) begin
+@@ -325,11 +428,13 @@ video_mixer #(.LINE_LENGTH(740), .GAMMA(1)) video_mixer
+ 	.VGA_DE(vga_de)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [9:0] vcrop;
+ reg  narrow;
+ reg narrow_B1;
+ reg narrow_B2;
+ reg narrow_B3;
++`endif
+ 
+ 
+ always @(posedge CLK_VIDEO) begin
+@@ -353,12 +458,20 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg en1080p;
++`endif
+ always @(posedge CLK_VIDEO) en1080p <= (HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080);
+ 
+ wire [1:0] ar = status[8:7];
++`ifdef MISTER_DE25
++assign vcrop_en = en1080p ? |status[29:28] : status[28];
++`else
+ wire vcrop_en = en1080p ? |status[29:28] : status[28];
++`endif
++`ifndef MISTER_DE25
+ wire vga_de;
++`endif
+ video_freak video_freak
+ (
+ 	.*,
+@@ -371,18 +484,32 @@ video_freak video_freak
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire sdclk;
+ wire sdmosi;
++`endif
++`ifdef MISTER_DE25
++assign sdmiso = ~sdss1 ? vsdmiso1 : vsd_sel0 ? vsdmiso0 : SD_MISO;
++`else
+ wire sdmiso = ~sdss1 ? vsdmiso1 : vsd_sel0 ? vsdmiso0 : SD_MISO;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg vsd_sel0 = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(img_mounted[0]) vsd_sel0 <= |img_size;
++`ifdef MISTER_DE25
++	if(rst_s[1]) vsd_sel0 <= 0;
++`else
+ 	if(RESET) vsd_sel0 <= 0;
++`endif
+ end
+ 
++`ifndef MISTER_DE25
+ wire        sdss0;
+ wire        vsdmiso0;
++`endif
+ 
+ sd_card #(.WIDE(1)) sd_card_0
+ (
+@@ -407,11 +534,17 @@ sd_card #(.WIDE(1)) sd_card_0
+ reg vsd_sel1 = 0;
+ always @(posedge clk_sys) begin
+ 	if(img_mounted[1]) vsd_sel1 <= |img_size;
++`ifdef MISTER_DE25
++	if(rst_s[1]) vsd_sel1 <= 0;
++`else
+ 	if(RESET) vsd_sel1 <= 0;
++`endif
+ end
+ 
++`ifndef MISTER_DE25
+ wire        sdss1;
+ wire        vsdmiso1;
++`endif
+ 
+ sd_card #(.WIDE(1)) sd_card_1
+ (
+@@ -433,17 +566,23 @@ sd_card #(.WIDE(1)) sd_card_1
+ 	.miso(vsdmiso1)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sd_wait;
++`endif
+ always @(posedge clk_sys) sd_wait <= (sd_wait & sd_ack) | sd_wr;
+ 
+ assign SD_CS   = sdss0  |  vsd_sel0;
+ assign SD_SCK  = sdclk  & ~vsd_sel0;
+ assign SD_MOSI = sdmosi |  vsd_sel0;
+ 
++`ifndef MISTER_DE25
+ reg sd_act;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_clk;
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
++`endif
+ 
+ 	old_clk <= SD_SCK;
+ 
+@@ -456,9 +595,11 @@ always @(posedge clk_sys) begin
+ 	if(~SD_CS & (old_clk ^ SD_SCK)) timeout <= 0;
+ end
+ 
++`ifndef MISTER_DE25
+ wire i2c_scl_o;
+ wire i2c_sda_o;
+ wire i2c_sda_i;
++`endif
+ 
+ rtc #(28000000) rtc
+ (
+@@ -471,13 +612,18 @@ rtc #(28000000) rtc
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire tape_in;
++`endif
+ wire tape_adc, tape_adc_act;
+ 
+ assign tape_in = tape_adc_act ? tape_adc : audio_out;
+ 
+ ltc2308_tape #(.CLK_RATE(28000000)) ltc2308_tape
+ (
++`ifdef MISTER_DE25
++  .reset(1'b0),
++`endif
+   .clk(clk_sys),
+   .ADC_BUS(ADC_BUS),
+   .dout(tape_adc),
+@@ -521,8 +667,10 @@ ddram ddram
+ 	.rom_ack(tape_ack)
+ );
+ 
++`ifndef MISTER_DE25
+ reg  ddram_we_req;
+ wire ddram_we_ack;
++`endif
+ always @(posedge clk_sys) if(ioctl_wr) ddram_we_req <= ~ddram_we_req;
+ 
+ assign ioctl_wait = ddram_we_req ^ ddram_we_ack;
+@@ -546,14 +694,18 @@ tzxplayer #(.TZX_MS(3500)) tzxplayer
+ 	.cass_motor(!play_pause)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] tape_data;
+ reg        tape_req;
+ wire       tape_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg        key_restart, tape_restart, play_pause;
+ reg        audio_out;
+ reg [24:0] tape_addr;
+ reg        tape_ready;
++`endif
+ always @(posedge clk_tape) begin
+ 	reg        old_download;
+ 	reg [24:0] tape_len, tzx_loop_addr;
+@@ -601,13 +753,21 @@ always @(posedge clk_tape) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign tape_led = act_cnt[22] ? act_cnt[21:14] > act_cnt[7:0] : act_cnt[21:14] <= act_cnt[7:0];
++`else
+ wire tape_led = act_cnt[22] ? act_cnt[21:14] > act_cnt[7:0] : act_cnt[21:14] <= act_cnt[7:0];
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [22:0] act_cnt;
++`endif
+ always @(posedge clk_sys) if(~play_pause || ~(tape_ready ^ act_cnt[22]) || act_cnt[21:0]) act_cnt <= act_cnt + 1'd1;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] g_machine_id =8'h0A;
+ reg [3:0] g_board_issue =4'h0;
++`endif
+ 	
+ always @(posedge clk_sys) begin
+  if (joy_0[10] && joy_0[10]) dbg_enabled <= 1;  // menu + Start + y for debug menu

@@ -1,0 +1,36 @@
+diff --git a/rtl/3DO/MADAM_CPUIF.sv b/rtl/3DO/MADAM_CPUIF.sv
+index 0a8a3aa303377d1ccb7c5c8e16801db2c0db4f94..ccaaa76860aa061cd48d8f63f49085982e7a1449 100644
+--- a/rtl/3DO/MADAM_CPUIF.sv
++++ b/rtl/3DO/MADAM_CPUIF.sv
+@@ -40,6 +40,11 @@ module MADAM_CPUIF
+ 	
+ 	output reg         MCLK
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit         ICYCLE,ICYCLE_PREV;
++	bit          nRW_FF,nWB_FF;
++`endif
+ 
+ 	wire CPU_PH1 = PHASE1 & CE_R;
+ 	wire CPU_PH2 = PHASE2 & CE_R;
+@@ -102,7 +107,9 @@ module MADAM_CPUIF
+ 	
+ 	bit         NCYCLE;
+ 	bit         SCYCLE;
++`ifndef MISTER_DE25
+ 	bit         ICYCLE,ICYCLE_PREV;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+ 			NCYCLE <= 0;
+@@ -176,7 +183,9 @@ module MADAM_CPUIF
+ 	end
+ 	
+ 	bit  [31: 0] A_FF;
++`ifndef MISTER_DE25
+ 	bit          nRW_FF,nWB_FF;
++`endif
+ 	always @(posedge CLK ) begin
+ 		if (PHASE1 && CE_R) begin
+ 			if (!ACCESS) A_FF <= A;

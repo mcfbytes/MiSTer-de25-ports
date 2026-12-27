@@ -1,0 +1,24 @@
+diff --git a/rtl/video_vicIIe_jb.sv b/rtl/video_vicIIe_jb.sv
+index 19c6cc946a6f4c50e76aaef79b15c16d72969ac9..4716a09fb15e4912bd6fef68ec155dde6193562f 100644
+--- a/rtl/video_vicIIe_jb.sv
++++ b/rtl/video_vicIIe_jb.sv
+@@ -20,13 +20,19 @@ module video_vicIIe_jb
+    output [7:0] Bo
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [3:0] adjR, adjG, adjB;
++`endif
+ assign Ro = 9'(Ri + adjR) >= 256 ? 8'd255 : Ri + adjR;
+ assign Go = 9'(Gi + adjG) >= 256 ? 8'd255 : Gi + adjG;
+ assign Bo = 9'(Bi + adjB) >= 256 ? 8'd255 : Bi + adjB;
+ 
+ wire [2:0] luma = 3'((Ri * 13'd10 + Gi * 13'd19 + Bi * 13'd3) >> 10);
+ 
++`ifndef MISTER_DE25
+ reg  [3:0] adjR, adjG, adjB;
++`endif
+ 
+ always @(posedge clk) begin
+    reg [5:0] counter;

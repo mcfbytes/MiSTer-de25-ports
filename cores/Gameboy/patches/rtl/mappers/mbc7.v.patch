@@ -1,0 +1,77 @@
+diff --git a/rtl/mappers/mbc7.v b/rtl/mappers/mbc7.v
+index 308c0d43a41fbfd581f68e40928e7ac33a167bdd..c1bc501edbb21d17b00e90e6ea5aed3276da12fe 100644
+--- a/rtl/mappers/mbc7.v
++++ b/rtl/mappers/mbc7.v
+@@ -1,3 +1,4 @@
++`include "rtl/mappers/mapper_bus.vh"
+ module mbc7 (
+ 	input         enable,
+ 	input         reset,
+@@ -8,9 +9,9 @@ module mbc7 (
+ 
+ 	input         savestate_load,
+ 	input  [15:0] savestate_data,
+-	inout  [15:0] savestate_back_b,
++	`MAPPER_INOUT  [15:0] savestate_back_b,
+ 	input  [63:0] savestate_data2,
+-	inout  [63:0] savestate_back2_b,
++	`MAPPER_INOUT  [63:0] savestate_back2_b,
+ 
+ 	input  [7:0]  joystick_analog_x,
+ 	input  [7:0]  joystick_analog_y,
+@@ -27,20 +28,20 @@ module mbc7 (
+ 	input         cart_rd,
+ 	input         cart_wr,
+ 	input   [7:0] cart_di,
+-	inout         cart_oe_b,
++	`MAPPER_INOUT         cart_oe_b,
+ 
+ 	input         nCS,
+ 
+ 	input   [7:0] cram_di,
+-	inout   [7:0] cram_do_b,
+-	inout  [16:0] cram_addr_b,
++	`MAPPER_INOUT   [7:0] cram_do_b,
++	`MAPPER_INOUT  [16:0] cram_addr_b,
+ 
+-	inout         cram_wr_b,
+-	inout   [7:0] cram_wr_do_b,
++	`MAPPER_INOUT         cram_wr_b,
++	`MAPPER_INOUT   [7:0] cram_wr_do_b,
+ 
+-	inout  [22:0] mbc_addr_b,
+-	inout         ram_enabled_b,
+-	inout         has_battery_b
++	`MAPPER_INOUT  [22:0] mbc_addr_b,
++	`MAPPER_INOUT         ram_enabled_b,
++	`MAPPER_INOUT         has_battery_b
+ );
+ 
+ wire [22:0] mbc_addr;
+@@ -55,16 +56,16 @@ wire [7:0] cram_wr_do;
+ wire cram_wr;
+ wire is_cram_addr = ~nCS & ~cart_addr[14];
+ 
+-assign mbc_addr_b        = enable ? mbc_addr        : 23'hZ;
+-assign cram_do_b         = enable ? cram_do         :  8'hZ;
+-assign cram_addr_b       = enable ? cram_addr       : 17'hZ;
+-assign cart_oe_b         = enable ? cart_oe         :  1'hZ;
+-assign ram_enabled_b     = enable ? ram_enabled     :  1'hZ;
+-assign has_battery_b     = enable ? has_battery     :  1'hZ;
+-assign savestate_back_b  = enable ? savestate_back  : 16'hZ;
+-assign savestate_back2_b = enable ? savestate_back2 : 64'hZ;
+-assign cram_wr_do_b      = enable ? cram_wr_do      :  8'hZ;
+-assign cram_wr_b         = enable ? cram_wr         :  1'hZ;
++assign mbc_addr_b        = enable ? mbc_addr        : `MAPPER_IDLE0(23'hZ);
++assign cram_do_b         = enable ? cram_do         :  `MAPPER_IDLE1(8'hZ);
++assign cram_addr_b       = enable ? cram_addr       : `MAPPER_IDLE0(17'hZ);
++assign cart_oe_b         = enable ? cart_oe         :  `MAPPER_IDLE0(1'hZ);
++assign ram_enabled_b     = enable ? ram_enabled     :  `MAPPER_IDLE0(1'hZ);
++assign has_battery_b     = enable ? has_battery     :  `MAPPER_IDLE0(1'hZ);
++assign savestate_back_b  = enable ? savestate_back  : `MAPPER_IDLE0(16'hZ);
++assign savestate_back2_b = enable ? savestate_back2 : `MAPPER_IDLE0(64'hZ);
++assign cram_wr_do_b      = enable ? cram_wr_do      :  `MAPPER_IDLE0(8'hZ);
++assign cram_wr_b         = enable ? cram_wr         :  `MAPPER_IDLE0(1'hZ);
+ 
+ // --------------------- CPU register interface ------------------
+ 

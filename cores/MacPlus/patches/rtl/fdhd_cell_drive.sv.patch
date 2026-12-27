@@ -1,0 +1,14 @@
+diff --git a/rtl/fdhd_cell_drive.sv b/rtl/fdhd_cell_drive.sv
+index e122dca4c67491619144aac053dd74443f31fa70..52800d045d142ec6e3da345dcfe2ddc6d7e76ddd 100644
+--- a/rtl/fdhd_cell_drive.sv
++++ b/rtl/fdhd_cell_drive.sv
+@@ -44,6 +44,9 @@ module fdhd_cell_drive (
+     wire image_write_ack = write_ack && writable && !crc_pending;
+     se30_flp_encoder #(.BASE(0)) encoder (
+         .clk(clk), .reset_n(media_reset_n), .disk_in(image_loaded), .img_ds(ds_eff),
++`ifdef MISTER_DE25
++        .c16_en(c16_en),
++`endif
+         .img_800k(img_800k), .img_tags(img_tags), .img_mfm(img_mfm), .img_hd(img_hd),
+         .moof_bytes(moof_bytes), .moof_cells(moof_cells),
+         .cyl(cyl), .trk_cyl(trk_cyl), .trk_valid(trk_valid),

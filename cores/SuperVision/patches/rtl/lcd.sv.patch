@@ -1,0 +1,43 @@
+diff --git a/rtl/lcd.sv b/rtl/lcd.sv
+index 8701c28e7d53e597ca7115ae490296e69adf61cc..cac2767a01dc8561ac3ecef561ddf1b8572ca692 100644
+--- a/rtl/lcd.sv
++++ b/rtl/lcd.sv
+@@ -28,12 +28,22 @@ localparam PHYS_HEIGHT = 9'd160;
+ 
+ wire [8:0] h_w = compat60 ? H_WIDTH_COMPAT : H_WIDTH;
+ 
++`ifdef MISTER_DE25
++// power-up values here: Quartus Prime Pro takes no `initial` block beside an always_ff on the same registers
++reg [7:0] lcd_xsize = 8'd160, lcd_ysize = 8'd160, lcd_xscroll, lcd_yscroll;
++`else
+ reg [7:0] lcd_xsize, lcd_ysize, lcd_xscroll, lcd_yscroll;
++`endif
+ reg lcd_off_latch;
+ reg wrapped;
+ reg [9:0] wrap_offset;
++`ifdef MISTER_DE25
++reg [8:0] hblank_start, hblank_end = 9'd70, vblank_start, vblank_end = 9'd51, vpos = 9'd0, hpos = 9'd0;
++reg [31:0] dot_count, frame_len = 32'd78719;
++`else
+ reg [8:0] hblank_start, hblank_end, vblank_start, vblank_end, vpos, hpos;
+ reg [31:0] dot_count, frame_len;
++`endif
+ 
+ wire [9:0] vpos_off = (vpos - vblank_end) + lcd_yscroll;
+ wire [9:0] hpos_off = (hpos - hblank_end) + lcd_xscroll;
+@@ -46,6 +56,7 @@ wire [13:0] vram_addr_t = (vpos_wrap * 8'h30) + hpos_div_4;
+ 
+ assign vram_addr = vram_addr_t > 14'h1FE0 ? (vram_addr_t + 8'h40) : vram_addr_t[12:0];
+ 
++`ifndef MISTER_DE25
+ initial begin
+ 	hblank_end = 8'd70;
+ 	vblank_end = 8'd51;
+@@ -55,6 +66,7 @@ initial begin
+ 	lcd_ysize = 8'd160;
+ 	frame_len = 20'd78719;
+ end
++`endif
+ 
+ assign ce_pix = ce;
+ 

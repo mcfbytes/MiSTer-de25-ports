@@ -1,0 +1,25 @@
+diff --git a/rtl/keyboard.sv b/rtl/keyboard.sv
+index 53dfaca60a6de5dd8ae2d37dee2c107b01487037..5c6eadde21cd017a52e92c5d2bd3a78a47d07315 100644
+--- a/rtl/keyboard.sv
++++ b/rtl/keyboard.sv
+@@ -1,4 +1,8 @@
++`ifdef MISTER_DE25
++typedef enum logic [8:0] {   // the names only: the DE10 text also makes a variable nothing drives
++`else
+ enum logic [8:0] {
++`endif
+ 	KEY_ESC                 = 9'h076,
+ 	KEY_1                   = 9'h016,
+ 	KEY_2                   = 9'h01e,
+@@ -385,7 +389,11 @@ always @(posedge clk) begin
+ 					"\"": begin has_shift <= 1; code <= KEY_2; end  // 2
+ 					"#":  begin has_shift <= 1; code <= KEY_3; end   // 3
+ 					"$":  begin has_shift <= 1; code <= KEY_4; end   // 4
++`ifdef MISTER_DE25
++					"%":  begin has_shift <= 1; code <= KEY_5; end  // 5
++`else
+ 					"\%": begin has_shift <= 1; code <= KEY_5; end  // 5
++`endif
+ 					"&":  begin has_shift <= 1; code <= KEY_6; end   // 6
+ 					"'":  begin has_shift <= 1; code <= KEY_7; end   // 7
+ 					"(":  begin has_shift <= 1; code <= KEY_8; end   // 8

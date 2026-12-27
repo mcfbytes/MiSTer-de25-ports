@@ -1,0 +1,16 @@
+diff --git a/rtl/mb128.sv b/rtl/mb128.sv
+index 9531b15c1d401a21361ddacf38e47b94c1a4bf8f..8e6cb2c9858264734c1f7bfb0422a4e7ff3e7137 100644
+--- a/rtl/mb128.sv
++++ b/rtl/mb128.sv
+@@ -23,7 +23,11 @@ module MB128
+ 	input  [15:0] bk_din,
+ 	output [15:0] bk_dout,
+ 	input         bk_we,
++`ifdef MISTER_DE25
++	output reg    bk_written
++`else
+ 	output        bk_written
++`endif
+ );
+ 
+ // constants - STATEs

@@ -1,0 +1,155 @@
+diff --git a/rtl/rcastudioii.sv b/rtl/rcastudioii.sv
+index 7fb40efdf572ea31870b610a12240a8cd2325c91..d4adbb756013fece2bb70482e669ce606c97664d 100644
+--- a/rtl/rcastudioii.sv
++++ b/rtl/rcastudioii.sv
+@@ -49,7 +49,11 @@ module rcastudioii
+ 	input        [9:0] osk_b,          // and for keypad B
+ 	output reg         chip8_fw_loaded,
+ 	output             chip8_active,
++`ifdef MISTER_DE25
++	input              ce_pix,
++`else
+ 	input  reg         ce_pix,
++`endif
+ 	input              clear_key,
+ 	//    0  Studio II
+ 	//    1  Studio III PAL
+@@ -107,6 +111,19 @@ wire out1 = io_out && (io_n == 3'd1);
+ wire out2 = io_out && (io_n == 3'd2);
+ wire out4 = io_out && (io_n == 3'd4);
+ 
++`ifdef MISTER_DE25
++// Quartus Prime Pro: nets declared before their first use (de25/NOTES.md).
++wire  [7:0] cpu_dout;
++wire        ram_rd, ram_wr;
++wire [15:0] ram_a;
++wire  [7:0] ram_d, ram_q;
++wire  [1:0] SC;
++wire        INT, DMAO, EFx;
++wire        cart_dl;
++wire        start_press;        // these two: studio2_input_mapping.svh
++wire  [3:0] active_start_key;
++`endif
++
+ ////////////////// KEYPAD //////////////////////////////////////////////////////////////////
+ 
+ // CPU selects key to scan with OUT 2
+@@ -215,7 +232,9 @@ wire  [9:0] padB = playerB | joyB_active | osk_b;
+ assign EF = {key_valid & padB[keylatch], key_valid & padA[keylatch], 1'b1, EFx};
+ 
+ wire [7:0] cpu_din = 8'h00;
++`ifndef MISTER_DE25
+ reg  [7:0] cpu_dout;
++`endif
+ wire       Q;
+ wire       unsupported;
+ reg WAIT_N      = 1'b1;   // Clear=1, Wait=1 is Run.
+@@ -272,11 +291,13 @@ cdp1802 cdp1802 (
+ //                         over it (asteroids/berzerk/pacman/scramble .st2 do)
+ //   $0E00-$0FFF  cart     multicart window
+ 
++`ifndef MISTER_DE25
+ wire         ram_rd; // MRD_N
+ wire         ram_wr; // MWR_N
+ wire  [7:0]  ram_d;  // CPU write data
+ wire [15:0]  ram_a;  // CPU address
+ wire  [7:0]  ram_q;  // data returned to the CPU (and to the 1861 during DMA)
++`endif
+ 
+ // Cartridge data BRAMs
+ reg  [15:0] cart_page_s2      = 16'h0000;
+@@ -324,6 +345,9 @@ wire        pl1_wr   = ram_wr && vis_pl1;                         // Visicom's s
+ wire        col_wr   = ram_wr && col_sel;
+ 
+ // ---- CDP1864 colour RAM ---------------------------------------------------
++`ifdef MISTER_DE25
++(* ramstyle = "logic" *)  // read asynchronously
++`endif
+ reg  [2:0]  colour_ram [0:63];
+ 
+ reg         colour_on;
+@@ -363,6 +387,16 @@ wire [7:0]  fn_ram_q = fn_drive  ? fn_q
+                      : fn_bios_q ? rom_q
+                      : ram_sel_q ? sram_q : 8'hFF;
+ 
++`ifdef MISTER_DE25
++`ifndef FUJINET
++// Left out: its memories are about 80 M20K. These are its outputs with enable low.
++`define STUDIO2_NO_FUJINET_CART
++assign {fn_active, fn_hold, fn_drive, fn_tx_valid} = 4'd0;
++assign fn_q       = 8'h00;
++assign fn_tx_byte = 8'h00;
++`endif
++`endif
++`ifndef STUDIO2_NO_FUJINET_CART
+ fujinet_cart fujinet_cart
+ (
+ 	.clk       (clk_sys),
+@@ -381,6 +415,7 @@ fujinet_cart fujinet_cart
+ 	.tx_byte   (fn_tx_byte),
+ 	.tx_ready  (fn_tx_ready)
+ );
++`endif
+ 
+ 
+ assign ram_q = fn_active ? fn_ram_q
+@@ -398,7 +433,11 @@ wire        boot_dl = ioctl_download && (ioctl_index[15:8] == 8'd0) &&
+ 	             (ioctl_index[5:0] == 6'd0);
+ wire        fw_dl   = ioctl_download && (ioctl_index[5:0] == 6'd2);
+ wire        bios_dl = boot_dl | fw_dl;
++`ifdef MISTER_DE25
++assign      cart_dl = ioctl_download && (ioctl_index[5:0] == 6'd1);
++`else
+ wire        cart_dl = ioctl_download && (ioctl_index[5:0] == 6'd1);
++`endif
+ wire        ch8_dl  = ioctl_download && (ioctl_index[15:8] == 8'd0) &&
+ 	             (ioctl_index[5:0] == 6'd3);
+ wire        chip8_fw_auto_dl = ioctl_download && (ioctl_index[15:8] == 8'd1) &&
+@@ -408,6 +447,9 @@ wire        chip8_fw_dl = chip8_fw_auto_dl | chip8_fw_manual_dl;
+ 
+ reg  [2:0]  st2_magic;                  // running match on "RCA"
+ reg         st2_mode;                   // "RCA2" seen: treat as paged
++`ifdef MISTER_DE25
++(* ramstyle = "logic" *)  // read asynchronously
++`endif
+ reg  [7:0]  st2_page [0:63];            // page table, header offsets 64..127
+ 
+ always @(posedge clk_sys) begin
+@@ -769,12 +811,22 @@ dpram #(8, 8) sram2
+ 
+ ////////////////// VIDEO //////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [1:0]  SC;
+ 
+ wire        INT;
+ wire        DMAO;
+ wire        EFx;
++`endif
+ 
++`ifdef MISTER_DE25
++wire       video_dot;
++wire       DMAO_61, INT_61, EFx_61;
++wire       VSync_61, HSync_61, VBlank_61, HBlank_61, de_61, bde_61;
++wire       bhb_61, bvb_61;
++wire [2:0] col61_dot, col61_bgc;
++wire       col61_bg;
++`endif
+ 
+ pixie_video pixie_video (
+     // front end, CDP1802 bus clock domain
+@@ -874,12 +926,14 @@ cdp1863 cdp1863
+ );
+ 
+ // ---- select ---------------------------------------------------------------
++`ifndef MISTER_DE25
+ wire       video_dot;
+ wire       DMAO_61, INT_61, EFx_61;
+ wire       VSync_61, HSync_61, VBlank_61, HBlank_61, de_61, bde_61;
+ wire       bhb_61, bvb_61;
+ wire [2:0] col61_dot, col61_bgc;
+ wire       col61_bg;
++`endif
+ wire [2:0] video_61;
+ wire       bg_61;
+ 

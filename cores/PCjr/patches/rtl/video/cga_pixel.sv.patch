@@ -1,0 +1,78 @@
+diff --git a/rtl/video/cga_pixel.sv b/rtl/video/cga_pixel.sv
+index 168e9551e81b9d227e22df855f5921329ddc683f..66ae797565d74158c135d8cb7337c26e7ed377e4 100644
+--- a/rtl/video/cga_pixel.sv
++++ b/rtl/video/cga_pixel.sv
+@@ -39,14 +39,22 @@ module cga_pixel(
+     input pcjr_video,
+     input pcjr_mode_640x200x2,
+     input[3:0] pcjr_palette_mask,
++`ifdef MISTER_DE25
++    output logic [3:0] video
++`else
+     output[3:0] video
++`endif
+     );
+ 
+     reg[7:0] attr_byte;
+     reg[7:0] char_byte;
+ 	 reg[7:0] char_byte_del;
+     reg[7:0] attr_byte_del;
++`ifdef MISTER_DE25
++    wire[7:0] charbits;
++`else
+     reg[7:0] charbits;
++`endif
+     reg[1:0] cursor_del;
+     reg[1:0] display_enable_del;
+     reg pix;
+@@ -54,7 +62,11 @@ module cga_pixel(
+     reg[1:0] pix_bits;
+     reg[1:0] pix_bits_old;
+     reg[3:0] tandy_bits;
++`ifdef MISTER_DE25
++	 wire overscan;
++`else
+ 	 reg overscan;
++`endif
+     reg[3:0] pcjr_mode06_bits_left;
+     reg[15:0] pcjr_mode06_shift;
+     reg[15:0] pcjr_mode06_pending_word;
+@@ -67,7 +79,11 @@ module cga_pixel(
+     wire[10:0] rom_addr;
+     wire load_shifter;
+     wire [2:0] charpix_sel;
++`ifdef MISTER_DE25
++    wire[3:0] video_out;
++`else
+     reg[3:0] video_out;
++`endif
+ 
+     // Character ROM
+     reg[7:0] char_rom[0:4095];
+@@ -198,6 +214,18 @@ module cga_pixel(
+     assign rom_addr = {char_byte, row_addr[2:0]};
+     wire pattern_chr = (char_byte >= 8'hB0 && char_byte <= 8'hDF);
+ 
++`ifdef MISTER_DE25
++    // one ROM address, and the blank row applied after the register: same value on the same clock
++    wire [11:0] cr_a = {~thin_font, char_byte, (row_addr > 5'd7) ? 3'd7 : row_addr[2:0]};
++    reg [7:0] cr_q;
++    reg cr_blank;
++    always @ (posedge clk)
++        if (charrom_read) begin
++            cr_q     <= char_rom[cr_a];
++            cr_blank <= (row_addr > 5'd7) & ~pattern_chr;
++        end
++    assign charbits = cr_blank ? 8'd0 : cr_q;
++`else
+     always @ (posedge clk)
+     begin
+         // Only load character bits at this point
+@@ -208,6 +236,7 @@ module cga_pixel(
+                 charbits <= char_rom[{~thin_font, 11'b0} | rom_addr];
+         end
+     end
++`endif
+ 
+     // This must be a mux. Using a shift register causes very weird
+     // issues with the character ROM and Yosys turns it into a bunch

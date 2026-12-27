@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 08187663c44306099e8aaf6fb88be33cc982362d..c27749cf3b16acb2de194dfeb84d6177373dc1b3 100644
+--- a/README.md
++++ b/README.md
+@@ -42,3 +42,16 @@ Core supports SMS carts with the same compatibility level as original MegaDrive
+ * Composite Blending, smooth dithering patterns in games.
+ * Border/Borderless modes.
+ * Support many popular mappers.
++
++## DE25-Nano
++
++Status: ported, built once with timing met, not run on a board. See `de25/NOTES.md`.
++
++The Quartus Prime Pro project is `MegaDrive_DE25`. It uses MiSTer's DE25-Nano framework, and `de25/README.md` explains how to build it.
++The DE10-Nano project is unchanged.
++
++* All cartridge types, SVP, SMS mode, saves, MD+, light guns and multitaps are included.
++* SNAC is not available: the board has no user port.
++* A change between NTSC and PAL holds the machine for less than a millisecond. It does not reset it.
++
++`de25/NOTES.md` has the design, the checks, the risks and the board test plan.

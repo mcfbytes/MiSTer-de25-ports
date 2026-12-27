@@ -1,0 +1,72 @@
+diff --git a/rtl/cv_adamnet.sv b/rtl/cv_adamnet.sv
+index 42e7d4f9f51300315c37d8a94a1eae3a415d7718..0cc9fdc70c0c22096d317a074467761d004e1523 100644
+--- a/rtl/cv_adamnet.sv
++++ b/rtl/cv_adamnet.sv
+@@ -77,6 +77,9 @@ module cv_adamnet
+   (
+    input                        clk_i,
+    input                        adam_reset_pcb_n_i /*verilator public_flat*/,
++`ifdef MISTER_DE25 // repair: a reset inside a disk write
++   input                        reset_n_i,
++`endif
+    input                        z80_wr/*verilator public_flat*/,
+    input                        z80_rd/*verilator public_flat*/,
+    input                        z80_rd_lvl,
+@@ -146,6 +149,10 @@ module cv_adamnet
+    );
+ 
+   //assign adamnet_dout = ramb_dout;
++`ifdef MISTER_DE25
++  assign lastkey_in_valid = 1'b0; // upstream drives neither, and nobody reads them
++  assign lastkey_in_ack   = 1'b0;
++`endif
+ 
+   localparam PCB_BASE_INIT = 16'hFEC0; // PCB base address on reset
+ 
+@@ -438,7 +445,11 @@ module cv_adamnet
+   assign dcb_reg = z80_addr - dcb_base_cmd[dcb_dev];
+   logic [7:0]  temp_reg;
+   assign temp_reg = {dcb_table[0].dcb_dev_num[3:0], dcb_table[0].dcb_add_code[3:0]};
++`ifdef MISTER_DE25
++  always @(posedge clk_i) begin // an initial block sets some of these too: always_ff forbids that
++`else
+   always_ff @(posedge clk_i) begin
++`endif
+     // defaults
+     adamnet_wait_n <= '0;
+     kbd_status_upd <= '0;
+@@ -1029,7 +1040,11 @@ module cv_adamnet
+ 
+   assign disk_sector = disk_active ? {disk_sec[31:3], InterleaveTable(disk_sec[2:0])} : disk_sec;
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk_i) begin // an initial block sets some of these too: always_ff forbids that
++`else
+   always_ff @(posedge clk_i) begin
++`endif
+     ramb_addr        <= watch_key ? kbd_buffer : int_ramb_addr[0];
+     ramb_wr          <= watch_key ? '1 : int_ramb_wr[0];
+     ramb_rd          <= watch_key ? '0 : int_ramb_rd[0];
+@@ -1186,6 +1201,10 @@ module cv_adamnet
+           dcb_counter  <= dcb_counter - 16'h200;
+           disk_state   <= DISK_WRITE3;
+         end
++`ifdef MISTER_DE25 // repair: a reset inside a disk write
++        // the reset has dropped the flush: nobody would answer, and no disk or tape would work again (de25/NOTES.md)
++        else if (~reset_n_i) disk_state <= DISK_IDLE;
++`endif
+       end
+       DISK_WRITE3: begin
+ `ifdef SIM_DEBUG
+@@ -1424,7 +1443,11 @@ module cv_adamnet
+   // a block device always moves 1024 bytes; a character device what the DCB says, capped
+   assign fj_n_calc = fj_isblk ? 16'd1024 : (fj_dlen > 16'd1024) ? 16'd1024 : fj_dlen;
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk_i) begin // an initial block sets some of these too: always_ff forbids that
++`else
+   always_ff @(posedge clk_i) begin
++`endif
+     fm_req     <= '0;
+     fuji_boot_cfg_ack <= '0;
+     fm_buf_wr  <= '0;

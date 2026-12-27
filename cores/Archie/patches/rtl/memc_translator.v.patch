@@ -1,0 +1,58 @@
+diff --git a/rtl/memc_translator.v b/rtl/memc_translator.v
+index 014c18a9d01ba0a73deb1305cad67a109d993ae6..5b61c4ce3e0d35fc914feaf79238840995eb87b3 100644
+--- a/rtl/memc_translator.v
++++ b/rtl/memc_translator.v
+@@ -65,6 +65,12 @@ wire [6:0] ppn =  page_size == 2'b00 ? {addr_i[6:0]} :
+ 						page_size == 2'b10 ? {addr_i[1:0], addr_i[6:2]} :
+ 										         {addr_i[1], addr_i[2], addr_i[0], addr_i[6:3]};
+ 
++`ifdef MISTER_DE25
++// a tree over the entries in place of the 128-deep chain below: hit[1] is the OR of all, num[1] the lowest entry that
++// hits. Node n takes node 2n first, then 2n+1; entry c is node 128+c.
++wire [255:1] hit;
++wire   [6:0] num [1:255];
++`endif
+ genvar c;
+ generate
+ 	for (c = 0; c < PAGE_TABLE_SIZE; c = c + 1) begin: pgentry
+@@ -74,8 +80,15 @@ generate
+ 		wire 		prot		= spvmd | (osmd & ~mem_write) | (osmd & mem_write & r[14]) | ~r[14] & r[13] & ~mem_write | ~r[14] & ~r[13];
+ 		
+ 		wire		en	= 	r[12:3] == addr_i[24:15] & prot; // lookup logic when this table is active.
++`ifdef MISTER_DE25
++		localparam [6:0] N = c;
++		wire 		sel	= 	ppn[6:0] == N; // select logic for this page table (for writing table)
++		assign hit[PAGE_TABLE_SIZE + c] = en;
++		assign num[PAGE_TABLE_SIZE + c] = N;
++`else
+ 		wire 		sel	= 	ppn[6:0] == c[6:0]; // select logic for this page table (for writing table)
+ 		wire [25:0]	addr = 	{4'b0000, c[6:0], addr_i[14:0]};
++`endif
+ 		
+ 		always @(posedge clkcpu) begin
+ 		
+@@ -91,8 +104,18 @@ generate
+ 		
+     end
+ 
++`ifdef MISTER_DE25
++	for (c = 1; c < PAGE_TABLE_SIZE; c = c + 1) begin: node
++		assign hit[c] = hit[2*c] | hit[2*c+1];
++		assign num[c] = hit[2*c] ? num[2*c] : num[2*c+1];
++	end
++`endif
+ endgenerate
+ 
++`ifdef MISTER_DE25
++assign valid  = hit[1];
++assign addr_o = hit[1] ? {4'b0000, num[1], addr_i[14:0]} : 26'd0;
++`else
+ // 128 to 1 decode. 
+ assign addr_o = pgentry[0].en ? pgentry[0].addr : 
+ 		pgentry[1].en ? pgentry[1].addr : 
+@@ -240,4 +263,5 @@ assign valid = 	pgentry[0].en | pgentry[1].en | pgentry[2].en | pgentry[3].en |
+ 				pgentry[112].en | pgentry[113].en | pgentry[114].en | pgentry[115].en | pgentry[116].en | pgentry[117].en | pgentry[118].en | pgentry[119].en | 
+ 				pgentry[120].en | pgentry[121].en | pgentry[122].en | pgentry[123].en | pgentry[124].en | pgentry[125].en | pgentry[126].en | pgentry[127].en;
+ 		
++`endif
+ endmodule

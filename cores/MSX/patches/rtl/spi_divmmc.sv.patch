@@ -1,0 +1,31 @@
+diff --git a/rtl/spi_divmmc.sv b/rtl/spi_divmmc.sv
+index f4a0c67b8015ba6d69cdbc543d6c80d5ec6bb234..448905043862ace4e484b1ddbe6e03437591d84e 100644
+--- a/rtl/spi_divmmc.sv
++++ b/rtl/spi_divmmc.sv
+@@ -11,14 +11,26 @@ module spi_divmmc
+ 	output reg   			spi_ss_n = 1'b0   // /CS of the transfer (ext_SD_card_bus.deselect), held until the next
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [4:0] counter = 5'b10000;  // tx/rx counter is idle
++`endif
+ assign    ready                        = counter[4];
+ assign    spi_clk                      = counter[0];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] io_byte, data;
++`endif
+ assign    spi_do                       = io_byte[7]; // data is shifted up during transfer
+ assign    ext_SD_card_bus.data_from_SD = data;
+ assign    ext_SD_card_bus.busy         = ~counter[4];
+ 
++`ifndef MISTER_DE25
+ reg [4:0] counter = 5'b10000;  // tx/rx counter is idle
++`endif
++`ifndef MISTER_DE25
+ reg [7:0] io_byte, data;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if(counter[4]) begin

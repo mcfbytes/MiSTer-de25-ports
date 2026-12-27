@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index b5c28234cfed0800a48bd01590687832256ca886..da1676995b6f9f5e07a04493c934b7031b3ebd69 100644
+--- a/README.md
++++ b/README.md
+@@ -17,6 +17,16 @@ Original VIC-20 core by [MikeJ (Mike Johnson)](https://www.fpgaarcade.com/author
+ * Joystick support
+ * Snac support for DB9 joysticks (with 2 speed autofire) (via UserIO port)
+    
++## DE25-Nano
++Status: **ported, elaborated and simulated in parts; built, starts on a board.** The project is `VIC20_DE25`; the core's DE10-Nano text is unchanged.
++
++- Not on this board, which has no user port: the SNAC joystick and external IEC. Both are hidden in the OSD.
++- Tape input uses the board's own ADC on header J5: read docs/DE25-ADC.md before connecting anything. Not tried on a board yet.
++- Everything else is kept: PAL and NTSC, two 1541 drives with write support, tapes, cartridges, Megacart with battery RAM, every RAM expansion.
++- A change of TV mode resets the machine and keeps the Megacart, as on the DE10-Nano.
++
++The decisions, clocks, SDRAM timing, estimates, open checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Instructions
+ 
+ System ROM can be loaded from SD card. Put boot.rom into VIC20 folder.  

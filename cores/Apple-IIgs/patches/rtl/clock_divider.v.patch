@@ -1,0 +1,25 @@
+diff --git a/rtl/clock_divider.v b/rtl/clock_divider.v
+index 656306045e13996759ddeb8c4059b44ea41d34b9..f0f4db0eab01039e2ed6c4e7b94e4e3bbeae7112 100644
+--- a/rtl/clock_divider.v
++++ b/rtl/clock_divider.v
+@@ -85,6 +85,10 @@ module clock_divider (
+     output reg         slow,             // Slow mode indicator
+     output reg         slowMem/*verilator public_flat_rd*/             // Slow mode indicator
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++reg       we_reg;
++`endif
+ 
+ // Clock divider counters
+ reg [3:0]  clk_14M_counter;    // 14M cycle counter
+@@ -176,7 +180,9 @@ wire       is_fastram_cycle = !is_rom_access;
+ 
+ // Pipeline registers for clean PH2/PH0 synchronization (Option 3)
+ reg [3:0] ph0_counter_next;     // Next cycle ph0_counter value (for enable calculation)
++`ifndef MISTER_DE25
+ reg       we_reg;              // Registered version of we signal to avoid timing races
++`endif
+ 
+ // PH0-to-beam anchoring is ON by default: the real FPI recreates PH0 from
+ // 14M+STRETCH to match the Mega II PH0, i.e. the CPU PH0

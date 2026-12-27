@@ -1,0 +1,20 @@
+diff --git a/readme.md b/readme.md
+index cf42cd2377d00d6ee60307234ba8379a3248e001..691237ed123ea0c64e3aabf527035416968a6250 100644
+--- a/readme.md
++++ b/readme.md
+@@ -12,6 +12,15 @@ This is a much advanced port of the Sinclair QL implementation for the [MiST](ht
+ * Allow switching OS from the OSD
+ * RTC
+ 
++### DE25-Nano
++Status: **ported and simulated, not built, not run on a board.** The project is `QL_DE25`; the DE10-Nano build's core text is unchanged.
++
++* All RAM sizes, CPU speeds, the Gold Card mode, microdrive images and QL-SD images of the DE10-Nano build, from the same exact 84 MHz clock.
++* Not on this board: the real QL-SD card, as there is no secondary SD slot, so only a mounted image (WIN1) works. There is no analog video either.
++* It cannot be built yet: the framework's SD card module needs a form for this FPGA first.
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Installation:
+ * Copy the *.rbf file to the root of the SD card. 
+ * Download the MiSTer_QL_OS zip file from https://www.kilgus.net/ql/mister/ and copy one of the files (JS, Minerva English or Minerva German) as boot.rom into QL folder.

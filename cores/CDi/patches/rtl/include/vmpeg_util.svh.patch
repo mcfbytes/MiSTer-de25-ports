@@ -1,0 +1,21 @@
+diff --git a/rtl/include/vmpeg_util.svh b/rtl/include/vmpeg_util.svh
+index 1847ccc5b8970ebb674488a88ce308afc057bc14..198b13e966aa79850245c2960d0b8003a9b6ff19 100644
+--- a/rtl/include/vmpeg_util.svh
++++ b/rtl/include/vmpeg_util.svh
+@@ -1,6 +1,9 @@
+ `ifndef HEADER_UTIL
+ `define HEADER_UTIL
+ 
++`ifdef MISTER_DE25
++import cdi_types::*;    // de25/rtl/cdi_types.sv
++`else
+ typedef struct {
+     bit [28:0] y_adr;
+     bit [28:0] u_adr;
+@@ -67,5 +70,6 @@ module g2b_converter #(
+         end
+     endgenerate
+ endmodule
++`endif
+ 
+ `endif

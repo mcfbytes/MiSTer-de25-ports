@@ -1,0 +1,12 @@
+# name|file|the text, once in it|what takes its place
+pixel_clock_a_clock_late|de25/rtl/zxnext_top_a5.vhd|ce_7r  <= '1' when clk_28_div(1 downto 0) = "00"|ce_7r  <= '1' when clk_28_div(1 downto 0) = "01"
+falling_7_with_the_rising|de25/rtl/zxnext_top_a5.vhd|ce_7f  <= '1' when clk_28_div(1 downto 0) = "10"|ce_7f  <= '1' when clk_28_div(1 downto 0) = "00"
+clock_14_inverted|de25/rtl/zxnext_top_a5.vhd|ce_14r <= not clk_28_div(0)|ce_14r <= clk_28_div(0)
+cpu_speed_a_clock_late|de25/rtl/zxnext_top_a5.vhd|q1_enable <= not q0;|q1_enable <= q1_enable and not q0;
+dma_falling_edge_lost|de25/rtl/zxnext_a5.vhd|clk_i => i_CLK_56, ce_r_i => i_CE_CPU_R, ce_f_i => i_CE_CPU_F,|clk_i => i_CLK_56, ce_r_i => i_CE_CPU_R, ce_f_i => i_CE_CPU_R,
+bank_without_bypass|de25/rtl/bram_a5.vhd|data_a_o <= new_d when new_q = '1' else qa;|data_a_o <= qa;
+sprite_falling_edge|de25/rtl/sprites_a5.vhd|ce_pixel_f_i = '1' then|ce_pixel_r_i = '1' then
+ula_14_falling_edge|de25/rtl/zxula_a5.vhd|i_CE_14F = '1' then|i_CE_14R = '1' then
+im2_state_without_enable|de25/rtl/im2_control_a5.vhd|if rising_edge(i_CLK_56) and i_CE_CPU_R = '1' then\n         if i_reset = '1' then\n            state <= S_0;|if rising_edge(i_CLK_56) then\n         if i_reset = '1' then\n            state <= S_0;
+spi_clock_on_the_other_edge|de25/rtl/spi_master_a5.vhd|if rising_edge(clock_i) and ce_f_i = '1' then\n         if reset_i = '1' then\n            sck <= '0';|if rising_edge(clock_i) and ce_r_i = '1' then\n         if reset_i = '1' then\n            sck <= '0';
+cpu_data_on_the_other_edge|de25/rtl/t80na_a5.vhd|if rising_edge(CLK_n) and CE_F = '1' then\n         if TState = "011" and BUSAK|if rising_edge(CLK_n) and CE_R = '1' then\n         if TState = "011" and BUSAK

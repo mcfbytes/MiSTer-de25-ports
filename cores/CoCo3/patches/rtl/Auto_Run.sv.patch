@@ -1,0 +1,70 @@
+diff --git a/rtl/Auto_Run.sv b/rtl/Auto_Run.sv
+index b12b6d10284f573f2c3a592fa297e3356f5910ec..590a129d50b60739d5f0d774ad5a9838b1b66b2d 100644
+--- a/rtl/Auto_Run.sv
++++ b/rtl/Auto_Run.sv
+@@ -63,18 +63,30 @@ input		[1:0]	MODE,				// from MISTer subsystem 00=NONE, 01=DOS<RET>, 10=RUN"AUTO
+ input				AMW_ACK,			// from AMW subsystem - Cold Boot setup finished
+ 
+ input		[72:0]	KEY_IN,				// Keystroke array
++`ifdef MISTER_DE25
++output	reg	[72:0]	KEY_OUT				// Modified Keystroke array
++`else
+ output		[72:0]	KEY_OUT				// Modified Keystroke array
++`endif
+ );
+ 
+ 
+ // Programs
+ // MODE = 01
+ //											 D   O   S  <CR>
++`ifdef MISTER_DE25
++localparam logic	[7:0]	DOS_KEYFILE[0:3]	=	'{8'd4, 8'd15, 8'd19, 8'd48};
++`else
+ wire		[7:0]	DOS_KEYFILE[0:3]	=	'{8'd4, 8'd15, 8'd19, 8'd48};
++`endif
+ 
+ // MODE = 10
+ //											 R   U   N  <S>  2   A  U   T   O  <CR>
++`ifdef MISTER_DE25
++localparam logic	[7:0]	RUN_KEYFILE[0:9]	=	'{8'd18, 8'd21, 8'd14, 8'd55, 8'd34, 8'd1, 8'd21, 8'd20, 8'd15, 8'd48};
++`else
+ wire		[7:0]	RUN_KEYFILE[0:9]	=	'{8'd18, 8'd21, 8'd14, 8'd55, 8'd34, 8'd1, 8'd21, 8'd20, 8'd15, 8'd48};
++`endif
+ 
+ localparam	PRESS_KEY	=	1'b1;
+ localparam	RELEASE_KEY	=	1'b0;
+@@ -128,6 +140,26 @@ end
+ /////////////////////////////////////////////////////////////
+ //	Output
+ 
++`ifdef MISTER_DE25
++always @(*)
++begin
++	
++	KEY_OUT = KEY_IN;
++
++	if (run)
++	begin
++		if (shift)
++		begin
++			KEY_OUT[55] 	= 	key_up_down;
++			KEY_OUT[char]	=	key_up_down;
++		end
++		else
++		begin
++			KEY_OUT[char]	=	key_up_down;
++		end
++	end
++end
++`else
+ always @(*)
+ begin
+ 	
+@@ -146,6 +178,7 @@ begin
+ 		end
+ 	end
+ end
++`endif
+ 
+ 
+ /////////////////////////////////////////////////////////////

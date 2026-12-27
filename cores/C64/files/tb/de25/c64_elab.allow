@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/c64_elab.sh lets pass in the core: file|verilator tag|regular expression in the message|reason. An unused entry fails.
+rtl/opl3/NextZ80CPU.v|UNOPTFLAT|opl_inst.opl3.Z80.ALU80|a loop between whole vectors, not bits: yosys finds no logic loop in emu; upstream's text
+rtl/opl3/NextZ80ALU.v|UNOPTFLAT|opl_inst.opl3.Z80.CPU_ALU8.parity|the same path
+c64.sv|PINMISSING|pin: '(EXT_BUS|info|info_req|joystick_[0-5]_(rumble|ffb)|new_vmode|save_idle|ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use)|status_(in|set)|video_rotated)'|hps_io's inputs of features the core does not use, open as in upstream's text: they read 0
+c64.sv|PINMISSING|pin: 'reset'|ltc2308_tape's reset, open in upstream's text too: it reads 0, and the reader starts from its power-up values
+rtl/iec_drive/c1541_logic.sv|PINMISSING|pin: '(data_b|wren_b)'|iecdrv_mem's second write port, which the DE25's module does not read
+rtl/iec_drive/c1541_multi.sv|PINMISSING|pin: '(data_b|wren_b)'|the same
+rtl/iec_drive/c1581_drv.sv|PINMISSING|pin: '(data_b|wren_b)'|the same
+rtl/iec_drive/c1581_multi.sv|PINMISSING|pin: '(data_b|wren_b)'|the same
+rtl/iec_drive/c1581_drv.sv|PINMISSING|pin: 'img_ds'|fdc1772 reads it for the BBC and TI99 image types only; this is type 1
+de25/rtl/ram_a5.sv|PINMISSING|pin: '(address_b|clock1)'|a one-port altera_syncram; the framework's text

@@ -1,0 +1,14 @@
+write_to_refresh_2_clocks|s/STATE_IDLE_3; \/\/ WRITE to REFRESH/STATE_IDLE_2; \/\/ WRITE to REFRESH/
+trcd_1_clock|s/STATE_OPEN_1;$/STATE_OPEN_2;/
+short_start_up|s/14'd13400/14'd6400/
+one_refresh_missing_at_start|s/startup_refresh_max-14'd39, //
+upstream_refresh_rate|s/14'd400;/14'd780;/;s/14'd480;/14'd1560;/
+upstream_late_address|s/save_addr<= wa0;/save_addr<= addr;/;s/SDRAM_A  <= wa0\[13:1\]/SDRAM_A  <= addr[13:1]/
+upstream_early_ready|s/ready    <= (wn == 2'd0) & ~new_rd;/ready    <= 1'b1;/
+read_passes_a_write|s/take \& (wn == 2'd0) \& new_rd/take \& new_rd/;s/else if(take_wr) begin/else if(take_wr \& ~new_rd) begin/;s/take \& (wn != 2'd0)/take \& (wn != 2'd0) \& ~new_rd/
+old_word_after_a_write|s/if(ready \& ~save_we \&/if(ready \&/
+byte_masks_swapped|s/{save_we \& ~save_addr\[0\], save_we \& save_addr\[0\]/{save_we \& save_addr[0], save_we \& ~save_addr[0]/
+write_enable_late|s/dq_oe <= (state == STATE_OPEN_2) \& save_we;/dq_oe <= (state == STATE_IDLE_3) \& save_we;/
+no_auto_precharge|s/2'b10, save_addr\[22:14\]/2'b00, save_addr[22:14]/
+capture_early|s/data_ready_delay\[CAS_LATENCY\] <= 1'b1;/data_ready_delay[CAS_LATENCY-1] <= 1'b1;/
+power_up_command|s/command = CMD_NOP;/command = CMD_LOAD_MODE;/

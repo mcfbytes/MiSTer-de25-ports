@@ -1,0 +1,20 @@
+diff --git a/ReadMe.md b/ReadMe.md
+index ee471b9fb7afbb2626d005ec03aa65a33cb6856d..df48c365b34a71b63681207b99946a2dcdbebbf7 100644
+--- a/ReadMe.md
++++ b/ReadMe.md
+@@ -20,5 +20,15 @@ Core supports D64, D80 and D82 disk images through two 4040 and 8250 IEEE dual-d
+ When using a D80 disk image, the first disk access will result in an error.
+ This is normal behaviour of the 8250 drive.
+ 
++## DE25-Nano
++Status: **ported and simulated, not built, not run on a board.** The project is `PET2001_DE25`; the core's DE10-Nano text is unchanged. `sys/` is the framework's newer copy, so a DE10-Nano build from this branch differs from upstream's (scaler, composite and S-Video output).
++
++* Everything of the DE10-Nano build is there, at the same clock: system ROMs, PRG, TAP, sound, and both dual drives. ROMs, programs and disk images are the same files.
++* Until the framework has its fast disk lane, loading a disk track takes about 17 ms longer than on the DE10-Nano, and changing the track after a write about 22 ms (4040) or 30 ms (8250) longer (computed).
++* Not on this board: analog video.
++* Open: the simulations, the first Quartus Prime Pro build and the first run on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Download precompiled binaries
+ Go to [releases](https://github.com/MiSTer-devel/PET2001_MiSTer/tree/master/releases) folder.

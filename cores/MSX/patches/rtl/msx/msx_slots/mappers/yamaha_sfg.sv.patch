@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/yamaha_sfg.sv b/rtl/msx/msx_slots/mappers/yamaha_sfg.sv
+index 6c7f0a1baa909fc0a08df215b1c3cd7f4a33df7f..7ea6a7fce330fa175bdbcbdb0ab8d7c0b74ec1b4 100644
+--- a/rtl/msx/msx_slots/mappers/yamaha_sfg.sv
++++ b/rtl/msx/msx_slots/mappers/yamaha_sfg.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_yamaha_sfg (
+     cpu_bus_if.device_mp    cpu_bus,       // Interface for CPU communication
+     input  MSX::block_info_t block_info,    // Active block (slot layout entry)

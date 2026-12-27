@@ -1,0 +1,277 @@
+diff --git a/Enterprise.sv b/Enterprise.sv
+index fd50ee52a53f518347ab01585e4f0e0af7cd6931..6eda36fcce48afadf55b01ac269220eb86644c14 100644
+--- a/Enterprise.sv
++++ b/Enterprise.sv
+@@ -1,4 +1,6 @@
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ //-------------------------------------------------------------------------------------------------
+ //  Elan Enterprise MiSTer board adapter
+ //-------------------------------------------------------------------------------------------------
+@@ -24,6 +26,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -177,11 +182,32 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire[127:0] status;
++wire        clock56, clock32, sdramck, locked, locked32;
++wire        power, reset;
++wire        tape, tapeLed;
++wire[  8:0] left, right;
++wire        fddPrep, fddCe, fddIo, fddRd, fddWr;
++wire[  1:0] fddA;
++wire[  7:0] fddD10, fddD18;
++wire        sdvCs, sdvCk, sdvMosi, sdvMiso;
++wire        iniIo, ready;
++wire[  1:0] scale;
++reg [  9:0] vcrop;
++reg         en1080p;
++wire        vcrop_en;
++wire[ 21:0] gamma_bus;
++`endif
+ ///////// Default values for ports not used in this core /////////
+ 
++`ifndef MISTER_DE25
+ assign ADC_BUS  = 'Z;
++`endif
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+@@ -212,7 +238,11 @@ wire [1:0] ar = status[5:4];
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Enterprise;", `SYS_LW_CAPS ";",
++`else
+ 	"Enterprise;;",
++`endif
+ 
+ 	"SC0,VHD,Mount SD;",
+ 	"S1,IMGDSK,Mount A:;",
+@@ -242,7 +272,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire[  1:0] buttons;
++`ifndef MISTER_DE25
+ wire[127:0] status;
++`endif
+ 
+ wire[ 10:0] ps2_key;
+ wire[ 24:0] ps2_mouse;
+@@ -288,7 +320,11 @@ hps_io #(.CONF_STR(CONF_STR),.VDNUM(2)) hps_io
+ 
+ 	.ioctl_download(romIo),
+ 	.ioctl_index(romIx),
++`ifdef MISTER_DE25
++	.ioctl_wait(romIo && iniIo),            // the start-up copy has the SDRAM; iniIo is 1 until it is ready
++`else
+ 	.ioctl_wait(!power && !ready && iniIo),
++`endif
+ 	.ioctl_addr(romA),
+ 	.ioctl_dout(romD),
+ 	.ioctl_wr(romW),
+@@ -338,7 +374,9 @@ wire fddDrq;
+ wire fddIrq;
+ wire fddRdy;
+ wire fddDchg;
++`ifndef MISTER_DE25
+ wire fddPrep;
++`endif
+ wire fddDgRs = ~fddD18[6];
+ wire fddSide = fddD18[4];
+ wire[7:0] fddQ;
+@@ -370,7 +408,11 @@ wd17xx fdd0
+ 	.sd_wr              (sd_wr[1]),
+ 	.sd_ack             (sd_ack[1]),
+ 	.sd_lba             (sd_lba[1]),
++`ifdef MISTER_DE25
++	.sd_buff_addr       (sd_buff_addr[8:0]),
++`else
+ 	.sd_buff_addr       (sd_buff_addr),
++`endif
+ 	.sd_buff_din        (sd_buff_din[1]),
+ 	.sd_buff_dout       (sd_buff_dout),
+ 	.sd_buff_wr         (sd_buff_wr),
+@@ -380,6 +422,22 @@ wd17xx fdd0
+ 
+ assign CLK_VIDEO = clock56;
+ 
++`ifdef MISTER_DE25
++`ifdef EP_TAPE_ADC
++ltc2308_tape ltc2308_tape
++(
++  .reset  (1'b0   ),
++  .clk    (clock32),
++  .ADC_BUS(ADC_BUS),
++  .dout   (tape   ),
++  .active (tapeLed)
++);
++`else
++// a silent tape until the framework reads this board's ADC (de25/NOTES.md, "Tape input")
++assign ADC_BUS = 'Z;
++assign { tape, tapeLed } = 2'b00;
++`endif
++`else
+ wire tape, tapeLed;
+ ltc2308_tape ltc2308_tape
+ (
+@@ -388,13 +446,26 @@ ltc2308_tape ltc2308_tape
+   .dout   (tape   ),
+   .active (tapeLed)
+ );
++`endif
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++wire sdramph;
++pll pll(.refclk(PLL_REFCLK), .rst(PLL_REFRST), .clk_fab(CLK_50M), .outclk_0(clock56), .locked(locked));
++pll32 pll32(.refclk(CLK_50M), .rst(1'b0), .outclk_0(clock32), .outclk_1(sdramck), .outclk_2(sdramph), .locked(locked32));
++de25_sdram_clk sdram_clk(.clk(sdramph), .SDRAM_CLK(SDRAM_CLK));
++
++// RESET restarts the SDRAM and the ROM copy, not the PLLs: hps_io runs on clock32. All three are asynchronous here
++reg[1:0] pwr_s = 2'b00;
++always @(posedge clock32) pwr_s <= { pwr_s[0], locked32 & locked & ~RESET };
++assign power = pwr_s[1];
++`else
+ wire clock56, clock32, sdramck, locked ,locked32;
+ pll pll(CLK_50M, RESET,clock56, locked);
+ pll32 pll32(CLK_50M, RESET ,clock32, sdramck, SDRAM_CLK, locked32);
+ wire power = locked32 & locked;
++`endif
+ //-------------------------------------------------------------------------------------------------
+ 
+ reg ps2k10d;
+@@ -498,7 +569,16 @@ wire [7:0] final_code = inj_strb ? inj_code : code;
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// one flop drives the asynchronous clears; the forced refresh stops at rsr[0], before the CPU starts (de25/NOTES.md, "SDRAM")
++reg[3:0] rsr = 4'd0;
++always @(posedge clock32)
++	if(power && ready && F9 && !romIo && !status[0] && !buttons[1] && !inj_reset) rsr <= { rsr[2:0], 1'b1 };
++	else rsr <= 4'd0;
++assign reset = rsr[3];
++`else
+ wire reset = power && ready && F9 && !romIo && !RESET && !status[0] && !buttons[1] && !inj_reset;
++`endif
+ wire[1:0] speed = status[8:7];
+ 
+ wire cecpu;
+@@ -521,9 +601,12 @@ wire[2:0] r;
+ wire[2:0] g;
+ wire[1:0] b;
+ 
++`ifndef MISTER_DE25
+ wire[8:0] left;
+ wire[8:0] right;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire      fddCe;
+ wire      fddIo;
+ wire      fddRd;
+@@ -531,13 +614,16 @@ wire      fddWr;
+ wire[1:0] fddA;
+ wire[7:0] fddD10;
+ wire[7:0] fddD18;
++`endif
+ wire[7:0] fddQ10 = fddImg ? fddQ : 8'hFF;
+ wire[7:0] fddQ18 = fddImg ? { fddDrq, fddDchg, 4'b1111, fddIrq, fddRdy } : 8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire sdvCs;
+ wire sdvCk;
+ wire sdvMosi;
+ wire sdvMiso;
++`endif
+ 
+ ep ep
+ (
+@@ -613,7 +699,11 @@ wire rom = memP2 <= romP;
+ reg[18:0] ic;
+ always @(posedge clock32, negedge ready) if(!ready) ic <= 1'd0; else if(cecpu) if(iniIo) ic <= ic+1'd1;
+ 
++`ifdef MISTER_DE25
++assign     iniIo = !ic[18];
++`else
+ wire       iniIo = !ic[18];
++`endif
+ wire[16:0] iniA  = ic[17:1];
+ wire[ 7:0] iniD;
+ wire       iniW  = ic[0];
+@@ -621,7 +711,9 @@ wire       iniW  = ic[0];
+ rom #(128) rom8(clock32, iniA, iniD);
+ dprs #(64) dpr(clock56, memA1, memQ1, clock32, memA2[15:0], memD2, memW2 && vmm);
+ 
++`ifndef MISTER_DE25
+ wire ready;
++`endif
+ wire sdrRf = iniIo ? 1'b1 : rfsh;
+ wire sdrRd = iniIo ? 1'b0 : memR2 && (ram || rom);
+ wire sdrWr = iniIo ? iniW : romIo ? romW : memW2 && (ram || (memP2 == 8'h07 && memA2[13]));
+@@ -630,11 +722,18 @@ wire[24:0] sdrA = { 3'd0, iniIo ? { 5'd0, iniA } : romIo ? romA[21:0] : memA2 };
+ wire[15:0] sdrD = { 8'd0, iniIo ? iniD : romIo ? romD : memD2 };
+ wire[15:0] sdrQ;
+ 
++`ifdef MISTER_DE25
++// refresh while the CPU cannot ask for it; not in the last 8 counts of the copy, whose writes must not wait
++wire refen = (iniIo && !(&ic[17:3])) || !rsr[0];
++`endif
+ sdram sdram
+ (
+ 	.clock  (sdramck),
+ 	.reset  (power  ),
+ 	.ready  (ready  ),
++`ifdef MISTER_DE25
++	.refen  (refen  ),
++`endif
+ 	.rfsh   (sdrRf  ),
+ 	.rd     (sdrRd  ),
+ 	.wr     (sdrWr  ),
+@@ -650,10 +749,15 @@ sdram sdram
+ 	.dramBA (SDRAM_BA  ),
+ 	.dramA  (SDRAM_A   )
+ );
++`ifdef MISTER_DE25
++assign scale = status[16:15];
++reg [1:0] wide;
++`else
+ wire [1:0] scale = status[16:15];
+ reg [9:0] vcrop;
+ reg [1:0] wide;
+ reg en1080p;
++`endif
+ 
+ always @(posedge CLK_VIDEO) begin
+ 	en1080p <= (HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080);
+@@ -679,8 +783,12 @@ always @(posedge CLK_VIDEO) if (ce_pix) begin
+ 	vbl <= VBlank;
+ 
+ end
++`ifdef MISTER_DE25
++assign vcrop_en = en1080p ? |status[29:28] : status[28];
++`else
+ wire [21:0] gamma_bus;
+ wire vcrop_en = en1080p ? |status[29:28] : status[28];
++`endif
+ wire vga_de;
+ video_freak video_freak
+ (

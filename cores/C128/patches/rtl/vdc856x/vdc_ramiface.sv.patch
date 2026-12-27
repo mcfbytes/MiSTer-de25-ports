@@ -1,0 +1,54 @@
+diff --git a/rtl/vdc856x/vdc_ramiface.sv b/rtl/vdc856x/vdc_ramiface.sv
+index 72b37608bda56c73ffd84acfdbb3a691c4a1605b..9c76c54aa63e50aafbb3be20f9f3301fb0cf74c2 100644
+--- a/rtl/vdc856x/vdc_ramiface.sv
++++ b/rtl/vdc856x/vdc_ramiface.sv
+@@ -44,10 +44,17 @@ module vdc_ramiface #(
+ 	input    [2:0] reg_cb,    // character start address
+ 	input    [3:0] reg_drr,   // dynamic refresh count
+ 
++`ifdef MISTER_DE25
++	output reg [15:0] reg_ua,    // update address
++	output reg [7:0] reg_wc,    // word count
++	output reg [7:0] reg_da,    // data
++	output reg [15:0] reg_ba,    // block start address
++`else
+ 	output  [15:0] reg_ua,    // update address
+ 	output   [7:0] reg_wc,    // word count
+ 	output   [7:0] reg_da,    // data
+ 	output  [15:0] reg_ba,    // block start address
++`endif
+ 
+ 	input          fetchFrame,
+ 	input          fetchLine,
+@@ -58,11 +65,19 @@ module vdc_ramiface #(
+ 	input    [7:0] col,
+ 	input    [4:0] line,
+ 
++`ifdef MISTER_DE25
++	output reg     busy,
++	output reg     rowbuf = 0,                 // buffer containing current screen info
++	output reg [7:0] attrbuf[2][S_LATCH_WIDTH], // latch for attributes for current and next row
++	output reg [7:0] charbuf[C_LATCH_WIDTH],   // character data for current col
++	output reg [15:0] dispaddr
++`else
+ 	output    wire busy,
+ 	output         rowbuf,                     // buffer containing current screen info
+ 	output   [7:0] attrbuf[2][S_LATCH_WIDTH],  // latch for attributes for current and next row
+ 	output   [7:0] charbuf[C_LATCH_WIDTH],     // character data for current col
+ 	output  [15:0] dispaddr
++`endif
+ );
+ 
+ reg [7:0] scrnbuf[2][S_LATCH_WIDTH];  // screen codes for current and next row
+@@ -77,7 +92,11 @@ reg        ram_rd;
+ reg        ram_we;
+ reg [15:0] ram_addr;
+ reg  [7:0] ram_di;
++`ifdef MISTER_DE25
++wire [7:0] ram_do;
++`else
+ reg  [7:0] ram_do;
++`endif
+ 
+ function [RAM_ADDR_BITS-1:0] shuffleAddr;
+ 	input [15:0] addr;

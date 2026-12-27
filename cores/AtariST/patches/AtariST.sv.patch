@@ -1,0 +1,1112 @@
+diff --git a/AtariST.sv b/AtariST.sv
+index 72176d0523bdc66c540b639908b3735e303647c2..e09357fb25d543744ba975c8ab947ed970acbe8e 100644
+--- a/AtariST.sv
++++ b/AtariST.sv
+@@ -23,18 +23,32 @@
+ 
+ module emu
+ (
+-	`include "sys/emu_ports.vh"
++	`include "sys/emu_ports.vh"
+ );
+ 
+ assign ADC_BUS  = 'Z;
+ 
+ assign UART_DTR = UART_DSR;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire uart;
++wire        usart_so, usart_rts;
++`endif
+ assign UART_RTS = uart ? usart_rts : UART_CTS;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire mt32_use;
++wire       midi_tx;
++`endif
+ assign UART_TXD = uart ? usart_so  : (midi_tx & ~mt32_use) ;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ assign AUDIO_MIX = 0;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [1:0] floppy_sel;
++`endif
+ assign LED_USER  = ~&floppy_sel;
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+@@ -46,15 +60,30 @@ assign HDMI_FREEZE = 0;
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [63:0] status;
++`endif
+ wire       vcrop_en = status[42];
+ wire       no_border = status[45];
+ reg        en216p;
+ reg  [4:0] voff;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        forced_scandoubler;
++wire [1:0] scanlines;
++wire        cmpcs_n, latch, de, blank_n, rdat_n, wdat_n, dcyc_n, sreq, sload_n, mono;
++reg       viking_active;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= (HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scanlines && !mono && !viking_active;
+ end
+ 
+ wire vga_de;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [1:0] ar;
++`endif
+ video_freak video_freak
+ (
+ 	.*,
+@@ -69,24 +98,49 @@ video_freak video_freak
+ ///////////////////////  CLOCK/RESET  ///////////////////////////////////
+ 
+ wire pll_locked;
++`ifdef MISTER_DE25
++wire clk_96, clk_32, clk_sdram; // clk_2 is an enable of clk_32 here: ikbd_en_r, ikbd_en_f
++`else
+ wire clk_128, clk_96, clk_32, clk_2;
++`endif
+ 
+ pll pll
+ (
++`ifdef MISTER_DE25
++	.refclk     (PLL_UPCLK), // de25/core_up: pll_up's 37.7 MHz
++	.rst        (1'b0),
++	.clk_fab    (CLK_50M),
++	.permit_cal (PLL_UPLOCKED),
++	.outclk_0   (clk_96),
++	.outclk_1   (clk_32),
++	.outclk_2   (clk_sdram),
++`else
+ 	.refclk   (CLK_50M),
+ 	.outclk_0 (clk_96),
+ 	.outclk_1 (clk_32),
+ 	.outclk_2 (clk_2),
++`endif
+ 	.locked   (pll_locked)
+ );
+ 
++`ifdef MISTER_DE25
++// locked is asynchronous and init drives asynchronous resets: two flops into clk_32
++reg [1:0] init_sr = 2'b11;
++always @(posedge clk_32) init_sr <= {init_sr[0], ~pll_locked | RESET};
++wire init = init_sr[1];
++`else
+ wire init = ~pll_locked | RESET;
++`endif
+ 
+ ////////////////////////////  HPS I/O  //////////////////////////////////
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"AtariST;", `SYS_LW_CAPS "UART19200:9600:4800:2400:1200,MIDI;",
++`else
+ 	"AtariST;UART19200:9600:4800:2400:1200,MIDI;",
++`endif
+ 	"J,A,B,C,Option,Pause,#,*,0,1,2,3,4/L,5,6/R,7/Z,8/Y,9/X;",
+ 	"jn,A,B,X,Select,Start,,,,,,,L,,R;",
+ 	"I,",
+@@ -108,8 +162,12 @@ parameter CONF_STR = {
+ };
+ 
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
+ wire [31:0] sd_lba;
+ wire  [1:0] sd_rd;
+ wire  [1:0] sd_wr;
+@@ -136,8 +194,29 @@ wire  [7:0] ps2_mouse_ext;
+ wire [21:0] gamma_bus;
+ 
+ wire  [7:0] uart_mode;
++`ifdef MISTER_DE25
++assign uart = (uart_mode < 3);
++`else
+ wire        uart = (uart_mode < 3);
+-
++`endif
++
++`ifdef MISTER_DE25
++// a word waits until the SDRAM port has taken it (de25/NOTES.md, "Downloads")
++reg  dio_data_in_strobe_uio = 1'b0, dio_data_in_strobe_uioD = 1'b0;
++wire dio_pend = dio_data_in_strobe_uio ^ dio_data_in_strobe_uioD;
++wire sdram_ready;
++wire ioctl_wait = dio_pend | ~sdram_ready;
++
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [35:0] EXT_BUS;
++wire mt32_available;
++wire [4:0] mt32_cfg;
++reg [7:0] info;
++reg       info_req = 0;
++wire mde60;
++`endif
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ (
+ 	.clk_sys(clk_32),
+@@ -165,6 +244,9 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ 	.ioctl_dout(ioctl_dout),
+ 	.ioctl_wr(ioctl_wr),
+ 	.ioctl_download(ioctl_download),
++`ifdef MISTER_DE25
++	.ioctl_wait(ioctl_wait),
++`endif
+ 	.ioctl_index(ioctl_index),
+ 
+ 	.sd_lba('{sd_lba,sd_lba}),
+@@ -186,7 +268,9 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ 	.EXT_BUS(EXT_BUS)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [35:0] EXT_BUS;
++`endif
+ wire        dio_data_in_strobe;
+ wire [15:0] dio_data_in_reg;
+ wire        dio_data_out_strobe;
+@@ -219,11 +303,25 @@ hps_ext hps_ext
+ reg        dio_download;
+ reg [24:1] dio_data_addr;
+ reg [15:0] dio_data;
++`ifdef MISTER_DE25
++reg        ioctl_download_d = 1'b0;
++reg  [2:0] dio_hold = 3'd0;
++`else
+ reg        dio_data_in_strobe_uio;
++`endif
+ always @(posedge clk_32) begin
+ 	
++`ifdef MISTER_DE25
++	// held until the last word is written: upstream drops it one clock after ioctl_download
++	if (ioctl_download | dio_pend) dio_hold <= 3'd7;
++	else if (dio_hold != 0) dio_hold <= dio_hold - 1'd1;
++	dio_download <= ioctl_download | dio_pend | (dio_hold != 0);
++	ioctl_download_d <= ioctl_download;
++	if(~ioctl_download_d & ioctl_download) begin
++`else
+ 	dio_download <= ioctl_download;
+ 	if(~dio_download & ioctl_download) begin
++`endif
+ 		case(ioctl_index[4:0])
+ 			0: dio_data_addr <= (24'he00000 - 2'd2) >> 1; // TOS 256k
+ 			1: dio_data_addr <= (24'hfc0000 - 2'd2) >> 1; // TOS 192k
+@@ -256,10 +354,21 @@ reg       hblank_gen, vblank_gen;
+ reg [2:0] mode;
+ reg  [2:0] ce_sr;
+ reg [10:0] nb_cnt;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [1:0] ce_div;
++`endif
+ wire [11:0] nb_hmin   = (mode[0] ? 12'd364 : 12'd348) - ((ce_div == 2'd1) ? 12'd2 : 12'd0);
+ wire [11:0] nb_vstart = mode[0] ? 12'd66 : 12'd37;
+ wire        nb_next   = (ce_div == 2'd3) ? ce_sr[2] : (ce_div == 2'd1) ? ce_sr[0] : 1'b1;
+ reg       vsync_n_l, hsync_n_l;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire narrow_brd;
++wire        hsync_n, vsync_n;
++wire pal;
++wire       ce_pix;
++`endif
+ always @(posedge clk_32) begin
+ 	reg  [11:0] hcnt,vcnt;
+ 	
+@@ -308,6 +417,10 @@ end
+ wire hs_sd,vs_sd,hbl_sd,vbl_sd;
+ wire [3:0] r_sd,g_sd,b_sd;
+ wire sd_ena = (forced_scandoubler || scanlines) && ~mode[1];
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [ 3:0] r, g, b;
++`endif
+ linedoubler linedoubler
+ (
+ 	.clk_sys(clk_32),
+@@ -362,6 +475,11 @@ reg [3:0] stvid_r, stvid_g, stvid_b;
+ reg       stvid_hs, stvid_vs, stvid_hbl, stvid_vbl;
+ reg       stvid_ce;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire viking_hs, viking_vs, viking_hbl, viking_vbl;
++wire viking_pix;
++`endif
+ always @(posedge clk_96) begin
+ 	reg [1:0] div;
+ 
+@@ -399,6 +517,11 @@ wire   [7:0] R   = {stvid_r, stvid_r};
+ wire   [7:0] G   = {stvid_g, stvid_g};
+ wire   [7:0] B   = {stvid_b, stvid_b};
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
++wire mt32_lcd;
++`endif
+ gamma_fast gamma
+ (
+ 	.clk_vid(CLK_VIDEO),
+@@ -421,6 +544,11 @@ gamma_fast gamma
+ /* ------------------------------------------------------------------------------ */
+ 
+ reg [15:0] aud_l, aud_r;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [15:0] audio_mix_l;
++wire [15:0] audio_mix_r;
++`endif
+ always @(posedge CLK_AUDIO) begin
+ 	reg [15:0] old_l0, old_l1, old_r0, old_r1;
+ 	
+@@ -434,6 +562,11 @@ always @(posedge CLK_AUDIO) begin
+ end
+ 
+ reg [15:0] out_l, out_r;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [15:0] mt32_i2s_r, mt32_i2s_l;
++wire mt32_mute;
++`endif
+ always @(posedge CLK_AUDIO) begin
+ 	reg [16:0] tmp_l, tmp_r;
+ 
+@@ -451,6 +584,10 @@ assign AUDIO_R = out_r;
+ 
+ ////////////////////////////  MT32pi  ////////////////////////////////// 
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg reset;
++`endif
+ wire        mt32_reset    = status[32] | reset;
+ wire        mt32_disable  = status[33];
+ wire        mt32_mode_req = status[34];
+@@ -458,16 +595,34 @@ wire  [1:0] mt32_rom_req  = status[36:35];
+ wire  [7:0] mt32_sf_req   = status[39:37];
+ wire  [1:0] mt32_info     = status[41:40];
+ 
++`ifndef MISTER_DE25
+ wire [15:0] mt32_i2s_r, mt32_i2s_l;
++`endif
+ wire  [7:0] mt32_mode, mt32_rom, mt32_sf;
++`ifndef MISTER_DE25
+ wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
++`endif
+ wire        midi_rx;
+ 
+ wire mt32_newmode;
++`ifndef MISTER_DE25
+ wire mt32_available;
++`endif
++`ifdef MISTER_DE25
++assign mt32_use = mt32_available & ~mt32_disable;
++`else
+ wire mt32_use  = mt32_available & ~mt32_disable;
++`endif
++`ifdef MISTER_DE25
++assign mt32_mute = mt32_available &  mt32_disable;
++`else
+ wire mt32_mute = mt32_available &  mt32_disable;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg mt32_ce_pix;
++`endif
+ mt32pi mt32pi
+ (
+ 	.*,
+@@ -476,8 +631,13 @@ mt32pi mt32pi
+ 	.midi_tx(midi_tx | mt32_mute)
+ );
+ 
++`ifdef MISTER_DE25
++assign mt32_cfg = (mt32_mode == 'hA2) ? {mt32_sf[2:0],  2'b10} :
++                       (mt32_mode == 'hA1) ? {mt32_rom[1:0], 2'b01} : 5'd0;
++`else
+ wire  [4:0] mt32_cfg = (mt32_mode == 'hA2) ? {mt32_sf[2:0],  2'b10} :
+                        (mt32_mode == 'hA1) ? {mt32_rom[1:0], 2'b01} : 5'd0;
++`endif
+ 
+ reg mt32_lcd_on;
+ always @(posedge CLK_VIDEO) begin
+@@ -498,9 +658,15 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign mt32_lcd = mt32_lcd_on & mt32_lcd_en;
++`else
+ wire mt32_lcd = mt32_lcd_on & mt32_lcd_en;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg mt32_ce_pix;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	reg [1:0] div;
+ 
+@@ -514,8 +680,16 @@ end
+ 
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ reg [7:0] info;
++`endif
++`ifndef MISTER_DE25
+ reg       info_req = 0;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire joy_port_ste;
++`endif
+ always @(posedge clk_32) begin
+ 	reg old_mode;
+ 	reg old_mt32mode;
+@@ -546,23 +720,57 @@ wire       MEM14M        = (status[3:1] == 3'd5);
+ wire [1:0] fdc_wp        = status[7:6];
+ wire       mono_monitor  = status[8];
+ wire [8:0] acsi_enable   = status[17:10];
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire ste;
++`endif
+ wire       blitter_en    = (status[19] || ste);
++`ifdef MISTER_DE25
++assign scanlines = status[21:20];
++`else
+ wire [1:0] scanlines     = status[21:20];
++`endif
+ wire       psg_stereo    = status[22];
++`ifdef MISTER_DE25
++assign ste = status[23] || status[24];
++`else
+ wire       ste           = status[23] || status[24];
++`endif
+ wire       mste          = status[24];
+ wire       steroids      = status[23] && status[24];  // a STE on steroids
+ wire       cubase_enable = status[25];
+ wire       viking_en     = status[28];
++`ifdef MISTER_DE25
++assign narrow_brd = status[29];
++`else
+ wire       narrow_brd    = status[29];
++`endif
++`ifdef MISTER_DE25
++assign mde60 = status[30];
++`else
+ wire       mde60         = status[30];
++`endif
++`ifdef MISTER_DE25
++assign ar = {status[31],status[9]};
++`else
+ wire [1:0] ar            = {status[31],status[9]};
++`endif
+ 
+ // synchronized reset signal
++`ifndef MISTER_DE25
+ reg reset;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        mhz8, mhz8_en1, mhz8_en2;
++`endif
+ always @(posedge clk_32) begin
+ 	reg m8_en;
++`ifdef MISTER_DE25
++	reg [7:0] cnt; // starts at 0: sdram_ready is low at power-up
++`else
+ 	reg [7:0] cnt = 0;
++`endif
+ 
+ 	m8_en <= mhz8_en1;
+ 	if(m8_en) reset <= 0;
+@@ -571,19 +779,46 @@ always @(posedge clk_32) begin
+ 		reset <= 1;
+ 		cnt <= cnt + 1'd1;
+ 	end
++`ifdef MISTER_DE25
++	if(RESET | buttons[1] | status[0] | ~sdram_ready) cnt <= 0;
++`else
+ 	if(RESET | buttons[1] | status[0]) cnt <= 0;
++`endif
+ end
+ 
+ reg peripheral_reset;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        cpu_reset_n_o;
++`endif
+ always @(posedge clk_32) peripheral_reset <= reset | ~cpu_reset_n_o;
+ 
+ reg ikbd_reset;
++`ifdef MISTER_DE25
++// clk_2's edges as enables of clk_32, half a clk_2 (8 clk_32) apart
++reg [3:0] ikbd_ph = 4'd0;
++reg       ikbd_en_r = 1'b0, ikbd_en_f = 1'b0;
++always @(posedge clk_32) begin
++	ikbd_ph   <= ikbd_ph + 1'd1;
++	ikbd_en_r <= (ikbd_ph == 4'd0);
++	ikbd_en_f <= (ikbd_ph == 4'd8);
++	if (ikbd_en_r) ikbd_reset <= reset | ~cpu_reset_n_o;
++end
++`else
+ always @(posedge clk_2) ikbd_reset <= reset | ~cpu_reset_n_o;
++`endif
+ 
+ // MCU signals
++`ifdef MISTER_DE25
++wire        mhz4, mhz4_en, clk16;
++wire        clk16_en = ~clk16;
++`else
+ wire        mhz4, mhz4_en, clk16, clk16_en = ~clk16;
++`endif
+ wire        mcu_dtack_n;
++`ifndef MISTER_DE25
+ wire        hsync_n, vsync_n;
++`endif
+ wire        rom0_n, rom1_n, rom2_n, rom3_n, rom4_n, rom5_n, rom6_n, romp_n;
+ wire        ras0_n, ras1_n;
+ wire        mfpint_n, mfpcs_n, mfpiack_n;
+@@ -602,19 +837,48 @@ wire        rdy_o, rdy_i, mcu_bg_n, mcu_br_n, mcu_bgack_n;
+ wire  [1:0] bus_cycle;
+ 
+ // for other peripherals
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire fc0;
++wire fc1;
++wire fc2;
++wire as_n;
++wire [23:1] mbus_a;
++`endif
+ wire        iodevice = ~as_n & fc2 & (fc0 ^ fc1) & mbus_a[23:16] == 8'hff;
+ 
+ // CPU signals
++`ifndef MISTER_DE25
+ wire        mhz8, mhz8_en1, mhz8_en2;
++`endif
+ wire        berr_n;
+ wire        ipl0_n, ipl1_n, ipl2_n;
+ wire        cpu_fc0, cpu_fc1, cpu_fc2;
+ wire        cpu_as_n, cpu_rw, cpu_uds_n, cpu_lds_n, vma_n, vpa_n, cpu_E;
++`ifndef MISTER_DE25
+ wire        cpu_reset_n_o;
++`endif
+ wire [15:0] cpu_din, cpu_dout;
+ wire [23:1] cpu_a;
+ 
+ wire        rom_n = rom0_n & rom1_n & rom2_n & rom3_n & rom4_n & rom5_n & rom6_n & romp_n;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [15:0] shifter_dout;
++wire  [7:0] mfp_data_out;
++wire [7:0] kbd_acia_data_out;
++wire [7:0] midi_acia_data_out;
++wire [7:0] snd_data_out;
++wire mste_ctrl_sel;
++wire [7:0] mste_ctrl_data_out;
++wire        blitter_sel;
++wire [15:0] blitter_data_out;
++wire [15:0] ste_joy_in;
++wire  [3:0] ste_buttons;
++wire [15:0] dma_data_out;
++wire [7:0] cubase_dout;
++wire [15:0] rom_data_out;
++`endif
+ assign      cpu_din = 
+               ~fcs_n ? dma_data_out :
+               blitter_sel ? blitter_data_out :
+@@ -630,10 +894,16 @@ assign      cpu_din =
+               mcu_dout;
+ 
+ // Shifter signals
++`ifndef MISTER_DE25
+ wire        cmpcs_n, latch, de, blank_n, rdat_n, wdat_n, dcyc_n, sreq, sload_n, mono;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] shifter_dout;
++`endif
+ wire [ 7:0] dma_snd_l, dma_snd_r;
++`ifndef MISTER_DE25
+ wire [ 3:0] r, g, b;
++`endif
+ 
+ // RAM signals
+ wire [23:1] ram_a;
+@@ -641,14 +911,55 @@ wire        ram_uds, ram_lds, ram_we_n;
+ wire [15:0] ram_din;
+ 
+ // combined bus signals
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        blitter_fc0, blitter_fc1, blitter_fc2; // driven once, below
++wire        blitter_has_bus;
++`endif
++`ifdef MISTER_DE25
++assign fc0 = blitter_has_bus ? blitter_fc0 : cpu_fc0;
++`else
+ wire        fc0 = blitter_has_bus ? blitter_fc0 : cpu_fc0;
++`endif
++`ifdef MISTER_DE25
++assign fc1 = blitter_has_bus ? blitter_fc1 : cpu_fc1;
++`else
+ wire        fc1 = blitter_has_bus ? blitter_fc1 : cpu_fc1;
++`endif
++`ifdef MISTER_DE25
++assign fc2 = blitter_has_bus ? blitter_fc2 : cpu_fc2;
++`else
+ wire        fc2 = blitter_has_bus ? blitter_fc2 : cpu_fc2;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        blitter_as_n;
++`endif
++`ifdef MISTER_DE25
++assign as_n = blitter_has_bus ? blitter_as_n : cpu_as_n;
++`else
+ wire        as_n = blitter_has_bus ? blitter_as_n : cpu_as_n;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        blitter_rw_n;
++`endif
+ wire        rw = blitter_has_bus ? blitter_rw_n : cpu_rw;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        blitter_ds_n;
++`endif
+ wire        uds_n = blitter_has_bus ? blitter_ds_n : cpu_uds_n;
+ wire        lds_n = blitter_has_bus ? blitter_ds_n : cpu_lds_n;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [23:1] blitter_addr;
++`endif
++`ifdef MISTER_DE25
++assign mbus_a = blitter_has_bus ? blitter_addr : cpu_a;
++`else
+ wire [23:1] mbus_a = blitter_has_bus ? blitter_addr : cpu_a;
++`endif
+ // dout from the current bus master - TODO: merge with cpu_din after adding output enables to GSTMCU
+ wire [15:0] mbus_dout = !rdat_n ? shifter_dout :
+                         !rom_n   ? rom_data_out :
+@@ -656,13 +967,29 @@ wire [15:0] mbus_dout = !rdat_n ? shifter_dout :
+                         ~rdy_i ? dma_data_out :
+                         cpu_dout;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire mcu_dtack_n_adj;
++wire        mfp_dtack;
++wire vme_sel;
++wire        blitter_dtack_n;
++`endif
+ wire        dtack_n = mcu_dtack_n_adj & ~mfp_dtack & ~mste_ctrl_sel & ~vme_sel & blitter_dtack_n;
+ 
+ /* ------------------------------------------------------------------------------ */
+ /* ------------------------------ GSTMCU + Shifter ------------------------------ */
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ wire pal;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire viking_enable;
++reg         turbo_bus;
++wire        blitter_br_n;
++reg tos192k = 1'b0;
++`endif
+ gstmcu gstmcu (
+ 	.clk32      ( clk_32 ),
+ 	.resb       ( ~reset ),
+@@ -754,8 +1081,16 @@ gstmcu gstmcu (
+ 	.bus_cycle     ( bus_cycle )
+ );
+ 
++`ifndef MISTER_DE25
+ wire       ce_pix;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] ce_div;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [15:0] ram_data_out;
++`endif
+ gstshifter gstshifter (
+ 	.clk32      ( clk_32 ),
+ 	.ste        ( ste ),
+@@ -796,14 +1131,20 @@ gstshifter gstshifter (
+ // viking/sm194 is enabled and max 8MB memory may be enabled. In steroids mode
+ // video memory is moved to $e80000 and all stram up to 14MB may be used
+ wire viking_mem_ok = MEM512K || MEM1M || MEM2M || MEM4M || MEM8M;
++`ifdef MISTER_DE25
++assign viking_enable = (viking_en && viking_mem_ok) || steroids;
++`else
+ wire viking_enable = (viking_en && viking_mem_ok) || steroids;
++`endif
+ 
+ // check for cpu access to 0xcxxxxx with viking enabled to switch video
+ // output once the driver loads. 256 accesses to the viking memory range
+ // are considered a valid sign that the driver is working. Without driver
+ // others may also probe that area which is why we want to see 256 accesses
+ reg [7:0] viking_in_use;
++`ifndef MISTER_DE25
+ reg       viking_active;
++`endif
+ 
+ always @(posedge clk_32) begin
+ 	if(reset) begin
+@@ -819,12 +1160,21 @@ always @(posedge clk_32) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire viking_hs, viking_vs, viking_hbl, viking_vbl;
++`endif
++`ifndef MISTER_DE25
+ wire viking_pix;
++`endif
+ 
+ wire [23:1] viking_vaddr;
+ wire viking_read;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire viking_cycle;
++wire [63:0] ram_data_out64;
++`endif
+ viking viking (
+ 	.pclk      ( clk_96          ),
+ 	.himem     ( steroids        ),
+@@ -848,8 +1198,14 @@ viking viking (
+ /* ------------------------------------------------------------------------------ */
+ 
+ reg         use_16mhz;
++`ifndef MISTER_DE25
+ reg         turbo_bus;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire       enable_16mhz, enable_cache;
++`endif
+ always @(posedge clk_32)
+ 	if (mhz8_en1 & as_n) begin
+ 		use_16mhz <= (enable_16mhz | steroids);
+@@ -863,8 +1219,17 @@ wire        fx68_phi1 = use_16mhz ?  clk16_en : mhz8_en1;
+ wire        fx68_phi2 = use_16mhz ? ~clk16_en : mhz8_en2;
+ 
+ wire        shifter_cycle = (turbo_bus && (bus_cycle == 0 || bus_cycle == 3)) || (!turbo_bus && bus_cycle == 2);
++`ifdef MISTER_DE25
++assign mcu_dtack_n_adj = (use_16mhz & ~rom_n) ? (mcu_dtack_n | shifter_cycle) : mcu_dtack_n;
++`else
+ wire        mcu_dtack_n_adj = (use_16mhz & ~rom_n) ? (mcu_dtack_n | shifter_cycle) : mcu_dtack_n;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        blitter_bgack_n;
++wire        blitter_bg_n;
++`endif
+ fx68k fx68k (
+ 	.clk        ( clk_32     ),
+ 	.extReset   ( reset      ),
+@@ -902,12 +1267,21 @@ fx68k fx68k (
+ /* ------------------------------------ MFP ------------------------------------- */
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire       kbd_acia_irq;
++wire       midi_acia_irq;
++`endif
+ wire acia_irq = kbd_acia_irq || midi_acia_irq;
+ 
+ // the STE delays the xsirq by 1/250000 second before feeding it into timer_a
+ // 74ls164
+ wire      xsint = ~sint;
+ reg [7:0] xsint_delay;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg clk_2_en;
++`endif
+ always @(posedge clk_32 or negedge xsint) begin
+ 	if(!xsint) xsint_delay <= 8'h00;            // async reset
+ 	else if (clk_2_en) xsint_delay <= {xsint_delay[6:0], xsint};
+@@ -919,13 +1293,30 @@ wire xsint_delayed = xsint_delay[7];
+ wire mfp_io7 = mono_monitor ^ (ste?xsint:1'b0);
+ 
+ // inputs 1,2 and 6 are outputs from an MC1489 serial receiver
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire        blitter_irq_n;
++wire acsi_irq;
++wire       fdc_irq;
++`endif
+ wire  [7:0] mfp_gpio_in = {mfp_io7, 1'b1, !(acsi_irq | fdc_irq), !acia_irq, blitter_irq_n, UART_CTS, 1'b1, ~joy2[4]};
+ wire  [1:0] mfp_timer_in = {de, ste?xsint_delayed:1'b1};
++`ifndef MISTER_DE25
+ wire  [7:0] mfp_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire        mfp_dtack;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        usart_so, usart_rts;
++`endif
++`ifdef MISTER_DE25
++wire        mfp_int;
++wire        mfp_iack = ~mfpiack_n;
++`else
+ wire        mfp_int, mfp_iack = ~mfpiack_n;
++`endif
+ assign      mfpint_n = ~mfp_int;
+ 
+ mfp mfp (
+@@ -957,10 +1348,18 @@ mfp mfp (
+ /* ------------------------------------------------------------------------------ */
+ 
+ wire ikbd_tx, ikbd_rx;
++`ifndef MISTER_DE25
+ wire joy_port_ste;
++`endif
+ 
+ ikbd ikbd (
++`ifdef MISTER_DE25
++	.clk(clk_32),
++	.en_r(ikbd_en_r),
++	.en_f(ikbd_en_f),
++`else
+ 	.clk(clk_2),
++`endif
+ 	.res(ikbd_reset),
+ 
+ 	.ps2_key(ps2_key),
+@@ -979,8 +1378,12 @@ ikbd ikbd (
+ /* ------------------------------- keyboard ACIA -------------------------------- */
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ wire [7:0] kbd_acia_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire       kbd_acia_irq;
++`endif
+ 
+ acia kbd_acia (
+ 	// cpu interface
+@@ -1002,10 +1405,16 @@ acia kbd_acia (
+ /* --------------------------------- MIDI ACIA ---------------------------------- */
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ wire [7:0] midi_acia_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire       midi_acia_irq;
++`endif
+ wire       midi_out_strobe;
++`ifndef MISTER_DE25
+ wire       midi_tx;
++`endif
+ 
+ acia midi_acia (
+ 	// cpu interface
+@@ -1030,11 +1439,15 @@ acia midi_acia (
+ /* ------------------------------------ PSG ------------------------------------- */
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ wire [7:0] snd_data_out;
++`endif
+ wire [9:0] ym_audio_out_l;
+ wire [9:0] ym_audio_out_r;
+ 
++`ifndef MISTER_DE25
+ reg clk_2_en;
++`endif
+ always @(posedge clk_32) begin
+ 	reg [3:0] cnt;
+ 	clk_2_en <= (cnt == 0);
+@@ -1045,11 +1458,21 @@ end
+ // using the "gauntlet2 interface", fire of
+ // joystick 0 is connected to the mfp I0 (busy)
+ wire [7:0] port_b_in = { ~joy2[0], ~joy2[1], ~joy2[2], ~joy2[3],~joy3[0], ~joy3[1], ~joy3[2], ~joy3[3]};
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [7:0] port_a_out;
++`endif
+ wire [7:0] port_a_in = { port_a_out[7:6], ~joy3[4], port_a_out[4:0] };
++`ifndef MISTER_DE25
+ wire [7:0] port_a_out;
++`endif
+ wire [7:0] port_b_out;
+ wire       floppy_side = port_a_out[0];
++`ifdef MISTER_DE25
++assign floppy_sel = port_a_out[2:1];
++`else
+ wire [1:0] floppy_sel = port_a_out[2:1];
++`endif
+ assign     usart_rts = port_a_out[3];
+ 
+ ym2149 ym2149 (
+@@ -1070,8 +1493,16 @@ ym2149 ym2149 (
+ );
+ 
+ // audio output processing
++`ifdef MISTER_DE25
++assign audio_mix_l = {1'b0, ym_audio_out_l, ym_audio_out_l[9:5]} + {1'b0, dma_snd_l, dma_snd_l[7:1]};
++`else
+ wire [15:0] audio_mix_l = {1'b0, ym_audio_out_l, ym_audio_out_l[9:5]} + {1'b0, dma_snd_l, dma_snd_l[7:1]};
++`endif
++`ifdef MISTER_DE25
++assign audio_mix_r = {1'b0, ym_audio_out_r, ym_audio_out_r[9:5]} + {1'b0, dma_snd_r, dma_snd_r[7:1]};
++`else
+ wire [15:0] audio_mix_r = {1'b0, ym_audio_out_r, ym_audio_out_r[9:5]} + {1'b0, dma_snd_r, dma_snd_r[7:1]};
++`endif
+ 
+ /* ------------------------------------------------------------------------------ */
+ /* ------------------------------ Mega STe control ------------------------------ */
+@@ -1079,9 +1510,17 @@ wire [15:0] audio_mix_r = {1'b0, ym_audio_out_r, ym_audio_out_r[9:5]} + {1'b0, d
+ 
+ // mega ste cache controller 8 bit interface at $ff8e20 - $ff8e21
+ // STEroids mode does not have this config, it always runs full throttle
++`ifdef MISTER_DE25
++assign mste_ctrl_sel = !steroids && mste && iodevice && !lds_n && ({mbus_a[15:1], 1'd0} == 16'h8e20);
++`else
+ wire       mste_ctrl_sel = !steroids && mste && iodevice && !lds_n && ({mbus_a[15:1], 1'd0} == 16'h8e20);
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] mste_ctrl_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire       enable_16mhz, enable_cache;
++`endif
+ 
+ mste_ctrl mste_ctrl (
+ 	// cpu register interface
+@@ -1098,27 +1537,61 @@ mste_ctrl mste_ctrl (
+ 
+ // vme controller 8 bit interface at $ffff8e00 - $ffff8e0f
+ // (requierd to enable Mega STE cpu speed/cache control)
++`ifdef MISTER_DE25
++assign vme_sel = !steroids && mste && iodevice && ({mbus_a[15:4], 4'd0} == 16'h8e00);
++`else
+ wire vme_sel = !steroids && mste && iodevice && ({mbus_a[15:4], 4'd0} == 16'h8e00);
++`endif
+ 
+ /* ------------------------------------------------------------------------------ */
+ /* ---------------------------------- Blitter ----------------------------------- */
+ /* ------------------------------------------------------------------------------ */
++`ifndef MISTER_DE25
+ wire        blitter_irq_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_br_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_bgack_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_bg_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_sel;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] blitter_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        blitter_as_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_ds_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_rw_n;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_fc0 = 1'b1, blitter_fc1 = 1'b0, blitter_fc2 = 1'b1;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_dtack_n;
++`endif
++`ifndef MISTER_DE25
+ wire [23:1] blitter_addr;
++`endif
++`ifndef MISTER_DE25
+ wire        blitter_has_bus;
++`endif
+ 
++`ifdef MISTER_DE25
++blt_pkg::blt_clks Clks;
++`else
+ blt_clks Clks;
++`endif
+ 
+ assign Clks.clk = clk_32;
+ assign Clks.aRESETn = !peripheral_reset;
+@@ -1173,8 +1646,12 @@ assign { blitter_fc2, blitter_fc1, blitter_fc0} = 3'b101;
+ /* ---------------------------- STe controller ports ---------------------------- */
+ /* ------------------------------------------------------------------------------ */
+ 
++`ifndef MISTER_DE25
+ wire [15:0] ste_joy_in;
++`endif
++`ifndef MISTER_DE25
+ wire  [3:0] ste_buttons;
++`endif
+ reg   [7:0] ste_joy_out;
+ 
+ wire  [7:0] ste_joy_out_pins = joywe_n ? 8'hff : ste_joy_out;
+@@ -1202,10 +1679,23 @@ ste_joypad ste_joypad1 (
+ /* ------------------------------------------------------------------------------ */
+ 
+ wire dma_write, dma_read;
++`ifndef MISTER_DE25
+ wire [15:0] dma_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire acsi_irq;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire       fdc_drq;
++wire [1:0] fdc_addr;
++wire       fdc_sel;
++wire       fdc_rw;
++wire [7:0] fdc_din;
++wire [7:0] fdc_dout;
++`endif
+ dma dma (
+ 	// system interface
+ 	.clk          ( clk_32        ),
+@@ -1248,13 +1738,27 @@ dma dma (
+ 	.ram_din      ( shifter_dout )
+ );
+ 
++`ifndef MISTER_DE25
+ wire       fdc_irq;
++`endif
++`ifndef MISTER_DE25
+ wire       fdc_drq;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] fdc_addr;
++`endif
++`ifndef MISTER_DE25
+ wire       fdc_sel;
++`endif
++`ifndef MISTER_DE25
+ wire       fdc_rw;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] fdc_din;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] fdc_dout;
++`endif
+ 
+ // Some broken software selects both drives at the same time. On real hardware this
+ // only works if no second drive is present. In our setup the second drive is present
+@@ -1301,8 +1805,18 @@ fdc1772 #(.IMG_TYPE(1)) fdc1772 (
+ /* ------------------------------------------------------------------------------ */
+ wire        cubase3_d8;
+ wire  [7:0] cubase2_dout;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg         cubase_sel; // Cubase3/2 dongle
++`endif
++`ifdef MISTER_DE25
++assign cubase_dout = cubase_sel ? cubase2_dout : {7'h7f, cubase3_d8};
++`else
+ wire  [7:0] cubase_dout = cubase_sel ? cubase2_dout : {7'h7f, cubase3_d8};
++`endif
++`ifndef MISTER_DE25
+ reg         cubase_sel; // Cubase3/2 dongle
++`endif
+ reg         cubase_lock;
+ 
+ always @(posedge clk_32) begin
+@@ -1338,7 +1852,11 @@ cubase3_dongle cubase3_dongle (
+ 
+ wire cpu_precycle = (bus_cycle == 0);
+ wire cpu_cycle    = (bus_cycle == 1) || (bus_cycle == 2 && turbo_bus);
++`ifdef MISTER_DE25
++assign viking_cycle = (bus_cycle == 2 && !turbo_bus) || (bus_cycle == 3 && turbo_bus);
++`else
+ wire viking_cycle = (bus_cycle == 2 && !turbo_bus) || (bus_cycle == 3 && turbo_bus); // this is the shifter cycle, too
++`endif
+ 
+ reg ras_n_d;
+ reg data_wr;
+@@ -1346,11 +1864,18 @@ wire ram_req = ras_n_d & ~ras_n & |ram_a; // RAS_N going low and not refresh
+ wire ram_we = ~ram_we_n;
+ 
+ // TOS/cartridge upload via data_io
++`ifndef MISTER_DE25
+ reg tos192k = 1'b0;
++`endif
+ 
+ always @(posedge clk_32) begin
++`ifdef MISTER_DE25
++	// dio_data_in_strobe_uioD is at module scope: ioctl_wait needs it
++
++`else
+ 	reg dio_data_in_strobe_uioD;
+ 
++`endif
+ 	ras_n_d <= ras_n;
+ 	data_wr <= 1'b0;
+ 	if (cpu_precycle && mhz8_en1) begin
+@@ -1395,9 +1920,15 @@ wire [23:1] rom_a = (!rom2_n & ~tos192k) ? { 4'hE, 2'b00, mbus_a[17:1] } :
+                     !rom4_n              ? { 8'hFA,       mbus_a[15:1] } : 
+                     !rom3_n              ? { 8'hFB,       mbus_a[15:1] } : mbus_a;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] ram_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire [63:0] ram_data_out64;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] rom_data_out;
++`endif
+ 
+ assign SDRAM_CKE = 1'b1;
+ 
+@@ -1414,6 +1945,10 @@ sdram sdram (
+ 	.sd_clk      	( SDRAM_CLK                ),
+ 
+ 	// system interface
++`ifdef MISTER_DE25
++	.clk_sd        ( clk_sdram                ),
++	.ready         ( sdram_ready              ),
++`endif
+ 	.clk_96        ( clk_96                   ),
+ 	.clk_8_en      ( mhz8_en1                 ),
+ 	.init          ( init                     ),

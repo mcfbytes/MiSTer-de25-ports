@@ -1,0 +1,33 @@
+diff --git a/rtl/sv806/sv806.sv b/rtl/sv806/sv806.sv
+index 5a69c0e37ec076ce4ba365f9fee263f43d358437..39be24b8e1cd68814c9f4110f376cc118c82bd92 100644
+--- a/rtl/sv806/sv806.sv
++++ b/rtl/sv806/sv806.sv
+@@ -95,6 +95,20 @@ assign crtc_ce_n = pix_ce && cnt == 3'b100;
+ assign chrld     = pix_ce && cnt == 3'b111;
+ 
+ // Display RAM (2 KB): port A the CRTC, port B the CPU.
++`ifdef MISTER_DE25
++// Two copies, written together and read once each: both reads must give the old byte during a write.
++reg [7:0] vram_a [0:2047], vram_b [0:2047];
++reg [7:0] vram_q, vram_cpu_q;
++wire      vram_wr = mpx & ~cpu_wr_n & vram;
++always @(posedge clk) begin
++    if (vram_wr) vram_a[cpu_addr[10:0]] <= cpu_din;
++    vram_q <= vram_a[crtc_ma[10:0]];
++end
++always @(posedge clk) begin
++    if (vram_wr) vram_b[cpu_addr[10:0]] <= cpu_din;
++    vram_cpu_q <= vram_b[cpu_addr[10:0]];
++end
++`else
+ reg [7:0] vram_mem [0:2047];
+ reg [7:0] vram_q, vram_cpu_q;
+ always @(posedge clk) vram_q <= vram_mem[crtc_ma[10:0]];
+@@ -102,6 +116,7 @@ always @(posedge clk) begin
+     if (mpx & ~cpu_wr_n & vram) vram_mem[cpu_addr[10:0]] <= cpu_din;
+     vram_cpu_q <= vram_mem[cpu_addr[10:0]];
+ end
++`endif
+ 
+ // Character ROM (4 KB): {code, row}.
+ reg [7:0] rom_mem [0:4095];

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/vb_elab.sh lets pass: file|verilator tag, SLANG or CHECK|text in the message, or the name|reason.
+# An entry nothing matches fails. The first group is the framework's
+# hps_io.sv, which is not edited here; the second is upstream's own text, the same on the DE10.
+sys/hps_io.sv|SLANG|VD|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|AW|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|DW|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|fp_dout|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|byte_cnt|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|gamma_en|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_int|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_hcnt|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_vcnt|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_htime|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_vtime|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_pix|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_vtime_hdmi|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_ccnt|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_pixrep|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_de_h|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_de_v|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+sys/hps_io.sv|SLANG|vid_fclks|declared later in the same module; the framework builds with it (sys/hps_io.sv is copied unchanged)
+VirtualBoy.sv|PINMISSING|joystick_0_ffb|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|joystick_1_ffb|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|joystick_2_ffb|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|joystick_3_ffb|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|joystick_4_ffb|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|joystick_5_ffb|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ps2_kbd_clk_in|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ps2_kbd_data_in|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ps2_kbd_led_status|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ps2_kbd_led_use|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ps2_mouse_clk_in|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ps2_mouse_data_in|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ioctl_upload_req|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ioctl_upload_index|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|ioctl_din|an hps_io input this core does not use; upstream leaves it open too, and Quartus ties it low
+VirtualBoy.sv|PINMISSING|save_idle|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+emu|CHECK|u_fetch.u_stream.\i [|the loop variable of two always blocks (rtl/NECv810/necv810_fetch_stream.sv); each loop sets it first, and it is no net after unrolling

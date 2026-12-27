@@ -1,0 +1,38 @@
+diff --git a/rtl/ym2149.sv b/rtl/ym2149.sv
+index 49321e971af1fe0379e5425b5bb02aead64febcf..fb92905c468502259ef681f8e9ffbc3f076182e7 100644
+--- a/rtl/ym2149.sv
++++ b/rtl/ym2149.sv
+@@ -63,12 +63,18 @@ module ym2149
+ 	output [7:0] IOB_out
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] ymreg[16];
++`endif
+ assign ACTIVE  = ~ymreg[7][5:0];
+ assign IOA_out = ymreg[14];
+ assign IOB_out = ymreg[15];
+ 
+ reg [7:0] addr;
++`ifndef MISTER_DE25
+ reg [7:0] ymreg[16];
++`endif
+ 
+ // Write to PSG
+ reg env_reset;
+@@ -91,8 +97,14 @@ always @(posedge CLK) begin
+ end
+ 
+ // Read from PSG
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] dout;
++`endif
+ assign DO = dout;
++`ifndef MISTER_DE25
+ reg [7:0] dout;
++`endif
+ always_comb begin
+ 	dout = 8'hFF;
+ 	if(~BDIR & BC & !addr[7:4]) begin

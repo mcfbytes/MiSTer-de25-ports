@@ -1,0 +1,42 @@
+{
+ "de25/rtl/init/ascii_conv.hex": {
+  "from": "rtl/software/mif/ascii_conv.mif",
+  "form": "rows",
+  "row": 1,
+  "bits": 8,
+  "size": 512,
+  "case": "x"
+ },
+ "de25/rtl/init/combined_cgrom.hex": {
+  "from": "rtl/software/mif/combined_cgrom.mif",
+  "form": "rows",
+  "row": 1,
+  "bits": 8,
+  "size": 32768,
+  "case": "x"
+ },
+ "de25/rtl/init/combined_keymap.hex": {
+  "from": "rtl/software/mif/combined_keymap.mif",
+  "form": "rows",
+  "row": 1,
+  "bits": 8,
+  "size": 8192,
+  "case": "x"
+ },
+ "de25/rtl/init/combined_mainmemory.hex": {
+  "from": "rtl/software/mif/combined_mainmemory.mif",
+  "form": "rows",
+  "row": 1,
+  "bits": 8,
+  "size": 65536,
+  "case": "x"
+ },
+ "de25/rtl/init/combined_mrom.hex": {
+  "from": "rtl/software/mif/combined_mrom.mif",
+  "form": "rows",
+  "row": 1,
+  "bits": 8,
+  "size": 131072,
+  "case": "x"
+ }
+}

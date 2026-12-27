@@ -1,0 +1,31 @@
+diff --git a/rtl/sound/mixer.v b/rtl/sound/mixer.v
+index de0ad7a22a884567ec71e6af1dee0f65b507206c..f4a1e838aaa44822649bbf7433426ae69d88073c 100644
+--- a/rtl/sound/mixer.v
++++ b/rtl/sound/mixer.v
+@@ -100,8 +100,14 @@ always @(posedge CLK) begin
+ end
+ 
+ wire signed [21:0] ac_l, ac_r;
++`ifdef MISTER_DE25
++// not dc_blocker: sys/iir_filter.v has a DC_blocker, and the two names differ only in case
++tsconf_dc_blocker dc_blocker_l(CLK, mix_l, ac_l);
++tsconf_dc_blocker dc_blocker_r(CLK, mix_r, ac_r);
++`else
+ dc_blocker dc_blocker_l(CLK, mix_l, ac_l);
+ dc_blocker dc_blocker_r(CLK, mix_r, ac_r);
++`endif
+ 
+ wire signed [15:0] compressed_l, compressed_r;
+ compressor compressor_l(CLK, ac_l, compressed_l);
+@@ -114,7 +120,11 @@ endmodule
+ 
+ 
+ 
++`ifdef MISTER_DE25
++module tsconf_dc_blocker
++`else
+ module dc_blocker
++`endif
+ (
+ 	input                     clk,
+ 	input signed       [20:0] inp,

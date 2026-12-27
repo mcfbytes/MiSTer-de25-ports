@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index bd67b535dde4e965c77c169389692d72ba39d916..875964332a28999226ace1ad82e139fa63cace04 100644
+--- a/README.md
++++ b/README.md
+@@ -22,6 +22,16 @@ You can load only part of a whole ROM, for example only C1541+kernal (JiffyDOS).
+ 
+ TED core is based on [FPGATED](https://hackaday.io/project/11460-fpgated) v1.9. Release notes for versions after v1.3 are in the header of `rtl/ted.v`.
+ 
++## DE25-Nano
++Status: **ported and simulated, built, starts on a board.** The project is `C16_DE25`; the core's DE10-Nano text is unchanged.
++
++- Not on this board, which has no user port: external IEC. It is hidden in the OSD.
++- Tape input uses the board's ADC header (docs/DE25-ADC.md); not tried on a board yet. TAP files do not need it.
++- Disk tracks load more slowly than on the DE10-Nano until the framework has a faster lane for them.
++- Everything else is kept: C16 and Plus/4, PAL and NTSC with their change by software, two 1541 drives with write support, tapes, cartridges, loadable ROMs, both SIDs.
++
++The decisions, clocks, estimates, open checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Original ReadMe (has outdated and non-related info)
+ 
+ ```

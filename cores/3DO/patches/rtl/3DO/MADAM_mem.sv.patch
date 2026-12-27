@@ -1,0 +1,116 @@
+diff --git a/rtl/3DO/MADAM_mem.sv b/rtl/3DO/MADAM_mem.sv
+index c0998ee1bceb1a209a09fd401fd869a0d722baaf..74afaf79a387ad759cf1047635c089f4f0422f17 100644
+--- a/rtl/3DO/MADAM_mem.sv
++++ b/rtl/3DO/MADAM_mem.sv
+@@ -28,7 +28,11 @@ module MADAM_MATH_MATRIX (
+ 
+ 	wire [31: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -99,7 +103,11 @@ module MADAM_MATH_VECTOR (
+ 
+ 	wire [31: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -177,7 +185,11 @@ module MADAM_MATH_STACK (
+ 
+ 	wire [31: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -219,6 +231,7 @@ module MADAM_MATH_STACK (
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25
+ module madam_div (
+ 	denom,
+ 	numer,
+@@ -252,6 +265,7 @@ module madam_div (
+ 		LPM_DIVIDE_component.lpm_widthn = 64;
+ 
+ endmodule
++`endif
+ 
+ module MADAM_DMA_STACK (
+ 	input             CLK,
+@@ -266,9 +280,11 @@ module MADAM_DMA_STACK (
+ 	output    [21: 0] DOUT
+ );
+ 	
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 	
+ `ifdef SIM
+ 
+@@ -292,7 +308,11 @@ module MADAM_DMA_STACK (
+ 
+ 	wire [21: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),
+@@ -399,7 +419,11 @@ module MADAM_SPRYTE_DATA_FIFO (
+ 
+ 	wire [15: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),
+@@ -474,7 +498,11 @@ module MADAM_PIP (
+ 
+ 	wire [15: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RA),
+@@ -583,7 +611,11 @@ module MADAM_SYNC_FIFO
+ 
+ 	wire [width-1: 0] sub_wire0;
+ 
++`ifdef MISTER_DE25
++	p3do_dpram	altdpram_component (
++`else
+ 	altdpram	altdpram_component (
++`endif
+ 				.data (DIN),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),

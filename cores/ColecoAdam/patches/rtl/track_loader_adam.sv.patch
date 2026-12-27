@@ -1,0 +1,36 @@
+diff --git a/rtl/track_loader_adam.sv b/rtl/track_loader_adam.sv
+index 4ca09f480d0da11ac48e0fa567bf4f2e91eb701e..7db32c011f610c075cb2b47a9785a4ae765b8e98 100644
+--- a/rtl/track_loader_adam.sv
++++ b/rtl/track_loader_adam.sv
+@@ -25,7 +25,11 @@ module track_loader_adam
+    input [8:0]         disk_addr, // Byte to read or write from sector
+    input               disk_wr, // Write data into sector (read when low)
+    input               disk_flush, // sector access done, so flush (hint)
++`ifdef MISTER_DE25
++   output logic        disk_flushed, // Flush completed; assigned in always_ff
++`else
+    output              disk_flushed, // Flush completed
++`endif
+    output logic        disk_error, // out of bounds (?)
+    input [7:0]         disk_din,
+    output logic [7:0]  disk_data
+@@ -60,6 +64,9 @@ module track_loader_adam
+   // RAM. CP/M then wrote that back and clobbered the directory. Deriving the
+   // flag from the buffer's identity makes the stale case impossible.
+   assign disk_sector_loaded = buf_valid && (buf_sector == disk_sector);
++`ifdef MISTER_DE25
++  assign disk_error = 1'b0;   // upstream never drives it
++`endif
+ 
+   always_ff @(posedge clk) begin
+     disk_flushed <= '0;
+@@ -110,6 +117,9 @@ module track_loader_adam
+             floppy_state       <= WRITE;
+             sd_wr              <= 1;
+           end // if (floppy_track_dirty)
++`ifdef MISTER_DE25 // repair: a reset inside a disk write
++          else disk_flushed <= '1; // a one-clock reset can have cleared the mark: nothing to write, but cv_adamnet waits
++`endif
+         end
+       end // case: IDLE
+       // Completion is the FALLING EDGE OF sd_ack, not &sd_buff_addr.

@@ -1,0 +1,38 @@
+diff --git a/rtl/fx68k/fx68k.sv b/rtl/fx68k/fx68k.sv
+index 0b9d0c027b6a5fa2208c0c67cc1f1641100e22eb..0279179edc8e3997975e81507196f1f2b6be913f 100644
+--- a/rtl/fx68k/fx68k.sv
++++ b/rtl/fx68k/fx68k.sv
+@@ -309,7 +309,12 @@ module fx68k(
+ 	wire [15:0] psw = { pswT, 1'b0, pswS, 2'b00, pswI, ccr};
+ 
+ 	reg [15:0] ftu;
++`ifdef MISTER_DE25
++	logic [15:0] Irc; // driven only by a port (Error 13458)
++	reg [15:0] Ir, Ird;
++`else
+ 	reg [15:0] Irc, Ir, Ird;
++`endif
+ 	
+ 	wire [15:0] alue;
+ 	wire [15:0] Abl;
+@@ -477,6 +482,10 @@ module fx68k(
+ 	assign VMAn = rVma;
+ 	
+ 	// Internal stop just one cycle before E falling edge
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	reg en_E;
++`endif
+ 	wire xVma = ~rVma & (eCntr == 8) & en_E;
+ 	
+ `ifdef USE_E_CLKEN
+@@ -484,7 +493,9 @@ module fx68k(
+ 	assign E_NegClkEn = (Clks.enPhi2 & (eCntr == 9) & en_E);
+ `endif
+ 
++`ifndef MISTER_DE25
+ 	reg en_E;
++`endif
+ 
+ 	always_ff @( posedge Clks.clk) begin
+ 		if( Clks.pwrUp) begin

@@ -1,0 +1,75 @@
+diff --git a/rtl/apple2_top.v b/rtl/apple2_top.v
+index ebb1a4d7b6c29288b42e9cfabe391a0327de83f2..68052e654786bb265145d4455dc377c4bd58baff 100644
+--- a/rtl/apple2_top.v
++++ b/rtl/apple2_top.v
+@@ -269,6 +269,12 @@ module apple2_top (
+     // WOZ drive sound taps: one-cycle pulses from the flux drives
+     // (same 14 MHz domain, no CDC); motor taps mirror the nib-era
+     // D*_MOTOR_ON semantics the sound engine was tuned with.
++`ifdef MISTER_DE25
++// declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++    wire w_d1_motor, w_d2_motor;
++    wire w_d1_step, w_d2_step, w_d1_trk0, w_d2_trk0, w_d1_io, w_d2_io;
++    reg           reset;
++`endif
+     assign D1_MOTOR_ON        = w_d1_motor;
+     assign D2_MOTOR_ON        = w_d2_motor;
+     assign D1_IO_ACTIVE       = w_d1_io;
+@@ -389,7 +395,9 @@ module apple2_top (
+ 
+     reg [22:0]    flash_clk;
+     reg           power_on_reset;
++`ifndef MISTER_DE25
+     reg           reset;
++`endif
+ 
+     wire [17:0]   a_ram;
+ 
+@@ -472,8 +480,13 @@ module apple2_top (
+     assign GAMEPORT = {2'b00, joyy, joyx, 1'b0,
+                joy[5] | closed_apple, joy[4] | open_apple, TAPE_IN};
+ 
++`ifdef MISTER_DE25
++    reg signed [31:0] cx = 0, cy = 0;
++    always @(posedge CLK_14M) begin : P1
++`else
+     always @(posedge CLK_14M) begin : P1
+     reg signed [31:0] cx = 0, cy = 0;
++`endif
+ 
+     CLK_2M_D <= CLK_2M;
+     if (CLK_2M_D == 1'b0 && CLK_2M == 1'b1) begin
+@@ -729,11 +742,23 @@ module apple2_top (
+     assign DISK_ACT = ~(D1_ACTIVE | D2_ACTIVE);
+ 
+     // WOZ Disk II slot controller (rtl/woz/disk_ii_woz.sv)
++`ifdef MISTER_DE25
++    // upstream gates the drives' clock with this in a LUT; here they get the clock, and this as its enable
++    wire disk_ce = machine_ce & ~cpu_stall;
++`else
+     wire clk_14m_disk = CLK_14M & machine_ce & ~cpu_stall;
++`endif
++`ifndef MISTER_DE25
+     wire w_d1_step, w_d2_step, w_d1_trk0, w_d2_trk0, w_d1_io, w_d2_io;
+     wire w_d1_motor, w_d2_motor;
++`endif
+     disk_ii_woz disk(
++`ifdef MISTER_DE25
++        .CLK_14M(CLK_14M),
++        .CE(disk_ce),
++`else
+         .CLK_14M(clk_14m_disk),
++`endif
+         .RESET(reset),
+         .DD_RESET(reset_cold),
+         .PHASE_ZERO(PHASE_ZERO),
+@@ -1134,6 +1159,9 @@ module apple2_top (
+         .INT_n(1'b1),
+         .NMI_n(1'b1),
+         .BUSRQ_n(1'b1),
++`ifdef MISTER_DE25
++        .OUT0(1'b0),   // the entity's default, which a Verilog instance need not get
++`endif
+         .M1_n(),
+         .MREQ_n(z80_mreq_n),
+         .IORQ_n(),

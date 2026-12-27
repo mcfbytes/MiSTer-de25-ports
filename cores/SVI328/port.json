@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/SVI328_MiSTer",
+  "commit": "b61a72fdc0b9b99f26e11f6bfa85fb1b7a5b46e3"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "2fc8e86a74bbba06e651b2ad943070b618797f89"
+}

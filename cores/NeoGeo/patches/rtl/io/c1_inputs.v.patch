@@ -1,0 +1,24 @@
+diff --git a/rtl/io/c1_inputs.v b/rtl/io/c1_inputs.v
+index 45954201c3fd38f5cfd4dd41643aa0d891fc4c11..ac16ab50ff394cbe2fa853bdd1c3855a7125148b 100644
+--- a/rtl/io/c1_inputs.v
++++ b/rtl/io/c1_inputs.v
+@@ -29,6 +29,12 @@ module c1_inputs(
+ 	input SYSTEM_TYPE
+ );
+ 
++`ifdef MISTER_DE25
++	// REG_P1CNT, REG_P2CNT, REG_STATUS_B: 0 when not driving
++	assign M68K_DATA[15:8] = ({8{~nCTRL1_ZONE}} & P1_IN[7:0]) |
++	                         ({8{~nCTRL2_ZONE}} & P2_IN[7:0]) |
++	                         ({8{~nSTATUSB_ZONE}} & {SYSTEM_TYPE, nWP, nCD2, nCD1, P2_IN[9:8], P1_IN[9:8]});
++`else
+ 	// REG_P1CNT
+ 	assign M68K_DATA[15:8] = nCTRL1_ZONE ? 8'bzzzzzzzz : P1_IN[7:0];
+ 	// REG_P2CNT
+@@ -36,5 +42,6 @@ module c1_inputs(
+ 	
+ 	// REG_STATUS_B
+ 	assign M68K_DATA[15:8] = nSTATUSB_ZONE ? 8'bzzzzzzzz : {SYSTEM_TYPE, nWP, nCD2, nCD1, P2_IN[9:8], P1_IN[9:8]};
++`endif
+ 	
+ endmodule

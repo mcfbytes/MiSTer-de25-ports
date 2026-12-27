@@ -1,0 +1,27 @@
+# Findings of trs80_top.sh that are upstream's or framework text and lose nothing (or lose the same on the DE10-Nano). One per line:
+# FILE|a part of Verilator's message with its identifier|reason. An entry that matches nothing fails the script.
+TRS-80.sv|'sd_buff_addr' expects 14 bits|hps_io counts for blocks up to 16 KB; the core's blocks have 256 bytes and 9 bits hold them
+TRS-80.sv|'ioctl_addr' expects 24 bits|the loader gets 16 of the bits and compares them with 0 only; as on the DE10
+TRS-80.sv|LOGOR expects 1 bit on the LHS, but LHS's VARREF 'scale'|a test for not zero
+TRS-80.sv|If's VARREF 'to'|a test for not zero
+TRS-80.sv|LHS's VARREF 'to'|a test for zero
+TRS-80.sv|LHS's VARREF 'div'|a test for zero
+rtl/fdc1771/fdc1771.sv|'step_delay_ms' expects 1 bits|upstream's one-bit input: no step time, as on the DE10 (de25/NOTES.md)
+rtl/fdc1771/floppy.v|VARREF 'BPTDD_SET'|the constant 5833, which 15 bits hold
+rtl/ym2149.sv|LOGNOT expects 1 bit on the LHS, but LHS's SEL generates|tests for zero of four and of five bits
+rtl/ym2149.sv|LHS's VARREF 'cnt_div'|a test for zero
+rtl/ym2149.sv|LHS's VARREF 'poly17'|a test for zero
+rtl/ym2149.sv|If's ARRAYSEL generates 12 bits|a test for not zero
+rtl/ym2149.sv|Conditional Test's REPLICATE generates 16 bits|a test for not zero
+TRS-80.sv|'joystick_0' expects 32 bits|the core's joysticks have 5 buttons of 32
+TRS-80.sv|'joystick_1' expects 32 bits|the same
+TRS-80.sv|'status' expects 128 bits|the menu uses 42 of the first 64 bits
+TRS-80.sv|'ioctl_addr' expects 27 bits|64 KB is each file's room in main memory, as on the DE10
+TRS-80.sv|missing pin: 'iterations'|an output of cmd_loader for debugging
+TRS-80.sv|missing pin: 'a_dout'|an output: the Omikron ROM is written there and read at port B
+TRS-80.sv|missing pin: 'EXT_BUS'|an inout for hps_ext, which the core has not
+TRS-80.sv|missing pin: 'locked'|an output of the PLL, unused as on the DE10
+de25/rtl/ram_a5.sv|missing pin: 'clock1'|framework file: a RAM block in SINGLE_PORT mode has no port B
+de25/rtl/ram_a5.sv|missing pin: 'address_b'|the same
+de25/rtl/ram_a5.sv|missing pin: 'q_b'|an output of the same
+de25/rtl/ram_a5.sv|missing pin: 'q_a'|framework file: an output that a block in DUAL_PORT mode does not use

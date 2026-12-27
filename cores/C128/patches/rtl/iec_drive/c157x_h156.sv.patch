@@ -1,0 +1,32 @@
+diff --git a/rtl/iec_drive/c157x_h156.sv b/rtl/iec_drive/c157x_h156.sv
+index cbeda687a47266b497866d9d1d12794443ff0b06..6962feb6af5e478657c3099dca3044bb77b861a8 100644
+--- a/rtl/iec_drive/c157x_h156.sv
++++ b/rtl/iec_drive/c157x_h156.sv
+@@ -31,15 +31,27 @@ module c157x_h156
+ 	output reg   byte_n
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [2:0] bit_cnt;
++reg [7:0] buff_di;
++wire [9:0] shcur;
++`endif
+ assign     sync_n     = ~enable | ~mode | ~&shcur;
+ assign     ht         = enable & ~mode & buff_di[~bit_cnt];
+ wire       byte_n_ena = enable & soe;
+ 
++`ifndef MISTER_DE25
+ reg  [2:0] bit_cnt;
+ reg  [7:0] buff_di;
++`endif
+ 
+ reg  [9:0] shreg;
++`ifdef MISTER_DE25
++assign shcur = {shreg[8:0], hf};
++`else
+ wire [9:0] shcur = {shreg[8:0], hf};
++`endif
+ reg  [1:0] bt_n;
+ reg  [1:0] unsynced_revs;
+ wire align_step = &unsynced_revs && bit_cnt == 0;

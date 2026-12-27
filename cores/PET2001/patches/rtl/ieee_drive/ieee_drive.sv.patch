@@ -1,0 +1,56 @@
+diff --git a/rtl/ieee_drive/ieee_drive.sv b/rtl/ieee_drive/ieee_drive.sv
+index 22d2a0e846ad9e168c55dc6f41b2904414bbe96f..7baa352e7b9a622421880b2ba4894f9df52fd2b8 100644
+--- a/rtl/ieee_drive/ieee_drive.sv
++++ b/rtl/ieee_drive/ieee_drive.sv
+@@ -13,6 +13,9 @@
+  * along with this program. If not, see <https://www.gnu.org/licenses/>.
+  */
+  
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+  module ieee_drive #(
+ 	parameter DRIVES=1,
+ 	parameter SUBDRV=2,
+@@ -61,8 +64,13 @@ localparam NS  = NSD - 1;
+ localparam NB  = NBD - 1;
+ 
+ reg ce;
++`ifdef MISTER_DE25
++int sum = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	int sum = 0;
++`endif
+ 
+ 	ce <= 0;
+ 	sum = sum + 16_000_000;
+@@ -92,9 +100,14 @@ ieeedrv_bus_sync bus_sync(clk_sys, bus_i, drv_bus_i);
+ 
+ wire [NS:0] led_act[NDR];
+ wire [ND:0] led_err;
++`ifdef MISTER_DE25
++reg  [21:0] err_count;
++`endif
+ wire        blink_err = err_count[21];
+ 
++`ifndef MISTER_DE25
+ reg [21:0] err_count;
++`endif
+ always @(posedge clk_sys) begin
+ 	// when led_err is high, blink MiSTer led
+ 	if (ce) begin
+@@ -229,7 +242,12 @@ ieee_rommux #(NDR,11) controller_rom_mux (
+ generate
+ 	genvar d;
+ 	for (d=0; d<NDR; d=d+1) begin :drive
++`ifdef MISTER_DE25
++		if (d==0) assign drv_bus[d] = drv_bus_o[d];
++		else      assign drv_bus[d] = drv_bus_o[d] & drv_bus[d-1];
++`else
+ 		assign drv_bus[d] = d==0 ? drv_bus_o[d] : drv_bus_o[d] & drv_bus[d-1];
++`endif
+ 		assign led[d] = |led_act[d] | (led_err[d] & blink_err);
+ 
+ 		localparam I0 = d*NSD;

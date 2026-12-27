@@ -1,0 +1,43 @@
+diff --git a/rtl/iec_drive/c1541_track.sv b/rtl/iec_drive/c1541_track.sv
+index d25e5c4b57604fdd111f75980c4dbad2ed3ad0f0..6f35f40678c4537dc2712118996d796ad72f70b7 100644
+--- a/rtl/iec_drive/c1541_track.sv
++++ b/rtl/iec_drive/c1541_track.sv
+@@ -37,6 +37,14 @@ module c1541_track
+ 	output reg    busy
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [31:0] lba;
++reg  [9:0] len;
++// registers with an initial value, outside the always block below
++reg  [6:0] cur_track = 0;
++reg        update = 0, saving = 0, initing = 0, old_save_track = 0;
++`endif
+ assign sd_lba     = lba;
+ assign sd_blk_cnt = gcr_mode ? 6'h1F : len[5:0];
+ 
+@@ -54,15 +62,23 @@ wire [9:0] start_sectors[41] =
+   768
+ };
+ 
++`ifndef MISTER_DE25
+ reg [31:0] lba;
+ reg  [9:0] len;
++`endif
+ 
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg  [6:0] cur_track = 0;
++`endif
+ 	reg  [6:0] track_new;
++`ifdef MISTER_DE25
++	reg        old_change;
++`else
+ 	reg        old_change, update = 0;
+ 	reg        saving = 0, initing = 0;
+ 	reg        old_save_track = 0;
++`endif
+ 	reg        old_ack;
+ 
+ 	// delay track change after sync, so make sure save_track comes first.

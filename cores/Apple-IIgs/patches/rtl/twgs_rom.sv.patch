@@ -1,0 +1,14 @@
+diff --git a/rtl/twgs_rom.sv b/rtl/twgs_rom.sv
+index 17c86847fd2879efa34633f7af14df661334a820..227413618eaefaf1ecca95a5ea7f8fe8f343dba3 100644
+--- a/rtl/twgs_rom.sv
++++ b/rtl/twgs_rom.sv
+@@ -24,7 +24,9 @@ module twgs_rom (
+     input  wire [14:0] addr,          // CPU addr[14:0] (BC8000 -> 0)
+     output reg  [7:0]  dout
+ );
++`ifndef MISTER_DE25
+   (* ram_init_file = "rtl/roms/twgs_rom.hex" *)   // Quartus hint (optional)
++`endif
+   reg [7:0] rom_data [0:32767];
+ 
+   // Path resolves from the build CWD: rtl/roms/ (Quartus root) and

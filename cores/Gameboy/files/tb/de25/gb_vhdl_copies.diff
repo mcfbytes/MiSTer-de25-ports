@@ -1,0 +1,13 @@
+== speedcontrol
+>       slow_wr     : in     std_logic;
+<    signal sdram_busy       : integer range 0 to 1 := 0;
+>    signal sdram_busy       : integer range 0 to 2 := 0;
+<                   sdram_busy <= 1;
+>                   if (slow_wr = '1') then
+>                      sdram_busy <= 2;
+>                   else
+>                      sdram_busy <= 1;
+>                   end if;
+== gbc_snd
+< 	constant DAC_DECAY_PERIOD	: integer := dac_decay_timer'high;  -- Tick rate 41.5 kHz, full decay  6.1 ms
+> 	constant DAC_DECAY_PERIOD	: integer := 100;  -- Tick rate 41.5 kHz, full decay  6.1 ms

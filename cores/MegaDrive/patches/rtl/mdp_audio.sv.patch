@@ -1,0 +1,30 @@
+diff --git a/rtl/mdp_audio.sv b/rtl/mdp_audio.sv
+index 8e583ef4a956bf72e011dab074dfc7e112841fb8..b06dc7d15c779a5e130e341070b9298310abec53 100644
+--- a/rtl/mdp_audio.sv
++++ b/rtl/mdp_audio.sv
+@@ -56,7 +56,11 @@ localparam [28:0] DDRAM_BASE = 29'h6000000;
+ localparam [15:0] BUF_MASK   = 16'hFFFF;
+ 
+ // Internal FIFO (256 stereo samples in M10K BRAM)
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [31:0] fifo_mem [0:255];
++`else
+ (* ramstyle = "M10K" *) reg [31:0] fifo_mem [0:255];
++`endif
+ 
+ reg  [7:0] fifo_wr;
+ reg  [7:0] fifo_rd;
+@@ -183,8 +187,13 @@ always @(posedge clk) begin
+ 		rd_ptr     <= 0;
+ 		fifo_wr    <= 0;
+ 	end else begin
++`ifdef MISTER_DE25
++		if (!DDRAM_BUSY) DDRAM_RD <= 0; // a request stays until it is taken
++
++`else
+ 		DDRAM_RD <= 0;
+ 
++`endif
+ 		case (ddr_state)
+ 			DDR_IDLE: begin
+ 				if (active && !paused && !osd_pause && !muted && fifo_low && buf_has_data)

@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/tcx200x.sv b/rtl/msx/msx_slots/mappers/tcx200x.sv
+index 9cd51e320a2b4973bd68e7e63337431fa626d480..0444350604ff7af95af1d655c3eeff4e60e4df81 100644
+--- a/rtl/msx/msx_slots/mappers/tcx200x.sv
++++ b/rtl/msx/msx_slots/mappers/tcx200x.sv
+@@ -21,6 +21,9 @@
+ //   7FFF       control: bits 1:0 ROM segment of page 2, bits 6:5 = 11 SRAM in page 2;
+ //              read back with bit 7 = 1 (COPY key not pressed)
+ //   8000-BFFF  word processor ROM segment, or the SRAM mirrored every 2 KB
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_tcx200x (
+     cpu_bus_if.device_mp     cpu_bus,
+     input  MSX::block_info_t block_info,

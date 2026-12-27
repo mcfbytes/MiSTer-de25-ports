@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/PokemonMini_MiSTer",
+  "commit": "4c0baf3008f33b192a548d20a5d2995384020685"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "62a816d04a752db210a7d210cf69c33b5e4214a3"
+}

@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index df37255c9186dfea636273b91441888c120f3bb9..d95d1969aa145b00e15c53871612f29d505ac829 100644
+--- a/README.md
++++ b/README.md
+@@ -25,3 +25,14 @@ S? : The console waits before starting the game
+           - Press 1..4 for the speed
+      - Press 4 to start play
+     
++
++
++DE25-Nano
++---------
++Status: ported, built, starts on a board.
++
++`ChannelF_DE25` is the project for the Terasic DE25-Nano (Agilex 5, Quartus Prime Pro 26.3; see `de25/README.md`). It has every function of the
++DE10-Nano core, with HDMI as the only output: the board has no analog video, direct video, analog audio, S/PDIF or ALSA. The system clock is
++3.579545 MHz, within 0.2 ppm of the DE10-Nano's. The core uses no SDRAM and no DDR memory.
++`de25/NOTES.md` has the decisions, the size estimate, the checks that ran and the board test plan.
++DE10-Nano images are built from the upstream repository, not from this branch.

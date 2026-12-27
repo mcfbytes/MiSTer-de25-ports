@@ -1,0 +1,50 @@
+diff --git a/rtl/addrController_top.v b/rtl/addrController_top.v
+index 0a08e7c6c764d593b6f121222561b42524509cbc..80bb7e56a20eeedd5e931db34f49b4873b7590dc 100644
+--- a/rtl/addrController_top.v
++++ b/rtl/addrController_top.v
+@@ -93,6 +93,10 @@ module addrController_top(
+ 	// As on the real Mac, one sound word per scan line, 370 a frame: the scan
+ 	// advances where _hblank rises and restarts at the VBL (line 0).
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire sndReadAck;
++`endif
+ 	assign loadSound = sndReadAck;
+ 
+ 	// sndAdvance pulses (one clk8 wide) when the scan advances audioAddr;
+@@ -120,6 +124,10 @@ module addrController_top(
+ 		end
+ 	end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire extraBusControl;
++`endif
+ 	assign dioBusControl = extraBusControl;
+ 
+ 	// interleaved RAM access for CPU and video
+@@ -155,7 +163,11 @@ module addrController_top(
+ 	// cpu controls memory bus during the second and fourth clock of the four-clock cycle
+ 	assign cpuBusControl = (busCycle == 2'b01) || (busCycle == 2'b11);
+ 	// IWM/audio gets 3rd cycle
++`ifdef MISTER_DE25
++	assign extraBusControl = (busCycle == 2'b10);
++`else
+ 	wire extraBusControl = (busCycle == 2'b10);
++`endif
+ 
+ 	// interconnects
+ 	wire [21:0] videoAddr;
+@@ -206,7 +218,11 @@ module addrController_top(
+ 	assign dskReadAckInt = (extraBusControl == 1'b1) && (extra_slot_count == 0);
+ 	assign dskReadAckExt = (extraBusControl == 1'b1) && (extra_slot_count == 1);
+ 	// audio gets extra slot 2
++`ifdef MISTER_DE25
++	assign sndReadAck = (extraBusControl == 1'b1) && (extra_slot_count == 2);
++`else
+ 	wire sndReadAck    = (extraBusControl == 1'b1) && (extra_slot_count == 2);
++`endif
+ 	// floppy image loader (mount-time SD->SDRAM copy) gets the previously
+ 	// unused extra slot 3. Fixed priority: int over ext.
+ 	//

@@ -1,0 +1,7 @@
+{
+ "rtl/common/msg_DE25.bin": {
+  "from": "rtl/common/msg.bin",
+  "form": "head",
+  "size": 8192
+ }
+}

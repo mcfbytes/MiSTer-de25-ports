@@ -1,0 +1,18 @@
+diff --git a/rtl/vmpeg/fmv/mpeg_video_start_code_decoder.sv b/rtl/vmpeg/fmv/mpeg_video_start_code_decoder.sv
+index d1999ddd4941f24859a5ae699b6e810671821c26..26f38beec7719d1d380e03ac8a7e8c5b64364c9c 100644
+--- a/rtl/vmpeg/fmv/mpeg_video_start_code_decoder.sv
++++ b/rtl/vmpeg/fmv/mpeg_video_start_code_decoder.sv
+@@ -38,6 +38,13 @@ module mpeg_video_start_code_decoder (
+     } finder_state = IDLE;
+ 
+     always @(posedge clk) begin
++`ifdef MISTER_DE25
++        // The bits nothing drives below
++        tmpref[15:12] <= 0;
++        tmpref[1:0] <= 0;
++        timecode[31:28] <= 0;
++        timecode[15:11] <= 0;
++`endif
+         event_picture <= 0;
+         event_group_of_pictures <= 0;
+         event_sequence_header <= 0;

@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/pet_elab.py lets pass: file|tool or verilator tag|text in the message|reason. An unused entry fails.
+# src/ is OUT/src, pet_prep.py's copies of the core's own files.
+src/ram_a5.sv|PINMISSING|'clock1'|a single-port altera_syncram has no port B
+src/ram_a5.sv|PINMISSING|'address_b'|a single-port altera_syncram has no port B
+src/ieee_drive.sv|PINMISSING|'data_a'|port A of a ROM: ieeedrv_rom does not read this input
+src/ieee_drive.sv|PINMISSING|'wren_a'|port A of a ROM: ieeedrv_rom does not read this input
+src/ieeedrv_logic.sv|PINMISSING|'IOS_n'|two 6532 (RRIOT = 0): M6532 reads this input only for a 6530
+# a localparam of the module's body in its port list: Quartus Prime Pro takes it, sys/hps_io.sv (VD, DW) is written like that and is in the builds
+src/ieee_drive.sv|slang|'ND' used before its declaration|localparam in the port list, as in sys/hps_io.sv, which is built
+src/ieee_drive.sv|slang|'NB' used before its declaration|localparam in the port list, as in sys/hps_io.sv, which is built
+src/ieee_drive.sv|slang|'NBD' used before its declaration|localparam in the port list, as in sys/hps_io.sv, which is built
+src/ieeedrv_drv.sv|slang|'NS' used before its declaration|localparam in the port list, as in sys/hps_io.sv, which is built
+src/ieeedrv_logic.sv|slang|'NS' used before its declaration|localparam in the port list, as in sys/hps_io.sv, which is built
+src/ieeedrv_track.sv|slang|'NS' used before its declaration|localparam in the port list, as in sys/hps_io.sv, which is built
+# framework text (152b982), in the builds of NES and SNES too
+sys/hps_io.sv|slang|'VD' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'AW' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'DW' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'fp_dout' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'byte_cnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'gamma_en' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_int' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_hcnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_vcnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_htime' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_vtime' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_pix' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_vtime_hdmi' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_ccnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_pixrep' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_de_h' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_de_v' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_fclks' used before its declaration|framework text; the build of NES has it too
+sys/video_mixer.sv|slang|'DWIDTH' used before its declaration|framework text; the build of NES has it too
+sys/scandoubler.v|slang|'DWIDTH' used before its declaration|framework text; the build of NES has it too
+sys/scandoubler.v|slang|'hbo' used before its declaration|framework text; the build of NES has it too
+sys/hq2x.sv|slang|'DWIDTH' used before its declaration|framework text; the build of NES has it too
+sys/hq2x.sv|slang|'nextpatt' used before its declaration|framework text; the build of NES has it too
+sys/hq2x.sv|slang|'AWIDTH' used before its declaration|framework text; the build of NES has it too
+# outputs that nobody reads, open as upstream has them (dout64: ddram_a5.sv only)
+src/pet_ram_a5.sv|PINCONNECTEMPTY|'q_a'|an output that nothing here needs
+src/pet_drive_ram_a5.sv|PINCONNECTEMPTY|'q_a'|an output that nothing here needs
+src/ieeedrv_logic.sv|PINCONNECTEMPTY|'cb1_out'|an output that nothing here needs
+src/pet2001io.sv|PINCONNECTEMPTY|'portb_out'|an output that nothing here needs
+src/pet2001io.sv|PINCONNECTEMPTY|'porta_out'|an output that nothing here needs
+src/pet2001io.sv|PINCONNECTEMPTY|'cb1_out'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'VGA_DE'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'dout64'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'cass_motor_n'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'dma_dout'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'gamma_bus'|inout: without it video_mixer has no gamma table (GAMMA = 0), as upstream
+src/PET2001.sv|PINCONNECTEMPTY|'freeze_sync'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'Fn'|an output that nothing here needs
+src/PET2001.sv|PINCONNECTEMPTY|'mod'|an output that nothing here needs
+# inputs of hps_io that the core leaves open, as upstream does: 0
+src/PET2001.sv|PINMISSING|'joystick_0_rumble'|no rumble
+src/PET2001.sv|PINMISSING|'joystick_1_rumble'|no rumble
+src/PET2001.sv|PINMISSING|'joystick_2_rumble'|no rumble
+src/PET2001.sv|PINMISSING|'joystick_3_rumble'|no rumble
+src/PET2001.sv|PINMISSING|'joystick_4_rumble'|no rumble
+src/PET2001.sv|PINMISSING|'joystick_5_rumble'|no rumble
+src/PET2001.sv|PINMISSING|'joystick_0_ffb'|no force feedback
+src/PET2001.sv|PINMISSING|'joystick_1_ffb'|no force feedback
+src/PET2001.sv|PINMISSING|'joystick_2_ffb'|no force feedback
+src/PET2001.sv|PINMISSING|'joystick_3_ffb'|no force feedback
+src/PET2001.sv|PINMISSING|'joystick_4_ffb'|no force feedback
+src/PET2001.sv|PINMISSING|'joystick_5_ffb'|no force feedback
+src/PET2001.sv|PINMISSING|'ps2_kbd_clk_in'|the core uses ps2_key
+src/PET2001.sv|PINMISSING|'ps2_kbd_data_in'|the core uses ps2_key
+src/PET2001.sv|PINMISSING|'ps2_kbd_led_status'|the core uses ps2_key
+src/PET2001.sv|PINMISSING|'ps2_kbd_led_use'|the core uses ps2_key
+src/PET2001.sv|PINMISSING|'ps2_mouse_clk_in'|the core uses ps2_key
+src/PET2001.sv|PINMISSING|'ps2_mouse_data_in'|the core uses ps2_key
+src/PET2001.sv|PINMISSING|'video_rotated'|the core sends the host nothing here
+src/PET2001.sv|PINMISSING|'save_idle'|hps_io, for the DE25's save word: open reads 0, not known to the host
+src/PET2001.sv|PINMISSING|'new_vmode'|the core sends the host nothing here
+src/PET2001.sv|PINMISSING|'gamma_bus'|no gamma table (GAMMA = 0)
+src/PET2001.sv|PINMISSING|'status_in'|the core sends the host nothing here
+src/PET2001.sv|PINMISSING|'status_set'|the core sends the host nothing here
+src/PET2001.sv|PINMISSING|'info_req'|the core sends the host nothing here
+src/PET2001.sv|PINMISSING|'info'|the core sends the host nothing here
+src/PET2001.sv|PINMISSING|'ioctl_upload_req'|the core uploads nothing
+src/PET2001.sv|PINMISSING|'ioctl_upload_index'|the core uploads nothing
+src/PET2001.sv|PINMISSING|'ioctl_din'|the core uploads nothing
+src/PET2001.sv|PINMISSING|'EXT_BUS'|no extension on the bus
+# a test for "not 0": nothing is cut
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'hd_wait'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGAND expects 1 bit on the LHS, but LHS's VARREF 'change_cnt'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGAND expects 1 bit on the LHS, but LHS's VARREF 'save_cnt'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGAND expects 1 bit on the LHS, but LHS's VARREF 'hd_cnt'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'change_cnt'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator IF expects 1 bit on the If, but If's VARREF 'hd_wait'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'hd_cnt'|a test for not 0
+src/ieeedrv_step.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'save_cnt'|a test for not 0
+src/ieeedrv_logic.sv|WIDTHTRUNC|Logical operator IF expects 1 bit on the If, but If's VARREF 'cnt'|a test for not 0
+src/ieeedrv_drv.sv|WIDTHTRUNC|Logical operator LOGAND expects 1 bit on the LHS, but LHS's VARREF 'drv_reset_cnt'|a test for not 0
+src/pet2001video.v|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's SEL|a test for not 0
+src/ieee_drive.sv|WIDTHTRUNC|Logical operator IF expects 1 bit on the If, but If's SEL|a test for not 0
+src/ieee_drive.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's SEL|a test for not 0
+src/ieee_drive.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'rom_addr'|a test for not 0
+src/tape.v|WIDTHTRUNC|Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'size'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'ar'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator IF expects 1 bit on the If, but If's VARREF 'initRESET'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'initRESET'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's SEL|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'cpu_div'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator IF expects 1 bit on the If, but If's VARREF 'state'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'scale'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator LOGOR expects 1 bit on the LHS, but LHS's VARREF 'scale'|a test for not 0
+src/PET2001.sv|WIDTHTRUNC|Logical operator LOGOR expects 1 bit on the RHS, but RHS's SEL|a test for not 0
+# widths, all upstream's
+src/M6532.sv|WIDTHTRUNC|array[63:0] requires 6 bit index|uc5, the 6530 with 64 bytes: uc5_cs (ieeedrv_logic.sv) wants address bit 6 at 0
+src/ieee_misc.sv|WIDTHTRUNC|array[1:0] requires 1 bit index|used only while the count is below NDR
+src/ieee_drive.sv|WIDTHTRUNC|var[1:0] requires 1 bit index|the ROM byte is taken only while the select is 0 or 1
+src/pet2001hw.sv|WIDTHTRUNC|'address_b' expects 15 bits|a leading 1 is cut: the characters lie at 6800h of the 32 KB
+src/pet2001hw.sv|WIDTHTRUNC|'addr' expects 8 bits|pet2001io decodes 8 address bits, the page is io_sel's
+src/PET2001.sv|WIDTHEXPAND|'status' expects 128 bits|CONF_STR uses options below 32
+src/PET2001.sv|WIDTHEXPAND|'sd_buff_addr' expects 14 bits|a request has 29 x 256 bytes at most: 13 bits
+src/PET2001.sv|WIDTHEXPAND|'img_size' expects 64 bits|the largest image is 1 MB
+src/PET2001.sv|WIDTHEXPAND|'ioctl_index' expects 16 bits|menu line and file type; the high byte is for MRA files
+src/PET2001.sv|WIDTHEXPAND|'ioctl_addr' expects 27 bits|a TAP above 32 MB does not exist
+src/PET2001.sv|WIDTHEXPAND|'A' expects 24 bits|a 6502 (Mode 00) has 16 address bits
+src/ieee_drive.sv|BLKSEQ|Blocking assignment|sum: written and read in this one process only
+src/ieeedrv_trkgen.sv|BLKSEQ|Blocking assignment|sum: written and read in this one process only
+src/ieeedrv_trkgen.sv|CASEINCOMPLETE|(example pattern 0xc)|a clocked process; codes 12 to 15 are no states and nothing assigns them
+src/keyboard.sv|CASEINCOMPLETE|(example pattern 0x0)|a clocked process: any other key changes nothing
+# yosys: the shared loop variable of a5_tdp, harmless
+emu|yosys|hw.pet2001vram.plain.ram.\i [|the loop variable i of a5_tdp's processes, no net
+emu|yosys|hw.pet2001vram.plain.ram.i [|the same, after flatten
+emu|yosys|hw.pet2001ram.plain.ram.\i [|the loop variable i of a5_tdp's processes, no net
+emu|yosys|hw.pet2001ram.plain.ram.i [|the same, after flatten
+emu|yosys|.drv.drv_logic.ieeedrv_ram.ram.\i [|the loop variable i of a5_tdp's processes, no net
+emu|yosys|.drv.drv_logic.ieeedrv_ram.ram.i [|the same, after flatten
+emu|yosys|.drv.drv_trkgen.buffer.ram.\i [|the loop variable i of a5_tdp's processes, no net
+emu|yosys|.drv.drv_trkgen.buffer.ram.i [|the same, after flatten
+# yosys: the open inputs of hps_io listed above
+emu|yosys|hps_io.new_vmode |the core sends the host nothing here
+emu|yosys|hps_io.status_in |the core sends the host nothing here
+emu|yosys|hps_io.info |the core sends the host nothing here
+emu|yosys|hps_io.ioctl_upload_index |the core uploads nothing
+emu|yosys|hps_io.info_req |the core sends the host nothing here
+emu|yosys|hps_io.ioctl_upload_req |the core uploads nothing
+emu|yosys|hps_io.status_set |the core sends the host nothing here
+emu|yosys|hps_io.EXT_BUS |no extension on the bus
+emu|yosys|hps_io.video_rotated |the core sends the host nothing here
+emu|yosys|hps_io.save_idle |hps_io, for the DE25's save word: open reads 0, not known to the host
+emu|yosys|hps_io.joystick_5_rumble |no rumble
+emu|yosys|hps_io.joystick_4_rumble |no rumble
+emu|yosys|hps_io.joystick_3_rumble |no rumble
+emu|yosys|hps_io.joystick_2_rumble |no rumble
+emu|yosys|hps_io.joystick_1_rumble |no rumble
+emu|yosys|hps_io.joystick_0_rumble |no rumble
+emu|yosys|hps_io.gamma_bus |no gamma table (GAMMA = 0)
+emu|yosys|hps_io.ps2_kbd_led_use |the core uses ps2_key
+emu|yosys|hps_io.ps2_kbd_led_status |the core uses ps2_key
+emu|yosys|hps_io.ioctl_din |the core uploads nothing
+emu|yosys|video_mixer.sd.Hq2x.mono is used|framework text: hq2x reads mono only when HALF_DEPTH is 0

@@ -1,0 +1,26 @@
+diff --git a/rtl/msx_system.sv b/rtl/msx_system.sv
+index 694aa617042966f2dd490b787c1224808788d1f4..b6782059d2c21338d221ea01282fb5cc7460d1d9 100644
+--- a/rtl/msx_system.sv
++++ b/rtl/msx_system.sv
+@@ -18,6 +18,9 @@
+ // MSX system: computer, configuration upload, memories, cassette, floppy drives.
+ // emu (MSX.sv) only bridges it to the MiSTer framework: hps_io, PLL and clock
+ // enables, video output, SDRAM / DDR3 / SD card / ADC pins.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module msx_system (
+     clock_bus_if.base_mp        clock_bus,
+     input                       rst_core_async,         // RESET or PLL unlock, synchronized to clk_core
+@@ -179,7 +182,11 @@ user_config user_config
+ 
+ /////////////////   RESET   /////////////////
+ initial reset = 1'b1;
++`ifdef MISTER_DE25
++always @(posedge clock_bus.clk) begin // not always_ff: an initial block writes here too
++`else
+ always_ff @(posedge clock_bus.clk) begin
++`endif
+    hard_reset <= rst_core_async || status[0] || upload_reset;
+    sram_init  <= upload_reset;
+    reset      <= rst_core_async || status[0] || upload_reset || status[10] || status[21] || nv_hold

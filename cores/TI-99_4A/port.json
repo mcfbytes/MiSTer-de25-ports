@@ -1,0 +1,11 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/TI-99_4A_MiSTer",
+  "commit": "b25e6f40c48671580ca09eb54502f10496136bec"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [
+  "tb/de25/sd_overlap_tb.sv"
+ ],
+ "tree": "2fd00396ccd0838114371a3478dd3f34c3963336"
+}

@@ -1,0 +1,37 @@
+diff --git a/rtl/translate.v b/rtl/translate.v
+index 7e7f49758d56751a749fe9132e803211192a2ce3..93e749cead8987808a1118115028cd29edfa17af 100644
+--- a/rtl/translate.v
++++ b/rtl/translate.v
+@@ -9,7 +9,9 @@
+ // Based on the original BK-0010 code by Alex Freed.
+ // ==================================================================================
+ 
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ 
+ module kbd_transl
+ (
+@@ -20,10 +22,15 @@ module kbd_transl
+ 	output       autoar2
+ );
+ 
++`ifdef MISTER_DE25
++reg [7:0] ascii; // above its first use (Quartus Prime Pro)
++`endif
+ assign autoar2 = ascii[7];
+ assign outcode = ascii[6:0];
+ 
++`ifndef MISTER_DE25
+ reg [7:0] ascii;
++`endif
+ 
+ // 
+ // A decent scancode table can be found here
+@@ -169,3 +176,6 @@ always @* begin
+ end
+ 
+ endmodule
++`ifdef MISTER_DE25
++`default_nettype wire
++`endif

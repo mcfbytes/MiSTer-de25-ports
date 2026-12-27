@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/cv_elab.sh lets pass in the core: file|tool or verilator tag|text in the message|reason. An unused entry fails.
+CreatiVision.sv|PINMISSING|'joystick_0_rumble'|the core has no rumble; an open input of hps_io is 0, as on the DE10
+CreatiVision.sv|PINMISSING|'joystick_0_ffb'|the core has no force feedback; 0
+CreatiVision.sv|PINMISSING|'joystick_1_rumble'|the core has no rumble; an open input of hps_io is 0, as on the DE10
+CreatiVision.sv|PINMISSING|'joystick_1_ffb'|the core has no force feedback; 0
+CreatiVision.sv|PINMISSING|'joystick_2_rumble'|the core has no rumble; an open input of hps_io is 0, as on the DE10
+CreatiVision.sv|PINMISSING|'joystick_2_ffb'|the core has no force feedback; 0
+CreatiVision.sv|PINMISSING|'joystick_3_rumble'|the core has no rumble; an open input of hps_io is 0, as on the DE10
+CreatiVision.sv|PINMISSING|'joystick_3_ffb'|the core has no force feedback; 0
+CreatiVision.sv|PINMISSING|'joystick_4_rumble'|the core has no rumble; an open input of hps_io is 0, as on the DE10
+CreatiVision.sv|PINMISSING|'joystick_4_ffb'|the core has no force feedback; 0
+CreatiVision.sv|PINMISSING|'joystick_5_rumble'|the core has no rumble; an open input of hps_io is 0, as on the DE10
+CreatiVision.sv|PINMISSING|'joystick_5_ffb'|the core has no force feedback; 0
+CreatiVision.sv|PINMISSING|'ps2_kbd_clk_in'|the core uses ps2_key, not the PS/2 port; 0
+CreatiVision.sv|PINMISSING|'ps2_kbd_data_in'|the core uses ps2_key, not the PS/2 port; 0
+CreatiVision.sv|PINMISSING|'ps2_kbd_led_status'|the core uses ps2_key, not the PS/2 port; 0
+CreatiVision.sv|PINMISSING|'ps2_kbd_led_use'|the core uses ps2_key, not the PS/2 port; 0
+CreatiVision.sv|PINMISSING|'ps2_mouse_clk_in'|the core has no mouse; 0
+CreatiVision.sv|PINMISSING|'ps2_mouse_data_in'|the core has no mouse; 0
+CreatiVision.sv|PINMISSING|'video_rotated'|the core sends the host nothing; 0
+CreatiVision.sv|PINMISSING|'new_vmode'|the core sends the host nothing; 0
+CreatiVision.sv|PINMISSING|'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+CreatiVision.sv|PINMISSING|'status_in'|the core sends the host nothing; 0
+CreatiVision.sv|PINMISSING|'status_set'|the core sends the host nothing; 0
+CreatiVision.sv|PINMISSING|'info_req'|the core sends the host nothing; 0
+CreatiVision.sv|PINMISSING|'info'|the core sends the host nothing; 0
+CreatiVision.sv|PINMISSING|'sd_lba'|the core mounts no image; 0
+CreatiVision.sv|PINMISSING|'sd_blk_cnt'|the core mounts no image; 0
+CreatiVision.sv|PINMISSING|'sd_rd'|the core mounts no image; 0
+CreatiVision.sv|PINMISSING|'sd_wr'|the core mounts no image; 0
+CreatiVision.sv|PINMISSING|'sd_buff_din'|the core mounts no image; 0
+CreatiVision.sv|PINMISSING|'ioctl_upload_req'|the core uploads nothing; 0
+CreatiVision.sv|PINMISSING|'ioctl_upload_index'|the core uploads nothing; 0
+CreatiVision.sv|PINMISSING|'ioctl_din'|the core uploads nothing; 0
+CreatiVision.sv|PINMISSING|'EXT_BUS'|the core has no extension on the bus of hps_io
+CreatiVision.sv|PINMISSING|'key_mask'|upstream's; nothing in creativision reads this input
+CreatiVision.sv|PINMISSING|'laser'|upstream's; nothing in cv_keyboard reads this input
+CreatiVision.sv|WIDTHEXPAND|VARREF 'joystick_0'|16 of 32 bits: the core uses 8
+CreatiVision.sv|WIDTHTRUNC|VARREF 'joystick_0'|the core has 8 buttons and directions (CONF_STR, J0); upstream's
+CreatiVision.sv|WIDTHEXPAND|VARREF 'joystick_1'|16 of 32 bits: the core uses 8
+CreatiVision.sv|WIDTHTRUNC|VARREF 'joystick_1'|the core has 8 buttons and directions (CONF_STR, J0); upstream's
+CreatiVision.sv|WIDTHEXPAND|VARREF 'ioctl_addr'|25 of 27 bits: the largest file is 32 KB; upstream's
+CreatiVision.sv|WIDTHEXPAND|VARREF 'ioctl_index'|the low 8 of 16 bits: menu line and file type; the high ones are for MRA files
+CreatiVision.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'ar'|a test for not 0, nothing is cut
+CreatiVision.sv|WIDTHTRUNC|Logical operator COND expects 1 bit on the Conditional Test, but Conditional Test's VARREF 'scale'|a test for not 0, nothing is cut
+CreatiVision.sv|WIDTHTRUNC|Logical operator LOGOR expects 1 bit on the LHS, but LHS's VARREF 'scale'|a test for not 0, nothing is cut
+CreatiVision.sv|WIDTHTRUNC|Logical operator LOGNOT expects 1 bit on the LHS, but LHS's VARREF 'scale'|a test for not 0, nothing is cut
+rtl/keyboard.sv|WIDTHTRUNC|Logical operator IF expects 1 bit on the If, but If's VARREF 'key_timer'|a test for not 0, nothing is cut
+rtl/cr_top.sv|WIDTHEXPAND|VARREF 'cpu_addr_bus'|16 of the 24 bits of the 65816 address: a 6502 (Mode 00) has 16
+rtl/keyboard.sv|CASEINCOMPLETE|Case values incompletely covered (example pattern 0x7)|the writer's state in a clocked process: 7 is no state and nothing assigns it; upstream's
+# framework text (152b982) that names a net or parameter above its declaration, as in the build of NES
+sys/hps_io.sv|slang|'VD' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'AW' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'DW' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'fp_dout' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'byte_cnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'gamma_en' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_int' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_hcnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_vcnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_htime' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_vtime' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_pix' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_vtime_hdmi' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_ccnt' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_pixrep' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_de_h' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_de_v' used before its declaration|framework text; the build of NES has it too
+sys/hps_io.sv|slang|'vid_fclks' used before its declaration|framework text; the build of NES has it too
+sys/video_mixer.sv|slang|'DWIDTH' used before its declaration|framework text; the build of NES has it too
+sys/gamma_corr.sv|slang|'gamma' used before its declaration|framework text; the build of NES has it too
+sys/gamma_corr.sv|slang|'gamma_index' used before its declaration|framework text; the build of NES has it too
+sys/scandoubler.v|slang|'DWIDTH' used before its declaration|framework text; the build of NES has it too
+sys/scandoubler.v|slang|'hbo' used before its declaration|framework text; the build of NES has it too
+sys/hq2x.sv|slang|'DWIDTH' used before its declaration|framework text; the build of NES has it too
+sys/hq2x.sv|slang|'nextpatt' used before its declaration|framework text; the build of NES has it too
+sys/hq2x.sv|slang|'AWIDTH' used before its declaration|framework text; the build of NES has it too

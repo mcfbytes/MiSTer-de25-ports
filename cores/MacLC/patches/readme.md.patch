@@ -1,0 +1,25 @@
+diff --git a/readme.md b/readme.md
+index 075ccb01d5aa56ca01132968af5c6f90cd674402..759d0dd3fcc28ed0358cec97e57f4e09b108b3d1 100644
+--- a/readme.md
++++ b/readme.md
+@@ -9,6 +9,20 @@ the Egret (HC05) system controller, and the LC's other peripherals.
+ 
+ > **Work in progress.** This is an actively-developed core.
+ 
++## DE25-Nano
++
++Status: **ported, elaborated and simulated, not built, not run on a board.** The project is `MacLC_DE25`.
++The core's own DE10-Nano text is unchanged; `sys/` is the Template's newer one, so the DE10-Nano build must be made and checked again too.
++
++- The machine runs at the DE10-Nano's rate: 68020, both monitors, sound, SCSI disks, CD-ROM, Toolbox, floppies and PRAM.
++- No SDRAM module is needed: the core uses the memory on the board.
++- Not yet: the serial port (PPP, console, MIDI), which waits for a serial link between core and Linux on this board, and the Ethernet card, which waits for the host program.
++- Missing: MT32-pi (the board has no user port) and analog video.
++- Better than on the DE10-Nano: audio CD times and track numbers from 10 up are right in the answers the Mac asks the drive for.
++- Open: the first Quartus Prime Pro build is still to be made, and the SDRAM clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Status
+ 
+ ### Working

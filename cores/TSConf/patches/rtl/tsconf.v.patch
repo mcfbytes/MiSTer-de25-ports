@@ -1,0 +1,102 @@
+diff --git a/rtl/tsconf.v b/rtl/tsconf.v
+index 02133a403c07d4fbc61a688c781d6e0d94068eea..f0728a8381f8fcb8eda001353f9b191f3fbddbe8 100644
+--- a/rtl/tsconf.v
++++ b/rtl/tsconf.v
+@@ -10,6 +10,11 @@ module tsconf
+   input         clk,
+   input         fclk,
+   input         ce,
++`ifdef MISTER_DE25
++  input         clk_ram,        // clk at SDRAM_CLK's phase (the core's pll)
++  input         sdram_init,     // 1: hold the SDRAM controller at its start-up (the PLL is not locked)
++  output        sdram_ready,    // the chip is started: a request before that is lost
++`endif
+ 
+   // SDRAM (32MB 16x16bit)
+   inout  [15:0] SDRAM_DQ,
+@@ -382,6 +387,18 @@ module tsconf
+   assign VGRN = CFG_VDAC? vgrn_vdac : {vgrn,vgrn,vgrn,vgrn};
+   assign VBLU = CFG_VDAC? vblu_vdac : {vblu,vblu,vblu,vblu};
+ 
++`ifdef MISTER_DE25
++  // Declared above their first use, which Quartus Prime Pro needs (16746, 16788); upstream declares them below.
++  wire        key_reset;
++  wire [23:0] gs_dram_addr;
++  wire  [1:0] gs_dram_bsel;
++  wire [15:0] gs_dram_di;
++  wire [15:0] gs_dram_do;
++  wire        gs_dram_req;
++  wire        gs_dram_rnw;
++  wire        gs_dram_ack;
++`endif
++
+   clock clock
+   (
+     .clk(fclk),
+@@ -477,6 +494,11 @@ module tsconf
+   sdram sdram
+   (
+     .clk(clk),
++`ifdef MISTER_DE25
++    .clk_ph(clk_ram),
++    .init(sdram_init),
++    .ready(sdram_ready),
++`endif
+     .cyc(ce&c3),
+     .port1_curr_cpu(curr_cpu),
+     .port1_bsel(dbsel),
+@@ -891,6 +913,9 @@ module tsconf
+     .ide_req(dma_ide_req),
+     .ide_rnw(dma_ide_rnw),
+     .ide_stb(ide_stb),
++`elsif MISTER_DE25
++    .ide_in(16'd0),
++    .ide_stb(1'b0),
+ `endif
+ `ifdef FDR
+     .fdr_in(fdr_rle),
+@@ -1014,6 +1039,9 @@ module tsconf
+     .RD_n(rd_n),
+     .WR_n(wr_n),
+     .RFSH_n(rfsh_n),
++`ifdef MISTER_DE25
++    .WAIT_n(1'b1), .NMI_n(1'b1), .BUSRQ_n(1'b1), .R800_mode(1'b0), .DIRSet(1'b0), .DIR(212'd0),
++`endif
+     .OUT0(CFG_OUT0),
+     .A(a),
+     .DI(di),
+@@ -1022,7 +1050,9 @@ module tsconf
+ 
+ 
+   // PS/2 Keyboard
++`ifndef MISTER_DE25
+   wire       key_reset;
++`endif
+   wire [7:0] key_scancode;
+   wire       key_scancode_ack;
+   wire       key_scancode_clr;
+@@ -1185,12 +1215,16 @@ module tsconf
+     .PSG_CH_B_1(ts_psg_ch_b_1),
+     .PSG_CH_C_1(ts_psg_ch_c_1),
+     .OPN_1(ts_opn_1),
++`ifdef MISTER_DE25
++    .IOA_0_in(8'd0), .IOB_0_in(8'd0), .IOA_1_in(8'd0), .IOB_1_in(8'd0),
++`endif
+     .IOA_0_out(ioa_0_out),
+     .IOA_1_out(ioa_1_out)
+   );
+ 
+ 
+   // General Sound
++`ifndef MISTER_DE25
+   wire [23:0] gs_dram_addr;
+   wire  [1:0] gs_dram_bsel;
+   wire [15:0] gs_dram_di;
+@@ -1198,6 +1232,7 @@ module tsconf
+   wire        gs_dram_req;
+   wire        gs_dram_rnw;
+   wire        gs_dram_ack;
++`endif
+ 
+   wire signed [14:0] gs_a;
+   wire signed [14:0] gs_b;

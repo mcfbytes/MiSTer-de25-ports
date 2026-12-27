@@ -1,0 +1,27 @@
+diff --git a/rtl/se30_fdhd.v b/rtl/se30_fdhd.v
+index 159a018cdef8598803ec86fea86324f87af32480..8e23669fccf29e1a00b9d039f7c1ebf70f4cd721 100644
+--- a/rtl/se30_fdhd.v
++++ b/rtl/se30_fdhd.v
+@@ -167,6 +167,10 @@ module se30_fdhd #(
+   localparam [18:0] L_MFM   = 19'd156672;
+   localparam [17:0] IDX     = 18'd2000;      // the index's width in cells (2 ms in HD)
+   reg [17:0] cells;                    // a revolution
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire trk_ok;
++`endif
+   always @* begin
+     if (mfm) cells = hd ? 18'd200000 : 18'd100000;   // 300 / 600 rpm
+     else case (track[6:4])
+@@ -198,7 +202,11 @@ module se30_fdhd #(
+   reg   [3:0] pulse;                   // FCLK left of RD's low pulse
+   wire        index = pos < IDX;
+ 
++`ifdef MISTER_DE25
++  assign trk_ok = trk_valid && trk_cyl == track;
++`else
+   wire trk_ok  = trk_valid && trk_cyl == track;
++`endif
+   wire moof_blank = moof_period != 0 && moof_cells == 0;
+   reg  [15:0] noise;
+   wire read_bit = moof_blank ? (noise[0] && noise[1]) : trk_bit;

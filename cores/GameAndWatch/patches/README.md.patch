@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index a7d4c65bd7ea50c77e8d695b2c6b4c89099f2332..80ef49410975b2f4d9853543d152deb03ff2fe1e 100644
+--- a/README.md
++++ b/README.md
+@@ -117,6 +117,15 @@ Squeeze does not run correctly due to having a completely different artwork desi
+ 
+ I've tried to be thorough with my design decisions and provide/update various supporting documents through the process. See the `/docs` folder, or start looking at the [Overview](docs/overview.md).
+ 
++## DE25-Nano
++
++Status: **ported, built, no result on a board yet.** The design elaborates; its CPU, SDRAM controller, FIFOs and mask store pass their benches, and the whole core shows a made-up package without a wrong pixel in both video modes. The project is `GameAndWatch_DE25`; the DE10-Nano build and its text are unchanged.
++
++- Every chip, sound option and package the DE10-Nano build supports, both video modes, and the same clocks to 0.2 ppm.
++- Not on this board: Direct Video and analog output. Both video modes work through the HDMI scaler.
++
++The decisions, clocks, memories, estimates, risks, the checks that ran and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Licensing
+ 
+ There are a lot of components to this project, and the licensing on them depends on where they came from and potentially how they're used.

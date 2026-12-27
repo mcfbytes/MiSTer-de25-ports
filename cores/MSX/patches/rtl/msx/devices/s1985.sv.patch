@@ -1,0 +1,16 @@
+diff --git a/rtl/msx/devices/s1985.sv b/rtl/msx/devices/s1985.sv
+index 64bfa0aea7d4fa98a68f2010addf04d0e8488e3b..34baa5a0de6286906300a4296fdfb2c60c931ec6 100644
+--- a/rtl/msx/devices/s1985.sv
++++ b/rtl/msx/devices/s1985.sv
+@@ -61,7 +61,11 @@ module dev_s1985 (
+     logic [7:0] sram [16];
+     initial for (int i = 0; i < 16; i++) sram[i] = 8'hFF;
+ 
++`ifdef MISTER_DE25
++    always @(posedge cpu_bus.clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge cpu_bus.clk) begin
++`endif
+         if (cpu_bus.reset) begin
+             select  <= 8'h00;
+             color1  <= 8'h00;

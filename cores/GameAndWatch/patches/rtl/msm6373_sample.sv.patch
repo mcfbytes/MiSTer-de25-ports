@@ -1,0 +1,16 @@
+diff --git a/rtl/msm6373_sample.sv b/rtl/msm6373_sample.sv
+index 565012a1301aa796c1b4719d70a7bb2b8f1f7f92..c52e4d1c1e0c816e200d46472ea5731c376de7b4 100644
+--- a/rtl/msm6373_sample.sv
++++ b/rtl/msm6373_sample.sv
+@@ -47,7 +47,11 @@ module msm6373_sample (
+ 
+   // Quartus recognizes this as a 65536 x 8 simple dual-port RAM. No behavior
+   // is required for simultaneous reads and writes to the same location.
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K, no_rw_check" *) reg [7:0] voice_ram [0:65535];
++`else
+   (* ramstyle = "M10K, no_rw_check" *) reg [7:0] voice_ram [0:65535];
++`endif
+ 
+   reg [15:0] ram_read_addr;
+   reg [7:0]  ram_read_data;

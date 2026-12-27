@@ -1,0 +1,43 @@
+diff --git a/rtl/mister/ddram.sv b/rtl/mister/ddram.sv
+index 93bc2c69fa0b4e770742fbe05507731aec639948..3d64ed707db2201415e74963e34109c0c11fe351 100644
+--- a/rtl/mister/ddram.sv
++++ b/rtl/mister/ddram.sv
+@@ -48,6 +48,17 @@ module ddram
+ 	output reg    rom_ack
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their use; `state` keeps its value: at 0 again in every clock the tape would never be read
++reg  [7:0] ram_burst;
++reg [63:0] ram_q, next_q;
++reg [63:0] ram_data;
++reg [27:3] ram_address, cache_addr;
++reg        ram_read = 0;
++reg        ram_write = 0;
++reg  [7:0] ram_be = 0;
++reg  [1:0] state = 0;
++`endif
+ assign DDRAM_BURSTCNT = ram_burst;
+ assign DDRAM_BE       = ram_be | {8{ram_read}};
+ assign DDRAM_ADDR     = {4'b0011, ram_address}; // RAM at 0x30000000
+@@ -57,6 +68,7 @@ assign DDRAM_WE       = ram_write;
+ 
+ assign dout  =  ram_q[{rdaddr[2:0],  3'b000} +:8];
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] ram_burst;
+ reg [63:0] ram_q, next_q;
+ reg [63:0] ram_data;
+@@ -64,9 +76,12 @@ reg [27:3] ram_address, cache_addr;
+ reg        ram_read = 0;
+ reg        ram_write = 0;
+ reg  [7:0] ram_be = 0;
++`endif
+ 
+ always @(posedge DDRAM_CLK) begin
++`ifndef MISTER_DE25
+ 	reg [1:0]  state  = 0;
++`endif
+ 
+ 	if(rom_req != rom_ack && state != 1 && cache_addr == rdaddr[27:3]) rom_ack <= rom_req;
+ 

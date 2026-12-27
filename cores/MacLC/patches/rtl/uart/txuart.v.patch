@@ -1,0 +1,12 @@
+diff --git a/rtl/uart/txuart.v b/rtl/uart/txuart.v
+index cf92ea308729a908928d672a9e5c45bd79b62a25..45cd5f601eaa610fba5e9b5f0e82fb6dcce35ffd 100644
+--- a/rtl/uart/txuart.v
++++ b/rtl/uart/txuart.v
+@@ -1135,4 +1135,6 @@ module txuart(i_clk, i_reset, i_setup, i_break, i_wr, i_data,
+ 
+ `endif	// FORMAL
+ endmodule
+-
++`ifdef MISTER_DE25
++`default_nettype wire   // this file's "none" must not reach the next one
++`endif

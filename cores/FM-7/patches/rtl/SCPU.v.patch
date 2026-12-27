@@ -1,0 +1,25 @@
+diff --git a/rtl/SCPU.v b/rtl/SCPU.v
+index e19cd576060382f9c301296e9d41630c72a9e594..7bc0d21cebba08da8b4d3f09956f5b5471f2e2cf 100644
+--- a/rtl/SCPU.v
++++ b/rtl/SCPU.v
+@@ -2,6 +2,9 @@
+ module SCPU(
+   input RESETBn,
+   input SCPUCLK,
++`ifdef MISTER_DE25
++  input CLKSYS,
++`endif
+   input SCLKNMIn,
+   input SUBIRQn,
+   input KSTROBEn,
+@@ -37,6 +40,10 @@ assign SRDQEn = ~((Q|E) & RnW);
+ 
+ mc6809s mc6809s_i0 (
+   .CLK4     ( SCPUCLK      ),
++`ifdef MISTER_DE25
++  .CLKSYS   ( CLKSYS       ),
++  .E_FALL   (              ),
++`endif
+   .D        ( SDATABUS_in  ),
+   .E        ( E            ),
+   .Q        ( Q            ),

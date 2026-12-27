@@ -1,0 +1,40 @@
+diff --git a/rtl/io/neo_c1.v b/rtl/io/neo_c1.v
+index 721bafa789467e65d6a05fbad21520ae9f5efc29..32e703f3c139bb39f6aff1c5882b57266398e8b7 100644
+--- a/rtl/io/neo_c1.v
++++ b/rtl/io/neo_c1.v
+@@ -24,7 +24,12 @@
+ module neo_c1(
+ 	input CLK,
+ 	input [21:17] M68K_ADDR,
++`ifdef MISTER_DE25
++	input [15:8] M68K_DATA,
++	output [15:8] M68K_DOUT,		// 0 when not driving
++`else
+ 	inout [15:8] M68K_DATA,
++`endif
+ 	input A22Z, A23Z,
+ 	input nLDS, nUDS,
+ 	input RW, nAS,
+@@ -67,12 +72,22 @@ module neo_c1(
+ 	wire nSROM_ZONE;		// Internal
+ 	wire nSRAM_ZONE;		// Internal (external for PCB)
+ 	
++`ifdef MISTER_DE25
++	wire [15:8] REGS_DOUT, INPUTS_DOUT;
++	assign M68K_DOUT = REGS_DOUT | INPUTS_DOUT;
++	c1_regs C1REGS(CLK, nICOM_ZONE, RW, M68K_DATA, REGS_DOUT, SDD_RD, SDD_WR, nSDZ80R, nSDZ80W, nSDZ80CLR, nSDW);
++`else
+ 	c1_regs C1REGS(CLK, nICOM_ZONE, RW, M68K_DATA, SDD_RD, SDD_WR, nSDZ80R, nSDZ80W, nSDZ80CLR, nSDW);
++`endif
+ 	
+ 	c1_wait C1WAIT(CLK, CLK_EN_68K_P, nAS, SYSTEM_TYPE[1], nROM_ZONE, nWRAM_ZONE, nPORT_ZONE, nCARD_ZONE, nSROM_ZONE,
+ 					nROMWAIT, nPWAIT0, nPWAIT1, PDTACK, nDTACK);
+ 	
++`ifdef MISTER_DE25
++	c1_inputs C1INPUTS(nCTRL1_ZONE, nCTRL2_ZONE, nSTATUSB_ZONE, INPUTS_DOUT, P1_IN, P2_IN,
++`else
+ 	c1_inputs C1INPUTS(nCTRL1_ZONE, nCTRL2_ZONE, nSTATUSB_ZONE, M68K_DATA, P1_IN, P2_IN,
++`endif
+ 						nWP, nCD2, nCD1, SYSTEM_TYPE[0]);
+ 
+ 	// 000000~0FFFFF read/write

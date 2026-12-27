@@ -1,0 +1,40 @@
+diff --git a/rtl/twgs_card.sv b/rtl/twgs_card.sv
+index 80f7f6d0f3ac5f7de9b6de56e332fcf78e712c48..8b1fecd457a925e480bc1f001b7b1eff538f0844 100644
+--- a/rtl/twgs_card.sv
++++ b/rtl/twgs_card.sv
+@@ -73,6 +73,11 @@ module twgs_card (
+     output wire [7:0]  bk_q,
+     output wire        nv_dirty_stb
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire bf;
++wire cfg_wr_stb;
++`endif
+ 
+   // ---- bank-$BC absolute decode -----------------------------------------
+   wire bc       = enable && (bank == 8'hBC);
+@@ -105,7 +110,11 @@ module twgs_card (
+   //    background sweeper that outruns the CPU's fastest verify loop.
+   // The diagnostics only ever check ==pattern / !=pattern, so invalidation
+   // stamps a constant that can never equal the $AA/$55 test patterns.
++`ifdef MISTER_DE25
++  assign bf = enable && (bank[7:1] == 7'b1011111) && !addr[15];  // $BE/$BF
++`else
+   wire bf = enable && (bank[7:1] == 7'b1011111) && !addr[15];  // $BE/$BF
++`endif
+   wire win_wr      = bf && we && phi2;
+   wire cache_alloc = enable && phi2 && !we && vda && !vpa && !bf;
+   wire hw_flush    = cfg_wr_stb && !cyareg7;
+@@ -184,7 +193,11 @@ module twgs_card (
+   wire [7:0] cache_dout = cache_q;
+ 
+   // one-per-cycle strobes (phi2 already pulses once per CPU cycle)
++`ifdef MISTER_DE25
++  assign cfg_wr_stb  = sel_cfg  & we & phi2;
++`else
+   wire cfg_wr_stb  = sel_cfg  & we & phi2;
++`endif
+   wire ctrl_wr_stb = sel_sctl & we & phi2;
+   wire data_stb    = sel_sdat & phi2;          // read or write both clock a bit
+ 

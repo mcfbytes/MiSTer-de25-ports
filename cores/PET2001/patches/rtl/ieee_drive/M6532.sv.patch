@@ -1,0 +1,16 @@
+diff --git a/rtl/ieee_drive/M6532.sv b/rtl/ieee_drive/M6532.sv
+index 5ebad26325e14322e83f4175502d2f325b6eff74..3b81f5999a8f83609fdb124371e7d0f4485eb101 100644
+--- a/rtl/ieee_drive/M6532.sv
++++ b/rtl/ieee_drive/M6532.sv
+@@ -16,7 +16,11 @@ module M6532 #(parameter RRIOT=0)
+ 	input  [6:0] addr,      // Address
+ 	input        RW_n,      // 1 = read, 0 = write
+ 	input  [7:0] d_in,
++`ifdef MISTER_DE25
++	output reg [7:0] d_out,
++`else
+ 	output [7:0] d_out,
++`endif
+ 	input        IOS_n,     // I/O select (RRIOT only)
+ 	input        RS_n,      // RAM select
+ 	output       IRQ_n,

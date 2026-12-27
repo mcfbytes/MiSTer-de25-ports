@@ -1,0 +1,46 @@
+diff --git a/rtl/keyboard.v b/rtl/keyboard.v
+index 412e95bfa9408715fc1085a7c3de9c542d51c789..3e2c91eaf6c2442f9b1bc9e751527a976956a558 100644
+--- a/rtl/keyboard.v
++++ b/rtl/keyboard.v
+@@ -33,11 +33,19 @@ module keyboard (
+ 	
+ 	output [63:0] matrix
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [63:0] ql_matrix;
++wire [11:1] specialD;
++wire [63:0] special_matrix;
++`endif
+ 
+ assign matrix = ql_matrix | special_matrix;
+ 
+ // 8x8 ql keyboard matrix
++`ifndef MISTER_DE25
+ reg [63:0] ql_matrix;
++`endif
+ 
+ // small matrix for special keys (backspace, ...)
+ reg [11:0] special;
+@@ -76,7 +84,9 @@ end
+ // the QL will not accept it. E.g. when pressing CTRL-LEFT, the CTRL key needs
+ // to be pressed first. Pressing both at the same time won't work. We thus delay
+ // the "other" key like e.g. the LEFT key. Both are released at the same time
++`ifndef MISTER_DE25
+ wire [11:1] specialD;
++`endif
+ delay delay_1( .clk(clk), .ce(ce_1k), .reset(reset), .in(special[1]), .out(specialD[1]) );
+ delay delay_2( .clk(clk), .ce(ce_1k), .reset(reset), .in(special[2]), .out(specialD[2]) );
+ delay delay_3( .clk(clk), .ce(ce_1k), .reset(reset), .in(special[3]), .out(specialD[3]) );
+@@ -91,7 +101,11 @@ delay delay_11(.clk(clk), .ce(ce_1k), .reset(reset), .in(special[11]),.out(speci
+ 
+ // map the special keys onto the matrix which is then or'd with the
+ // normal matrix
++`ifdef MISTER_DE25
++assign special_matrix = {
++`else
+ wire [63:0] special_matrix = {
++`endif
+    5'b00000, x_alt, x_ctrl, x_shift, 
+ 	8'b00000000,
+ 	8'b00000000,

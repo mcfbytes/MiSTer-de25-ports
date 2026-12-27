@@ -1,0 +1,578 @@
+{
+ "3DO": {
+  "name": "3DO",
+  "tag": "de25-3do-20261225",
+  "folder": "_Console",
+  "file": "3DO_20261225",
+  "revision": "3DO_DE25",
+  "rbf_sha256": "56c84b85fd81e3b093148b9634c5a97f34d9c5465cb7faa8c05a0ed9e8738f3e",
+  "json_sha256": "7bd010c2628ce4cd13b30f1ffc2a160c19ea2431519a56c572ad529250aed144"
+ },
+ "AcornAtom": {
+  "name": "Acorn Atom",
+  "tag": "de25-acornatom-20261225",
+  "folder": "_Computer",
+  "file": "AcornAtom_20261225",
+  "revision": "AcornAtom_DE25",
+  "rbf_sha256": "9553367815199ccc3069d88bae3787cd408327a309e64cedcb87a81517024e96",
+  "json_sha256": "33020c4b6ef00900625b669d1e411499ba08b6cc4ffec62503b1abadfe677e83"
+ },
+ "AdventureVision": {
+  "name": "Entex Adventure Vision",
+  "tag": "de25-adventurevision-20261225",
+  "folder": "_Console",
+  "file": "AdventureVision_20261225",
+  "revision": "AdventureVision_DE25",
+  "rbf_sha256": "cd53f475bb53f909b9c89a43d9249dbacfca68ac0befa9885749f5ba8cb55564",
+  "json_sha256": "f4e76ccd72463c4bfecdee4a705c750c40db6dbe6bf0e5170b2079e9ec83c6a1"
+ },
+ "Altair8800": {
+  "name": "Altair 8800",
+  "tag": "de25-altair8800-20261225",
+  "folder": "_Computer",
+  "file": "Altair8800_20261225",
+  "revision": "Altair8800_DE25",
+  "rbf_sha256": "e5031c842450a6c232172198a7de7bc90f0b64e8c524bb60867c26ac19c4627f",
+  "json_sha256": "aba13cf8518e228a1a475f2d10e8258a99967cb7cc3de7c0eeb2f082de04e2d6"
+ },
+ "Amstrad": {
+  "name": "Amstrad CPC 6128",
+  "tag": "de25-amstrad-20261225",
+  "folder": "_Computer",
+  "file": "Amstrad_20261225",
+  "revision": "Amstrad_DE25",
+  "rbf_sha256": "6a6bcc91b9dfd37b363017c2de79936c715b802b2b458ddd1d585392dead82af",
+  "json_sha256": "ba94ba84162cc2cf3a20e31d5026ac42eb6c722d70450024b41b706ea5c94f04"
+ },
+ "Amstrad-PCW": {
+  "name": "Amstrad PCW",
+  "tag": "de25-amstrad-pcw-20261225",
+  "folder": "_Computer",
+  "file": "PCW_20261225",
+  "revision": "PCW_DE25",
+  "rbf_sha256": "f091bca111ea8b34fc1368fa91a145d211cfe60536802660c6d365a6b1175622",
+  "json_sha256": "61e27c54b26e501da3c3103afc2dc6cb89b6477697dbc047938bb83e4d45f3c6"
+ },
+ "Apple-I": {
+  "name": "Apple I",
+  "tag": "de25-apple-i-20261225",
+  "folder": "_Computer",
+  "file": "Apple-I_20261225",
+  "revision": "Apple-I_DE25",
+  "rbf_sha256": "1f2e9f0ac3f8b75fb20f951b6416af8b919b516ea04ae23b375150c4a5110816",
+  "json_sha256": "8e09fd2dbab6b577d6295de5abe06b9677af64884b218b71d1aab2d4408afcfe"
+ },
+ "Apple-II": {
+  "name": "Apple IIe",
+  "tag": "de25-apple-ii-20261225",
+  "folder": "_Computer",
+  "file": "Apple-II_20261225",
+  "revision": "Apple-II_DE25",
+  "rbf_sha256": "f375d37e883a8e8432c2f66846d115c78022ead746ceccabdb3216e0e85b4855",
+  "json_sha256": "2c6e9a904a929c232859ac462896f2217fe34245576c727cd870710a2713ba0c"
+ },
+ "Apple-IIgs": {
+  "name": "Apple IIgs",
+  "tag": "de25-apple-iigs-20261226",
+  "folder": "_Computer",
+  "file": "Apple-IIgs_20261226",
+  "revision": "Apple-IIgs_DE25",
+  "rbf_sha256": "0a6d1761730c40e29162991a870ae69d7fb2ae047277b1d3bcc0b5b071c5a105",
+  "json_sha256": "62709dbb082404d0c684abe4cb21538b33ff178306eba3bd1d5d67ebade60d87"
+ },
+ "Aquarius": {
+  "name": "Mattel Aquarius",
+  "tag": "de25-aquarius-20261225",
+  "folder": "_Computer",
+  "file": "Aquarius_20261225",
+  "revision": "Aquarius_DE25",
+  "rbf_sha256": "de30bfb22d7a2186c9f3164627bdb8d9eb1fdee2d76b85636f223e8974e29d27",
+  "json_sha256": "f2f9b653c16a667fc80443fc310c04c310339b996798586cb9e1d62964832bc3"
+ },
+ "Archie": {
+  "name": "Acorn Archimedes",
+  "tag": "de25-archie-20261225",
+  "folder": "_Computer",
+  "file": "Archie_20261225",
+  "revision": "Archie_DE25",
+  "rbf_sha256": "113773646b70bf4b83e0a4d6a349cc4604e2773696060b6051bcfa9c6d1b8778",
+  "json_sha256": "a01d02e6fe8dfb17b76e4b4b9720f4af3b1fc9ee93a2aba46b118293e25d9768"
+ },
+ "Atari7800": {
+  "name": "Atari 7800",
+  "tag": "de25-atari7800-20261225",
+  "folder": "_Console",
+  "file": "Atari7800_20261225",
+  "revision": "Atari7800_DE25",
+  "rbf_sha256": "b5415aac5e77526b1981a5a8fea7089fe64940a95b18ffe5c7a679810f87cfb2",
+  "json_sha256": "4b291e18e9d337ee7a3d3991f770c68c9098a4e71ac33a75010a7f71ff735266"
+ },
+ "AtariST": {
+  "name": "Atari ST/STe",
+  "tag": "de25-atarist-20261225",
+  "folder": "_Computer",
+  "file": "AtariST_20261225",
+  "revision": "AtariST_DE25",
+  "rbf_sha256": "bcae4f8e8ef1583f35d863858afdf0dea7aaf138abfba994c1b4c66705d09322",
+  "json_sha256": "dd55fc51b52df5c178bff7731ef9b9ce8915600b2862b524d13fd13d71fc7270"
+ },
+ "AY-3-8500": {
+  "name": "AY-3-8500 (Pong on a chip)",
+  "tag": "de25-ay-3-8500-20261225",
+  "folder": "_Console",
+  "file": "AY-3-8500_20261225",
+  "revision": "AY-3-8500_DE25",
+  "rbf_sha256": "078b7d689893255e0400d70b79327a1fadf38f757dc16f19512d3bc887c4a1eb",
+  "json_sha256": "a37c80e8fb5184e1003a19988a3213273d7b4d6a2221f53302ba9c8a9e4423f6"
+ },
+ "BK0011M": {
+  "name": "BK0011M",
+  "tag": "de25-bk0011m-20261225",
+  "folder": "_Computer",
+  "file": "BK0011M_20261225",
+  "revision": "BK0011M_DE25",
+  "rbf_sha256": "f288b9444e6dba1f57493fbf6e93496e1cf8b9220c1e3855733876986279a25a",
+  "json_sha256": "731eb37fc1495f893fdece2b87567d93347230c0e7f736cd01f08fd6bf0d011d"
+ },
+ "C128": {
+  "name": "Commodore 128",
+  "tag": "de25-c128-20261225",
+  "folder": "_Computer",
+  "file": "C128_20261225",
+  "revision": "C128_DE25",
+  "rbf_sha256": "4b01ed115fdca9a81abcd0cd54bd555bfd70fd2e404199df4f7d696f267dc7bf",
+  "json_sha256": "b52c76b034ed43613b2753e55187f78d4f47e62fc9cc2a11d6a72ce4f463048a"
+ },
+ "C16": {
+  "name": "Commodore 16 and Plus/4",
+  "tag": "de25-c16-20261225",
+  "folder": "_Computer",
+  "file": "C16_20261225",
+  "revision": "C16_DE25",
+  "rbf_sha256": "86160d2c754cc60338d8f0ed7eeef1589c8fe9f72288449fe05885bae134c343",
+  "json_sha256": "214b19a6192b1a84cbf8642d4c62a567d65fc210410efb58462c40fb126e8cc8"
+ },
+ "C64": {
+  "name": "Commodore 64",
+  "tag": "de25-c64-20261225",
+  "folder": "_Computer",
+  "file": "C64_20261225",
+  "revision": "C64_DE25",
+  "rbf_sha256": "1ddaaa1f99ff9e88a574058e48cd64a5c6fe425673071b19880e99a471dd5a73",
+  "json_sha256": "5bccb2fba295e144c0694cbf7c13e7f968a7378a6bc5d805b57a6414da444065"
+ },
+ "CDi": {
+  "name": "Philips CD-i",
+  "tag": "de25-cdi-20261225",
+  "folder": "_Console",
+  "file": "CDi_20261225",
+  "revision": "CDi_DE25",
+  "rbf_sha256": "69e32782e113862484204f0a2eb8e31ce23be3c17da4fc3a6fb1c59610eb3313",
+  "json_sha256": "abb681fef0f8be559678ab4da05d0a36e5d93036d46daee63ab3ae7c4c05e5b5"
+ },
+ "ChannelF": {
+  "name": "Fairchild Channel F",
+  "tag": "de25-channelf-20261225",
+  "folder": "_Console",
+  "file": "ChannelF_20261225",
+  "revision": "ChannelF_DE25",
+  "rbf_sha256": "e41a7aa56f770af6c9e1fa57e3e0366110c3f9f6c1092e70005d13b2c293740f",
+  "json_sha256": "1eece73ecff379f8a25d412fcc8422b28ece38b80eada7034667c6619382c388"
+ },
+ "CoCo2": {
+  "name": "TRS-80 Color Computer 2, Dragon 32",
+  "tag": "de25-coco2-20261225",
+  "folder": "_Computer",
+  "file": "CoCo2_20261225",
+  "revision": "CoCo2_DE25",
+  "rbf_sha256": "49a19bc459fae0cfe2c7944ec668e987935146506ad15905977456d238bb2f97",
+  "json_sha256": "524b3a3d80848d93a7b65361df08204930c59d05ab6ed1d3de67f207a11ac54f"
+ },
+ "CoCo3": {
+  "name": "TRS-80 Color Computer 3",
+  "tag": "de25-coco3-20261225",
+  "folder": "_Computer",
+  "file": "CoCo3_20261225",
+  "revision": "CoCo3_DE25",
+  "rbf_sha256": "ca856d9641dbb549933f114d7fb38e7415efbad5571d144437820fecd2a891b6",
+  "json_sha256": "218f01efe41adec837aae5ad64f0a7d5a7c8ad435e8d6aeaf6db36fda0e787ca"
+ },
+ "ColecoAdam": {
+  "name": "Coleco Adam",
+  "tag": "de25-colecoadam-20261225",
+  "folder": "_Computer",
+  "file": "ColecoAdam_20261225",
+  "revision": "ColecoAdam_DE25",
+  "rbf_sha256": "a55a9c54e41bf492931f4983905068e06292069a400ac20867912fed6aea5ce0",
+  "json_sha256": "c1a357b33a1d9de6b85d0de6c2304492d85d1d84ac99e623675f527090392060"
+ },
+ "ColecoVision": {
+  "name": "ColecoVision, SG-1000",
+  "tag": "de25-colecovision-20261225",
+  "folder": "_Console",
+  "file": "ColecoVision_20261225",
+  "revision": "ColecoVision_DE25",
+  "rbf_sha256": "4101e161fe0b1d7d66eca4a49df96817a43c0d67c3e5b190ad991e08658ba906",
+  "json_sha256": "e80a6ec303a0e3a8eb5d3ffae0422e9f010dabfda96a4557fb76132354dadcec"
+ },
+ "CreatiVision": {
+  "name": "VTech CreatiVision",
+  "tag": "de25-creativision-20261225",
+  "folder": "_Console",
+  "file": "CreatiVision_20261225",
+  "revision": "CreatiVision_DE25",
+  "rbf_sha256": "dcce1d0a7ef8f409f83a7bd7be79ecbb3ff1f94c6e455bd0ab1c583c1e696f7e",
+  "json_sha256": "10a2e76d9121a092538968d086701b82026ed2f516ee1518266f0e95ba407927"
+ },
+ "Enterprise": {
+  "name": "Enterprise 64/128",
+  "tag": "de25-enterprise-20261225",
+  "folder": "_Computer",
+  "file": "Enterprise_20261225",
+  "revision": "Enterprise_DE25",
+  "rbf_sha256": "cd5d7f2ae2a90648d0e671b6d7ba3c2241ce5985bd178e62d149a9d5739d79c1",
+  "json_sha256": "a31e9ca9b8b07ce1c505f1d7f1ebf5cb8a829cb6f89876d2fcacd48966c83876"
+ },
+ "FM-7": {
+  "name": "Fujitsu FM-7",
+  "tag": "de25-fm-7-20261225",
+  "folder": "_Computer",
+  "file": "FM-7_20261225",
+  "revision": "FM-7_DE25",
+  "rbf_sha256": "14ffd3360dd24e6477ce1de610a4e73b1710430faa16fef61a1fb0db959fcf93",
+  "json_sha256": "02486db006fa25adc4c73e5ca1fa6f45e3dcb73910782f762654ff4918fe7b02"
+ },
+ "GameAndWatch": {
+  "name": "Game & Watch",
+  "tag": "de25-gameandwatch-20261225",
+  "folder": "_Console",
+  "file": "GameAndWatch_20261225",
+  "revision": "GameAndWatch_DE25",
+  "rbf_sha256": "53411b64e3f0e133ad1108886ed9bd25ba420d4c44b06c9982f669d0f2392fc2",
+  "json_sha256": "554d7dd5c96672e0f5399a8ee3eb955be65c717b163b66a2d220c1db319bdced"
+ },
+ "Gameboy": {
+  "name": "Game Boy, Game Boy Color",
+  "tag": "de25-gameboy-20261225",
+  "folder": "_Console",
+  "file": "Gameboy_20261225",
+  "revision": "Gameboy_DE25",
+  "rbf_sha256": "8d16b9d9e86fe25fe8bc984f041b6b59bd0c17a338f2be9bd52318748e923fd9",
+  "json_sha256": "dead3e7f3d8f06b5bc663d7755bc31a804cffff543f021c1cbedb279845d098b"
+ },
+ "Intv": {
+  "name": "Intellivision",
+  "tag": "de25-intv-20261225",
+  "folder": "_Console",
+  "file": "Intv_20261225",
+  "revision": "Intv_DE25",
+  "rbf_sha256": "b4ed7f35cc6757f3b4604e8f721df59470c8d45251cafd8391d21311231c98f9",
+  "json_sha256": "56af52947dd3d643b4ec2f38a1b7f99040f9b65e821f33ee7cca95f93b6a12fa"
+ },
+ "Jupiter": {
+  "name": "Jupiter Ace",
+  "tag": "de25-jupiter-20261225",
+  "folder": "_Computer",
+  "file": "Jupiter_20261225",
+  "revision": "Jupiter_DE25",
+  "rbf_sha256": "60ff383ec83a7e6aab1549953ca55656d0bbb01203d10949af0e8f833e49f268",
+  "json_sha256": "0ae01c6fb6e4c2860f5e017735ab36fb2135311f837ff89fb92c519a7ce7ad20"
+ },
+ "Laser310": {
+  "name": "VTech Laser 310",
+  "tag": "de25-laser310-20261225",
+  "folder": "_Computer",
+  "file": "Laser310_20261225",
+  "revision": "Laser310_DE25",
+  "rbf_sha256": "767c284cae566ef6b379ecc8afb5a945bc2d3d596f426c6806df9f04ecce0c36",
+  "json_sha256": "0ac01247775f81c8681bf2be412405e514c0a8661715e905a2f3cefb70f3c0ef"
+ },
+ "MacLC": {
+  "name": "Macintosh LC",
+  "tag": "de25-maclc-20261225",
+  "folder": "_Computer",
+  "file": "MacLC_20261225",
+  "revision": "MacLC_DE25",
+  "rbf_sha256": "f5ea2054f69fcb96e349e6a97511a89dfb5a572719549bd520b9075ce06fd38a",
+  "json_sha256": "8e076eae8789a0ce237d7db9af697fcc1d2eea9e3303a150d2a641b9933abdc9"
+ },
+ "MacPlus": {
+  "name": "Macintosh Plus",
+  "tag": "de25-macplus-20261225",
+  "folder": "_Computer",
+  "file": "MacPlus_20261225",
+  "revision": "MacPlus_DE25",
+  "rbf_sha256": "edf81a07dded1547f835453b92f3fa2a770c6dcf2ad150bee21104572acb0c2a",
+  "json_sha256": "acf26500ddb1c02c3f19615c8d76b92b6245695be4436446ce2f2410b708b1f4"
+ },
+ "MegaDrive": {
+  "name": "Mega Drive / Genesis, Master System",
+  "tag": "de25-megadrive-20261226",
+  "folder": "_Console",
+  "file": "MegaDrive_20261226",
+  "revision": "MegaDrive_DE25",
+  "rbf_sha256": "58e0abadd794d7c33464e15ea30e58f13bbf0604d9a6cfeca1eff1f3f8e47e5d",
+  "json_sha256": "c4559734d88fcedc199eb77b06ac5d91ce0ab0e453466a95577ef14304b6ad2e"
+ },
+ "MSX": {
+  "name": "MSX",
+  "tag": "de25-msx-20261225",
+  "folder": "_Computer",
+  "file": "MSX_20261225",
+  "revision": "MSX_DE25",
+  "rbf_sha256": "958382600bff2ba48f5372baad909eb2519026c8568b646c4baecb65a3c01c47",
+  "json_sha256": "ae38d958d43b72ff39e51d9f1fcc744d90901e2259a687b74bff2e292ed37d85"
+ },
+ "NeoGeo": {
+  "name": "Neo Geo",
+  "tag": "de25-neogeo-20261225",
+  "folder": "_Console",
+  "file": "NeoGeo_20261225",
+  "revision": "NeoGeo_DE25",
+  "rbf_sha256": "3a98f341cd62eb716b46d9f7819785c3fe9e491b81fecd2bddeb200f2a4b8f53",
+  "json_sha256": "e34f4b7f0fa27e6a957aa61cb630d92b9b178342d0fe2de5084fb1cfafed334f"
+ },
+ "Odyssey2": {
+  "name": "Magnavox Odyssey 2 / Videopac",
+  "tag": "de25-odyssey2-20261225",
+  "folder": "_Console",
+  "file": "Odyssey2_20261225",
+  "revision": "Odyssey2_DE25",
+  "rbf_sha256": "0cba44fe50e8d1cea6b0b8fb1a34ee8e86cc02d3e68cbac2c59a20d3a565540b",
+  "json_sha256": "16b1a1f60bb594b17b0f1314bae09647a46f583bfa1d9235febd4ba7073dd072"
+ },
+ "Oric": {
+  "name": "Oric-1, Oric Atmos",
+  "tag": "de25-oric-20261225",
+  "folder": "_Computer",
+  "file": "Oric_20261225",
+  "revision": "Oric_DE25",
+  "rbf_sha256": "1094fc115c7fd79d3d322ec4072d60404f622040b79bb9613ae21d1684ef68fc",
+  "json_sha256": "410c8e417338fc81dd39c9dc9252963966fc487f4e27f298d40454841d64e797"
+ },
+ "PC88": {
+  "name": "NEC PC-8801 mkII SR",
+  "tag": "de25-pc88-20261225",
+  "folder": "_Computer",
+  "file": "PC88_20261225",
+  "revision": "PC88_DE25",
+  "rbf_sha256": "fe465ddb707e317f87566ef7560474aa6772ddc1d38a30c37a4c07a508f140d2",
+  "json_sha256": "3e7bf74008904dd1458a3133b0910c81be238d765f30e670afb276f3304399d1"
+ },
+ "PCjr": {
+  "name": "IBM PCjr",
+  "tag": "de25-pcjr-20261225",
+  "folder": "_Computer",
+  "file": "PCjr_20261225",
+  "revision": "PCjr_DE25",
+  "rbf_sha256": "fa9fa7d17fef8d2f5d384d0f691e025dbf7ba55193e0779546f2a5421044573d",
+  "json_sha256": "37eed5e1305497594d818d3452e658cd4cc921b746946dfd1edd5cc2d6c544d7"
+ },
+ "PCXT": {
+  "name": "IBM PC/XT",
+  "tag": "de25-pcxt-20261225",
+  "folder": "_Computer",
+  "file": "PCXT_20261225",
+  "revision": "PCXT_DE25",
+  "rbf_sha256": "e6f950c6fcc235c627619b3877564b15125671d9dee8c2f0ec18464c397d25f3",
+  "json_sha256": "7f2d14806ad62e3584573bafa51226319fa1dfd74feea9c9eda43ea5fdc76a4e"
+ },
+ "PCXT-EGA": {
+  "name": "IBM PC/XT with EGA",
+  "tag": "de25-pcxt-ega-20261225",
+  "folder": "_Computer",
+  "file": "PCXT-EGA_20261225",
+  "revision": "PCXT-EGA_DE25",
+  "rbf_sha256": "7660858c1fb8afeb9ef84ead555fccc53e5696b4e26969d3d1d459debe359e9f",
+  "json_sha256": "90126b5bb3ccc3834d560701c0cd24a7f18525b8375949caa2dbaa018793f571"
+ },
+ "PDP1": {
+  "name": "DEC PDP-1",
+  "tag": "de25-pdp1-20261225",
+  "folder": "_Computer",
+  "file": "PDP1_20261225",
+  "revision": "PDP1_DE25",
+  "rbf_sha256": "3b636417392cea32ac19cae32b4fb606e0f7bdd26ff7dcbb97caed02b9a15a04",
+  "json_sha256": "9fa5a408b508184fb3cb05db7d50afd6200554ce1e7e601a2e2982e4d582d67f"
+ },
+ "PET2001": {
+  "name": "Commodore PET 2001",
+  "tag": "de25-pet2001-20261225",
+  "folder": "_Computer",
+  "file": "PET2001_20261225",
+  "revision": "PET2001_DE25",
+  "rbf_sha256": "9bb3b71a4be31f8ffc4d49d80f89b4c05072d23ff1818c7a9097559fca361a06",
+  "json_sha256": "ecedd05669ed57d620a9d00e6cb96c3581591e629834299f0dccdea9822e42d1"
+ },
+ "PokemonMini": {
+  "name": "Pokémon Mini",
+  "tag": "de25-pokemonmini-20261225",
+  "folder": "_Console",
+  "file": "PokemonMini_20261225",
+  "revision": "PokemonMini_DE25",
+  "rbf_sha256": "b08d94f5157f8194dec66bb95ea56c870f5fe7f0a2cdc4b9fb34db9e04d93dff",
+  "json_sha256": "b32a67938916f2acebf893df6344e1514634d200e92d1db75a57f16c45c4701f"
+ },
+ "QL": {
+  "name": "Sinclair QL",
+  "tag": "de25-ql-20261225",
+  "folder": "_Computer",
+  "file": "QL_20261225",
+  "revision": "QL_DE25",
+  "rbf_sha256": "9f829edda0dc0947196f59f4d169921c659fd03530d80490aa8b7b31c15fe20c",
+  "json_sha256": "8537a1b1a2904d65c3eb6b7203577e1c66a837a4f63e4d99fba1efe5f1ab815b"
+ },
+ "SharpMZ": {
+  "name": "Sharp MZ",
+  "tag": "de25-sharpmz-20261225",
+  "folder": "_Computer",
+  "file": "SharpMZ_20261225",
+  "revision": "SharpMZ_DE25",
+  "rbf_sha256": "5a273e34a07d9187e4f5b43877021c58ae0376ebdb167731cac64700a9be7968",
+  "json_sha256": "37806a713ef91fa59bf9e217f1d5511e255e2dc2156c30a84ccad918b4ace5ed"
+ },
+ "StudioII": {
+  "name": "RCA Studio II",
+  "tag": "de25-studioii-20261225",
+  "folder": "_Console",
+  "file": "Studio-II_20261225",
+  "revision": "Studio-II_DE25",
+  "rbf_sha256": "0eec90b03350283942c842a5ac64820ce35ccd7cab871620f2ed285674d82e4c",
+  "json_sha256": "4d950eab05409e642ca3e313d5ae0c2d976b2c10e1bbe01e121064709cf5cbcd"
+ },
+ "SuperCassetteVision": {
+  "name": "Epoch Super Cassette Vision",
+  "tag": "de25-supercassettevision-20261225",
+  "folder": "_Console",
+  "file": "SuperCassetteVision_20261225",
+  "revision": "SCV_DE25",
+  "rbf_sha256": "b3f25f7eec9a5842e0c9949e1fdef917f3a639c488953c1ec0f7d269b7d6301f",
+  "json_sha256": "011ee2fde6ce5225b032a690016a52d2c74dc7989c956547751dc20363c9abac"
+ },
+ "SuperVision": {
+  "name": "Watara Supervision",
+  "tag": "de25-supervision-20261225",
+  "folder": "_Console",
+  "file": "SuperVision_20261225",
+  "revision": "SuperVision_DE25",
+  "rbf_sha256": "4062871a83bdf1c51329bf658cde197060aa3d53b56dc8186ee65646ac206ead",
+  "json_sha256": "86da0db79890b853a10dd3d504fc6e1f78fb3fe957cb8fa004c7dd2dbb8f0f38"
+ },
+ "SVI328": {
+  "name": "Spectravideo SVI-328",
+  "tag": "de25-svi328-20261225",
+  "folder": "_Computer",
+  "file": "SVI328_20261225",
+  "revision": "SVI328_DE25",
+  "rbf_sha256": "a554a47b92901d57deca49c09834a41299004299333cd06f1a649b56275ce220",
+  "json_sha256": "6b300fee297a368581f8d902849373ffb87adbd7f2cccae2310526f3a2f5429f"
+ },
+ "Tandy1000": {
+  "name": "Tandy 1000",
+  "tag": "de25-tandy1000-20261225",
+  "folder": "_Computer",
+  "file": "Tandy1000_20261225",
+  "revision": "Tandy1000_DE25",
+  "rbf_sha256": "ef6644c2c4683b130c17f24ae268e8a4355043ee95520bbbe2829a16043b4339",
+  "json_sha256": "43b95b206186993b29b33533c2fbba07694734fe5b0553aa0e4fad0c816fca6f"
+ },
+ "TI-99_4A": {
+  "name": "TI-99/4A",
+  "tag": "de25-ti-99-4a-20261225",
+  "folder": "_Computer",
+  "file": "Ti994a_20261225",
+  "revision": "Ti994a_DE25",
+  "rbf_sha256": "66e9de4b3ea5894d330144c145cdd5f08993d602f71afa6cbe5ab3b03ac15ce3",
+  "json_sha256": "0aa8a28d746eed47a801f6107d264eb0d82eab150bf3fca7a12df7ca9f395263"
+ },
+ "TRS-80": {
+  "name": "TRS-80 Model I",
+  "tag": "de25-trs-80-20261225",
+  "folder": "_Computer",
+  "file": "TRS-80_20261225",
+  "revision": "TRS-80_DE25",
+  "rbf_sha256": "2b42658087ec93f020ac24b00a538184a9f9de9e3632b752f4db39f55d3b4f7d",
+  "json_sha256": "c68a168015876204489525880ef8ca2e53a212b0bab0197a9902ab14972aafc9"
+ },
+ "TSConf": {
+  "name": "ZX Evolution TS-Conf",
+  "tag": "de25-tsconf-20261225",
+  "folder": "_Computer",
+  "file": "TSConf_20261225",
+  "revision": "TSConf_DE25",
+  "rbf_sha256": "40f84897bfbd3342d149a436c3e75a1b1d9b248ec916aeabb8d9314aa5267790",
+  "json_sha256": "fc90259fa09a4da760130bce31792c3f8690a839f7dda5b8d94e6655b1ed0c21"
+ },
+ "TurboGrafx16": {
+  "name": "TurboGrafx-16 / PC Engine",
+  "tag": "de25-turbografx16-20261226",
+  "folder": "_Console",
+  "file": "TurboGrafx16_20261226",
+  "revision": "TurboGrafx16_DE25",
+  "rbf_sha256": "b741c3d604f9dfaf5c452a27c9e6985b27345853d741e3963d8555709ea76be9",
+  "json_sha256": "1f578edf217699dbd761644c292967feacdf49671fdceba7186f9a7906d03801"
+ },
+ "VC4000": {
+  "name": "Interton VC 4000",
+  "tag": "de25-vc4000-20261225",
+  "folder": "_Console",
+  "file": "VC4000_20261225",
+  "revision": "VC4000_DE25",
+  "rbf_sha256": "95a0cbdf6b9983ed658c51f867f6e57f2dd9d3c90a12023a557303e4ac2d1732",
+  "json_sha256": "14dc053b49b106d6b59a77eb87abb03675c66c0b0667a1ba398b13c3e4ad0486"
+ },
+ "VIC20": {
+  "name": "Commodore VIC-20",
+  "tag": "de25-vic20-20261225",
+  "folder": "_Computer",
+  "file": "VIC20_20261225",
+  "revision": "VIC20_DE25",
+  "rbf_sha256": "2939fec2b0bf90be93453fecf6df5e0397dd71cfa49e8792b72eabec0c960ed1",
+  "json_sha256": "9d830fae143ab9edf3e7e35106e3c8a1c23fde0c4142a6f81df5c407e2bbda2d"
+ },
+ "VirtualBoy": {
+  "name": "Virtual Boy",
+  "tag": "de25-virtualboy-20261225",
+  "folder": "_Console",
+  "file": "VirtualBoy_20261225",
+  "revision": "VirtualBoy_DE25",
+  "rbf_sha256": "38095b5e7f5844a3f4e7fd2a16c7fb682e5d8d6801e2a0ddea117f7e64762d0c",
+  "json_sha256": "aa02b22dd921d2679f6b8c76d4982377dc1ada85bce95fa10394539dd142065d"
+ },
+ "WonderSwan": {
+  "name": "WonderSwan, WonderSwan Color",
+  "tag": "de25-wonderswan-20261225",
+  "folder": "_Console",
+  "file": "WonderSwan_20261225",
+  "revision": "WonderSwan_DE25",
+  "rbf_sha256": "96c7d90c70cd64ec1860952f0f3035914a6e9ac70d963585754c4df3a03e20d1",
+  "json_sha256": "81768364d4279b2289190911c0c0961f4f6e550c7f0f278c3cc405b20363ca5d"
+ },
+ "X68000": {
+  "name": "Sharp X68000",
+  "tag": "de25-x68000-20261225",
+  "folder": "_Computer",
+  "file": "X68000_20261225",
+  "revision": "X68000_DE25",
+  "rbf_sha256": "aaed3b4788955a115d4173194a188e2e9945dceebb3a00ae739c9fca6ae82553",
+  "json_sha256": "3c0373e40f61cbb528ba6888d50b283ed845250f024883829d598688d129b78b"
+ },
+ "ZX81": {
+  "name": "Sinclair ZX80/ZX81",
+  "tag": "de25-zx81-20261225",
+  "folder": "_Computer",
+  "file": "ZX81_20261225",
+  "revision": "ZX81_DE25",
+  "rbf_sha256": "eda14ebc57a93e227083bae6d604d8bb873e38606f6ef5ec153a26f20556c703",
+  "json_sha256": "334de288f7439015f563520b8f17201b80f84e3c61c334c33ee0a9db52584d05"
+ },
+ "ZXNext": {
+  "name": "ZX Spectrum Next",
+  "tag": "de25-zxnext-20261225",
+  "folder": "_Computer",
+  "file": "ZXNext_20261225",
+  "revision": "ZXNext_DE25",
+  "rbf_sha256": "9a95f057caf263aedb328ea9fbe066e2a419e347fed15ae3c26de6fdbe71eb3f",
+  "json_sha256": "296f8dec4c2d2ffbc276635dd255de6c17c9f912d0c23a5ef7d80ef3e78bd980"
+ }
+}

@@ -1,0 +1,122 @@
+diff --git a/rtl/ieee_drive/ieeedrv_drv.sv b/rtl/ieee_drive/ieeedrv_drv.sv
+index 23ae0fe3118314e7c898e768c99c33ff5d374887..a69f01a81cbb22c667fc6f58d3f2db0253257aaf 100644
+--- a/rtl/ieee_drive/ieeedrv_drv.sv
++++ b/rtl/ieee_drive/ieeedrv_drv.sv
+@@ -13,6 +13,9 @@
+  * along with this program. If not, see <https://www.gnu.org/licenses/>.
+  */
+  
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+ module ieeedrv_drv #(
+ 	parameter SUBDRV=2,
+ 	parameter PAUSE_CTL=0
+@@ -58,6 +61,18 @@ module ieeedrv_drv #(
+ );
+ 
+ localparam NS = SUBDRV-1;
++`ifdef MISTER_DE25
++
++// nets this file uses above their declaration, two of them in generate blocks
++wire [NS:0] led_act_o;
++wire        led_err_o;
++wire [NS:0] track_changing;
++wire        drv_act, drv_changing;
++wire [NS:0] sd_busy, busy;
++wire [15:0] id_hdr;   // these two and drv_sd_buff_din are driven by a port: no reg
++wire        id_wr;
++wire  [7:0] drv_sd_buff_din;
++`endif
+ 
+ // ====================================================================
+ // Reset
+@@ -110,10 +125,27 @@ wire  [7:0] drv_dat_o;
+ wire        drv_sync_o;
+ wire        drv_error;
+ 
++`ifndef MISTER_DE25
+ wire [NS:0] led_act_o;
+ wire        led_err_o;
++`endif
+ 
++`ifdef MISTER_DE25
++// The controller stands still while a track loads. halt_ctl moves only just after ph2_f, so each ph2_r keeps its ph2_f.
++// The first load after a reset hides the head instead: the DOS gives the controller little time (de25/NOTES.md, "Disk drives")
++reg         halt_ctl = 0, first_done = 0, busy_l = 0;
++wire        loading = PAUSE_CTL && sd_busy[drv_act] && ~track_changing[drv_act];
++always @(posedge clk_sys) begin
++	busy_l <= sd_busy[drv_act];
++	if (drv_reset)
++		first_done <= 0;
++	else if (busy_l && !sd_busy[drv_act])
++		first_done <= 1;
++	if (ph2_f) halt_ctl <= loading && first_done;
++end
++`else
+ wire        halt_ctl = PAUSE_CTL && sd_busy[drv_act] && ~track_changing[drv_act];
++`endif
+ 
+ ieeedrv_logic #(
+ 	.SUBDRV(SUBDRV)
+@@ -168,10 +200,14 @@ ieeedrv_logic #(
+ wire [NS:0] save_track;
+ 
+ wire  [7:0] track[SUBDRV];
++`ifndef MISTER_DE25
+ wire [NS:0] track_changing;
+ wire        drv_act, drv_changing;
++`endif
+ reg  [15:0] dsk_id[SUBDRV];
++`ifndef MISTER_DE25
+ reg   [7:0] drv_sd_buff_din;
++`endif
+ wire        drv_we;
+ 
+ wire [12:0] DIR_SECTOR = drv_type ? 13'd357 : 13'd1102;
+@@ -208,7 +244,12 @@ generate
+ 			if (img_mounted[i])
+ 				id_loaded[i] <= 0;
+ 
++`ifdef MISTER_DE25
++			// with this unit's own acknowledge: the bytes may be the other drive's
++			if (!id_loaded[i] && sd_busy[i] && sd_ack[i] && sd_lba[i] == DIR_SECTOR && sd_buff_wr)
++`else
+ 			if (!id_loaded[i] && sd_busy[i] && sd_lba[i] == DIR_SECTOR && sd_buff_wr)
++`endif
+ 				case (sd_buff_addr)
+ 					'h18: if (!img_type[i][1]) dsk_id[i][7:0]  <= sd_buff_dout;
+ 					'h19: if (!img_type[i][1]) dsk_id[i][15:8] <= sd_buff_dout;
+@@ -228,7 +269,9 @@ generate
+ 	end
+ endgenerate
+ 
++`ifndef MISTER_DE25
+ wire [NS:0] sd_busy, busy;
++`endif
+ wire  [7:0] ltrack;
+ 
+ ieeedrv_sync #(SUBDRV) busy_sync(clk_sys, busy, sd_busy);
+@@ -265,8 +308,10 @@ ieeedrv_track #(
+ 	.busy(busy)
+ );
+ 
++`ifndef MISTER_DE25
+ reg  [15:0] id_hdr;
+ reg         id_wr;
++`endif
+ 
+ ieeedrv_trkgen #(SUBDRV) drv_trkgen
+ (
+@@ -280,7 +325,11 @@ ieeedrv_trkgen #(SUBDRV) drv_trkgen
+ 	.img_type(img_type[drv_act]),
+ 
+ 	.halt(halt_ctl),
++`ifdef MISTER_DE25
++	.invalid(track_changing[drv_act] | ~id_loaded[drv_act] | (drv_act != drv_sel) | (loading & ~first_done)),
++`else
+ 	.invalid(track_changing[drv_act] | ~id_loaded[drv_act] | (drv_act != drv_sel)),
++`endif
+ 	.drv_act(drv_act),
+ 	.drv_hd(drv_hd),
+ 	.mtr(drv_mtr[drv_act]),

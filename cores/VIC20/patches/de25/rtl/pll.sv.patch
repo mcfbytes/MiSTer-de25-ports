@@ -1,0 +1,133 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..9c05511273f1d839507bc36ead3aba8169e185bc 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
++//  pll.sv -- a PAL/NTSC core's clocks on the DE25-Nano: two fixed PLLs and a clean switch
+ //
+ //  This program is free software; you can redistribute it and/or modify it
+ //  under the terms of the GNU General Public License as published by the Free
+@@ -18,28 +18,106 @@
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
++// From the Minimig port's pll.sv (ab3d4e2). This board has no fractional PLL to retune, so each TV system has its own
++// IOPLL: PAL de25_pll_core (de25/core_mhz), NTSC de25_pll_vid (de25/vid_mhz), three outputs each, all from BF23.
++// Three glitch-free selectors (de25/ip_core/core_clkmux.ip, made without its enable port) share one select.
++//
++// WHAT THE CORE GIVES. `parked` and `ddr_idle` are registers on outclk_0. Each may be high only while the core sees
++// `quiesce`, and only once nothing runs and nothing new can start: in the SDRAM every bank is closed and no refresh or
++// command is under way; in the DDR no read or write is owed. Tie one to `quiesce` through two flops if there is no such memory.
++// WHAT IT GETS. `quiesce` rises before the clocks move and falls after the reset has ended; `locked` falls with it,
++// stays low until the new clocks have run, and belongs in the core's reset and the SDRAM controller's start-up.
+ 
+ module pll
+ (
+-	input  wire refclk,
+-	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire       refclk,       // CLK_50M: BF23 from the release; also the state machine's clock
++	input  wire       rst,
++	input  wire       refclk_ntsc,  // PLL_REFCLK: BF23 from user mode, for the IOPLL at an HVIO site
++	input  wire       rst_ntsc,     // PLL_REFRST
++	input  wire       ntsc,         // the TV system wanted (any domain)
++	input  wire       parked,       // the SDRAM is idle (outclk_0 domain)
++	input  wire       ddr_idle,     // the DDR is idle (outclk_0 domain)
++	output reg        quiesce,      // start nothing new; held across a switch
++	output wire       outclk_0,     // clk_sys
++	output wire       outclk_1,     // CLK_VIDEO, twice clk_sys
++	output wire       outclk_2,     // the SDRAM chip's clock: clk_sys at its phase
++	output reg        locked,       // refclk domain: the selected PLL's; low across a switch
++	output wire [6:0] status        // {state[2:0], sel, running, lk_ntsc, lk_pal}
+ );
+ 
++// the PAL IOPLL leaves reset 15 cycles after the release
+ reg [3:0] por = 4'hF;
+ always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++wire p0, p1, p2, n0, n1, n2, lk_pal_a, lk_ntsc_a;
++de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)),
++	.outclk_0(p0), .outclk_1(p1), .outclk_2(p2), .locked(lk_pal_a));
++de25_pll_vid  pll_vid (.refclk(refclk_ntsc), .rst(rst_ntsc),
++	.outclk_0(n0), .outclk_1(n1), .outclk_2(n2), .locked(lk_ntsc_a));
++
++reg sel = 1'b0;      // 0 = PAL, the DE10's power-up setting
++core_clkmux mux_sys(.inclk0x(p0), .inclk1x(n0), .clkselect(sel), .outclk(outclk_0));
++core_clkmux mux_vid(.inclk0x(p1), .inclk1x(n1), .clkselect(sel), .outclk(outclk_1));
++core_clkmux mux_sdr(.inclk0x(p2), .inclk1x(n2), .clkselect(sel), .outclk(outclk_2));
++
++// a toggle in each output domain, seen on refclk: a clock runs while its toggle keeps changing. Bit 2 changes every 4
++// clocks, so for outputs of 25 to 150 MHz refclk sees every change, and within the 16 cycles allowed
++reg [2:0] t0 = 3'd0, t1 = 3'd0, t2 = 3'd0;
++always @(posedge outclk_0) t0 <= t0 + 3'd1;
++always @(posedge outclk_1) t1 <= t1 + 3'd1;
++always @(posedge outclk_2) t2 <= t2 + 3'd1;
++
++reg  [2:0] ts0 = 3'd0, ts1 = 3'd0, ts2 = 3'd0;
++reg  [5:0] q0 = 6'd0, q1 = 6'd0, q2 = 6'd0;
++reg  [1:0] s_pal = 2'd0, s_ntsc = 2'd0, s_park = 2'd0, s_idle = 2'd0;
++reg  [2:0] s_want = 3'd0;
++always @(posedge refclk) begin
++	ts0 <= {ts0[1:0], t0[2]};
++	ts1 <= {ts1[1:0], t1[2]};
++	ts2 <= {ts2[1:0], t2[2]};
++	q0 <= (ts0[2] ^ ts0[1]) ? 6'd0 : q0 + {5'd0, ~&q0};
++	q1 <= (ts1[2] ^ ts1[1]) ? 6'd0 : q1 + {5'd0, ~&q1};
++	q2 <= (ts2[2] ^ ts2[1]) ? 6'd0 : q2 + {5'd0, ~&q2};
++	s_pal  <= {s_pal[0], lk_pal_a};
++	s_ntsc <= {s_ntsc[0], lk_ntsc_a};
++	s_park <= {s_park[0], parked};
++	s_idle <= {s_idle[0], ddr_idle};
++	s_want <= {s_want[1:0], ntsc};
++end
++wire running = ~|q0[5:4] & ~|q1[5:4] & ~|q2[5:4];
++
++// the system asked for, once it has read the same twice and its PLL has locked
++wire want    = s_want[2];
++wire want_ok = (s_want[2] == s_want[1]) && (want ? s_ntsc[1] : s_pal[1]);
++
++reg rhold = 1'b0;    // the core in reset, from before the select moves until the new clocks have run
++initial locked = 1'b0;
++always @(posedge refclk) locked <= (sel ? s_ntsc[1] : s_pal[1]) & ~rhold;
++
++localparam [2:0] ST_IDLE = 3'd0, ST_DRAIN = 3'd1, ST_RST = 3'd2, ST_SEL = 3'd3, ST_RUN = 3'd4, ST_HOLD = 3'd5, ST_POST = 3'd6;
++reg  [2:0] st = ST_IDLE;
++reg  [6:0] cnt = 7'd0;
++reg        tgt = 1'b0;
++
++initial quiesce = 1'b0;
++always @(posedge refclk) begin
++	cnt <= cnt + 7'd1;
++	case (st)
++		// parked still high here is the last switch's: the core has not yet seen quiesce fall
++		ST_IDLE: if (want_ok && (want != sel) && !s_park[1] && !s_idle[1]) begin
++			tgt <= want; quiesce <= 1'b1; rhold <= 1'b1; st <= ST_DRAIN;
++		end
++		ST_DRAIN: if (s_park[1] & s_idle[1]) begin cnt <= 7'd0; st <= ST_RST; end
++		ST_RST:   if (cnt == 7'd31) begin sel <= tgt; cnt <= 7'd0; st <= ST_SEL; end
++		ST_SEL:   if (&cnt) st <= ST_RUN;
++		ST_RUN:   if (running) begin cnt <= 7'd0; st <= ST_HOLD; end
++		ST_HOLD:  if (&cnt) begin rhold <= 1'b0; cnt <= 7'd0; st <= ST_POST; end
++		ST_POST:  if (&cnt) begin quiesce <= 1'b0; st <= ST_IDLE; end
++		default:  st <= ST_IDLE;
++	endcase
++end
++
++assign status = {st, sel, running, s_ntsc[1], s_pal[1]};
+ 
+ endmodule
+ 

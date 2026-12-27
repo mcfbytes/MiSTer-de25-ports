@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/sv_elab.sh lets pass: file|verilator tag|text in the message|reason. An entry nothing matches fails.
+# The CPU's netlist is the file sv_cpu_nl.v; for a message of GHDL's own the tag is GHDL and the file its VHDL source.
+# Upstream's own text, the same on both boards: an open input of a module is 0 in both Quartus editions.
+rtl/lcd.sv|WIDTHTRUNC|13 bits on the Assign RHS|vram_addr is cut to the 8 KB of video RAM on purpose (the comment above the line)
+Supervision.sv|WIDTHTRUNC|Conditional Test's VARREF 'scale'|tests scale for not zero
+Supervision.sv|WIDTHTRUNC|LHS's VARREF 'scale'|tests scale for not zero
+Supervision.sv|WIDTHTRUNC|LHS's VARREF 'ar'|tests ar for zero
+Supervision.sv|WIDTHTRUNC|VARREF 'joystick_0'|the pad has 8 buttons and directions, bits 7:0
+Supervision.sv|WIDTHEXPAND|VARREF 'joystick_0'|bits 31:16 of the pad's word are not used
+Supervision.sv|WIDTHEXPAND|VARREF 'ioctl_addr'|32 MB is enough: a cartridge has 512 KB
+Supervision.sv|WIDTHEXPAND|VARREF 'ioctl_index'|the core reads bits 5:0
+rtl/sv_top.sv|PINMISSING|'adma_irq_en'|audio.sv declares it and never reads it
+de25/rtl/ram_a5.sv|PINMISSING|'clock1'|a single-port RAM has no second clock
+de25/rtl/ram_a5.sv|PINMISSING|'address_b'|a single-port RAM has no port B
+Supervision.sv|PINMISSING|'joystick_0_rumble'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_1_rumble'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_2_rumble'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_3_rumble'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_4_rumble'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_5_rumble'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_0_ffb'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_1_ffb'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_2_ffb'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_3_ffb'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_4_ffb'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'joystick_5_ffb'|hps_io: the pad has no rumble or force feedback
+Supervision.sv|PINMISSING|'ps2_kbd_clk_in'|hps_io: the core has no keyboard or mouse
+Supervision.sv|PINMISSING|'ps2_kbd_data_in'|hps_io: the core has no keyboard or mouse
+Supervision.sv|PINMISSING|'ps2_kbd_led_status'|hps_io: the core has no keyboard or mouse
+Supervision.sv|PINMISSING|'ps2_kbd_led_use'|hps_io: the core has no keyboard or mouse
+Supervision.sv|PINMISSING|'ps2_mouse_clk_in'|hps_io: the core has no keyboard or mouse
+Supervision.sv|PINMISSING|'ps2_mouse_data_in'|hps_io: the core has no keyboard or mouse
+Supervision.sv|PINMISSING|'video_rotated'|hps_io: no rotation
+Supervision.sv|PINMISSING|'new_vmode'|hps_io: the video mode is found by counting
+Supervision.sv|PINMISSING|'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+Supervision.sv|PINMISSING|'status_in'|hps_io: the core sends no status
+Supervision.sv|PINMISSING|'status_set'|hps_io: the core sends no status
+Supervision.sv|PINMISSING|'info_req'|hps_io: the core sends no messages
+Supervision.sv|PINMISSING|'info'|hps_io: the core sends no messages
+Supervision.sv|PINMISSING|'sd_lba'|hps_io: no disks or saves
+Supervision.sv|PINMISSING|'sd_blk_cnt'|hps_io: no disks or saves
+Supervision.sv|PINMISSING|'sd_rd'|hps_io: no disks or saves
+Supervision.sv|PINMISSING|'sd_wr'|hps_io: no disks or saves
+Supervision.sv|PINMISSING|'sd_buff_din'|hps_io: no disks or saves
+Supervision.sv|PINMISSING|'ioctl_upload_req'|hps_io: no upload
+Supervision.sv|PINMISSING|'ioctl_upload_index'|hps_io: no upload
+Supervision.sv|PINMISSING|'ioctl_din'|hps_io: no upload
+Supervision.sv|PINMISSING|'EXT_BUS'|hps_io: no extension on the bus
+-|DRIVER|ram.\i|ram_a5.sv's a5_tdp shares the loop variable i between its two always blocks: no hardware
+-|DRIVER|plain.ram.\q_b|the port B of the bench's own altera_syncram stub, not used by a single-port RAM

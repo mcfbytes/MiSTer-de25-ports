@@ -1,0 +1,13 @@
+diff --git a/rtl/3DO/P3DO.sv b/rtl/3DO/P3DO.sv
+index 54c84b30883b9a251f43b5f9cbde5db19416afa1..55d243597a72f9206220aa50b2056560776275b8 100644
+--- a/rtl/3DO/P3DO.sv
++++ b/rtl/3DO/P3DO.sv
+@@ -1,6 +1,8 @@
++`ifndef MISTER_DE25
+ // synopsys translate_off
+ `define SIM
+ // synopsys translate_on
++`endif
+ 
+ module P3DO
+ `ifdef SIM

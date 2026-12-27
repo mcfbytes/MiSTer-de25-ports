@@ -1,0 +1,161 @@
+diff --git a/rtl/PAL.v b/rtl/PAL.v
+index e3d9665037e5f15fc041482155e9c5e0e7a8c69b..e30ea3a06dc58df7f51de231b7b5d551b4065005 100644
+--- a/rtl/PAL.v
++++ b/rtl/PAL.v
+@@ -40,6 +40,10 @@ module PAL(
+ );
+ 
+ wire SFTCLKn = ~SFTCLK;
++`ifdef MISTER_DE25
++wire ev_sft; // SFTCLK rose at the last rising edge of CLKSYS
++de25_ev ev_sftclk(.clk(CLKSYS), .s(SFTCLK), .rise(ev_sft), .fall());
++`endif
+ reg [2:0] rst_idx = 3'd0;
+ 
+ reg [2:0] pal[7:0];
+@@ -162,15 +166,27 @@ wire  [3:0] analog_q_b, analog_q_r, analog_q_g;
+ 
+ PAL_RAM pal_blue(
+   .WCLK(CLKSYS), .WADDR(analog_waddr), .WDATA(analog_wd_b), .WE(analog_we_b),
++`ifdef MISTER_DE25
++  .RADDR(analog_raddr), .RE(analog_rd_en & ev_sft), .Q(analog_q_b)
++`else
+   .RCLK(SFTCLK),  .RADDR(analog_raddr), .RE(analog_rd_en),   .Q(analog_q_b)
++`endif
+ );
+ PAL_RAM pal_red(
+   .WCLK(CLKSYS), .WADDR(analog_waddr), .WDATA(analog_wd_r), .WE(analog_we_r),
++`ifdef MISTER_DE25
++  .RADDR(analog_raddr), .RE(analog_rd_en & ev_sft), .Q(analog_q_r)
++`else
+   .RCLK(SFTCLK),  .RADDR(analog_raddr), .RE(analog_rd_en),   .Q(analog_q_r)
++`endif
+ );
+ PAL_RAM pal_green(
+   .WCLK(CLKSYS), .WADDR(analog_waddr), .WDATA(analog_wd_g), .WE(analog_we_g),
++`ifdef MISTER_DE25
++  .RADDR(analog_raddr), .RE(analog_rd_en & ev_sft), .Q(analog_q_g)
++`else
+   .RCLK(SFTCLK),  .RADDR(analog_raddr), .RE(analog_rd_en),   .Q(analog_q_g)
++`endif
+ );
+ 
+ assign ANALOG_CODE = analog_code_reg;
+@@ -212,7 +228,11 @@ reg qh3;
+ 
+ wire [2:0] color = { qh3, qh2, qh1 };
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft) begin
++`else
+ always @(posedge SFTCLK) begin
++`endif
+ //$display("pal[color] %x",pal[color]);
+   if (~RESETBn) begin
+     analog_code_reg <= 12'd0;
+@@ -232,6 +252,10 @@ always @(posedge SFTCLK) begin
+ end
+ 
+ wire sftlod = ~SFTLODn;
++`ifdef MISTER_DE25
++wire lod_rise;
++de25_ev ev_lod(.clk(CLKSYS), .s(sftlod), .rise(lod_rise), .fall());
++`endif
+ 
+ // The 640-mode shifters load SYNCHRONOUSLY, like a 74LS166: the SFTCLK edge
+ // that loads the next byte still clocks the old byte's last bit into qh.
+@@ -257,25 +281,41 @@ wire sftlod = ~SFTLODn;
+ //
+ // The 320-mode B/R/G*SHIFT registers below are left asynchronous: that path
+ // matches 77AVEMU on Deep Forest and nothing measured implicates it.
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft) begin
++`else
+ always @(posedge SFTCLK) begin
++`endif
+   if (clr1) SFT1 <= 8'd0;
+   else if (sftlod) SFT1 <= SVDATAB;
+   else if (~AV_MODE_320 | SFTSTEP) SFT1 <= { SFT1[6:0], 1'b0 };
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft) begin
++`else
+ always @(posedge SFTCLK) begin
++`endif
+   if (clr2) SFT2 <= 8'd0;
+   else if (sftlod) SFT2 <= SVDATAR;
+   else if (~AV_MODE_320 | SFTSTEP) SFT2 <= { SFT2[6:0], 1'b0 };
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft) begin
++`else
+ always @(posedge SFTCLK) begin
++`endif
+   if (clr3) SFT3 <= 8'd0;
+   else if (sftlod) SFT3 <= SVDATAG;
+   else if (~AV_MODE_320 | SFTSTEP) SFT3 <= { SFT3[6:0], 1'b0 };
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft | lod_rise | clr1) begin
++`else
+ always @(posedge SFTCLK, posedge sftlod, posedge clr1) begin
++`endif
+   if (clr1) begin
+     B3SHIFT <= 8'd0; B2SHIFT <= 8'd0; B1SHIFT <= 8'd0; B0SHIFT <= 8'd0;
+   end
+@@ -289,7 +329,11 @@ always @(posedge SFTCLK, posedge sftlod, posedge clr1) begin
+   end
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft | lod_rise | clr2) begin
++`else
+ always @(posedge SFTCLK, posedge sftlod, posedge clr2) begin
++`endif
+   if (clr2) begin
+     R3SHIFT <= 8'd0; R2SHIFT <= 8'd0; R1SHIFT <= 8'd0; R0SHIFT <= 8'd0;
+   end
+@@ -303,7 +347,11 @@ always @(posedge SFTCLK, posedge sftlod, posedge clr2) begin
+   end
+ end
+ 
++`ifdef MISTER_DE25
++always @(negedge CLKSYS) if (ev_sft | lod_rise | clr3) begin
++`else
+ always @(posedge SFTCLK, posedge sftlod, posedge clr3) begin
++`endif
+   if (clr3) begin
+     G3SHIFT <= 8'd0; G2SHIFT <= 8'd0; G1SHIFT <= 8'd0; G0SHIFT <= 8'd0;
+   end
+@@ -427,15 +475,28 @@ module PAL_RAM(
+   input     [11:0] WADDR,
+   input      [3:0] WDATA,
+   input            WE,
++`ifndef MISTER_DE25
+   input            RCLK,
++`endif
+   input     [11:0] RADDR,
+   input            RE,
+   output reg [3:0] Q
+ );
+ 
++`ifdef MISTER_DE25
++// RADDR moves on the falling edge only, so the word read at the rising edge is the one RE takes half a clock later.
++(* ramstyle = "M20K, no_rw_check" *) reg [3:0] mem [0:4095];
++reg [3:0] raw;
++always @(posedge WCLK) begin
++  if (WE) mem[WADDR] <= WDATA;
++  raw <= mem[RADDR];
++end
++always @(negedge WCLK) if (RE) Q <= raw;
++`else
+ reg [3:0] mem [0:4095];
+ 
+ always @(posedge WCLK) if (WE) mem[WADDR] <= WDATA;
+ always @(posedge RCLK) if (RE) Q <= mem[RADDR];
++`endif
+ 
+ endmodule

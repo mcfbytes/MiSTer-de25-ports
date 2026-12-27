@@ -1,0 +1,62 @@
+diff --git a/rtl/fdc1772/scp_track.sv b/rtl/fdc1772/scp_track.sv
+index e91c9906fcef218b920c1dc0e8b397d52a13013b..e69713d910a608ec187f77574dd34f11c6fd6421 100644
+--- a/rtl/fdc1772/scp_track.sv
++++ b/rtl/fdc1772/scp_track.sv
+@@ -17,6 +17,9 @@ module scp_track #(
+ 	input             reset,
+ 
+ 	input             enable,
++`ifdef MISTER_DE25
++	input             mt_busy,   // the MFMT loader has the image link
++`endif
+ 	input             sd_free,
+ 	input       [6:0] cyl,
+ 	input             head,
+@@ -57,7 +60,11 @@ reg [15:0] tab_q;
+ reg  [8:0] hdr_ra;
+ reg [15:0] hdr_q;
+ 
++`ifdef MISTER_DE25
++wire wr = sd_dout_strobe & sd_ack & busy & ~mt_busy;
++`else
+ wire wr = sd_dout_strobe & sd_ack & busy;
++`endif
+ reg  [2:0] part;
+ localparam P_PROBE = 3'd0, P_HDR = 3'd1, P_FLUX = 3'd2;
+ reg        pdrive;
+@@ -119,7 +126,11 @@ reg  [9:0] skip;
+ reg  [7:0] hi;
+ reg        have_hi;
+ 
++`ifdef MISTER_DE25
++assign busy = lstate != L_IDLE; // from start to end, so no other request slips in between two of its reads
++`else
+ assign busy = lstate == L_PROBE_W || lstate == L_TAB_W || lstate == L_HDR_W || lstate == L_FLUX_W;
++`endif
+ 
+ wire [7:0] tnum = (h_heads[l_drive] == 0) ? {l_cyl, l_head} :
+                   h_seq[l_drive] ? {1'b0, l_cyl} : {l_cyl, l_head};
+@@ -167,7 +178,11 @@ always @(posedge clk) begin
+ 			pdrive <= !probe_req[0];
+ 			lstate <= L_PROBE;
+ 		end
++`ifdef MISTER_DE25
++		else if (enable && !key_match && settled && sd_free) begin
++`else
+ 		else if (enable && !key_match && settled) begin
++`endif
+ 			l_drive <= drive; l_head <= head; l_cyl <= cyl;
+ 			l_stale <= 0;
+ 			valid <= 0;
+@@ -182,7 +197,11 @@ always @(posedge clk) begin
+ 			lstate <= L_FLUX;
+ 		end
+ 
++`ifdef MISTER_DE25
++	L_PROBE: if (!mt_busy) begin
++`else
+ 	L_PROBE: begin
++`endif
+ 		part <= P_PROBE;
+ 		sd_lba <= 0;
+ 		sd_blk_cnt <= 6'd1;

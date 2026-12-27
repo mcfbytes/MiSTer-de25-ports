@@ -1,0 +1,33 @@
+diff --git a/README.md b/README.md
+index 54ec0e08cf099c9be80e730fbb53fe7b6cc05603..27085d0a91a5afc04a9bb8a2c0b707bd9ddfaa04 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,28 @@ SVI-328; another ROM can be picked for one session with **Load ROM**). For the
+ SV-806 80-column card, place its 4 KB character ROM (`svi806.rom`, MAME
+ `sv806.ic27`) in `games/SVI328/boot1.rom`; without it the card is left out.
+ 
++## DE25-Nano
++
++Status: **ported and simulated, built, no result on a board yet.** The project
++is `SVI328_DE25`; the DE10-Nano build and its text are unchanged.
++
++- The machine runs at the same speed as on the DE10-Nano, and everything that
++  build offers is here, except what the board does not have (analog video) and
++  the points below.
++- `Tape input = ADC` reads this board's ADC, at up to 3.4 V (`docs/DE25-ADC.md`
++  has the wiring).
++- Disk loading and saving take longer: sectors travel over the slower serial
++  link until the framework has a faster way for written ones.
++- `vsync_adjust=2` (low lag) in the standard 1080p 50 Hz mode, with the default
++  `PAL` picture: the framework cannot follow the machine's 50.16 Hz there, so
++  expect the picture to tear without end, and `vsync_adjust=1` to act like 0.
++  Use 0 there, or 720p. The way round and the other modes are in the notes.
++- Open: the first Quartus Prime Pro build is still to be run, and the SDRAM
++  clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are
++in [de25/NOTES.md](de25/NOTES.md).
++
+ ## OSD
+ 
+ | Row | Page | |

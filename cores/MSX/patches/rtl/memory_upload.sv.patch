@@ -1,0 +1,144 @@
+diff --git a/rtl/memory_upload.sv b/rtl/memory_upload.sv
+index 19642bb7ad9e1908c29bf2391a469277cc1a0075..275bd997fbc8cf1ef36efba64642f6fa4b7d09ee 100644
+--- a/rtl/memory_upload.sv
++++ b/rtl/memory_upload.sv
+@@ -15,6 +15,9 @@
+ //
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module memory_upload
+ (
+     input                       clk,
+@@ -28,7 +31,12 @@ module memory_upload
+     output logic                ddr3_rd,
+     input                 [7:0] ddr3_dout,
+     input                       ddr3_ready,
++`ifdef MISTER_DE25
++// MISTER_DE25: a net cannot be assigned in an always block (Quartus Prime Pro, error 13386)
++    output logic                ddr3_request,
++`else
+     output                      ddr3_request,
++`endif
+     memory_bus_if.device_mp     memory_bus,
+     output MSX::kb_memory_t     kb_upload_memory,
+     output MSX::slot_expander_t slot_expander[4],
+@@ -67,6 +75,30 @@ module memory_upload
+     localparam logic [2:0] CONF_SIZE = 7;           // Conf block size for computer 8 bytes - 1 byte
+ 
+     // Stavový signál, který indikuje, že jsem v režimu upload. Resetujeme core a RAM přístup pro UPLOAD
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic   restart = 1'b0;
++    typedef enum logic [3:0] {
++        STATE_IDLE,
++        STATE_CLEAN,
++        STATE_READ_ADRFILL_FW_ROM,
++        STATE_READ_CONF,
++        STATE_CHECK_FW_CONF,
++        STATE_CHECK_CONF,
++        STATE_LOAD_CONF,
++        STATE_PROCESS_BLOCK,
++        STATE_FILL_RAM,
++        STATE_SET_LAYOUT,
++        STATE_SEARCH_CRC32_INIT,
++        STATE_SEARCH_CRC32,
++        STATE_GET_FW_ADDR,
++        STATE_LOAD_KBD_LAYOUT,
++        STATE_STOP,
++        STATE_RESET
++    } state_t;
++
++    state_t state = STATE_IDLE;
++`endif
+     assign upload = state != STATE_IDLE || restart;
+     assign done   = (state == STATE_IDLE && !restart) || state == STATE_STOP;
+     assign upload_pending = restart && state == STATE_IDLE;
+@@ -114,14 +146,23 @@ module memory_upload
+     logic  [7:0] fill_byte;
+     logic [15:0] fill_mask;
+     logic [15:0] fill_base;                                 // ram_addr[15:0] at the start of a BLOCK_RAM fill
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic [26:0] ram_addr;
++`endif
+     wire  [15:0] fill_poss = ram_addr[15:0] - fill_base;
+ 
+     assign memory_bus.data    = fill_ddr ? ddr3_dout : fill_byte ^ {8{^(fill_poss & fill_mask)}};
+     assign memory_bus.addr    = ram_addr;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic        ram_ce;
++`endif
+     assign memory_bus.ram_cs  = ram_ce;
+     assign memory_bus.rnw     = '0;
+     assign memory_bus.sram_cs = '0;
+ 
++`ifndef MISTER_DE25
+     // Definice stavového automatu
+     typedef enum logic [3:0] {
+         STATE_IDLE,
+@@ -143,6 +184,7 @@ module memory_upload
+     } state_t;
+ 
+     state_t state = STATE_IDLE;
++`endif
+     logic [10:0] kbd_last;          // last address of the keyboard table being loaded
+     logic        kbd_stb = 1'b0;    // a byte of the table was taken
+     logic        kbd_skip;          // table of a kind this core does not know: read and dropped
+@@ -151,13 +193,17 @@ module memory_upload
+         kb_upload_memory.chars       = 1'b0;
+         kb_upload_memory.chars_valid = 1'b0;
+     end
++`ifndef MISTER_DE25
+     logic   restart = 1'b0;         // a load request waits for STATE_IDLE to start the upload
++`endif
+     // The machine's own FDC wins over an FDC cartridge on the same position: the load starts
+     // again with cartridge A left out (fdc_cart_off, until the next load request).
+     logic   fdc_cart_off  = 1'b0;
+     logic   fdc_cart_used = 1'b0;   // the FDC of this load came from the cartridge
+     state_t next_state = STATE_IDLE;
++`ifndef MISTER_DE25
+     logic [26:0] ram_addr;
++`endif
+ 
+     // Memory present: BRAM + the SDRAM module reported by the Menu core. Unknown size or
+     // 128 MB (covers every address): no check.
+@@ -179,7 +225,9 @@ module memory_upload
+     logic  [3:0] ref_ram;
+     logic        crc_en;
+     logic  [1:0] crc_en_q = '0;     // crc_en delayed: CRC_32 has the result one clk after en falls
++`ifndef MISTER_DE25
+     logic        ram_ce;
++`endif
+     logic        cart_id;
+     logic        fw_space;
+     logic        fw_mem;            // the cartridge configuration being read has allocated memory
+@@ -310,7 +358,15 @@ module memory_upload
+                                     hdr0[3][7:6] == 2'd0 && {hdr0[3], hdr0[2]} != 16'h0000 ? FW_PLAIN_0000 : FW_PLAIN_4000) :
+                              ab4 ? FW_PLAIN_0000 : FW_PLAIN_4000;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [31:0] rom_crc32;
++`endif
++`ifdef MISTER_DE25
++    always @(posedge clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge clk) begin
++`endif
+         logic [24:0] data_size;
+         logic [7:0]  temp[8];
+         logic [5:0]  block_num;
+@@ -1194,7 +1250,9 @@ module memory_upload
+     // CRC of the ROM for the SRAM save, taken as for the report (crc_en_q 10: result ready)
+     always_ff @(posedge clk) if (crc_en_q == 2'b10) rom_crc[cart_id] <= rom_crc32;
+ 
++`ifndef MISTER_DE25
+     wire [31:0] rom_crc32;
++`endif
+     CRC_32 CRC_32
+     (
+         .clk(clk),

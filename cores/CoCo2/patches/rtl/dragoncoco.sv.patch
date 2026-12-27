@@ -1,0 +1,419 @@
+diff --git a/rtl/dragoncoco.sv b/rtl/dragoncoco.sv
+index dd678f7a2b564b39b8f2090d4d1a9a2307487dfe..0a74075e77793773bb965bfadc386ee8fff3b689 100644
+--- a/rtl/dragoncoco.sv
++++ b/rtl/dragoncoco.sv
+@@ -52,7 +52,11 @@ module dragoncoco(
+   input ioctl_download,
+   input ioctl_wr,
+   input [15:0] ioctl_index,
++`ifdef MISTER_DE25
++  output reg [3:0] roms_loaded,
++`else
+   output [3:0] roms_loaded,
++`endif
+   input roms_reset,
+ 
+ 
+@@ -85,8 +89,13 @@ module dragoncoco(
+   output	[31:0] 		sd_lba[5],
+   output  [5:0] 		sd_blk_cnt[5], // number of blocks-1, total size ((sd_blk_cnt+1)*(1<<(BLKSZ+7))) must be <= 16384!
+ 
++`ifdef MISTER_DE25
++  output 	[4:0]		sd_rd,
++  output 	[4:0]		sd_wr,
++`else
+   output 	reg  [4:0]	sd_rd,
+   output 	reg  [4:0]	sd_wr,
++`endif
+   input        [4:0]	sd_ack,
+ 
+   // SD byte level access. Signals for 2-PORT altsyncram.
+@@ -98,9 +107,29 @@ module dragoncoco(
+   input					CASS_REWIND_RECORD
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a net it meets too early no driver (Warning 16788).
++wire        clk_E, clk_Q;
++reg         disk_cart_enabled_d;   // to detect disk_cart_enabled changes
++reg         ioctl_download_d;      // to detect ioctl_download changes
++wire        load_cart;
++wire        pia_64_cs;
++wire  [7:0] rom8_dout_dragon, rom8_dout_tandy, rom8_64_1;
++reg   [7:0] rom8_64_1_2;
++wire  [7:0] acia_dout;
++reg  [15:0] sam_a;
++wire  [7:0] DDRB;
++wire        hs_n;
++wire        sela, selb;
++`endif
+ 
+ shortint reset_counter ;
++`ifdef MISTER_DE25
++reg reset_n;
++wire l_reset;
++`else
+ wire reset_n, l_reset ;
++`endif
+ 
+ assign l_reset = ~trig_reset_n || hard_reset || (disk_cart_enabled ^ disk_cart_enabled_d );
+ 
+@@ -122,7 +151,9 @@ wire clk_enable ;
+ wire nmi; 
+ wire halt; 
+ 
++`ifndef MISTER_DE25
+ wire clk_E, clk_Q;
++`endif
+ 
+ 
+ wire [7:0] cpu_dout;
+@@ -150,7 +181,9 @@ reg [7:0] rom8_dout2;
+ wire [7:0] romC_dout;
+ wire [7:0] romC_cart_dout;
+ wire [7:0] romC_disk_dout;
++`ifndef MISTER_DE25
+ wire [7:0] romC_dragondisk_dout;
++`endif
+ reg [7:0] romC_dout2;
+ wire [7:0] pia_dout;
+ reg [7:0] pia_dout2;
+@@ -161,18 +194,28 @@ wire [7:0] io_out;
+ wire we = ~cpu_rw & clk_E;
+ 
+ 
++`ifndef MISTER_DE25
+ wire [7:0] keyboard_data;
++`endif
+ wire [7:0] kb_cols, kb_rows;
+ 
+ wire [7:0] pia1_portb_out;
+ 
+ // data mux
+ 
++`ifdef MISTER_DE25
++reg [7:0] cpu_din;
++`else
+ wire [7:0] cpu_din;
++`endif
+ 
+ // always @(posedge clk)
+ always_comb begin
++`ifdef MISTER_DE25
++   case (1'b1)   // rom8_cs and romA_cs overlap, with the same byte
++`else
+    unique case (1'b1)
++`endif
+      ram_cs:  cpu_din =  ram_dout;
+      rom8_cs: cpu_din =  rom8_dout2;
+      romA_cs: cpu_din =  rom8_dout2;  // rom8 is now 16K, from 0x8000 to 0xBFFF
+@@ -197,17 +240,29 @@ pia_portb_out[2] switches between the rom and alternative rom chip
+ 
+ assign pia_cs = dragon64 ? pia_64_cs : pia_orig_cs ;             
+ 
++`ifdef MISTER_DE25
++assign pia_64_cs= ~cpu_addr[2] & pia_orig_cs;
++`else
+ wire pia_64_cs= ~cpu_addr[2] & pia_orig_cs;
++`endif
+ wire acia_cs = cpu_addr[2] &  pia_orig_cs ;
+ 
+ /* because of the tristate nature of the real hardware, and one pin having a resistor
+    pulling it high, we wired the output of DDRB2 to this logic, and it seems to swap 
+ 	ROM banks correctly now. A bit of a hack, but it seems to work.
+ */
++`ifdef MISTER_DE25
++reg [7:0] cpu_din64;
++`else
+ wire [7:0] cpu_din64;
++`endif
+ 
+ always_comb begin
++`ifdef MISTER_DE25
++   case (1'b1)
++`else
+    unique case (1'b1)
++`endif
+      ram_cs:     cpu_din64 =  ram_dout;
+      rom8_cs:    cpu_din64 =  rom8_64_1_2 ;
+      romC_cs:    cpu_din64 =  romC_dout2;
+@@ -243,6 +298,22 @@ mc6809i cpu(
+ 
+ 
+ 
++`ifdef MISTER_DE25
++// Port A only writes (the CPU reads through port B, at the SAM's address), so its enable goes into the write.
++a5_tdp #(.ABITS(16), .BYTES(1), .BSIZE(8)) ram1(
++  .clock(clk),
++  .address_a(cpu_addr),
++  .data_a(cpu_dout),
++  .wren_a(we & ram_cs),
++  .byteena_a(1'b1),
++  .q_a(),
++  .address_b(hard_reset ? 16'h71: sam_a),
++  .data_b(8'h00),
++  .wren_b(hard_reset),
++  .byteena_b(1'b1),
++  .q_b(vdg_data)
++);
++`else
+ dpram #(.addr_width_g(16), .data_width_g(8)) ram1(
+   .clock_a(clk),
+   .address_a(cpu_addr),
+@@ -264,6 +335,7 @@ dpram #(.addr_width_g(16), .data_width_g(8)) ram1(
+   .wren_b( hard_reset ? 1'b1:1'b0),
+   .q_b(vdg_data)
+ );
++`endif
+ 
+ // BOOT ROMS  - inspired from COCO3
+ 
+@@ -294,6 +366,10 @@ end
+ dpram_1r1w #(16384, 14) roms_coco2
+ (
+ 		.wrclock(clk),
++`ifdef MISTER_DE25
++		.wrclocken(1'b1),
++		.rdclocken(1'b1),
++`endif
+ 		.wren(COCO2_ROM_WR),
+ 		.wraddress(ioctl_addr[13:0]),
+ 		.data(ioctl_data[7:0]),
+@@ -306,6 +382,10 @@ dpram_1r1w #(16384, 14) roms_coco2
+ dpram_1r1w #(16384, 14) roms_D32
+ (
+ 		.wrclock(clk),
++`ifdef MISTER_DE25
++		.wrclocken(1'b1),
++		.rdclocken(1'b1),
++`endif
+ 		.wren(DGN32_ROM_WR),
+ 		.wraddress(ioctl_addr[13:0]),
+ 		.data(ioctl_data[7:0]),
+@@ -318,6 +398,10 @@ dpram_1r1w #(16384, 14) roms_D32
+ dpram_1r1w #(32768, 15)  roms_D64
+ (
+ 		.wrclock(clk),
++`ifdef MISTER_DE25
++		.wrclocken(1'b1),
++		.rdclocken(1'b1),
++`endif
+ 		.wren(DGN64_ROM_WR),
+ 		.wraddress(ioctl_addr[14:0]),
+ 		.data(ioctl_data[7:0]),
+@@ -330,6 +414,10 @@ dpram_1r1w #(32768, 15)  roms_D64
+ dpram_1r1w #(24576, 15)  roms_disk   // 4th slot is unused so it's only 24K
+ (
+ 		.wrclock(clk),
++`ifdef MISTER_DE25
++		.wrclocken(1'b1),
++		.rdclocken(1'b1),
++`endif
+ 		.wren(DISKS_ROM_WR),
+ 		.wraddress(ioctl_addr[14:0]),
+ 		.data(ioctl_data[7:0]),
+@@ -343,17 +431,23 @@ dpram_1r1w #(24576, 15)  roms_disk   // 4th slot is unused so it's only 24K
+ // 8k extended basic rom
+ // Do we need an option to enable/disable extended basic rom?
+ assign rom8_dout = dragon ?   rom8_dout_dragon : rom8_dout_tandy;
++`ifndef MISTER_DE25
+ wire [7:0] rom8_dout_dragon;
+ wire [7:0] rom8_dout_tandy;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rom8_64_1_2;
+ wire [7:0] rom8_64_1;
++`endif
+ 
+ 
+ // there must be another solution
+ reg cart_loaded;
++`ifndef MISTER_DE25
+ wire disk_cart_enabled_d ; // to detect disk_cart_enabled changes
+ wire ioctl_download_d ; // to detect ioctl_download changes
++`endif
+ 
+ always @(posedge clk) begin
+   disk_cart_enabled_d <= disk_cart_enabled ;
+@@ -364,8 +458,36 @@ always @(posedge clk) begin
+     cart_loaded <= 1'b0; //SRH 1/26/25 no FIRQ on disk
+ end
+   
++`ifdef MISTER_DE25
++assign load_cart = ioctl_index[5:0] == 1;
++`else
+ wire load_cart = ioctl_index[5:0] == 1;
++`endif
++
++`ifdef MISTER_DE25
++// Without a cartridge the last byte stays, as with upstream's clock enable. The hold is outside the RAM.
++wire [7:0] cart_q;
++reg  [7:0] cart_hold = 0;
++reg        cart_en_d = 0;
++dpram_1r1w #(16384, 14) romC
++(
++		.wrclock(clk),
++		.wrclocken(1'b1),
++		.wren(ioctl_wr & load_cart),
++		.wraddress(ioctl_addr[13:0]),
++		.data(ioctl_data),
+ 
++		.rdclock(clk),
++		.rdclocken(1'b1),
++		.rdaddress(cpu_addr[13:0]),
++		.q(cart_q)
++);
++always @(posedge clk) begin
++	cart_en_d <= romC_cs & cart_loaded;
++	if (cart_en_d) cart_hold <= cart_q;
++end
++assign romC_cart_dout = cart_en_d ? cart_q : cart_hold;
++`else
+ dpram #(.addr_width_g(14), .data_width_g(8)) romC(
+   .clock_a(clk),
+   .address_a(cpu_addr[13:0]),
+@@ -377,6 +499,7 @@ dpram #(.addr_width_g(14), .data_width_g(8)) romC(
+   .data_b(ioctl_data),
+   .wren_b(ioctl_wr & load_cart)
+ );
++`endif
+ 
+ 
+ //assign romC_dout = disk_cart_enabled ? (dragon ? romC_dragondisk_dout :romC_disk_dout ) : romC_cart_dout;
+@@ -387,7 +510,9 @@ wire [2:0] s_device_select;
+ wire da0;
+ wire [7:0] ma_ram_addr;
+ wire ras_n, cas_n,sam_we_n;
++`ifndef MISTER_DE25
+ reg [15:0] sam_a;
++`endif
+ reg ras_n_r;
+ reg cas_n_r;
+ reg q_r;
+@@ -451,6 +576,9 @@ mc6883 sam(
+ 			.rw_n(cpu_rw),
+ 
+ 			//-- vdg signals
++`ifdef MISTER_DE25
++			.vh2(1'b0),              // no default in the entity, and nothing reads it
++`endif
+ 			.da0(da0),
+ 			.hs_n(hs_n),
+ 			.vclk(VClk), // not sure why this clock doesn't work to put it into the video chip
+@@ -501,10 +629,19 @@ ttl_74ls138_p u11(
+ .a(s_device_select[0]),
+ .b(s_device_select[1]),
+ .c(s_device_select[2]),
++`ifdef MISTER_DE25
++.g1(1'b1),//comes from CART_SLENB#
++.g2a(1'b1),//come from E NOR cs_sel(2)
++`else
+ .g1(1),//comes from CART_SLENB#
+ .g2a(1),//come from E NOR cs_sel(2)
++`endif
+ //.g2b(clk_E),
++`ifdef MISTER_DE25
++.g2b(1'b1),
++`else
+ .g2b(1),
++`endif
+ //.g2a( ~(cpu_rw | S[2])),
+ //.g2b(~(E| S[2])),//come from E NOR cs_sel(2)
+ .y(cs74138)
+@@ -513,7 +650,9 @@ ttl_74ls138_p u11(
+ 
+ 
+ wire fs_n;
++`ifndef MISTER_DE25
+ wire hs_n;
++`endif
+ 
+ pia6520 pia(
+   .data_out(pia_dout),
+@@ -524,12 +663,24 @@ pia6520 pia(
+   .irq(irq),
+   .porta_in(kb_rows),
+   .porta_out(),
++`ifdef MISTER_DE25
++  .portb_in(8'd0),
++`else
+   .portb_in(),
++`endif
+   .portb_out(kb_cols),
+   .ca1_in(hs_n),
++`ifdef MISTER_DE25
++  .ca2_in(1'b0),
++`else
+   .ca2_in(),
++`endif
+   .cb1_in(fs_n),  
++`ifdef MISTER_DE25
++  .cb2_in(1'b0),
++`else
+   .cb2_in(),
++`endif
+   .ca2_out(sela), // used for joy & snd
+   .cb2_out(selb), // used for joy & snd
+   .clk(clk),
+@@ -541,11 +692,15 @@ pia6520 pia(
+ wire casdin0;
+ wire rsout1;
+ wire [5:0] dac_data;
++`ifndef MISTER_DE25
+ wire sela,selb;
++`endif
+ wire snden;
+ // 1 bit sound
+ assign sndout = pia1_portb_out[1];
++`ifndef MISTER_DE25
+ wire [7:0] DDRB;
++`endif
+ pia6520 pia1(
+   .data_out(pia1_dout),
+   .data_in(cpu_dout),
+@@ -559,10 +714,18 @@ pia6520 pia1(
+   .portb_out(pia1_portb_out),
+   .DDRB(DDRB),
+   .ca1_in(dragon64?1'b1:1'b0), // from dragon64 schematic - this should be held high
++`ifdef MISTER_DE25
++  .ca2_in(1'b0),
++`else
+   .ca2_in(),
++`endif
+ //  .cb1_in(cart_loaded & reset_n & clk_Q), // cartridge inserted
+   .cb1_in(disk_cart_enabled & dragon ? cart_firq : cart_loaded & reset_n & clk_Q), // cartridge inserted 
++`ifdef MISTER_DE25
++  .cb2_in(1'b0),
++`else
+   .cb2_in(),
++`endif
+   .ca2_out(cas_relay),
+   .cb2_out(snden),
+   .clk(clk),
+@@ -571,11 +734,15 @@ pia6520 pia1(
+ );
+ 
+ // These are the two debug lines.
++`ifdef MISTER_DE25
++reg [7:0] dbg1_b1, dbg1_b2, dbg2_b1, dbg2_b2, dbg3_b1;
++`else
+ wire [7:0] dbg1_b1 ;
+ wire [7:0] dbg1_b2 ;
+ wire [7:0] dbg2_b1 ;
+ wire [7:0] dbg2_b2 ;
+ wire [7:0] dbg3_b1 ;
++`endif
+ 
+ always @(posedge clk)
+ begin
+@@ -766,7 +933,9 @@ dac dac(
+ );
+ 
+ //dragon 64 has a serial module wired in based on addr[2] - this module is a stub that returns values to make things work 
++`ifndef MISTER_DE25
+ wire [7:0] acia_dout;
++`endif
+ acia acia (
+    .clk(clk),
+    .addr(cpu_addr[2:0]),

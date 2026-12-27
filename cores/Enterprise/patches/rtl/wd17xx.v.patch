@@ -1,0 +1,48 @@
+diff --git a/rtl/wd17xx.v b/rtl/wd17xx.v
+index b3f441c86e69f8eac3e7e4823546bab309da1260..f3c4c2dcef0bc109831841e83677dd9d0a1cdcab 100644
+--- a/rtl/wd17xx.v
++++ b/rtl/wd17xx.v
+@@ -84,7 +84,17 @@ module wd17xx (
+ 	reg scan_active = 0;
+ 	reg [20:0] scan_addr;
+ 	reg [1:0] sd_block = 0;
++`ifdef MISTER_DE25
++	// the CPU can move the side or the sector while a request waits: the block number stays until its answer
++	wire [31:0] lba_c = (scan_active ? scan_addr[20:9] : buff_a[20:9] + sd_block);
++	reg [31:0] lba_h = 0;
++	always @(posedge clk_sys)
++		if (!(sd_rd | sd_wr))
++			lba_h <= lba_c;
++	assign sd_lba = lba_h;
++`else
+ 	assign sd_lba = (scan_active ? scan_addr[20:9] : buff_a[20:9] + sd_block);
++`endif
+ 	assign prepare = (EDSK ? scan_active : img_mounted);
+ 	reg [7:0] sectors_per_track;
+ 	reg [7:0] edsk_spt = 0;
+@@ -408,7 +418,12 @@ module wd17xx (
+ 					sd_block <= 0;
+ 					state <= 32'd4;
+ 				end
++`ifdef MISTER_DE25
++				// a request that Force Interrupt left behind ends first: its answer is not this sector's
++				32'd4: if (!(sd_busy | sd_rd | sd_wr | (|ack))) begin
++`else
+ 				32'd4: begin
++`endif
+ 					sd_busy <= 1;
+ 					sd_rd <= 1;
+ 					state <= 32'd5;
+@@ -747,6 +762,7 @@ module wd17xx (
+ 		end
+ 	endgenerate
+ endmodule
++`ifndef MISTER_DE25
+ module wd177x_dpram (
+ 	clock,
+ 	address_a,
+@@ -785,3 +801,4 @@ module wd177x_dpram (
+ 		else
+ 			q_b <= ram[address_b];
+ endmodule
++`endif

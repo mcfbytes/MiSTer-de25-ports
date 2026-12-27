@@ -1,0 +1,21 @@
+diff --git a/.gitignore b/.gitignore
+index 276777b984d31f934ae4d2aed28b2589b38a6947..b388f843d9ef7a08b1d2add54543c80d724dbc77 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -42,4 +42,14 @@ t/
+ 
+ test-versions/
+ 
+-traces/
+\ No newline at end of file
++traces/
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

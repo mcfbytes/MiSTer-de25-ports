@@ -1,0 +1,9 @@
+noise_value_one_clock_late|ep_audio_tb|audio_new.v|s/= nCe ? nOut_nx : nOut;/= nOut;/
+previous_noise_value_late|ep_audio_tb|audio_new.v|s/= nCe ? nOut : nOut_prv;/= nOut_prv;/
+noise_shift_register_late|ep_audio_tb|audio_new.v|s/= nCe ? lfsr_7_n\[6\] ^ lfsr_7_n\[5\] : lfsr_7_n\[0\];/= lfsr_7_n[0];/
+noise_on_both_edges|ep_audio_tb|audio_new.v|s/wire nCe = nClk \& ~nClk_d;/wire nCe = nClk ^ nClk_d;/
+block_number_not_held|ep_fdd_tb|wd17xx_new.v|s/if (!(sd_rd | sd_wr))/if (1)/
+abandoned_request_not_waited_for|ep_fdd_tb|wd17xx_new.v|s/if (!(sd_busy | sd_rd | sd_wr | (|ack)))/if (1)/
+buffer_late_on_the_host_side|ep_fdd_tb|ram.sv|s/byteena_a(1'b1), \.q_a(q_a),$/byteena_a(1'b1), .q_a(qx),/;s/^a5_tdp /reg [DATAWIDTH-1:0] qy; wire [DATAWIDTH-1:0] qx; always @(posedge clock) qy <= qx; assign q_a = qy;\n&/
+bytes_of_the_cpu_not_stored|ep_fdd_tb|ram.sv|s/\.wren_b(wren_b), \.byteena_b(1'b1)/.wren_b(1'b0), .byteena_b(1'b1)/
+video_ram_byte_masked|ep_ram_tb|ram.sv|s/\.data_a(d2)/.data_a(d2 \& 8'h7F)/

@@ -1,0 +1,44 @@
+diff --git a/rtl/z80/zmem.v b/rtl/z80/zmem.v
+index 265c1a65b030d78c31ec01649aeadd14744cca96..9e2346211b092e2a331abd516a8b4c7011aad19b 100644
+--- a/rtl/z80/zmem.v
++++ b/rtl/z80/zmem.v
+@@ -124,6 +124,12 @@ module zmem
+   wire [15:0] cache_d;
+   wire cache_v;
+ 
++`ifdef MISTER_DE25
++  // Declared above their first use, which Quartus Prime Pro needs (16746, 16788); upstream declares them below.
++  wire [7:0] trdos_3dxx_do;
++  wire trdos_3dxx_hit;
++`endif
++
+   assign cpu_wrbsel = za[0];
+   assign cpu_addr[20:0] = {page, za[13:1]};
+   wire [15:0] mem_d = cpu_latch ? cpu_rddata : cache_d;
+@@ -324,6 +330,19 @@ module zmem
+   // There are SDRAM latency-related issues with fetching opcode from correct page when entering DOS
+   // With current HDL design ROM page number isn't valid at moment of cpu_req asserting
+   // That is, there is a chance that SDRAM controller will start read cycle with an incorrect address
++`ifdef MISTER_DE25
++  assign trdos_3dxx_hit = dos && csrom && rompg==5'h1 && za[13:8]==6'h3D;
++  a5_spram_sz #(.data_width(8), .addr_width(8), .mem_init_file("rtl/z80/trdos504T_3DXX.mif")) trdos_3dxx
++  (
++    .clock (clk),
++    .address (za[7:0]),
++    .data (8'd0),
++    .enable (1'b1),
++    .wren (1'b0),
++    .q (trdos_3dxx_do),
++    .cs (1'b1)
++  );
++`else
+   wire [7:0] trdos_3dxx_do;
+   wire trdos_3dxx_hit = dos && csrom && rompg==5'h1 && za[13:8]==6'h3D;
+   dpram #(.DATAWIDTH(8), .ADDRWIDTH(8), .MEM_INIT_FILE("rtl/z80/trdos504T_3DXX.mif")) trdos_3dxx
+@@ -332,5 +351,6 @@ module zmem
+     .address_a (za[7:0]),
+     .q_a (trdos_3dxx_do)
+   );
++`endif
+ 
+ endmodule

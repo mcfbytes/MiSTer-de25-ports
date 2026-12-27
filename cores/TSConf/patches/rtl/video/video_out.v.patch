@@ -1,0 +1,16 @@
+diff --git a/rtl/video/video_out.v b/rtl/video/video_out.v
+index e681e738532caafb7fccd019ce60dd245ab0beb5..a84e70902a578993369e95868260fd7b8a8ba4a2 100644
+--- a/rtl/video/video_out.v
++++ b/rtl/video/video_out.v
+@@ -135,7 +135,11 @@ module video_out
+ `endif
+ 
+ // CRAM
++`ifdef MISTER_DE25
++  dpram #(.DATAWIDTH(16), .ADDRWIDTH(8), .MEM_INIT_FILE("de25/rtl/video_cram.hex")) video_cram
++`else
+   dpram #(.DATAWIDTH(16), .ADDRWIDTH(8), .MEM_INIT_FILE("rtl/video/video_cram.mif")) video_cram
++`endif
+   (
+     .clock    (clk),
+     .address_a(cram_addr_in),

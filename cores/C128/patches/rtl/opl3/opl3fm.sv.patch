@@ -1,0 +1,112 @@
+diff --git a/rtl/opl3/opl3fm.sv b/rtl/opl3/opl3fm.sv
+index 3a0ba9bf96cd5bf47c42a563c1011fa687b350a9..4f4a719a5585ab4a32416c85467f0db87bfdabf3 100644
+--- a/rtl/opl3/opl3fm.sv
++++ b/rtl/opl3/opl3fm.sv
+@@ -65,7 +65,27 @@ module opl3sw #(parameter OPLCLK = 50000000)
+ 	output [15:0] right
+ );
+ 	 
++`ifdef MISTER_DE25
++// clk is asynchronous to cpu_clk on this board: the reset crosses here, the register writes in opl3_fifo
++wire reset_s;
++c64_opl_rst opl_rst(.clk_s(cpu_clk), .rst_s(reset), .clk_d(clk), .rst_d(reset_s));
++`endif
+ wire  [7:0] ram_dout;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire seq_wr;
++wire [11:0] seq_addr;
++wire [15:0] seq_rdata;
++wire [15:0] seq_wdata;
++reg [11:0] OPL3Struct_base = 0;
++wire [15:0] A,B;
++wire [15:0] CPU_ADDR;
++wire [7:0] CPU_DOUT;
++wire CPU_WR;
++wire CPU_MREQ;
++wire CPU_IORQ;
++reg CE = 0;
++`endif
+ opl3_mem ram
+ (
+ 	.clk(clk),
+@@ -110,17 +130,25 @@ always @(posedge clk) begin
+ 	stb44100 <= !cnt;
+ end
+ 
++`ifndef MISTER_DE25
+ wire        seq_wr;
+ wire [11:0] seq_addr;
+ wire [15:0] seq_rdata;
+ wire [15:0] seq_wdata;
++`endif
+ wire        ready;
+ 
++`ifndef MISTER_DE25
+ reg  [11:0] OPL3Struct_base = 0;
++`endif
+ reg         seq_reset_n = 0;
+ 
+ always @(posedge clk) begin
++`ifdef MISTER_DE25
++	if(reset_s) seq_reset_n <= 0;
++`else
+ 	if(reset) seq_reset_n <= 0;
++`endif
+ 
+ 	if(CPU_IORQ & CPU_WR & CE) begin
+ 		if(CPU_ADDR[0]) {seq_reset_n, OPL3Struct_base[11:7]} <= {1'b1, CPU_DOUT[4:0]};
+@@ -142,7 +170,9 @@ opl3seq opl3seq
+ 	.ram_wdata(seq_wdata)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] A,B;
++`endif
+ assign left = A;
+ assign right = B;
+ 
+@@ -158,11 +188,13 @@ compressor compressor
+ */
+ 
+ 
++`ifndef MISTER_DE25
+ wire [15:0] CPU_ADDR;
+ wire  [7:0] CPU_DOUT;
+ wire        CPU_WR;
+ wire        CPU_MREQ; 
+ wire        CPU_IORQ; 
++`endif
+ 
+ NextZ80 Z80
+ (
+@@ -175,17 +207,24 @@ NextZ80 Z80
+ 	.HALT(),
+ 	.M1(),
+ 	.CLK(clk),
++`ifdef MISTER_DE25
++	.RESET(reset_s),
++`else
+ 	.RESET(reset),
++`endif
+ 	.INT(0),
+ 	.NMI(0),
+ 	.WAIT(!CE)
+ );
+ 
++`ifndef MISTER_DE25
+ reg CE = 0;
++`endif
+ always @(posedge clk) CE <= !CE;
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25   // de25/rtl/c64_opl_a5.sv has both modules
+ module opl3_mem
+ #(
+ 	parameter
+@@ -267,3 +306,4 @@ defparam
+ 	dcfifo_component.wrsync_delaypipe = 5;
+ 
+ endmodule
++`endif

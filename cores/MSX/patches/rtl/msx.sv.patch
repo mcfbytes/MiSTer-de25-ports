@@ -1,0 +1,24 @@
+diff --git a/rtl/msx.sv b/rtl/msx.sv
+index 2448ec8a249ac07ae794461f807dcfd7550add18..5832d2b14fd6ede2feea2e5a047767b6fed1d4d0 100644
+--- a/rtl/msx.sv
++++ b/rtl/msx.sv
+@@ -15,6 +15,9 @@
+ //
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module msx #(parameter sysCLK)
+ (
+    input                    core_reset,
+@@ -152,6 +155,9 @@ assign cpu_bus.m1      = ~m1_n;
+ assign cpu_bus.rd      = ~rd_n && ~io_hold;
+ assign cpu_bus.wr      = ~wr_n && ~io_hold;
+ assign cpu_bus.rfsh    = ~rfsh_n;
++`ifdef MISTER_DE25
++assign cpu_bus.halt    = 1'b0;     // upstream drives it nowhere, and nothing reads it
++`endif
+ assign cpu_bus.int_rq  = cpu_interrupt;
+ // R800: MREQ / RD may stay low from one access to the next read, cpu_acc_start marks its first clk
+ assign cpu_bus.req     = ~((iorq_n & mreq_n) | (wr_n & rd_n) | (iack & ~cpu_acc_start) | io_hold);

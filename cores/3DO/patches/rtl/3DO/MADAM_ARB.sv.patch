@@ -1,0 +1,25 @@
+diff --git a/rtl/3DO/MADAM_ARB.sv b/rtl/3DO/MADAM_ARB.sv
+index 51f5dde2d66da850ed5b76ffb1b15642f7c836b9..4cb65b0f8b5553f97195c2d964d0ada243538e09 100644
+--- a/rtl/3DO/MADAM_ARB.sv
++++ b/rtl/3DO/MADAM_ARB.sv
+@@ -68,6 +68,10 @@ module MADAM_ARB
+ 	                  
+ `endif
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	BusState_t  BUS_ST;
++`endif
+ 	
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+@@ -90,7 +94,9 @@ module MADAM_ARB
+ 	end 
+ 	
+ 	wire HI_PRIO_REQ = VIDMID_REQ | CLUTWR_REQ | VIDOUT_REQ | REFRESH_REQ | PLAYER_REQ | EXTP_REQ | SPRPAUS_REQ;
++`ifndef MISTER_DE25
+ 	BusState_t  BUS_ST;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		bit         CPU_GRANT_INT,EXTP_GRANT_INT,SE_GRANT_INT,SPORT_GRANT_INT,PLAYER_GRANT_INT;
+ 		bit         BUS_PB_INT;

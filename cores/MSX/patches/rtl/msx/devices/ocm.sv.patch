@@ -1,0 +1,52 @@
+diff --git a/rtl/msx/devices/ocm.sv b/rtl/msx/devices/ocm.sv
+index c68c3f036ca896efb2254a4c2a016346342ffbf8..31cfdc6a221c6ce950df110c4fbee479d41134a9 100644
+--- a/rtl/msx/devices/ocm.sv
++++ b/rtl/msx/devices/ocm.sv
+@@ -126,7 +126,11 @@ module dev_ocm
+     // Reset request: held long enough for the CPU (clock enable) to see it.
+     // 'warm' stays set through the reset, cleared once the reset is over.
+     logic [7:0] rst_cnt;
++`ifdef MISTER_DE25
++    always @(posedge cpu_bus.clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge cpu_bus.clk) begin
++`endif
+         if (cmd_wr && (dbo == 8'd251 || dbo == 8'd252 || dbo == 8'd253 || dbo == 8'd254)) begin
+             swio_reset <= 1'b1;
+             rst_cnt    <= '1;
+@@ -171,7 +175,11 @@ module dev_ocm
+     end
+ 
+     // Slot modes follow the virtual DIP-SW at 10 Hz (OCM 'virtual DIP-SW assignment')
++`ifdef MISTER_DE25
++    always @(posedge clock_bus.clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge clock_bus.clk) begin
++`endif
+         if (clock_bus.ce_10hz) begin
+             Slot1Mode    <= io42_id212[3];
+             Slot2Mode[1] <= io42_id212[4];
+@@ -179,7 +187,11 @@ module dev_ocm
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge cpu_bus.clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge cpu_bus.clk) begin
++`endif
+         if (cpu_bus.reset) begin
+             io40_n        <= '1;
+             vram_slot_ids <= 8'h10;
+@@ -400,7 +412,11 @@ module dev_ocm
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge cpu_bus.clk) reset_q <= cpu_bus.reset; // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge cpu_bus.clk) reset_q <= cpu_bus.reset;
++`endif
+ 
+     // Logo speed limiter (emsx_top): after a cold boot 10.7 MHz until the counter
+     // reaches 18 (1.3 s), 3.58 MHz until 0 (1.8 s), then the selected speed.

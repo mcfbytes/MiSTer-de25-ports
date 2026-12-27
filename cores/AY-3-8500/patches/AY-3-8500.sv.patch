@@ -1,0 +1,117 @@
+diff --git a/AY-3-8500.sv b/AY-3-8500.sv
+index c2eb08b04cfc9000ac0065cd216fc47dd648e8ec..eaa6fd095db08de964789eb385d83de5dfb61ac6 100644
+--- a/AY-3-8500.sv
++++ b/AY-3-8500.sv
+@@ -23,11 +23,30 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Quartus Prime Pro: the names this file reads above their DE10 declarations, declared first (de25/NOTES.md, "emu").
++wire [31:0] status;
++wire hs, vs;
++reg btnP1Up = 0;
++reg btnP1Down = 0;
++reg btnP2Up = 0;
++reg btnP2Down = 0;
++reg btnServe = 0;
++reg [5:0] ballHide = 0;
++`endif
++
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// The SDRAM is soldered to this board and unused: clock enable low, so both chips ignore their pins.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH} = '0;
++assign {SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_F1    = 0;
+@@ -50,7 +69,11 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"AY-3-8500;", `SYS_LW_CAPS ";",
++`else
+ 	"AY-3-8500;;",
++`endif
+ 	"-;",
+ 	"O12,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -81,6 +104,9 @@ wire clk_sys;
+ pll pll
+ (
+ 	.refclk(CLK_50M),
++`ifdef MISTER_DE25
++	.rst(1'b0),
++`endif
+ 	.outclk_0(clk_sys)
+ );
+ 
+@@ -104,7 +130,9 @@ end
+ 
+ ///////////////////////IN+OUT///////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ 
+@@ -164,11 +192,13 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg btnP1Up = 0;
+ reg btnP1Down = 0;
+ reg btnP2Up = 0;
+ reg btnP2Down = 0;
+ reg btnServe = 0;
++`endif
+ 
+ wire angle = status[16];
+ wire speed = status[17];
+@@ -236,12 +266,16 @@ wire ballOut;
+ wire scorefieldOut;
+ wire syncH;
+ wire syncV;
++`ifndef MISTER_DE25
+ wire isBlanking;
++`endif
+ 
+ wire lpIN = (player1cap == 0);
+ wire rpIN = (player2cap == 0);
++`ifndef MISTER_DE25
+ wire lpIN_reset;//We don't use these signals, instead the VSYNC signal (identical) is directly accessed
+ wire rpIN_reset;
++`endif
+ wire chipReset = status[0] | buttons[1];
+ ay38500NTSC the_chip
+ (
+@@ -272,11 +306,18 @@ ay38500NTSC the_chip
+ );
+ 
+ /////////////////////VIDEO//////////////////////
++`ifdef MISTER_DE25
++assign hs = !syncH;
++assign vs = !syncV;
++`else
+ wire hs = !syncH;
+ wire vs = !syncV;
+ wire [3:0] r,g,b;
++`endif
+ wire showBall = !status[6] | (ballHide>0);
++`ifndef MISTER_DE25
+ reg [5:0] ballHide = 0;
++`endif
+ reg audioOld = 0;
+ always @(posedge clk_sys) begin
+ 	audioOld <= audio;

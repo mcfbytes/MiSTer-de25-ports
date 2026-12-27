@@ -1,0 +1,59 @@
+diff --git a/rtl/ikbd/hd63701/HD63701_EXEC.v b/rtl/ikbd/hd63701/HD63701_EXEC.v
+index d8b09d64bba66e70627d45f652cffa20f19c01a3..539fa9018ee45ff3c0e17e1440c00c4a73197a06 100644
+--- a/rtl/ikbd/hd63701/HD63701_EXEC.v
++++ b/rtl/ikbd/hd63701/HD63701_EXEC.v
+@@ -6,8 +6,14 @@
+ 
+ module HD63701_EXEC
+ (
++`ifdef MISTER_DE25
++	input						CLK,
++	input						en_p,	// the old CLKp edge
++	input						en_n,	// the old CLKn edge
++`else
+ 	input						CLKp,
+ 	input						CLKn,
++`endif
+ 	input						CEp,
+ 	input						RST,
+ 	
+@@ -113,7 +119,11 @@ HD63701_DSEL8 sAB(
+ 
+ // Update Registers
+ reg [4:0] pmcop;
++`ifdef MISTER_DE25
++always @( posedge CLK ) if (en_p) begin
++`else
+ always @( posedge CLKp ) begin
++`endif
+ 		  if (pmcop==`mcPSH) rS <= rSp-16'h1;
+ 	else if (pmcop==`mcPUL) rS <= rSp+16'h1;
+ 	else rS <= rSp;
+@@ -122,7 +132,11 @@ end
+ wire noCCop = (mcop!=`mcLDV)&(mcop!=`mcLDN)&(mcop!=`mcPSH)&(mcop!=`mcPUL)&(mcop!=`mcAPC)&(mcop!=`mcTST)&(~fncu);
+ wire noCCrg = (mcr2!=`mcrC )&(mcr2!=`mcrS )&(mcr2!=`mcrP )&(mcr0!=`mcrC );
+ 
++`ifdef MISTER_DE25
++always @( posedge CLK or posedge RST ) begin
++`else
+ always @( posedge CLKn or posedge RST ) begin
++`endif
+ 	if (RST) begin
+ 		pmcop <= 0;
+ 		vect <= 0;
+@@ -130,9 +144,15 @@ always @( posedge CLKn or posedge RST ) begin
+ 		rE   <= 0;
+ 		rP   <= 0;
+ 		rC   <= 6'b010000;
++`ifdef MISTER_DE25
++		DO   <= 0;
++	end
++	else if (en_n) begin
++`else
+ 		DO   <= 0;
+ 	end
+ 	else begin
++`endif
+ 		if ((mcr2!=`mcrP)&(mcpi==`pcI)) rP <= rP+16'h1;
+ 		if (noCCrg & noCCop) rC <= {CC[5],rC[4],CC[3:0]};
+ 		if (mcr2!=`mcrS) rSp <= rS;

@@ -1,0 +1,128 @@
+diff --git a/rtl/vdc856x/vdc_top.sv b/rtl/vdc856x/vdc_top.sv
+index e887af5f8a2d8d8e69a1e660ebb374374d9a7665..ebf253ddb057147a7b760b224b3d675aa8b8a84c 100644
+--- a/rtl/vdc856x/vdc_top.sv
++++ b/rtl/vdc856x/vdc_top.sv
+@@ -23,7 +23,11 @@ module vdc_top #(
+ 	input          rs,        // register select
+ 	input          we,        // write enable
+ 	input    [7:0] db_in,     // data in
++`ifdef MISTER_DE25
++	output reg [7:0] db_out,  // data out
++`else
+ 	output   [7:0] db_out,    // data out
++`endif
+ 
+ 	input          lp_n,      // light pen
+ 
+@@ -38,6 +42,11 @@ module vdc_top #(
+ reg enable;
+ // These enables describe the registered RGBI pixel, including double width
+ // modes. Export display bounds instead of guessing them from sync timings.
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg reg_dbl;
++wire hVisible, vVisible, hdispen;
++`endif
+ always @(posedge clk) begin
+ 	pixel_ce <= enable && !reset;
+ 	if (reset) begin
+@@ -48,8 +57,13 @@ always @(posedge clk) begin
+ 		active_v <= vVisible;
+ 	end
+ end
++`ifdef MISTER_DE25
++reg [1:0] clkdiv = 0;
++`endif
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg [1:0] clkdiv = 0;
++`endif
+ 
+ 	clkdiv <= clkdiv + 1'd1;
+ 	enable <= ~(reg_dbl & clkdiv[1]) & clkdiv[0];
+@@ -76,7 +90,11 @@ reg  [15:0] reg_ds;         // R12/R13  0000 0000    Display start
+ reg  [15:0] reg_cp;         // R14/R15  0000 0000    Cursor position
+ reg   [7:0] reg_lpv;        // R16                   Light pen V position
+ reg   [7:0] reg_lph;        // R17                   Light pen H position
++`ifdef MISTER_DE25
++wire [15:0] reg_ua;         // R18/R19       -       Update address
++`else
+ reg  [15:0] reg_ua;         // R18/R19       -       Update address
++`endif
+ reg  [15:0] reg_aa;         // R20/R21  0800 0800    Attribute start address
+ reg   [3:0] reg_cth;        // R22[7:4]    7 7       Character total horizontal (minus 1)
+ reg   [3:0] reg_cdh;        // R22[3:0]    8 8       Character displayed horizontal (plus 1 in double width mode)
+@@ -88,7 +106,9 @@ reg   [4:0] reg_vss;        // R24[4:0]   00 0       Vertical smooth scroll
+ reg         reg_text;       // R25[7]      0 text    Mode select (0=text/1=bitmap)
+ reg         reg_atr;        // R25[6]      1 on      Attribute enable
+ reg         reg_semi;       // R25[5]      0 off     Semi-graphic mode
++`ifndef MISTER_DE25
+ reg         reg_dbl;        // R25[4]      0 off     Pixel double width
++`endif
+ reg   [3:0] reg_hss;        // R25[3:0]  0/7 0/7     Smooth horizontal scroll [0 for v0, 7 for v1]
+ reg   [3:0] reg_fg;         // R26[7:4]    F white   Foreground RGBI
+ reg   [3:0] reg_bg;         // R26[3:0]    0 black   Background RGBI
+@@ -96,9 +116,21 @@ reg   [7:0] reg_ai;         // R27        00 0       Address increment per row
+ reg   [2:0] reg_cb;         // R28[7:5]    1 2000    Character set start address
+ reg         reg_ram;        // R28[4]      0 4416    RAM type (0=16k accessible, 1=64k accessible)
+ reg   [4:0] reg_ul;         // R29        07 7       Underline scan line
++`ifdef MISTER_DE25
++wire  [7:0] reg_wc;         // R30                   Word count
++`else
+ reg   [7:0] reg_wc;         // R30                   Word count
++`endif
++`ifdef MISTER_DE25
++wire  [7:0] reg_da;         // R31                   Data (in)
++`else
+ reg   [7:0] reg_da;         // R31                   Data (in)
++`endif
++`ifdef MISTER_DE25
++wire [15:0] reg_ba;         // R32/R33               Block copy source address
++`else
+ reg  [15:0] reg_ba;         // R32/R33               Block copy source address
++`endif
+ reg   [7:0] reg_deb;        // R34        7D 125     Display enable begin
+ reg   [7:0] reg_dee;        // R35        64 100     Display enable end
+ reg   [3:0] reg_drr;        // R36         5 5       Ram refresh/scan line
+@@ -113,23 +145,41 @@ wire        fetchRow, lastRow;
+ wire        cursorV;
+ wire        newCol, endCol;
+ wire        rowbuf;
++`ifdef MISTER_DE25
++wire  [7:0] col, row;
++wire  [3:0] pixel;
++wire  [4:0] line;
++wire  [1:0] blink;        // The 2 blink rates: 0=16 frames, 1=30 frames
++`else
+ reg   [7:0] col, row;
+ reg   [3:0] pixel;
+ reg   [4:0] line;
+ reg   [1:0] blink;        // The 2 blink rates: 0=16 frames, 1=30 frames
++`endif
+ 
++`ifdef MISTER_DE25
++wire [15:0] dispaddr;
++`else
+ reg  [15:0] dispaddr;
++`endif
+ 
+ (* ramstyle = "no_rw_check" *) reg [7:0] scrnbuf[2][S_LATCH_WIDTH];
++`ifdef MISTER_DE25
++wire [7:0] attrbuf[2][S_LATCH_WIDTH];
++wire [7:0] charbuf[C_LATCH_WIDTH];
++`else
+ (* ramstyle = "no_rw_check" *) reg [7:0] attrbuf[2][S_LATCH_WIDTH];
+ (* ramstyle = "no_rw_check" *) reg [7:0] charbuf[C_LATCH_WIDTH];
++`endif
+ 
+ reg         lpStatus;
+ wire        vsync_pos;
+ wire	      hsync_pos;
+ 
+ wire        busy;
++`ifndef MISTER_DE25
+ wire  		hVisible, vVisible, hdispen;
++`endif
+ 
+ // A full-height interlaced bitmap can keep fetching past VSYNC and
+ // wrap through address zero. Keep the beam blank until the next field,

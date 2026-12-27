@@ -1,0 +1,15 @@
+diff --git a/src/pdp1_vga_typewriter.v b/src/pdp1_vga_typewriter.v
+index cab64a94a18e6f745af8b2ba1022dcc5d9899f7f..ee16029b297bad6d977708fd96fccc479151e0a0 100644
+--- a/src/pdp1_vga_typewriter.v
++++ b/src/pdp1_vga_typewriter.v
+@@ -2,6 +2,10 @@
+ `timescale 1 ps / 1 ps
+ // synopsys translate_on
+ 
++`ifdef MISTER_DE25
++`include "definitions.v"
++`endif
++
+ module pdp1_vga_typewriter (
+    input clk,                                                  /* Gets 108 MHz because it renders 1280 x 1024 @ 60 Hz */
+    

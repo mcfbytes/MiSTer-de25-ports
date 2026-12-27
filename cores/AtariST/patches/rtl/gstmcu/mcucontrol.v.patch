@@ -1,0 +1,41 @@
+diff --git a/rtl/gstmcu/mcucontrol.v b/rtl/gstmcu/mcucontrol.v
+index 98348f51c0f4ce2c30b7505266462829c89c5efd..5b1f57397e5c0c60980a4e8a406d6db5973f9e48 100644
+--- a/rtl/gstmcu/mcucontrol.v
++++ b/rtl/gstmcu/mcucontrol.v
+@@ -58,8 +58,16 @@ always @(posedge clk32) begin
+ end
+ 
+ //////////// VIDEO CONTROL //////////
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg pk005,pk016;
++`endif
+ assign frame = ~pk005;
+ assign viden = ~vidb; // pk010
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg pk024, pk031;
++`endif
+ assign refb = pk016 | pk024;
+ assign vos = ~(vidb & ~snden);
+ 
+@@ -79,7 +87,9 @@ end
+ `endif
+ 
+ // sync to clk32 implementation
++`ifndef MISTER_DE25
+ reg pk005,pk016;
++`endif
+ always @(posedge clk32, negedge porb) begin
+ 	if (!porb) { pk005, vidb, pk016 } <= { 1'b0, 1'b1, 1'b0 };
+ 	else if (c1_en_p) begin
+@@ -128,7 +138,9 @@ wire sload_n_a = !porb ? 1 : (clk ? ~(addrselb & time1 & snden) : sload_n_a); //
+ `endif
+ 
+ // sync to clk32 implementation
++`ifndef MISTER_DE25
+ reg pk024, pk031;
++`endif
+ 
+ always @(posedge clk32) begin
+     if (c1_en_p) pk031 <= sndon;

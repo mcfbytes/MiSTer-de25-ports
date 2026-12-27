@@ -1,0 +1,14 @@
+diff --git a/rtl/peripheral/VIDEO/VDP/vdp_ssg.sv b/rtl/peripheral/VIDEO/VDP/vdp_ssg.sv
+index 35f5832a7673b935217bd0adaa8f847119f6991c..e507194f4f095044f149c6b438c513cb167609c6 100644
+--- a/rtl/peripheral/VIDEO/VDP/vdp_ssg.sv
++++ b/rtl/peripheral/VIDEO/VDP/vdp_ssg.sv
+@@ -60,6 +60,9 @@
+ //  JP: VDP.VHD から分離 by t.hara
+ //
+ 
++`ifdef MISTER_DE25
++import VDP_PACKAGE::*;
++`endif
+ module VDP_SSG (
+     input logic RESET,
+     input logic CLK21M,

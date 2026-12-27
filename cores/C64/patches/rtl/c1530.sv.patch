@@ -1,0 +1,17 @@
+diff --git a/rtl/c1530.sv b/rtl/c1530.sv
+index 1095b1c1081d90b54d3a2d60c8e29121ded8ba6c..b99825b91ec8637c5ada5c10b09167791b0a763b 100644
+--- a/rtl/c1530.sv
++++ b/rtl/c1530.sv
+@@ -157,6 +157,7 @@ endmodule
+ // Altera scfifo wrapper for c1530 tape data buffer
+ //-----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25   // de25/rtl/snes_fifo_a5.sv
+ module tap_fifo (
+ 	input  logic        aclr,
+ 	input  logic        clock,
+@@ -191,3 +192,4 @@ scfifo #(
+ );
+ 
+ endmodule
++`endif

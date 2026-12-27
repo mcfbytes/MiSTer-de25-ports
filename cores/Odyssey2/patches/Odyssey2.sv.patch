@@ -1,0 +1,85 @@
+diff --git a/Odyssey2.sv b/Odyssey2.sv
+index 25778f15449acafb2281d8fee360f2696359ec86..1a94c7fd0340ee74a23120c53565196829d22774 100644
+--- a/Odyssey2.sv
++++ b/Odyssey2.sv
+@@ -12,7 +12,14 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 3'b000;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// The board's own SDRAM is not used: CKE low and no command, driven, because an output left at 'Z does not float.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH} = '0;
++assign {SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign VGA_F1         = 1'b0;
+ assign VGA_SCALER     = 1'b0;
+@@ -43,7 +50,11 @@ assign BUTTONS   = 2'b00;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"ODYSSEY2;", `SYS_LW_CAPS "SS3E000000:100000;",
++`else
+ 	"ODYSSEY2;SS3E000000:100000;",
++`endif
+ 	"-;",
+ 	"FS1,BINROM,Load Cartridge;",
+ 	"F3,CHR,Change VDC Font;",
+@@ -235,11 +246,33 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 	.ps2_key(ps2_key)
+ );
+ 
++`ifndef MISTER_DE25
+ assign LED_USER = ioctl_download;
++`endif
+ 
+ 
+ ///////////////////////  CLOCK/RESET  ///////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// Four fixed IOPLLs and a selector (de25/rtl/pll.sv, de25/NOTES.md "Clocks"), in the sequence of cfg_block below.
++wire        pll_locked;
++wire  [2:0] cfg_model;   // console clk_sys runs for; it powers up at the Odyssey2 rate
++wire        cfg_ready;   // clk_sys has settled at cfg_model's rate
++
++pll pll
++(
++	.refclk(PLL_REFCLK),
++	.rst(PLL_REFRST),
++	.refclk_up(PLL_UPCLK),
++	.permit_cal(PLL_UPLOCKED),
++	.clk_fab(CLK_50M),
++	.model(model_eff),
++	.outclk_1(clk_sys),
++	.locked(pll_locked),
++	.cfg_model(cfg_model),
++	.cfg_ready(cfg_ready)
++);
++`else
+ wire        pll_locked;
+ wire [63:0] reconfig_to_pll;
+ wire [63:0] reconfig_from_pll;
+@@ -353,6 +386,7 @@ always @(posedge CLK_50M) begin : cfg_block
+ 		endcase
+ 	end
+ end
++`endif
+ 
+ // clk_ok drops in the same clk as a model change and stays low until the
+ // PLL has settled at that model's rate.
+@@ -376,6 +410,11 @@ wire clk_ok     = locked_c2 & cfg_ready_s2 & (cfg_model_s2 == model_eff);
+ wire cold_reset = reset_s2 | osd_cold_reset;
+ wire reset_key  = osd_reset | buttons[1];
+ 
++`ifdef MISTER_DE25
++// lit during a download, and for as long as clk_sys waits for its PLL
++assign LED_USER = ioctl_download | ~clk_ok;
++`endif
++
+ 
+ ////////////////////////////  SYSTEM  ///////////////////////////////////
+ 

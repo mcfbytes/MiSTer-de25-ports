@@ -1,0 +1,155 @@
+diff --git a/rtl/ieee_drive/ieeedrv_logic.sv b/rtl/ieee_drive/ieeedrv_logic.sv
+index cc5d5671cc0475b403494148bdbb4e68968bc24e..533729446e84a006771ca6859031509da8a12600 100644
+--- a/rtl/ieee_drive/ieeedrv_logic.sv
++++ b/rtl/ieee_drive/ieeedrv_logic.sv
+@@ -13,6 +13,9 @@
+  * along with this program. If not, see <https://www.gnu.org/licenses/>.
+  */
+ 
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+ module ieeedrv_logic #(
+ 	parameter SUBDRV=2
+ )(
+@@ -62,6 +65,25 @@ module ieeedrv_logic #(
+ );
+ 
+ localparam NS = SUBDRV-1;
++`ifdef MISTER_DE25
++
++// nets this file uses above their declaration
++wire [23:0] un1_a;
++wire  [7:0] un1_do;
++wire        un1_rw;
++wire  [7:0] uf1_data;
++wire  [7:0] ue1_data;
++wire        ue1_irq;
++wire        atni;
++wire  [7:0] un1_ram_data;
++wire [23:0] uc3_a;
++wire  [7:0] uc3_do;
++wire        uc3_rw;
++wire  [7:0] uc3_ram_data;
++wire  [7:0] uc5_data;
++wire        uc5_irq;
++wire  [7:0] ud5_data;
++`endif
+ 
+ assign dos_addr = un1_a[13:0];
+ assign ctl_addr = uc3_a[10:0];
+@@ -88,15 +110,20 @@ wire  [7:0] un1_di =
+ 	 un1_rom_cs ? dos_data :
+ 	 8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire [23:0] un1_a;
+ wire  [7:0] un1_do;
+ wire        un1_rw;
++`endif
+ 
+ T65 un1
+ (
+ 	.MODE(2'b00),
+ 	.RES_n(~reset),
+ 	.ENABLE(ph2_f_dos),
++`ifdef MISTER_DE25
++	.Rdy(1'b1), .Abort_n(1'b1), .NMI_n(1'b1), .BCD_en(1'b1),
++`endif
+ 	.CLK(clk_sys),
+ 	.IRQ_n(ue1_irq),
+ 	.SO_n(~reset),
+@@ -110,7 +137,9 @@ T65 un1
+ // RIOT1 (6532) UF1: IEEE-488 data
+ // ====================================================================
+ 
++`ifndef MISTER_DE25
+ wire [7:0] uf1_data;
++`endif
+ wire [7:0] uf1_pao;
+ wire [7:0] uf1_pbo;
+ 
+@@ -140,8 +169,10 @@ M6532 uf1
+ // RIOT2 (6532) UE1: IEEE-488 control, leds, drive number
+ // ====================================================================
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ue1_data;
+ wire       ue1_irq;
++`endif
+ wire [7:0] ue1_pao;
+ wire [7:0] ue1_pbo;
+ 
+@@ -153,7 +184,11 @@ generate
+ 	end
+ endgenerate
+ 
++`ifdef MISTER_DE25
++assign     atni = bus_i.atn;
++`else
+ wire       atni = bus_i.atn;
++`endif
+ wire       eoii = bus_i.eoi;
+ wire       davi = bus_i.dav;
+ wire       rdfi = bus_i.nrfd;
+@@ -213,15 +248,20 @@ wire  [7:0] uc3_di =
+ 	 uc5_rom_cs ? ctl_data :
+ 	 8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire [23:0] uc3_a;
+ wire  [7:0] uc3_do;
+ wire        uc3_rw;
++`endif
+ 
+ T65 uc3
+ (
+ 	.MODE(2'b00),
+ 	.RES_n(~reset),
+ 	.ENABLE(ph2_r_ctl),
++`ifdef MISTER_DE25
++	.Rdy(1'b1), .Abort_n(1'b1), .NMI_n(1'b1), .BCD_en(1'b1),
++`endif
+ 	.CLK(clk_sys),
+ 	.IRQ_n(uc5_irq),
+ 	.SO_n(drv_brdy_n | drv_type[1]),
+@@ -235,12 +275,18 @@ T65 uc3
+ // RRIOT (6530) UC5
+ // ====================================================================
+ 
++`ifndef MISTER_DE25
+ wire   [7:0] uc5_data;
++`endif
+ 
+ wire   [7:0] dat_do;
+ wire   [7:0] uc5_pbo;
+ 
++`ifdef MISTER_DE25
++assign       uc5_irq = uc5_pbo[7];
++`else
+ wire         uc5_irq = uc5_pbo[7];
++`endif
+ 
+ reg   [NS:0] wps;
+ 
+@@ -293,7 +339,9 @@ endgenerate
+ // VIA (6522) UD5
+ // ====================================================================
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ud5_data;
++`endif
+ 
+ wire [7:0] ud5_pa_o;
+ wire [7:0] ud5_pb_o;
+@@ -345,8 +393,10 @@ via6522 ud5
+ // 3000-33FF   0C00-0FFF   0C00
+ // 4000-43FF   1000-13FF   0000
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] un1_ram_data;
+ wire  [7:0] uc3_ram_data;
++`endif
+ 
+ ieeedrv_mem #(8,12) ieeedrv_ram
+ (

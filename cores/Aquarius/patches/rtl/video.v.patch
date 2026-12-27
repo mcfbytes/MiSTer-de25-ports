@@ -1,0 +1,27 @@
+diff --git a/rtl/video.v b/rtl/video.v
+index 5b393be061c6454613634408d72a9af25735e802..c6b9ddeaf16d42732d4e3498bb77d43d954b67d9 100644
+--- a/rtl/video.v
++++ b/rtl/video.v
+@@ -30,6 +30,11 @@ always @(negedge clk_sys) begin
+ 	ce_7mn <= clk_div[2] && !clk_div[1:0];
+ end
+ 
++`ifdef MISTER_DE25
++// above their first use (Quartus Prime Pro: Warnings 16746, 16788)
++reg  [8:0] hc;
++reg  [8:0] vc;
++`endif
+ wire  [7:0] char_data;
+ char_rom char_rom
+ (
+@@ -40,8 +45,10 @@ char_rom char_rom
+ 
+ assign video_addr = {vc[7:3], 5'b00000}+{vc[7:3], 3'b000}+hc[8:3];
+ 
++`ifndef MISTER_DE25
+ reg  [8:0] hc;
+ reg  [8:0] vc;
++`endif
+ reg        hs,vs;
+ always @(posedge clk_sys) begin
+ 	if(ce_7mp) begin

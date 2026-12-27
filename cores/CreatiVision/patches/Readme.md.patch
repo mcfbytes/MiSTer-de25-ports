@@ -1,0 +1,17 @@
+diff --git a/Readme.md b/Readme.md
+index f06927ec0225a16eac795543b61438a7a2442f14..b115265dd773d99a7522dc7e180dddf49a8f1525 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -17,3 +17,12 @@ The roms for this system don't have a consistent format. All games have been tes
+ 
+ ## TODO
+ Casette loading is not finished yet. Right now you can load .bas file to have the system emulate typing them into the basic prompt. In the future this will be expanded to load proper audio casettes and enter the text directly into memory.
++
++## DE25-Nano
++Status: **ported, not built, not run on a board.** The project is `CreatiVision_DE25`, for Quartus Prime Pro; [de25/README.md](de25/README.md) says how to build it.
++
++- Everything the DE10-Nano build does is there, except tape input: CreatiVision and Laser 2001 modes, NTSC and PAL, every cartridge size, sound, both keypads, typing in `.bas` files. The clock is exact.
++- Not yet: tape input. The board has an ADC, but the DE25 framework does not read it so far; the core's tape path is there and waits for it, switched off. Tape loading is unfinished on the DE10-Nano too.
++- The DE10-Nano text of the core is unchanged. `sys/` on this branch is the DE25 framework's, which has another `emu` port list than this core: build DE10-Nano images from the upstream repository.
++
++The decisions, clocks, memories, size estimate, risks, checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).

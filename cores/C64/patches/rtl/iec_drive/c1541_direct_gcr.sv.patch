@@ -1,0 +1,122 @@
+diff --git a/rtl/iec_drive/c1541_direct_gcr.sv b/rtl/iec_drive/c1541_direct_gcr.sv
+index fccaf3a2a00ba47a537a26edff7153d38485864f..845d353217a12a79e6975004147e36a48a274d2d 100644
+--- a/rtl/iec_drive/c1541_direct_gcr.sv
++++ b/rtl/iec_drive/c1541_direct_gcr.sv
+@@ -47,6 +47,19 @@ module c1541_direct_gcr
+ 	input         sd_buff_wr
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [63:0] sd_buff_do;
++reg [15:0] buff_addr;
++wire buff_do;
++reg buff_we;
++reg [9:0] shreg;
++reg [3:0] UF4_enc_phase_cnt;
++reg [2:0] UE3_bit_cnt;
++reg ht;
++reg signed [9:0] wbl_offset;
++wire [12:0] track_len_adj;
++`endif
+ assign we          = buff_we;
+ assign sd_buff_din = (sd_buff_addr[13:3] >= ((track_len_adj + 13'd9) >> 3)) ?
+ 					 64'hFFFFFFFFFFFFFFFF : sd_buff_do;
+@@ -76,11 +89,15 @@ iecdrv_bitmem64 #(10) buffer
+ 	.q_b(buff_do)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [63:0] sd_buff_do;
+ reg  [15:0] buff_addr;
++`endif
+ reg   [7:0] buff_di;
++`ifndef MISTER_DE25
+ wire        buff_do;
+ reg         buff_we;
++`endif
+ 
+ wire [31:0] random_data;
+ random_xor lfsr(
+@@ -109,14 +126,20 @@ end
+ assign sync_n = ~&shreg | ~mode;                               // UC2  (UC1)
+ assign byte_n = ~&UE3_bit_cnt | &shreg | UF4_enc_phase_cnt[1]; // UF3C (UC1) (soe: c1541_logic)
+ 
++`ifndef MISTER_DE25
+ reg  [9:0] shreg;              // UD2 74LS164, UE4A+UE4B 74LS74 (UC1)
+ reg  [3:0] UF4_enc_phase_cnt;  // 74LS193 (UC1)
++`endif
+ reg  [3:0] UE6_enc_clk_cnt;    // 74LS193
++`ifndef MISTER_DE25
+ reg  [2:0] UE3_bit_cnt;        // 74LS191 (UC1)
++`endif
+ reg  [2:0] UD3_bit_cnt_w;      // 74LS165 (UC1)
+ reg  [9:0] flux_cnt;
+ reg        hf;                 // data from head
++`ifndef MISTER_DE25
+ reg        ht;                 // data to head
++`endif
+ 
+ // Three wraps without SYNC request a byte-alignment step.
+ reg  [1:0] align_revs;
+@@ -132,8 +155,13 @@ localparam        CLK_FREQ         =  16_000_000;
+ localparam        BASE_ROT_TARGET  =     400_000;
+ localparam        WBL_FREQ         =          45; // WPM * 10
+ localparam        WBL_MAX          =          24; // RPM * 100
++`ifdef MISTER_DE25
++localparam signed WBL_MAX_OFFSET   = ((BASE_ROT_TARGET/ 100) * WBL_MAX)/BASE_RPM;
++`endif
+ localparam        WBL_CLKS_PER_STP = (((CLK_FREQ/(4*WBL_MAX_OFFSET)) * 600) / WBL_FREQ);
++`ifndef MISTER_DE25
+ localparam signed WBL_MAX_OFFSET   = ((BASE_ROT_TARGET/ 100) * WBL_MAX)/BASE_RPM;
++`endif
+ 
+ wire [18:0] base_rot_targets[8] = '{19'd400_000, 19'd399_867, 19'd399_334, 19'd398_671,
+                                     19'd397_351, 19'd401_338, 19'd400_668, 19'd400_133};
+@@ -142,19 +170,35 @@ wire       [19:0] rot_target = $signed({1'b0, base_rot_targets[drive_rpm]})
+ 							   + (drive_wobble ? wbl_offset : 10'sd0);
+ reg        [19:0] rot_clk_cnt;
+ reg        [31:0] wbl_step_cnt;
++`ifndef MISTER_DE25
+ reg signed [9:0]  wbl_offset;
++`endif
+ reg               wbl_dir;
+ 
+ // use len_valid as proxy for empty (half) tracks
+ wire [12:0] track_new_adj = (track_new > 'd6000) ? track_new : len_valid;
++`ifdef MISTER_DE25
++assign track_len_adj = (track_len > 'd6000) ? track_len : len_valid;
++`else
+ wire [12:0] track_len_adj = (track_len > 'd6000) ? track_len : len_valid;
++`endif
++`ifdef MISTER_DE25
++// a ROM read on the clock: recip is used only after track_len_adj stood still for a whole track (de25/NOTES.md)
++(* ramstyle = "M20K, no_rw_check" *) reg [13:0] rec[0:2191];
++wire [11:0] rec_a = 12'(track_len_adj - 13'd6000);
++reg  [13:0] recip;
++always @(posedge clk) recip <= rec[rec_a];
++`else
+ wire [13:0] recip = rec[track_len_adj-6000];
++`endif
+ wire buff_do_adj = (track_len > 'd6000) ? buff_do : buff_addr[0];
+ wire flux_real = mode && disk_present &&
+                  (rot_clk_cnt >= rot_target) && buff_do_adj;
+ 
+ // precalc reciprocals for track_len_adj = 6000 .. 8047
++`ifndef MISTER_DE25
+ reg  [13:0] rec[0:2191] = '{default:0};
++`endif
+ initial begin
+ 	integer i;
+ 	for(i = 0; i < 2192; i = i + 1) begin
+@@ -166,8 +210,10 @@ always @(posedge clk) begin
+ 	buff_we <= 0;
+ 
+ 	if(reset) begin
++`ifndef MISTER_DE25
+ 		// Drive inferred ROM's write ports to silence warning 10030 cleanly
+ 		rec[0] <= 14'((1 << 26) / (0 + 6000));
++`endif
+ 
+ 		buff_addr           <= 16;
+ 		UE3_bit_cnt         <= 0;

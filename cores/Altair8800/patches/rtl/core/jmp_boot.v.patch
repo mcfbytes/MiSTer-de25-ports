@@ -1,0 +1,25 @@
+diff --git a/rtl/core/jmp_boot.v b/rtl/core/jmp_boot.v
+index b371901d4306bf45fb00ad848611b7abd276c048..c6d951540eb09d3d7855038d196726f1493ccc16 100644
+--- a/rtl/core/jmp_boot.v
++++ b/rtl/core/jmp_boot.v
+@@ -1,5 +1,8 @@
+ module jmp_boot(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input reset,
+   input rd,
+   input [7:0] lo_addr,
+@@ -9,7 +12,11 @@ module jmp_boot(
+ );
+   reg [1:0] state = 2'b00;
+   reg prev_rd = 0;
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+   begin
+ 	if (reset)
+ 	begin

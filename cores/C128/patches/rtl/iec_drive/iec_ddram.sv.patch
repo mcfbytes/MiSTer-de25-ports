@@ -1,0 +1,32 @@
+diff --git a/rtl/iec_drive/iec_ddram.sv b/rtl/iec_drive/iec_ddram.sv
+index d09edec60594d6de22c229f284876de4d035b2ff..6d93cd289c3084eceb92deb7f7dfd839b62f3b9c 100644
+--- a/rtl/iec_drive/iec_ddram.sv
++++ b/rtl/iec_drive/iec_ddram.sv
+@@ -129,6 +129,11 @@ module iec_ddram_arbiter #(parameter DRIVES=2)
+ 	input [DRIVES-1:0][7:0] drive_burst,
+ 	input [DRIVES-1:0][63:0] drive_data,
+ 	output [DRIVES-1:0] drive_busy, drive_ready,
++`ifdef MISTER_DE25
++	// while quiesce is high no transfer starts; idle says that the last one has ended
++	input quiesce,
++	output reg idle = 0,
++`endif
+ 
+ 	input ddr_busy, ddr_ready,
+ 	output ddr_rd, ddr_we,
+@@ -177,8 +182,15 @@ assign ddr_data = owner_video ? video_data : drive_data[owner_drive];
+ 
+ always @(posedge clk) begin
+ 	case (state)
++`ifdef MISTER_DE25
++		CHOOSE: begin
++			idle <= quiesce;
++			if (quiesce) state <= CHOOSE;
++			else if ((video_rd || video_we) && (prefer_video || !drive_pending)) begin
++`else
+ 		CHOOSE: begin
+ 			if ((video_rd || video_we) && (prefer_video || !drive_pending)) begin
++`endif
+ 				owner_video <= 1;
+ 				prefer_video <= 0;
+ 				state <= COMMAND;

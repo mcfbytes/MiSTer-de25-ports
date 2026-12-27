@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/pcjr_elab.sh lets pass: file|tag|text in the message or in the source line under it|reason. An entry that
+# nothing matches fails. Tags: verilator's; SLANG, an error of slang; CHECK, a finding of yosys check on emu.
+PCjr.sv|PINMISSING|'joystick_0_rumble'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_1_rumble'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_2_rumble'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_3_rumble'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_4_rumble'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_5_rumble'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_0_ffb'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_1_ffb'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_2_ffb'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_3_ffb'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_4_ffb'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'joystick_5_ffb'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'ps2_kbd_led_status'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'ps2_kbd_led_use'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+PCjr.sv|PINMISSING|'video_rotated'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'status_in'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'status_set'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'sd_lba'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'sd_blk_cnt'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'sd_rd'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'sd_wr'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'sd_buff_din'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'ioctl_upload_req'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'ioctl_upload_index'|framework input this core does not use, open upstream too: 0
+PCjr.sv|PINMISSING|'ioctl_din'|framework input this core does not use, open upstream too: 0
+sys/hps_io.sv|SLANG|'VD'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'DW'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'AW'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_vtime_hdmi'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_vtime'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_vcnt'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_pix'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_htime'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_hcnt'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_fclks'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_ccnt'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_pixrep'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_int'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_de_v'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'vid_de_h'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'gamma_en'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'fp_dout'|framework text, the same in the built ports
+sys/hps_io.sv|SLANG|'byte_cnt'|framework text, the same in the built ports
+sys/scandoubler.v|SLANG|'DWIDTH'|framework text, the same in the built ports
+sys/scandoubler.v|SLANG|'hbo'|framework text, the same in the built ports
+sys/video_mixer.sv|SLANG|'DWIDTH'|framework text, the same in the built ports
+sys/hq2x.sv|SLANG|'DWIDTH'|framework text, the same in the built ports
+sys/hq2x.sv|SLANG|'AWIDTH'|framework text, the same in the built ports
+sys/hq2x.sv|SLANG|'nextpatt'|framework text, the same in the built ports
+sys/gamma_corr.sv|SLANG|'gamma_index'|framework text, the same in the built ports
+sys/gamma_corr.sv|SLANG|'gamma'|framework text, the same in the built ports
+de25/rtl/ram_a5.sv|PINMISSING|'clock1'|a port the single-port macro has no use for
+de25/rtl/ram_a5.sv|PINMISSING|'address_b'|a port the single-port macro has no use for
+PCjr.sv|PINMISSING|'new_vmode'|framework input this core does not use, open upstream too: 0
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|SPLASH_COPY_LAST|a 32-bit constant, 3999, that fits its 12 bits
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|TEXT_CLEAR_LAST|a 32-bit constant, 131071, that fits its 17 bits
+rtl/KFPC-XT/HDL/Peripherals.sv|WIDTHTRUNC|'mgmt_address'|the low bits are meant: the clock chip has 8-bit addresses, the chip select decodes the rest
+rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Common_Package.svh|WIDTHTRUNC|num2bit|the low bits are meant: 8-bit constants up to 8 in a 4-bit result
+rtl/video/cga_pixel.sv|WIDTHTRUNC|tmp_clk_seq|the low bits are meant: phase modulo 8
+rtl/KFPC-XT/HDL/KFPS2KB/HDL/KFPS2KB_Send_Data.sv|WIDTHTRUNC|parity_bit|the low bits are meant: parity_bit is 8 bits wide, its lowest is the parity
+rtl/common/MSMouseWrapper.v|WIDTHTRUNC|PS2PERIOD|the low bits are meant: 3333 in 12 bits
+rtl/common/MSMouseWrapper.v|WIDTHTRUNC|'TIME'|the low bits are meant: at most MILLIS = 50000, in 16 bits
+rtl/KFPC-XT/HDL/RAM.sv|WIDTHTRUNC|'access_address'|bit 24 is 0: latch_address has 22 bits
+rtl/KFPC-XT/HDL/RAM.sv|WIDTHTRUNC|'access_num'|the constant 1
+rtl/KFPC-XT/HDL/RAM.sv|WIDTHTRUNC|access_address =|the cut bits are the constant 7'h00
+rtl/8088/mcl86_eu_core.v|WIDTHTRUNC|eu_alu_out|only the constant 20'hEEEEE of the unused codes is 20 bits wide; every ALU result has 16
+rtl/8088/i8088.v|WIDTHTRUNC|'BIU_SEGMENT'|SEGMENT[2] has no driver and no reader
+rtl/common/jtframe_credits.v|WIDTHEXPAND|'scan_data'|the low bits are meant: bit 9 of a credits word is not used
+rtl/common/jtframe_credits.v|WIDTHTRUNC|scan_addr <=|the low bits are meant: row and column of the credits page
+PCjr.sv|WIDTHEXPAND|'status'|the low bits are meant: the highest status bit read is 59
+PCjr.sv|WIDTHEXPAND|'joy0'|the low bits are meant: 14 buttons used
+PCjr.sv|WIDTHEXPAND|'joy1'|the low bits are meant: 14 buttons used
+PCjr.sv|WIDTHEXPAND|'ioctl_index'|the low bits are meant: the menu's file index and the extension number, both below bit 8
+PCjr.sv|WIDTHEXPAND|'ioctl_addr'|the low bits are meant: files are 64 KB at most
+PCjr.sv|WIDTHTRUNC|tandy_snd|the low bits are meant: sign bits above the 17-bit sample, as on the DE10
+PCjr.sv|UNOPTFLAT|gamma_bus|bits 20:0 go from hps_io to the mixer, bit 21 comes back: no bit depends on itself
+rtl/video/cga.v|UNDRIVEN|'bus_rdy'|output without a driver that no instance reads
+rtl/video/cga.v|UNDRIVEN|'comp_video'|output without a driver that no instance reads
+emu|CHECK|cga1.\bus_rdy|output without a driver that no instance reads
+emu|CHECK|cga1.\comp_video|output without a driver that no instance reads

@@ -1,0 +1,35 @@
+diff --git a/rtl/mister/rtc.sv b/rtl/mister/rtc.sv
+index a1c17e5026d496ddd5a6113434c8c05e7ac0f4f2..f8437f698983cb51ec62a78c92bfbd7455aee741 100644
+--- a/rtl/mister/rtc.sv
++++ b/rtl/mister/rtc.sv
+@@ -40,19 +40,30 @@ localparam MON  = 5;
+ localparam YEAR = 6;
+ localparam CTL  = 7;
+ 
++`ifdef MISTER_DE25
++// their values at module scope: at the declarations in the block they would be loaded in every clock
++reg  [3:0] cnt = 0;
++reg [10:0] bcnt = 0;
++reg        flg = 0;
++reg [31:0] seccnt = 1;
++`endif
+ always @(posedge clk) begin
+ 	reg  [1:0] sda_sr, scl_sr;
+ 	reg        old_sda, old_scl;
+ 	reg        sda, scl;
+ 	reg  [7:0] tmp;
++`ifndef MISTER_DE25
+ 	reg  [3:0] cnt = 0;
+ 	reg [10:0] bcnt = 0;
++`endif
+ 	reg        ack;
+ 	reg        i2c_rw;
+ 	reg  [5:0] ptr;
+ 	reg  [7:0] data[64];
++`ifndef MISTER_DE25
+ 	reg        flg = 0;
+ 	reg [31:0] seccnt = 1;
++`endif
+ 	
+ 	if(reset) begin
+ 		sda_o <= 1;

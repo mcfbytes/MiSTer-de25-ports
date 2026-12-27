@@ -1,0 +1,25 @@
+diff --git a/rtl/hps2pad.sv b/rtl/hps2pad.sv
+index 82fece02652714f415ad48fae72141bba30f7f68..83aa08ddc4b91a58e30c5ccb371cb4a3062bf8e9 100644
+--- a/rtl/hps2pad.sv
++++ b/rtl/hps2pad.sv
+@@ -30,6 +30,10 @@ module HPS2PAD (
+ 	input      [7 : 0] joy1_y1,
+ 	input      [24: 0] ps2_mouse
+ );
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit          LATCH;
++`endif
+ 	
+ 	function automatic [7:0] stick_axis(input signed [7:0] axis);
+ 		reg signed [8:0] v;
+@@ -193,7 +197,9 @@ module HPS2PAD (
+ 			endcase
+ 	end
+ 
++`ifndef MISTER_DE25
+ 	bit          LATCH;
++`endif
+ 	always @(posedge CLK) begin
+ 		bit [  2: 0] STATE;
+ 		bit [255: 0] DIN,DOUT;

@@ -1,0 +1,76 @@
+diff --git a/rtl/ioc.v b/rtl/ioc.v
+index 9da95c38cd4645be3783f3c07df2c995b9d61cba..ad5b24da03f460586030fdbda0eb7d302b4e9a59 100644
+--- a/rtl/ioc.v
++++ b/rtl/ioc.v
+@@ -105,13 +105,22 @@ wire txdone = txcount == 5'd0 /* synthesis keep */;
+ // edge detect for IR 
+ reg ir_r;
+ wire ir_edge;
++`ifdef MISTER_DE25
++// the timers' values at module scope: Quartus Prime Pro need not resolve timer[n].x below
++wire [3:0] t_reload, t_sel;
++wire [7:0] t_out[0:3];
++`endif
+ 
+ // Instantiate the Unit Under Test (UUT)
+ ioc_irq  #(.ADDRESS(2'b01), .PERMBITS(8'h80), .CANCLEAR(8'b01111111)) IRQA
+ (
+ 	.clkcpu 		( clkcpu 		 ),
+ 	.reset 		( por     		 ),
++`ifdef MISTER_DE25
++	.i				( {t_reload[2:0], por, ir_edge, 3'b000}),
++`else
+ 	.i				( {timer[2].reload, timer[1].reload, timer[0].reload, por, ir_edge, 3'b000}),
++`endif
+ 	.irq			( irqa_req		 ),
+ 	.c				( 8'h00			 ),
+ 	.addr			( wb_adr[6:2]	 ),
+@@ -162,8 +171,18 @@ generate
+ 		reg [15:0] latch_o;
+ 		reg        reload;
+ 
++`ifdef MISTER_DE25
++		localparam [1:0] N  = c;
++		wire       selected = wb_adr[6] & (N == wb_adr[5:4]);
++`else
+ 		wire       selected = wb_adr[6] & (c[1:0] == wb_adr[5:4]);
++`endif
+ 		wire [7:0] out      = wb_adr[2] ? latch_o[15:8] : latch_o[7:0];
++`ifdef MISTER_DE25
++		assign t_reload[c] = reload;
++		assign t_sel[c]    = selected;
++		assign t_out[c]    = out;
++`endif
+ 
+ 		initial begin 
+ 			latch_i 	= 16'd0;
+@@ -209,7 +228,11 @@ always @(posedge clkcpu) begin
+ 
+ 		ir_r <= ir;
+ 
++`ifdef MISTER_DE25
++		if (!txdone && t_reload[3]) begin 
++`else
+ 		if (!txdone && timer[3].reload) begin 
++`endif
+ 			txcount <= txcount - 4'd1;
+ 		end
+ 
+@@ -250,10 +273,17 @@ assign wb_dat_o =
+ 	irqa_selected     ? irqa_dout : 
+ 	irqb_selected     ? irqb_dout : 
+ 	firq_selected     ? firq_dout : 
++`ifdef MISTER_DE25
++	t_sel[0]          ? t_out[0] :
++	t_sel[1]          ? t_out[1] :
++	t_sel[2]          ? t_out[2] :
++	t_sel[3]          ? t_out[3] : 8'hFF;
++`else
+ 	timer[0].selected ? timer[0].out :
+ 	timer[1].selected ? timer[1].out :
+ 	timer[2].selected ? timer[2].out :
+ 	timer[3].selected ? timer[3].out : 8'hFF;
++`endif
+ 
+ assign irq	= irqa_req | irqb_req;
+ assign firq	= firq_req;

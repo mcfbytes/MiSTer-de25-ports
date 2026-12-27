@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/MacPlus_MiSTer",
+  "commit": "abfd64a1029b88f97963000666010ce6b04b186f"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "e1d4472c2f49b1915f82b546156260eb1a7d4a06"
+}

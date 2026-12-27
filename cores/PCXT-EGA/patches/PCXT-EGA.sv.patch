@@ -1,0 +1,832 @@
+diff --git a/PCXT-EGA.sv b/PCXT-EGA.sv
+index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441abcbd5ff 100644
+--- a/PCXT-EGA.sv
++++ b/PCXT-EGA.sv
+@@ -19,6 +19,14 @@
+ `ifndef ENABLE_MIDI
+ `define ENABLE_MIDI 1
+ `endif
++`ifdef MISTER_DE25
++// no ?: between strings here: a shorter arm gets zero bytes, and Main stops reading at the first (de25/NOTES.md)
++`ifdef PCXT_DE25_NO_UART
++`define CONF_STR_SYSTEM "PCXT-EGA;", `SYS_LW_CAPS ";"
++`else
++`define CONF_STR_SYSTEM "PCXT-EGA;", `SYS_LW_CAPS "UART115200:115200,MIDI;"
++`endif
++`endif
+ `ifndef CONF_STR_SYSTEM
+ `define CONF_STR_SYSTEM (`ENABLE_MIDI ? "PCXT-EGA;UART115200:115200,MIDI;" : "PCXT-EGA;UART115200:115200;")
+ `endif
+@@ -51,9 +59,13 @@ module emu
+     assign ADC_BUS  = 'Z;
+     //assign USER_OUT = '1;
+     //assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifndef MISTER_DE25
+     assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+     //assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`ifndef MISTER_DE25
+     assign SDRAM_CLK = clk_chipset;
++`endif
+     assign VGA_SCALER = 0;
+     assign VGA_DISABLE = 0;
+     assign HDMI_FREEZE = 0;
+@@ -116,7 +128,12 @@ module emu
+     // are moot once the card itself is off the bus, same as a real MPU-401
+     // being physically removed. A game that probes 330h then falls through
+     // to Adlib/OPL2 instead of finding a Roland device with nothing behind it.
++`ifdef MISTER_DE25
++    // no user port: no MT32-pi, no USER I/O choice
++    localparam CONF_STR_MIDI = "P3oO,MPU-401,Enabled,Disabled;P3-;";
++`else
+     localparam CONF_STR_MIDI = (`ENABLE_MIDI ? "P3oO,MPU-401,Enabled,Disabled;P3-;P3O6,USER I/O,MIDI,COM2;P3-;h3P4,MT32-pi;h3P4-;h3P4OD,Use MT32-pi,Yes,No;h3P4-;h3P4o9,MT32-pi Mode,MT-32,General MIDI;h3P4O34,MT32-pi ROM,MT-32 v1,MT-32 v2,CM-32L,Reserved;h3P4oSU,MT32-pi SoundFont,#0,#1,#2,#3,#4,#5,#6,#7;h3P4-;h3P4r8,Reset Hanging Notes;h3P4-;" : "");
++`endif
+ 
+     // Menumask bits 4 and 5 mark a missing PCXT or EGA BIOS.  The machine is
+     // held in reset until both are present, so say so at the top of the menu
+@@ -150,7 +167,9 @@ module emu
+ 		"-;",
+ 		"S2,VHD,IDE 0-0;",
+ 		"S3,VHD,IDE 0-1;",
++`ifndef MISTER_DE25
+ 		"OLM,2nd SD card,Disable,IDE 0-0,IDE 0-1;",
++`endif
+ 		"-;",
+ 		"OHI,CPU Speed,4.77MHz,7.16MHz,9.54MHz,Max;",
+ 		"-;",
+@@ -384,19 +403,39 @@ module emu
+     // detected, since a disabled MPU-401 leaves nothing for the page to
+     // configure; bits 5:4 reveal the two "halted, no BIOS" lines at the top
+     // of the menu.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire bios_missing_pcxt;
++wire bios_missing_ega;
++    wire        mt32_available;
++`endif
+     wire [15:0] status_menumask = {10'd0, bios_missing_ega, bios_missing_pcxt,
+                                    (`ENABLE_MIDI & mt32_available & eff_mpu401), 3'b111};
+ 
+     wire VGA_VBlank_border;
+     wire std_hsyncwidth;
+     wire pause_core;
++`ifdef MISTER_DE25
++    (* preserve *) reg [12:0] arx_r, ary_r;   // two names in the SDC: not merged
++    assign VIDEO_ARX = arx_r;
++    assign VIDEO_ARY = ary_r;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire clk_57_272;
++`endif
+     always @(posedge clk_57_272)
+     begin
+         scale_video_ff          <= scale;
+         screen_mode_video_ff    <= screen_mode;
++`ifdef MISTER_DE25
++        arx_r                   <= (!ar) ? 12'd4 : (ar - 1'd1);
++        ary_r                   <= (!ar) ? 12'd3 : 12'd0;
++`else
+         VIDEO_ARX               <= (!ar) ? 12'd4 : (ar - 1'd1);
+         VIDEO_ARY               <= (!ar) ? 12'd3 : 12'd0;
++`endif
+     end
+ 
+     // F12KEYMOD hands F12 to the machine and reserves Win+F12 for the menu,
+@@ -404,7 +443,17 @@ module emu
+     // assumes that for cores literally named PCXT, Tandy1000 or PCjr, so
+     // without it plain F12 opened the OSD here and pause/credits was
+     // unreachable.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [35:0] EXT_BUS;
++    wire clk_chipset;
++    wire [7:0] info;
++    wire info_req;
++    // the menu string in block memory
++    hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1), .PS2DIV(2000), .PS2WE(1), .WIDE(1), .F12KEYMOD(1)) hps_io
++`else
+     hps_io #(.CONF_STR(CONF_STR), .PS2DIV(2000), .PS2WE(1), .WIDE(1), .F12KEYMOD(1)) hps_io 
++`endif
+ 	(
+ 		.clk_sys(clk_chipset),
+ 		.HPS_BUS(HPS_BUS),
+@@ -456,7 +505,9 @@ module emu
+     wire  [7:0] mgmt_req;
+     assign mgmt_req[5:3] = 3'b000;
+ 
++`ifndef MISTER_DE25
+     wire [35:0] EXT_BUS;
++`endif
+     hps_ext hps_ext  
+ 	(
+ 		.clk_sys(clk_chipset),
+@@ -482,7 +533,9 @@ module emu
+     wire clk_100;
+     wire clk_28_636;
+     wire clk_25_2;
++`ifndef MISTER_DE25
+     wire clk_57_272;
++`endif
+     wire clk_video_out_ps;
+     wire clk_card_video;
+     reg clk_14_318 = 1'b0;
+@@ -490,10 +543,34 @@ module emu
+     logic cpu_ce_posedge;
+     logic cpu_ce_negedge;
+     logic peripheral_ce;
++`ifndef MISTER_DE25
+     wire clk_chipset;
++`endif
+ 
+     localparam [27:0] cur_rate = 28'd50000000;
+ 
++`ifdef MISTER_DE25
++    // Both groups from the board's one 50 MHz clock (de25/rtl/pll.sv); the locks arrive synchronised.
++    wire pll_system_locked;
++    wire clk_sdram_pin;
++    pll pll
++    (
++        .refclk        (CLK_50M),
++        .rst           (1'b0),
++        .outclk_0      (clk_100),
++        .outclk_1      (clk_chipset),
++        .outclk_2      (clk_sdram_pin),
++        .outclk_3      (clk_57_272),
++        .outclk_4      (clk_28_636),
++        .outclk_5      (clk_25_2),
++        .locked        (pll_locked),
++        .locked_system (pll_system_locked)
++    );
++    assign clk_video_out_ps = clk_57_272;    // the DE10's extra phase serves its own pins only
++
++    // the pin gets the PLL output, at the phase de25/core_mhz gives
++    de25_sdram_clk sdram_clk_pin (.clk(clk_sdram_pin), .SDRAM_CLK(SDRAM_CLK));
++`else
+     pll pll 
+ 	(
+ 		.refclk(CLK_50M),
+@@ -514,6 +591,7 @@ module emu
+         .outclk_3(clk_25_2),
+         .locked(pll_system_locked)
+     );
++`endif
+ 
+     wire vga_mode13_wide_clock;
+     wire vga_native_standard_clock = vga_mode13_active_video &&
+@@ -526,6 +604,11 @@ module emu
+         .clk_video(clk_card_video)
+     );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    reg splash_pending = 1'b1;
++wire splashscreen;
++`endif
+     wire reset_wire = RESET | status[0] | buttons[1] | !pll_locked | !pll_system_locked  | splashscreen | splash_pending;
+     wire video_retime_reset = RESET | status[0] | buttons[1] | !pll_locked | !pll_system_locked | splash_pending;
+     (* ASYNC_REG = "TRUE" *) logic [1:0] video_retime_reset_sync = 2'b11;
+@@ -561,6 +644,10 @@ module emu
+     logic  [1:0] clk_select;
+     wire   [1:0] clk_select_next = eff_speed;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic reset = 1'b1;
++`endif
+     always @(posedge clk_chipset, posedge reset)
+     begin
+         if (reset)
+@@ -588,7 +675,9 @@ module emu
+     );
+     //////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+     logic reset = 1'b1;
++`endif
+     logic [15:0] reset_count = 16'h0000;
+     logic reset_sdram = 1'b1;
+     logic [15:0] reset_sdram_count = 16'h0000;
+@@ -743,6 +832,10 @@ module emu
+     // state as the start of a new EGA download cleared the presence flag again
+     // after every word (and once more at end-of-file), so the XT motherboard
+     // switches continued to advertise CGA even though an EGA ROM was present.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire        initilized_sdram;
++`endif
+     ega_bios_loaded_latch ega_bios_presence (
+         .clock              (clk_chipset),
+         .reset              (reset_sdram),
+@@ -774,8 +867,16 @@ module emu
+ 
+     // Reported one at a time, main BIOS first: an EGA ROM is no use without a
+     // machine to run it on, so naming both at once would only be noise.
++`ifdef MISTER_DE25
++    assign bios_missing_pcxt = ~pcxt_bios_loaded;
++`else
+     wire bios_missing_pcxt = ~pcxt_bios_loaded;
++`endif
++`ifdef MISTER_DE25
++    assign bios_missing_ega = pcxt_bios_loaded & ~ega_bios_loaded;
++`else
+     wire bios_missing_ega  = pcxt_bios_loaded & ~ega_bios_loaded;
++`endif
+ 
+     wire [19:0] bios_access_address_wire = select_pcxt  ? { 4'b1111, ioctl_addr[15:0]} :
+          select_xtide ? { 6'b111011, ioctl_addr[13:0]} :
+@@ -784,6 +885,11 @@ module emu
+ 
+     wire bios_load_n = ~(ioctl_download & (select_pcxt | select_xtide | select_ega_bios));
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire processor_ready;
++    wire address_direction;
++`endif
+     always @(posedge clk_chipset, posedge reset_sdram)
+     begin
+         if (reset_sdram)
+@@ -948,14 +1054,22 @@ module emu
+     reg [24:0] splash_cnt = 0;
+     reg [3:0] splash_cnt2 = 0;
+     reg splash_timed = 1'b0;
++`ifndef MISTER_DE25
+     reg splash_pending = 1'b1;
++`endif
+     reg [23:0] splash_boot_cnt = 24'd0;
+     reg phys_reset_hold = 0;
+     reg [23:0] phys_reset_cnt = 24'd0;
+     localparam [23:0] PHYS_RESET_HOLD = 24'd2863600;
+     localparam [23:0] SPLASH_BOOT_WAIT = 24'd14318000;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire splash_paused;
++    always @ (posedge clk_28_636) if (~clk_14_318)    // the same edge
++`else
+     always @ (posedge clk_14_318)
++`endif
+     begin
+         splash_off <= status[7];
+         if (RESET || buttons[1])
+@@ -1025,10 +1139,17 @@ module emu
+     // the splash is up.  The keyboard controller that decodes it is inside the
+     // machine, and the machine is in reset for as long as the splash is on
+     // screen, so it has to be caught out here instead.
++`ifndef MISTER_DE25
+     wire splash_paused;
++`endif
+ 
+     splash_f12_pause splash_pause (
++`ifdef MISTER_DE25
++        .clock         (clk_28_636),
++        .clock_en      (~clk_14_318),
++`else
+         .clock         (clk_14_318),
++`endif
+         .splash_active (splash_timed),
+         .ps2_key       (ps2_key),
+         .paused        (splash_paused)
+@@ -1055,8 +1176,12 @@ module emu
+     // from it, so the boot phase falls exactly once and the hold takes over on
+     // that same edge, with no clock in which the CPU could start.
+     wire bios_hold;
++`ifndef MISTER_DE25
+     wire [7:0] info;
++`endif
++`ifndef MISTER_DE25
+     wire info_req;
++`endif
+     wire [7:0] bios_info;
+     wire       bios_info_req;
+     // Driven by reset_pending_notice, instantiated with the MMC block below
+@@ -1065,7 +1190,12 @@ module emu
+     wire       pending_info_req;
+ 
+     bios_hold_notice bios_notice (
++`ifdef MISTER_DE25
++        .clock             (clk_28_636),
++        .clock_en          (~clk_14_318),
++`else
+         .clock             (clk_14_318),
++`endif
+         .splash_boot_phase (splash_pending | splash_timed),
+         .bios_missing_pcxt (bios_missing_pcxt),
+         .bios_missing_ega  (bios_missing_ega),
+@@ -1081,7 +1211,11 @@ module emu
+     assign info     = bios_info_req ? bios_info : pending_info;
+     assign info_req = bios_info_req | pending_info_req;
+ 
++`ifdef MISTER_DE25
++    assign splashscreen = splash_timed | bios_hold;
++`else
+     wire splashscreen = splash_timed | bios_hold;
++`endif
+ 
+     //
+     // Input F/F PS2_CLK
+@@ -1135,10 +1269,14 @@ module emu
+     wire        word_read_possible;      // SDRAM can serve the latched address wide
+     wire        word_read_request;
+     wire        word_write_request;
++`ifndef MISTER_DE25
+     wire processor_ready;
++`endif
+     wire interrupt_to_cpu;
+     wire address_latch_enable;
++`ifndef MISTER_DE25
+     wire address_direction;
++`endif
+ 
+     wire lock_n;
+     wire [2:0]processor_status;
+@@ -1148,7 +1286,11 @@ module emu
+     logic   [7:0]   port_b_out;
+     logic   [7:0]   port_c_in;
+     wire    [1:0]   fdd_present;
++`ifdef MISTER_DE25
++    wire    [7:0]   sw;
++`else
+     reg     [7:0]   sw;
++`endif
+ 
+     wire    [5:0]   sw_base;
+     wire    [1:0]   sw_floppy;
+@@ -1162,6 +1304,9 @@ module emu
+     assign  sw_floppy = fdd_present[1] ? 2'b01 : 2'b00;
+     assign  sw = {sw_floppy, sw_base}; // DIP switches (video adapter and floppy count)
+     assign  port_c_in[3:0] = port_b_out[3] ? sw[7:4] : sw[3:0];
++`ifdef MISTER_DE25
++    assign  port_c_in[7:4] = 4'd0;     // open upstream, which Quartus Standard takes as 0
++`endif
+ 
+ 
+     wire ems_enabled_sel = `ENABLE_EMS ? eff_ems : 1'b0;
+@@ -1177,6 +1322,38 @@ module emu
+             cpu_address <= cpu_address;
+     end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [15:0] SDRAM_DQ_IN;
++    wire [15:0] SDRAM_DQ_OUT;
++    wire [15:0] SDRAM_DQ_IO;    // one register per pin
++    wire [15:0] cms_l_snd_e;
++    wire [15:0] cms_r_snd_e;
++    wire [15:0] sb_snd_l, sb_snd_r;
++    wire [15:0] jtopl2_snd_e;
++    wire [10:0] tandy_snd_e;
++    wire        speaker_out;
++    logic clk_uart2_en;
++    logic       clk_midi_en = 1'b0;
++    wire uart_tx, uart_rts, uart_dtr;
++wire uart_rx;
++wire uart_cts;
++wire uart_dsr;
++wire uart_dcd;
++    wire        midi_tx;              // driven by the CHIPSET's mpu401 instance
++wire midi_rx;
++    logic [1:0]  use_mmc;
++    logic spi_clk;
++    logic spi_cs;
++    logic spi_mosi;
++    logic spi_miso;
++    wire HBlank;
++    wire HSync;
++    wire VBlank;
++    wire VSync;
++    wire de_o;
++    wire [5:0] r, g, b;
++`endif
+     CHIPSET #(.clk_rate(cur_rate)) u_CHIPSET
+ 	(
+ 		.clock                              (clk_chipset),
+@@ -1198,6 +1375,9 @@ module emu
+ 		.splashscreen                       (splashscreen),
+ 		.std_hsyncwidth                     (std_hsyncwidth),
+ 		.clk_video                        (clk_card_video),
++`ifdef MISTER_DE25
++		.clk_ram                            (clk_100),
++`endif
+ 		.de_o                               (de_o),
+ 		.VGA_R                              (r),
+ 		.VGA_G                              (g),
+@@ -1228,6 +1408,9 @@ module emu
+ 	//	.data_bus_direction                 (data_bus_direction),
+ 		.address_latch_enable               (address_latch_enable),
+ 	//  .io_channel_check                   (),
++`ifdef MISTER_DE25
++		.io_channel_check                   (1'b0),
++`endif
+ 		.io_channel_ready                   (1'b1),
+ 		.interrupt_request                  (0),    // use?	-> It does not seem to be necessary.
+ 	//  .io_read_n                          (io_read_n),
+@@ -1288,7 +1471,11 @@ module emu
+ 		.mpu401_enabled                     (mpu401_enabled_sel),
+ 		.enable_sdram                       (1'b1),
+ 		.initilized_sdram                   (initilized_sdram),
++`ifdef MISTER_DE25
++		.sdram_clock                        (clk_chipset),    // not the pin's: that one is shifted
++`else
+ 		.sdram_clock                        (SDRAM_CLK),
++`endif
+ 		.sdram_address                      (SDRAM_A),
+ 		.sdram_cke                          (SDRAM_CKE),
+ 		.sdram_cs                           (SDRAM_nCS),
+@@ -1347,13 +1534,26 @@ module emu
+ 		.hsync_width_osd                    (hsync_width_osd)
+ 	);
+ 
++`ifndef MISTER_DE25
+     wire [15:0] SDRAM_DQ_IN;
++`endif
++`ifndef MISTER_DE25
+     wire [15:0] SDRAM_DQ_OUT;
++`endif
++`ifndef MISTER_DE25
+     wire        SDRAM_DQ_IO;
+     wire        initilized_sdram;
++`endif
+ 
+     assign SDRAM_DQ_IN = SDRAM_DQ;
++`ifdef MISTER_DE25
++    genvar dqi;
++    generate for (dqi = 0; dqi < 16; dqi = dqi + 1) begin : g_dq
++        assign SDRAM_DQ[dqi] = ~SDRAM_DQ_IO[dqi] ? SDRAM_DQ_OUT[dqi] : 1'bZ;
++    end endgenerate
++`else
+     assign SDRAM_DQ = ~SDRAM_DQ_IO ? SDRAM_DQ_OUT : 16'hZZZZ;
++`endif
+ 
+     wire s6_3_mux;
+     wire [2:0] SEGMENT;
+@@ -1399,19 +1599,27 @@ module emu
+     ////////////////////////////  AUDIO  ///////////////////////////////////
+     //
+ 
++`ifndef MISTER_DE25
+     wire [15:0] cms_l_snd_e;
++`endif
+     wire [16:0] cms_l_snd = {cms_l_snd_e[15],cms_l_snd_e};
++`ifndef MISTER_DE25
+     wire [15:0] cms_r_snd_e;
++`endif
+     wire [16:0] cms_r_snd = {cms_r_snd_e[15],cms_r_snd_e};
+ 	 
+     // Sound Blaster Pro: DAC and FM together, after its own mixer. When the
+     // card is switched off this is the OPL2 passed through untouched, and
+     // jtopl2_snd below is zero - the FM only ever reaches the sum once.
++`ifndef MISTER_DE25
+     wire [15:0] sb_snd_l, sb_snd_r;
++`endif
+     wire [16:0] sb_l_snd = {sb_snd_l[15], sb_snd_l};
+     wire [16:0] sb_r_snd = {sb_snd_r[15], sb_snd_r};
+ 
++`ifndef MISTER_DE25
+     wire [15:0] jtopl2_snd_e;
++`endif
+     wire [16:0] jtopl2_snd = {jtopl2_snd_e[15], jtopl2_snd_e};
+     // Tandy 1000 sound. Sign-extended from 11 bits and scaled the way the
+     // parent PCXT does it, except for where the level comes from: the parent
+@@ -1419,12 +1627,16 @@ module emu
+     // spend on one, so it rides the Speaker Volume setting instead. Both are
+     // internal beeper-class sources, and turning one down without the other is
+     // not something a user is likely to want.
++`ifndef MISTER_DE25
+     wire [10:0] tandy_snd_e;
++`endif
+     wire [16:0] tandy_snd = `ENABLE_TANDY_AUDIO
+         ? {{{2{tandy_snd_e[10]}}, {4{tandy_snd_e[10]}}, tandy_snd_e} << status[33:32], 2'b00}
+         : 17'd0;
+     wire [16:0] spk_vol =  {2'b00, {3'b000,~speaker_out} << status[33:32], 11'd0};
++`ifndef MISTER_DE25
+     wire        speaker_out;
++`endif
+ 
+     localparam [3:0] comp_f1 = 4;
+     localparam [3:0] comp_a1 = 2;
+@@ -1436,7 +1648,11 @@ module emu
+     localparam       comp_x2 = ((32767 * (comp_f2 - 1)) / ((comp_f2 * comp_a2) - 1)) + 1; // +1 to make sure it won't overflow
+     localparam       comp_b2 = comp_x2 * comp_a2;
+ 
++`ifdef MISTER_DE25
++    function automatic [15:0] compr;    // called from two blocks: no shared storage
++`else
+     function [15:0] compr;
++`endif
+         input [15:0] inp;
+         reg [15:0] v, v1, v2;
+         begin
+@@ -1450,6 +1666,10 @@ module emu
+ 
+     reg [15:0] cmp_l;
+     reg [15:0] out_l;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [16:0] mt32_l_snd;
++`endif
+     always @(posedge clk_chipset)
+     begin
+         reg [16:0] tmp_l;
+@@ -1464,6 +1684,10 @@ module emu
+ 	 
+     reg [15:0] cmp_r;
+     reg [15:0] out_r;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [16:0] mt32_r_snd;
++`endif
+     always @(posedge clk_chipset)
+     begin
+         reg [16:0] tmp_r;
+@@ -1503,7 +1727,9 @@ module emu
+     logic clk_uart_ff_2;
+     logic clk_uart_ff_3;
+     logic clk_uart_en;
++`ifndef MISTER_DE25
+     logic clk_uart2_en;
++`endif
+     logic [2:0] clk_uart2_counter;
+ 
+     // MIDI baud reference for the MPU-401. Derived straight from the 50MHz
+@@ -1512,7 +1738,9 @@ module emu
+     // (The 14.318MHz path can only reach 30858 baud, -1.25%.) ao486 likewise
+     // feeds its MPU a dedicated exact-rate clock instead of the COM reference.
+     logic [1:0] clk_midi_counter = 2'd0;
++`ifndef MISTER_DE25
+     logic       clk_midi_en = 1'b0;
++`endif
+ 
+     always @(posedge clk_chipset)
+     begin
+@@ -1558,7 +1786,9 @@ module emu
+         end
+     end
+ 
++`ifndef MISTER_DE25
+     wire uart_tx, uart_rts, uart_dtr;
++`endif
+ 
+     // Selecting MIDI in the MiSTer UART menu hands these pins to the HPS, which
+     // bridges them to a USB MIDI device. That gives the MPU-401 a second possible
+@@ -1568,7 +1798,15 @@ module emu
+     //
+     // COM2, not COM1, is what normally owns these pins here (COM1 is the internal
+     // serial mouse), so COM2 is the port that has to let go of them.
++`ifdef MISTER_DE25
++`ifdef PCXT_DE25_NO_UART
++    wire hps_midi = 1'b0;       // the shell has no serial lane yet
++`else
++    wire hps_midi = `ENABLE_MIDI && (uart_mode >= 8'd3);
++`endif
++`else
+     wire hps_midi = `ENABLE_MIDI && (uart_mode >= 8'd3);
++`endif
+ 
+     assign UART_TXD = hps_midi ? midi_tx : uart_tx;
+     assign UART_RTS = ~hps_midi & uart_rts;
+@@ -1577,10 +1815,24 @@ module emu
+     // Idle high, never low: a UART input held at 0 is a break condition, the same
+     // trap the USER_OUT default fell into. Holding DCD deasserted also keeps the
+     // handover from looking like a carrier transition to a guest with COM2 open.
++`ifdef MISTER_DE25
++`ifdef PCXT_DE25_NO_UART
++    // the shell holds CTS and DSR at 0, a ready modem that is not there: hold them idle
++    assign uart_rx  = 1'b1;
++    assign uart_cts = 1'b1;
++    assign uart_dsr = 1'b1;
++`else
++    assign uart_rx  = hps_midi | UART_RXD;
++    assign uart_cts = hps_midi | UART_CTS;
++    assign uart_dsr = hps_midi | UART_DSR;
++`endif
++    assign uart_dcd = hps_midi | UART_DTR;
++`else
+     wire uart_rx  = hps_midi | UART_RXD;
+     wire uart_cts = hps_midi | UART_CTS;
+     wire uart_dsr = hps_midi | UART_DSR;
+     wire uart_dcd = hps_midi | UART_DTR;
++`endif
+ 
+ 
+     /// UART2
+@@ -1589,7 +1841,11 @@ module emu
+     // MT32-pi bridge below - only one can be connected at a time.
+     // Default (0) is MT32-pi, matching ao486: at core load, before the saved
+     // config arrives, we must already be in the safe non-driving state.
++`ifdef MISTER_DE25
++    wire user_io_mt32 = 1'b0;   // no user port on this board, whatever a saved setting says
++`else
+     wire user_io_mt32 = `ENABLE_MIDI && ~status[6];
++`endif
+ 
+     // The COM2-over-USER_IO path is dead code in this core: uart2_tx/rts/dtr have
+     // no driver, so they synthesise to constant 0 and would actively pull pins
+@@ -1598,6 +1854,10 @@ module emu
+     // MIDI break. COM2 is also the power-on default before the saved config is
+     // applied, so this happened on every core load. Release the pins instead;
+     // ao486 never hits this because its COM2 signals are real and idle high.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire  [6:0] mt32_user_out;
++`endif
+     assign USER_OUT = user_io_mt32 ? mt32_user_out : 7'h7F;
+ 
+     //
+@@ -1612,12 +1872,14 @@ module emu
+     // 6   | TX+      | I |DCD
+     //
+ 
++`ifndef MISTER_DE25
+     wire uart2_tx, uart2_rts, uart2_dtr;
+ 
+     wire uart2_rx  = user_io_mt32 | USER_IN[0];
+     wire uart2_cts = user_io_mt32 | USER_IN[3];
+     wire uart2_dsr = user_io_mt32 | USER_IN[5];
+     wire uart2_dcd = user_io_mt32 | USER_IN[6];
++`endif
+ 
+     //
+     ////////////////////////////  MT32-pi  //////////////////////////////////
+@@ -1642,7 +1904,9 @@ module emu
+     wire  [7:0] mt32_mode, mt32_rom, mt32_sf;
+     wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
+     wire        mt32_newmode;
++`ifndef MISTER_DE25
+     wire        mt32_available;
++`endif
+     // Gate on the user's explicit USER_IO selection, NOT on mt32_available.
+     // The I2C handshake is only an auto-detect convenience for the OSD; tying
+     // the audio path to it means a perfectly working mt32-pi stays silent
+@@ -1650,16 +1914,34 @@ module emu
+     wire        mt32_use  = user_io_mt32 & ~mt32_disable;
+     wire        mt32_mute = user_io_mt32 &  mt32_disable;
+ 
++`ifndef MISTER_DE25
+     wire  [6:0] mt32_user_out;
++`endif
++`ifndef MISTER_DE25
+     wire        midi_tx;              // driven by the CHIPSET's mpu401 instance
++`endif
+     wire        mt32_pi_midi_rx;
+     // Three sources in priority order: the HPS bridge when the UART menu is set
+     // to MIDI, the mt32-pi on the user port otherwise, and idle-high when neither
+     // is connected. The transmit side needs no such priority - it simply reaches
+     // both destinations at once, which is what a MIDI thru does anyway.
++`ifdef MISTER_DE25
++    assign midi_rx = hps_midi    ? UART_RXD        :
++                          user_io_mt32 ? mt32_pi_midi_rx : 1'b1;
++`else
+     wire        midi_rx = hps_midi    ? UART_RXD        :
+                           user_io_mt32 ? mt32_pi_midi_rx : 1'b1;
++`endif
+ 
++`ifdef MISTER_DE25
++    assign mt32_i2s_r      = 16'd0;
++    assign mt32_i2s_l      = 16'd0;
++    assign mt32_available  = 1'b0;
++    assign mt32_user_out   = 7'h7F;
++    assign mt32_pi_midi_rx = 1'b1;
++    assign {mt32_mode, mt32_rom, mt32_sf} = 24'd0;
++    assign {mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update, mt32_newmode} = 4'd0;
++`else
+     mt32pi mt32pi
+     (
+         .CLK_AUDIO       (CLK_AUDIO),
+@@ -1694,6 +1976,7 @@ module emu
+         .mt32_lcd_pix    (mt32_lcd_pix),
+         .mt32_lcd_update (mt32_lcd_update)
+     );
++`endif
+ 
+     wire signed [16:0] mt32_i2s_l_ext = {mt32_i2s_l[15], mt32_i2s_l};
+     wire signed [16:0] mt32_i2s_r_ext = {mt32_i2s_r[15], mt32_i2s_r};
+@@ -1703,23 +1986,50 @@ module emu
+         {mt32_i2s_l_ext[16], mt32_i2s_l_ext[16:1]};
+     wire signed [16:0] mt32_i2s_r_attenuated =
+         {mt32_i2s_r_ext[16], mt32_i2s_r_ext[16:1]};
++`ifdef MISTER_DE25
++    assign mt32_l_snd = mt32_use ? mt32_i2s_l_attenuated : 17'd0;
++`else
+     wire [16:0] mt32_l_snd = mt32_use ? mt32_i2s_l_attenuated : 17'd0;
++`endif
++`ifdef MISTER_DE25
++    assign mt32_r_snd = mt32_use ? mt32_i2s_r_attenuated : 17'd0;
++`else
+     wire [16:0] mt32_r_snd = mt32_use ? mt32_i2s_r_attenuated : 17'd0;
++`endif
+ 
+     //
+     ///////////////////////   MMC     ///////////////////////
+     //
++`ifndef MISTER_DE25
+     logic [1:0]  use_mmc;
++`endif
++`ifndef MISTER_DE25
+     logic spi_clk;
++`endif
++`ifndef MISTER_DE25
+     logic spi_cs;
++`endif
++`ifndef MISTER_DE25
+     logic spi_mosi;
++`endif
++`ifndef MISTER_DE25
+     logic spi_miso;
++`endif
+ 
++`ifdef MISTER_DE25
++    // no second SD card: off, whatever a saved setting says, and its pins idle
++    assign  use_mmc     = 2'b00;
++    assign  spi_miso    = 1'b1;
++    assign  SD_SCK      = 1'b0;
++    assign  SD_MOSI     = 1'b1;
++    assign  SD_CS       = 1'b1;
++`else
+     always @(posedge clk_chipset)
+         if (reset)
+             use_mmc <= status[22:21];
+         else
+             use_mmc <= use_mmc;
++`endif
+ 
+     // Every menu option that is sampled only while reset is asserted. Each one
+     // exposes both the selection and what the machine is actually running on,
+@@ -1727,11 +2037,20 @@ module emu
+     // reset, because that is exactly when the latches track their source, so
+     // this cannot fire on the way out of a cold boot.
+     wire reset_pending = (cpu_type_8086_osd       != is8086_applied)
++`ifdef MISTER_DE25
++                       | (ega_monitor_profile_osd != ega_monitor_profile_applied);
++`else
+                        | (ega_monitor_profile_osd != ega_monitor_profile_applied)
+                        | (status[22:21]           != use_mmc);
++`endif
+ 
+     reset_pending_notice reset_notice (
++`ifdef MISTER_DE25
++        .clock      (clk_28_636),
++        .clock_en   (~clk_14_318),
++`else
+         .clock      (clk_14_318),
++`endif
+         .pending    (reset_pending),
+         .osd_status (OSD_STATUS),
+         .suppress   (bios_hold),
+@@ -1739,22 +2058,40 @@ module emu
+         .info_req   (pending_info_req)
+     );
+ 
++`ifndef MISTER_DE25
+     assign  SD_SCK      = spi_clk;
+     assign  SD_MOSI     = spi_mosi;
+     assign  spi_miso    = SD_MISO;
+     assign  SD_CS       = spi_cs;
++`endif
+ 
+     //
+     ///////////////////////   VIDEO   ///////////////////////
+     //
+ 
++`ifndef MISTER_DE25
+     wire HBlank;
++`endif
++`ifndef MISTER_DE25
+     wire HSync;
++`endif
++`ifndef MISTER_DE25
+     wire VBlank;
++`endif
++`ifndef MISTER_DE25
+     wire VSync;
++`endif
++`ifndef MISTER_DE25
+     wire de_o;
++`endif
++`ifndef MISTER_DE25
+     wire [5:0] r, g, b;
++`endif
++`ifdef MISTER_DE25
++    wire [7:0] raux_video, gaux_video, baux_video;
++`else
+     reg [7:0] raux_video, gaux_video, baux_video;
++`endif
+ 	 wire [7:0] VGA_R_AUX, VGA_G_AUX, VGA_B_AUX;
+     wire CLK_VIDEO_PIPELINE;
+     wire CE_PIXEL_CREDITS;
+@@ -2192,7 +2529,13 @@ module emu
+     assign VGA_B_AUX  =  VGA_B_video_hdmi;
+     assign VGA_HS =  VGA_HS_video_hdmi;
+     assign VGA_VS =  VGA_VS_video_hdmi;
++`ifdef MISTER_DE25
++    // hps_io drives bits 20:0 and the mixer bit 21: one driver per bit
++    assign gamma_bus[21]         = gamma_bus_video[21];
++    assign gamma_bus_video[20:0] = gamma_bus[20:0];
++`else
+     assign gamma_bus =  gamma_bus_video;
++`endif
+     assign CE_PIXEL  =  CE_PIXEL_video_hdmi;
+     assign CE_PIXEL_CREDITS = CE_PIXEL_video_hdmi;
+     wire credits_hb = LHBL_video_hdmi;

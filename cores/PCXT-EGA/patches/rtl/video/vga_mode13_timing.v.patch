@@ -1,0 +1,36 @@
+diff --git a/rtl/video/vga_mode13_timing.v b/rtl/video/vga_mode13_timing.v
+index 793ec3e6abe92f5b63f3441ce4237214faab2480..ffabae72cdeb7b5e100b2e69f89fd497dd611eeb 100644
+--- a/rtl/video/vga_mode13_timing.v
++++ b/rtl/video/vga_mode13_timing.v
+@@ -35,6 +35,12 @@ module vga_mode13_timing(
+     output wire [9:0]  pixel_x,
+     output wire [9:0]  pixel_y,
+     output wire        active,
++`ifdef MISTER_DE25
++    // the same three, for the position two clocks on: the video memory answers that much later here
++    output wire [9:0]  ahead_x,
++    output wire [9:0]  ahead_y,
++    output wire        ahead_active,
++`endif
+     output wire        hblank,
+     output wire        vblank,
+     output wire        hsync,
+@@ -165,6 +171,18 @@ module vga_mode13_timing(
+     assign pixel_x = native_70hz ? {1'b0, h_count[10:1]} : {1'b0, h_count[10:2]};
+     assign pixel_y = native_200_line ? {1'b0, v_count[9:1]} : v_count;
+     assign active = enable && (h_count < h_active) && (v_count < v_active);
++`ifdef MISTER_DE25
++
++    // Two steps of the counters above: from the last position the line has moved on by one, from the last but one by none.
++    wire h_last_but_one = !h_last && (h_count >= h_total - 11'd2);
++    wire [9:0]  v_next  = v_last ? 10'd0 : v_count + 10'd1;
++    wire [10:0] ahead_h = h_last ? 11'd1 : h_last_but_one ? 11'd0 : h_count + 11'd2;
++    wire [9:0]  ahead_v = (h_last | h_last_but_one) ? v_next : v_count;
++
++    assign ahead_x = native_70hz ? {1'b0, ahead_h[10:1]} : {1'b0, ahead_h[10:2]};
++    assign ahead_y = native_200_line ? {1'b0, ahead_v[9:1]} : ahead_v;
++    assign ahead_active = enable && (ahead_h < h_active) && (ahead_v < v_active);
++`endif
+     assign hblank = !enable || (h_count >= h_active);
+     assign vblank = !enable || (v_count >= v_active);
+     assign hsync = enable &&

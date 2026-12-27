@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/zemina80.sv b/rtl/msx/msx_slots/mappers/zemina80.sv
+index 3985eafca220c9fab4b917cdbf8597a6be31f383..aabfe5162272d58620911e918d8eeab094c212a0 100644
+--- a/rtl/msx/msx_slots/mappers/zemina80.sv
++++ b/rtl/msx/msx_slots/mappers/zemina80.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_zemina80 (
+     cpu_bus_if.device_mp    cpu_bus,       // Interface for CPU communication
+     output MSX::mapper_out_t out,           // Mapper output, merged in mappers.sv

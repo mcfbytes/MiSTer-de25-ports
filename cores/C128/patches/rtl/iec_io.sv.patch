@@ -1,0 +1,20 @@
+diff --git a/rtl/iec_io.sv b/rtl/iec_io.sv
+index c1af689841a3727390c0b29c673abf8f403188cd..729548ba6684b1905442d0a91667899eae8319ad 100644
+--- a/rtl/iec_io.sv
++++ b/rtl/iec_io.sv
+@@ -7,9 +7,15 @@ module iec_io
+ 	input  drive_o,
+ 	input  ext_o,
+ 
++`ifdef MISTER_DE25
++	output reg cpu_i,
++	output reg drive_i,
++	output reg ext_i
++`else
+ 	output cpu_i,
+ 	output drive_i,
+ 	output ext_i
++`endif
+ );
+ 
+ always @(posedge clk) begin

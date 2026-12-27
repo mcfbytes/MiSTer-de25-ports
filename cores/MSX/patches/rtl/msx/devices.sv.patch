@@ -1,0 +1,345 @@
+diff --git a/rtl/msx/devices.sv b/rtl/msx/devices.sv
+index b2211d72a037260399a0612b27498b1136ee577d..a04fbd3b4d4f309c192c5f3487c158855ec04eac 100644
+--- a/rtl/msx/devices.sv
++++ b/rtl/msx/devices.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module devices  #(parameter sysCLK)
+ (
+     clock_bus_if.base_mp    clock_bus,                              // Clock interface
+@@ -80,20 +83,77 @@ module devices  #(parameter sysCLK)
+     vram_bus_if             vram_bus_v99();
+ 
+     // Výstupy kombinující jednotlivé zařízení
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire         [7:0] opm_data;
++    wire         [7:0] opl4_data;
++    wire         [7:0] ym2148_data;
++    wire         [7:0] msx_midi_data;
++    wire [7:0] scc_data;
++    wire [7:0] msx2_ram_data;
++    wire [7:0] fdc_data;
++    wire  [7:0] ocm_data;
++    wire  [7:0] matsushita_data, ciel_turbo_data, s1985_data;
++    wire  [7:0] kanji12_data;
++    wire  [7:0] tms_data;
++    wire  [7:0] v99_data;
++    wire [7:0] rtc_data;
++    wire [7:0] psg_data;
++    wire [7:0] s1990_data, turbor_pcm_data, turbor_pause_data;
++    wire [7:0] ppi_data;
++    wire [7:0] reset_status_data;
++    wire [7:0] systimer_data;
++`endif
+     assign data = scc_data & fdc_data & msx2_ram_data & tms_data & v99_data & rtc_data & psg_data & ppi_data & ocm_data & reset_status_data & opm_data & ym2148_data & msx_midi_data & systimer_data & s1990_data & turbor_pcm_data & turbor_pause_data & opl4_data & matsushita_data & ciel_turbo_data & s1985_data & kanji12_data;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire       fdc_data_oe_rq;
++`endif
+     assign data_oe_rq = fdc_data_oe_rq;// | TC8566AF_data_oe_rq;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [7:0] msx2_ram_data_to_mapper;
++    wire [7:0] latch_port_data_to_mapper;
++`endif
+     assign data_to_mapper = msx2_ram_data_to_mapper & latch_port_data_to_mapper;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire        ocm_reset_request;
++`endif
+     assign reset_request = ocm_reset_request;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire        ocm_reset_lock;
++`endif
+     assign reset_lock    = ocm_reset_lock;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [26:0] kanji_ram_addr;
++    wire [26:0] kanji12_ram_addr;
++`endif
+     assign memory_bus.addr    = kanji_ram_addr & kanji12_ram_addr;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire        kanji_ram_cs;
++    wire        kanji12_ram_cs;
++`endif
+     assign memory_bus.ram_cs  = kanji_ram_cs | kanji12_ram_cs;
+     assign memory_bus.sram_cs = '0;
+     assign memory_bus.data    = '1;
+     assign memory_bus.rnw     = '1;
+ 
+     // VIDEO interfaces
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire               opm_irq;
++    wire               opl4_irq;
++    wire               ym2148_irq, ym2148_tx;
++    wire               msx_midi_irq, msx_midi_tx;
++    wire        tms_interrupt;
++    wire        v99_interrupt;
++`endif
+     assign cpu_interrupt     = tms_interrupt | v99_interrupt | opm_irq | ym2148_irq | msx_midi_irq | opl4_irq;
+ 
+     // only the enabled VDP drives; without one (pack loading, load error, reset) idle sync for a CRT
+@@ -131,8 +191,12 @@ module devices  #(parameter sysCLK)
+     );
+ 
+     MSX::sound_t opm_sound_L, opm_sound_R;
++`ifndef MISTER_DE25
+     wire         [7:0] opm_data;
++`endif
++`ifndef MISTER_DE25
+     wire               opm_irq;
++`endif
+     dev_opm opm (
+         .cpu_bus(cpu_bus),
+         .device_bus(device_bus),
+@@ -145,8 +209,12 @@ module devices  #(parameter sysCLK)
+     );
+ 
+     MSX::sound_t opl4_sound_L, opl4_sound_R;
++`ifndef MISTER_DE25
+     wire         [7:0] opl4_data;
++`endif
++`ifndef MISTER_DE25
+     wire               opl4_irq;
++`endif
+     dev_opl4 opl4 (
+         .cpu_bus(cpu_bus),
+         .io_device(io_device[DEV_OPL4]),
+@@ -159,8 +227,12 @@ module devices  #(parameter sysCLK)
+         .wait_rq(opl4_wait)
+     );
+ 
++`ifndef MISTER_DE25
+     wire         [7:0] ym2148_data;
++`endif
++`ifndef MISTER_DE25
+     wire               ym2148_irq, ym2148_tx;
++`endif
+     dev_YM2148 ym2148 (
+         .cpu_bus(cpu_bus),
+         .device_bus(device_bus),
+@@ -173,8 +245,12 @@ module devices  #(parameter sysCLK)
+         .tx(ym2148_tx)
+     );
+ 
++`ifndef MISTER_DE25
+     wire         [7:0] msx_midi_data;
++`endif
++`ifndef MISTER_DE25
+     wire               msx_midi_irq, msx_midi_tx;
++`endif
+     dev_msx_midi msx_midi (
+         .cpu_bus(cpu_bus),
+         .io_device(io_device[DEV_MSX_MIDI]),
+@@ -186,7 +262,9 @@ module devices  #(parameter sysCLK)
+     );
+     assign uart_tx = ym2148_tx & msx_midi_tx;             // both idle high
+ 
++`ifndef MISTER_DE25
+     wire [7:0] scc_data;
++`endif
+     MSX::sound_t scc_sound;
+     dev_scc scc (
+         .cpu_bus(cpu_bus),
+@@ -197,8 +275,16 @@ module devices  #(parameter sysCLK)
+         .data(scc_data)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] msx2_ram_data_to_mapper;
++`endif
++`ifndef MISTER_DE25
+     wire [7:0] msx2_ram_data;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire        ocm_mapper_limit;
++`endif
+     dev_msx2_ram msx2_ram (
+         .cpu_bus(cpu_bus),
+         .device_bus(device_bus),
+@@ -208,7 +294,9 @@ module devices  #(parameter sysCLK)
+         .data_to_mapper(msx2_ram_data_to_mapper)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] latch_port_data_to_mapper;
++`endif
+     dev_latch_port latch_port (
+         .cpu_bus(cpu_bus),
+         .device_bus(device_bus),
+@@ -216,8 +304,12 @@ module devices  #(parameter sysCLK)
+         .data_to_mapper(latch_port_data_to_mapper)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] fdc_data;
++`endif
++`ifndef MISTER_DE25
+     wire       fdc_data_oe_rq;
++`endif
+     dev_FDC #(.sysCLK(sysCLK)) FDC (
+         .cpu_bus(cpu_bus),
+         .device_bus(device_bus),
+@@ -228,8 +320,12 @@ module devices  #(parameter sysCLK)
+         .data_oe_rq(fdc_data_oe_rq)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [26:0] kanji_ram_addr;
++`endif
++`ifndef MISTER_DE25
+     wire        kanji_ram_cs;
++`endif
+     wire        ocm_jis2_en;
+     dev_kanji kanji (
+         .cpu_bus(cpu_bus),
+@@ -240,11 +336,22 @@ module devices  #(parameter sysCLK)
+         .ram_addr(kanji_ram_addr)
+     );
+ 
++`ifndef MISTER_DE25
+     wire  [7:0] ocm_data;
++`endif
++`ifndef MISTER_DE25
+     wire        ocm_mapper_limit;
++`endif
++`ifndef MISTER_DE25
+     wire        ocm_reset_request;
++`endif
++`ifndef MISTER_DE25
+     wire        ocm_reset_lock;
++`endif
+     MSX::ocm_volume_t ocm_volume;
++`ifdef MISTER_DE25
++    MSX::cpu_speed_t ocm_speed, matsushita_speed, ciel_speed;
++`endif
+     dev_ocm ocm (
+         .cpu_bus(cpu_bus),
+         .clock_bus(clock_bus),
+@@ -268,8 +375,12 @@ module devices  #(parameter sysCLK)
+     );
+ 
+     // Turbo of the machine: OCM, Matsushita switched I/O (5.37 MHz) or CIEL (7.16 MHz)
++`ifndef MISTER_DE25
+     MSX::cpu_speed_t ocm_speed, matsushita_speed, ciel_speed;
++`endif
++`ifndef MISTER_DE25
+     wire  [7:0] matsushita_data, ciel_turbo_data, s1985_data;
++`endif
+     wire  [7:0] matsushita_nv_q, rtc_nv_q, s1985_nv_q;
+     wire        matsushita_nv_wr, rtc_nv_wr, s1985_nv_wr;
+     logic [1:0] nvram_sel_q;
+@@ -308,9 +419,15 @@ module devices  #(parameter sysCLK)
+         .nv_wr(s1985_nv_wr)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [26:0] kanji12_ram_addr;
++`endif
++`ifndef MISTER_DE25
+     wire        kanji12_ram_cs;
++`endif
++`ifndef MISTER_DE25
+     wire  [7:0] kanji12_data;
++`endif
+     dev_kanji12 dev_kanji12 (
+         .cpu_bus(cpu_bus),
+         .io_device(io_device[DEV_KANJI12]),
+@@ -323,8 +440,12 @@ module devices  #(parameter sysCLK)
+                        matsushita_speed.en ? matsushita_speed : ciel_speed;
+     wire machine_turbo_led = (matsushita_speed.en || ciel_speed.en) && cpu_speed.clock_sel != 2'b00;
+ 
++`ifndef MISTER_DE25
+     wire  [7:0] tms_data;
++`endif
++`ifndef MISTER_DE25
+     wire        tms_interrupt;
++`endif
+     dev_tms tms (
+         .cpu_bus(cpu_bus),
+         .clock_bus(clock_bus),
+@@ -336,8 +457,12 @@ module devices  #(parameter sysCLK)
+         .border(msx_user_config.border)
+     );
+ 
++`ifndef MISTER_DE25
+     wire  [7:0] v99_data;
++`endif
++`ifndef MISTER_DE25
+     wire        v99_interrupt;
++`endif
+     dev_v99 v99 (
+         .cpu_bus(cpu_bus),
+         .clock_bus(clock_bus),
+@@ -349,7 +474,9 @@ module devices  #(parameter sysCLK)
+         .border(msx_user_config.border)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] rtc_data;
++`endif
+     dev_rtc dev_rtc
+     (
+         .cpu_bus(cpu_bus),
+@@ -373,7 +500,9 @@ module devices  #(parameter sysCLK)
+         .signal(rensha)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] psg_data;
++`endif
+     MSX::sound_t psg_sound;
+     dev_psg dev_psg
+     (
+@@ -406,7 +535,9 @@ module devices  #(parameter sysCLK)
+ 
+     // Turbo R: S1990 (E4h / E5h), PCM (A4h / A5h), pause (A7h); the firmware switch is an OSD
+     // option, the pause key the PS/2 Pause key (doc/turboR.md)
++`ifndef MISTER_DE25
+     wire [7:0] s1990_data, turbor_pcm_data, turbor_pause_data;
++`endif
+     wire       turbor_mute, turbor_hw_pause, turbor_pause_led, turbor_led;
+     assign     turbor_turbo_led = turbor_led || machine_turbo_led;
+     wire       pause_key;                           // Pause key state (dev_ppi, keyboard.sv)
+@@ -464,7 +595,9 @@ module devices  #(parameter sysCLK)
+         .sound_R(sound_R)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] ppi_data;
++`endif
+     dev_ppi dev_ppi
+     (
+         .cpu_bus(cpu_bus),
+@@ -482,7 +615,9 @@ module devices  #(parameter sysCLK)
+         .pause_key(pause_key)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] reset_status_data;
++`endif
+     dev_reset_status dev_reset_status (
+         .cpu_bus(cpu_bus),
+         .io_device(io_device[DEV_RESET_STATUS]),
+@@ -490,7 +625,9 @@ module devices  #(parameter sysCLK)
+         .data(reset_status_data)
+     );
+ 
++`ifndef MISTER_DE25
+     wire [7:0] systimer_data;
++`endif
+     dev_systimer dev_systimer (
+         .cpu_bus(cpu_bus),
+         .io_device(io_device[DEV_SYSTIMER]),

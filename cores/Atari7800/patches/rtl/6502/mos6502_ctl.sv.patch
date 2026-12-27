@@ -1,0 +1,195 @@
+diff --git a/rtl/6502/mos6502_ctl.sv b/rtl/6502/mos6502_ctl.sv
+index c21765d180b6e75069d56d89ed67af35f89b927f..9832694d6e27b8f3470c6b1060afeb6c50db1ce6 100644
+--- a/rtl/6502/mos6502_ctl.sv
++++ b/rtl/6502/mos6502_ctl.sv
+@@ -128,6 +128,10 @@ module mos6502_ctl
+ 	// which on the die is `mem_write_rdy = ... & ~res_g`. Reading only the
+ 	// register makes both a cycle late. The fall stays on the register, because
+ 	// the vector high fetch's address is latched while RESG is still up.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic res_c2 = 1'b1, res_p = 1'b1;
++`endif
+ 	logic res_now;
+ 	assign res_now = res_g | res_c2;
+ 	logic so_last;
+@@ -159,6 +163,11 @@ module mos6502_ctl
+ 	// on the die - and only that path, which is why a taken branch's short
+ 	// circuit still fetches. The timing generator reads this, not the pin, so
+ 	// the gate has to live here rather than on the output retiming.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic hold, wr_q, sync_q, rdy_q;
++	logic sync_short, res_no_prefetch;
++`endif
+ 	assign sync = (hold ? sync_q : (t == 4'd1)) & ~res_no_prefetch;
+ 	// c is driven below, next to hold_mask, which it needs.
+ 	assign jammed = (d.mode == M_JAM) && (t >= 4'd2);
+@@ -167,7 +176,18 @@ module mos6502_ctl
+ 	assign dbg_hold = hold;
+ 	assign dbg_int_active = int_active;
+ 	assign dbg_res_active = res_active;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic [5:0] tg, tg_c2;
++	logic       ext_t5, ext_t6;
++	logic tz_pre_n, t_zero;
++	logic end_x_q;
++`endif
+ 	assign dbg_tg = {4'd0, res_no_prefetch, res_p, end_x_q, t_zero, ext_t6, ext_t5, tg};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic n_int_g, take_int;
++`endif
+ 	assign dbg_take_int = take_int;
+ 
+ 	// ---- predecode ---------------------------------------------------------
+@@ -871,7 +891,9 @@ module mos6502_ctl
+ 	// the same cycle disagree, and a cycle that formed its address held but
+ 	// stepped its T-state anyway loses that address. Centipede lost the ADL
+ 	// fetch of a JSR that way, every time a WSYNC stall ended on one.
++`ifndef MISTER_DE25
+ 	logic hold, wr_q, sync_q, rdy_q;
++`endif
+ 	wire  rdy_cy = phi1_en ? rdy : rdy_q;   // new value at the edge, held after
+ 	assign hold = ~rdy_cy & ~wr_q;
+ 
+@@ -961,6 +983,10 @@ module mos6502_ctl
+ 	// the other pins, but the V it sets lands on the next phase 1 as a
+ 	// pulldown, so a PHP loading DOR on that same phase 1 pushes the new V.
+ 	// See p_out in mos6502_dp.sv, which is where that half of it lives.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic so_edge, so_edge_q;
++`endif
+ 	always_comb begin
+ 		c = c_pre;
+ 		c.so_v = so_edge_q;
+@@ -968,7 +994,9 @@ module mos6502_ctl
+ 	end
+ 
+ 	// A falling edge on S.O. sets V.
++`ifndef MISTER_DE25
+ 	logic so_edge, so_edge_q;
++`endif
+ 	assign so_edge = so_last & ~so_n;
+ 
+ 	// ---- is the cycle we are in the last one? ------------------------------
+@@ -1039,16 +1067,22 @@ module mos6502_ctl
+ 	// The chain is combinational from the copy taken at the end of the previous
+ 	// cycle, exactly as the die builds it, so everything it reads - `t`, `last`,
+ 	// `sync` - is this cycle's.
++`ifndef MISTER_DE25
+ 	logic [5:0] tg, tg_c2;
++`endif
+ 	logic       sync_c2;
++`ifndef MISTER_DE25
+ 	logic       ext_t5, ext_t6;
++`endif
+ 
+ 	// `t_zero` restarts the chain. It is not a reset signal: it is high on
+ 	// every opcode fetch, and on T0 of anything longer than two cycles. A
+ 	// two-cycle instruction's T0 comes from `tz_pre_n` instead, which is why
+ 	// t_zero is low there - the netlist says so, the schematic reading does
+ 	// not. klynch71's random_control_logic.v agrees.
++`ifndef MISTER_DE25
+ 	logic tz_pre_n, t_zero;
++`endif
+ 	assign tz_pre_n = ~pd_two_cycle;
+ 
+ 	// `end_x`: this cycle ends the execute phase, so the next one is T0. A
+@@ -1106,13 +1140,21 @@ module mos6502_ctl
+ 	// belongs to that cycle, not the announcing one. Here that is `rdy_cy`, read
+ 	// once at this cycle's phase 1. Without it a stall restarts the chain
+ 	// underneath the held cycle, where the die freezes it.
++`ifndef MISTER_DE25
+ 	logic end_x_q;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic tg_go;
++`endif
+ 	assign t_zero = sync | (end_x_q & tg_go) | res_p;
+ 
+ 	// The die's own ready, not the pin: `ready_control.v` holds it high through
+ 	// a write, so a stalled write still advances the chain. That is exactly our
+ 	// `hold`.
++`ifndef MISTER_DE25
+ 	logic tg_go;
++`endif
+ 	assign tg_go = ~hold;
+ 
+ 	always_comb begin
+@@ -1135,6 +1177,11 @@ module mos6502_ctl
+ 	          : (jammed && t >= 4'd6) ? t : (t + 4'd1);
+ 
+ 	// ---- the control word for the cycle about to start ---------------------
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic n_res_g;
++	logic vec_merge;
++`endif
+ 	always_comb begin
+ 		nc = CTL_IDLE;
+ 
+@@ -1203,7 +1250,9 @@ module mos6502_ctl
+ 	// The interrupt sequence ends as the vector's high byte is read, so the
+ 	// fetch that follows is an ordinary instruction and must advance PC. The
+ 	// registered copy is still set at that moment, hence the combinational one.
++`ifndef MISTER_DE25
+ 	logic n_int_g, take_int;
++`endif
+ 
+ 	// ---- interrupt and reset recognition -----------------------------------
+ 	//
+@@ -1237,7 +1286,13 @@ module mos6502_ctl
+ 	// fetch that RES turns into its BRK has to read this one; everything that
+ 	// acts on the current cycle - the write suppression, the vector select and
+ 	// the IR substitution - reads the register.
++`ifndef MISTER_DE25
+ 	logic n_res_g;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	logic vec_cyc, brk_done;
++`endif
+ 	assign n_res_g = res_c2 | (res_g & ~brk_done);
+ 
+ 	// RES stage 1. It does not stop the timing generator by itself - it raises
+@@ -1247,9 +1302,11 @@ module mos6502_ctl
+ 	// Power-up value is "reset recognised": a part comes out of the box with RES
+ 	// held, and the die's settled state then already has the chain pulled. It
+ 	// cannot come from a reset - this is the reset chain.
++`ifndef MISTER_DE25
+ 	/* verilator lint_off PROCASSINIT */
+ 	logic res_c2 = 1'b1, res_p = 1'b1;
+ 	/* verilator lint_on PROCASSINIT */
++`endif
+ 	// The die has two ways to reach an opcode fetch, and RES only blocks one.
+ 	// `t_res_1 = pre_fetch_rdy | short_circuit_rdy`, and it is `pre_fetch_rdy`
+ 	// that carries `& ~res_p_c2`. A taken branch that does not cross a page
+@@ -1257,7 +1314,9 @@ module mos6502_ctl
+ 	// its last cycle leaves that fetch alone - SYNC and all - where the same
+ 	// RES on any ordinary last cycle stalls the fetch that follows.
+ 	// klynch71 random_control_logic.v `t_res_1`.
++`ifndef MISTER_DE25
+ 	logic sync_short, res_no_prefetch;
++`endif
+ 	assign res_no_prefetch = res_p & ~sync_short;
+ 
+ 	// The vector window, and the point the sequence ends. The die grounds the
+@@ -1270,10 +1329,14 @@ module mos6502_ctl
+ 	// RES reaching T0 while the BRK sequence is still fetching its vector. The
+ 	// chain merges that cycle with T0, which is how the die loses the vector
+ 	// high byte entirely.
++`ifndef MISTER_DE25
+ 	logic vec_merge;
++`endif
+ 	assign vec_merge = tg[0] && (d.mode == M_BRK) && (t == 4'd6);
+ 
++`ifndef MISTER_DE25
+ 	logic vec_cyc, brk_done;
++`endif
+ 	assign vec_cyc  = (d.mode == M_BRK) && (t == 4'd6 || t == 4'd7);
+ 	assign brk_done = (d.mode == M_BRK) && (t == 4'd6) && !hold;
+ 

@@ -1,0 +1,61 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..8e316d471e6ab61d5b55bd5f77427a75e9d9f8cf 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,50 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The Archimedes core's files for the DE25-Nano build: files.qip's, its sub-qips flattened. Left out: rtl/video_pll.v and
++# rtl/video_pll_profile.v (de25/rtl/video_clk.sv), rtl/bram.vhd and the amber RAMs (de25/rtl/archie_ram_a5.sv), Archie.sdc
++# (Archie_DE25.sdc), rtl/vidc/vidc_fifo.v (nothing instantiates it) and a23_config_defines.v (macros; its users include it).
++# the shared video path's modules that de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++# the ARM
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_barrel_shift.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_wishbone.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_register_bank.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_multiply.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_fetch.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_execute.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_decode.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_coprocessor.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_cache.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_alu.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/amber/a23_core.v ]
++# the VIDC
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/vidc_dmachannel.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/vidc_async_fifo.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/vidc_command_fifo.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/vidc_timing.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/mode23_cursor_serializer.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/vidc_audio.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vidc/vidc.v ]
++# the disks
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/fdc/floppy.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fdc/fdc1772.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/fdc1772_dpram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/podule_ide.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/ide.v ]
++# memories
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/archie_ram_a5.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdram.v ]
++# the rest of the machine
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/EEPROM_24C0x.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/latches.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/ioc_irq.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/ioc.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/memc_translator.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/memc.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/archimedes_top.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/hps_ext.v ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../Archie_DE25.sdc ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Archie.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/video_clk.sv ]

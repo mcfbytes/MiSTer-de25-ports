@@ -1,0 +1,380 @@
+diff --git a/rtl/iigs.sv b/rtl/iigs.sv
+index 2f645e1a6a8a1fe858d8cf1a61b2d099da7baf0e..170a2995e95ad8915eb1deec9b23ea4e19792fe0 100644
+--- a/rtl/iigs.sv
++++ b/rtl/iigs.sv
+@@ -334,13 +334,59 @@ module iigs
+    output        uth_ddr_we
+ 
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++logic [7:0]       dout;
++logic [23:0]        addr_bus ;
++wire slot_ce;
++wire is_internal;
++wire is_internal_io;
++wire slot_internalrom_ce;
++wire       hdd_dma;
++wire [22:0] video_addr;
++wire [7:0] video_data;
++wire [7:0] shr_bus_byte;
++wire scanline_irq;
++reg  scanline_irq_d = 1'b0;
++wire [7:0] mega2_float;
++wire [7:0] din;
++wire [7:0] HDD_DO;
++wire [7:0] cpu_din;
++wire shr_pix_win;
++wire cpu_i_flag;
++wire adb_irq;
++wire nv_pram_sel;
++wire [7:0] nv_pram_q, nv_twgs_q;
++wire uth_sel;
++wire [7:0] uth_dout;
++wire       uth_stall;
++wire ssc_io_sel;
++wire [7:0]  ssc_card_dout;
++wire        ssc_card_irq;
++wire [3:0] paddle_timer_expired;
++reg paddle_trigger;
++wire sw0;
++wire sw1;
++wire sw2;
++wire sw3_n;
++wire [7:0] zip_rdata;
++wire zip_unlocked;
++wire        twgs_sel;
++wire [7:0]  twgs_dout;
++wire twgs_nmi_n;
++reg [14:0] iwm_holdoff;
++wire io_slow_holdoff;
++wire irq_slowdown;
++`endif
+ 
+    assign top_addr = addr_bus;
+    assign top_dout = dout;
+ 
+    logic [7:0]       bank;
+    logic [15:0]      addr;
++`ifndef MISTER_DE25
+    logic [7:0]       dout;
++`endif
+    logic       slowram_ce/*verilator public_flat_rd*/;
+    logic       rom1_ce/*verilator public_flat_rd*/;
+    logic       rom2_ce/*verilator public_flat_rd*/;
+@@ -401,7 +447,9 @@ module iigs
+ 
+   logic [23:0]        cpu_addr;
+   logic [7:0]         cpu_dout;
++`ifndef MISTER_DE25
+   logic [23:0]        addr_bus /* verilator public_flat_rd */;
++`endif
+   logic [23:0]        fastram_addr_bus;
+   logic [15:0]        hdd_dma_addr;
+   logic [7:0]         hdd_dma_bank;
+@@ -1821,15 +1869,19 @@ module iigs
+ 
+ assign rom_bankaddr = (rom2_ce | slot_internalrom_ce) ? 2'b11 : bank[1:0];
+ 
++`ifndef MISTER_DE25
+ wire slot_ce;
+ wire is_internal;
+ wire is_internal_io;
+ wire slot_internalrom_ce;
++`endif
+ 
+ // try to setup flags for traditional iie style slots
+ reg [7:0]  device_select;
+ reg [7:0]  io_select;
++`ifndef MISTER_DE25
+ wire       hdd_dma;
++`endif
+ assign dbg_hdd_dma = hdd_dma;
+ wire [7:0] slowram_dout;
+ 
+@@ -1878,12 +1930,20 @@ bram #(.widthad_a(17)) slowram
+ `else
+         .enable_a(slowram_ce),
+ `endif
++`ifdef MISTER_DE25
++        .clock_b(CLK_14M),   // the edges of clk_vid that see ce_pix high are CLK_14M's (de25/NOTES.md, "Slow RAM")
++`else
+         .clock_b(clk_vid),
++`endif
+         .address_b(slow_b_addr),
+         .data_b(8'b0),
+         .q_b(video_data),
+         .wren_b(1'b0),
++`ifdef MISTER_DE25
++        .enable_b(1'b1)
++`else
+         .enable_b(ce_pix)
++`endif
+ );
+ /* verilator lint_on PINMISSING */
+ 
+@@ -1915,9 +1975,11 @@ video_timing video_timing(
+ 
+ 
+ 
++`ifndef MISTER_DE25
+ wire [22:0] video_addr;
+ wire [7:0] video_data;
+ wire [7:0] shr_bus_byte;   // SHR pixel byte on the real fetch schedule (vgc)
++`endif
+ 
+ `ifdef DEBUG_VGC_TXT
+ // Beam-race analysis (textfunk): log every VGC text-page-1 fetch near the
+@@ -1962,8 +2024,10 @@ always @(posedge CLK_14M) begin
+ end
+ `endif
+ // vbl_irq now handled internally in interrupt logic
++`ifndef MISTER_DE25
+   wire scanline_irq;
+   reg  scanline_irq_d = 1'b0;
++`endif
+   wire vgc_vbl_irq_pulse;
+ 
+ 
+@@ -2014,8 +2078,13 @@ reg ssc_c8_en = 1'b0;
+ wire ssc_c8_sel = ssc_enable & ssc_c8_en & c8_slot_bank & ~INTCXROM & ~INTC8ROM &
+                   (addr_bef >= 16'hc800) & (addr_bef <= 16'hcffe);
+ wire c800_float = ~we && c8_slot_bank && addr_bef >= 16'hc800 && addr_bef <= 16'hcfff && ~mmu_rom_ce && ~ssc_c8_sel;
++`ifdef MISTER_DE25
++assign mega2_float = !m2_bus_driven ? cpu_last_bus :
++                         (NEWVIDEO[7] && shr_pix_win) ? shr_bus_byte : video_data;
++`else
+ wire [7:0] mega2_float = !m2_bus_driven ? cpu_last_bus :
+                          (NEWVIDEO[7] && shr_pix_win) ? shr_bus_byte : video_data;
++`endif
+ 
+ // Floating bus: reads from non-existent RAM banks return the bank number;
+ // on ROM 03 (CYA), empty ROM expansion space $F0-$FB has bus pull-ups ($FF),
+@@ -2035,6 +2104,34 @@ wire [7:0]  passport_dout;
+ wire        passport_sel;
+ wire        passport_irq;
+ 
++`ifdef MISTER_DE25
++assign din =
++  (io_select[7] == 1'b1 | device_select[7] == 1'b1 | (hdd_dma & hdd_dma_we)) ? HDD_DO :
++  (ssc_enable & (io_select[2] | ssc_c8_sel)) ? ssc_card_dout :
++  phasor_dout_oe ? phasor_dout :
++  EXTERNAL_IO ? mega2_float :
++  (fastram_ce | rom_ce) ?  top_din :
++  slowram_ce ? slowram_dout :
++  slot_ce ? mega2_float :
++  c800_float ? mega2_float :
++  floating_bus;
++
++  // CPU data input mux: prioritize slot card I/O overlays, ADB, IWM, then general I/O
++  assign cpu_din = uth_sel      ? uth_dout :
++                       passport_sel ? passport_dout :
++                       ssc_io_sel   ? ssc_card_dout :
++                       IO ? ((adb_read ? adb_dout : (iwm_strobe ? iwm_dout : io_dout)))
++                          : (twgs_sel ? twgs_dout : din);   // TWGS bank $BC overlay (off -> din)
++
++  // Mega II bus-drive window (see io_read): video data is driven during the
++  // 40 active chars of the active rows -- 192 for Apple II modes, 200 for
++  // SHR (the VGC fetches all 160 SHR bytes in that window, 4 per cycle; the
++  // bus view replays them from vgc's shr_line buffer on the real schedule).
++  // SHR additionally drives the next line's SCB + 32 palette bytes in LATE
++  // HBL (vgc's bus-visible prefetch walk, FLOATBUS spots #7/#8) -- there the
++  // live video_data IS the real fetch. Everything else is refresh -> open bus.
++  assign shr_pix_win = (H >= 10'd84)  && (H < 10'd644) && (V >= 9'd256) && (V < 9'd456);
++`else
+ wire [7:0] din =
+   (io_select[7] == 1'b1 | device_select[7] == 1'b1 | (hdd_dma & hdd_dma_we)) ? HDD_DO :
+   (ssc_enable & (io_select[2] | ssc_c8_sel)) ? ssc_card_dout :
+@@ -2063,6 +2160,7 @@ wire [7:0] din =
+   // HBL (vgc's bus-visible prefetch walk, FLOATBUS spots #7/#8) -- there the
+   // live video_data IS the real fetch. Everything else is refresh -> open bus.
+   wire shr_pix_win = (H >= 10'd84)  && (H < 10'd644) && (V >= 9'd256) && (V < 9'd456);
++`endif
+   wire shr_pre_win = (H >= 10'd770) && (H < 10'd898) && (V >= 9'd255) && (V < 9'd455);
+   assign m2_bus_driven = NEWVIDEO[7]
+       ? (shr_pix_win | shr_pre_win)
+@@ -2253,7 +2351,9 @@ wire ready_out;
+               .I_FLAG(cpu_i_flag),
+               .COLD_RST(cold_reset)
+               );
++`ifndef MISTER_DE25
+   wire cpu_i_flag;
++`endif
+ 
+   // Centralized Mega II & System IRQ management (Apple IIgs Hardware Reference Ch. 6):
+   //   - Mega II status flags in $C046 (bit 4 = QSEC, bit 3 = VBL) latch
+@@ -2369,7 +2469,9 @@ wire ready_out;
+ `endif
+ 
+   wire adb_capslock;
++`ifndef MISTER_DE25
+   wire adb_irq;           // Combined ADB interrupt (mouse_irq | kbd_irq | kbd_srq_irq)
++`endif
+   wire adb_kbd_srq_irq;   // ADB keyboard SRQ interrupt (cleared via TALK-R0 drain in adb.v, not C047)
+   assign capslock = adb_capslock;
+   wire adb_open_apple, adb_closed_apple, adb_shift, adb_ctrl;
+@@ -2448,9 +2550,15 @@ wire ready_out;
+   //   bytes   0-255  IIgs battery PRAM (prtc)
+   //   bytes 256-287  TransWarp GS X2444 NVRAM (32 bytes)
+   //   bytes 288-511  unused, read back as $FF
++`ifdef MISTER_DE25
++  assign nv_pram_sel = ~nv_addr[8];
++`else
+   wire nv_pram_sel = ~nv_addr[8];
++`endif
+   wire nv_twgs_sel = nv_addr[8] & (nv_addr[7:5] == 3'b000);
++`ifndef MISTER_DE25
+   wire [7:0] nv_pram_q, nv_twgs_q;
++`endif
+   assign nv_dout = nv_pram_sel ? nv_pram_q :
+                    nv_twgs_sel ? nv_twgs_q : 8'hFF;
+ 
+@@ -2558,10 +2666,15 @@ wire ready_out;
+ 
+     // Uthernet II in slot uth_slot: $C0n0-$C0nF (A[3:2] ignored on hardware,
+     // mirroring the 4 indirect W5100 registers across all 16 slot I/O bytes).
++`ifdef MISTER_DE25
++    assign uth_sel = (uth_slot != 3'd0) & valid & ~hdd_dma & (IO | EXTERNAL_IO) &
++                   (addr_bef[7:4] == {1'b1, uth_slot});
++`else
+     wire uth_sel = (uth_slot != 3'd0) & valid & ~hdd_dma & (IO | EXTERNAL_IO) &
+                    (addr_bef[7:4] == {1'b1, uth_slot});
+     wire [7:0] uth_dout;
+     wire       uth_stall;
++`endif
+ 
+     uthernet2 uthernet2 (
+         .clk(CLK_14M),
+@@ -2775,10 +2888,16 @@ wire ready_out;
+                    apple_midi_a ? scc_txd_a :
+                    passport_en  ? passport_txd : 1'b1;
+ 
++`ifdef MISTER_DE25
++  assign ssc_io_sel  = ssc_enable & ~uth_sel & ~passport_sel & (IO | EXTERNAL_IO) & valid & ~hdd_dma & (addr_bef[7:4] == 4'hA);
++`else
+   wire        ssc_io_sel  = ssc_enable & ~uth_sel & ~passport_sel & (IO | EXTERNAL_IO) & valid & ~hdd_dma & (addr_bef[7:4] == 4'hA);
++`endif
+   wire        ssc_rom_sel = ssc_enable & io_select[2];
++`ifndef MISTER_DE25
+   wire [7:0]  ssc_card_dout;
+   wire        ssc_card_irq;
++`endif
+   wire        ssc_card_txd;
+   wire        ssc_card_rts_n;
+   wire        ssc_card_fifo_rts_n;
+@@ -2981,8 +3100,10 @@ wire ready_out;
+                            (ana1_y_act || !paddle_dial_active[3]) ? (joystick_l_analog_1[15:8] ^ 8'h80) : paddle_3;
+ 
+   // Paddle timing simulation
++`ifndef MISTER_DE25
+   wire [3:0] paddle_timer_expired;
+   reg paddle_trigger;
++`endif
+   reg [31:0] tick_counter_14m;  // 14MHz tick counter for wall-clock timing
+ 
+   // Increment 14MHz tick counter (wall-clock time, independent of CPU speed)
+@@ -3013,10 +3134,17 @@ wire ready_out;
+   // $C060 (SW3) is active-low on Apple IIgs hardware (0=pressed, 1=not pressed).
+   // In 2-Paddle mode (paddle_2p_mode=1), Player 2 primary fire (joystick_1[4]) maps to SW1 ($C062)
+   // alongside PDL1 ($C065) for classic 2-player paddle titles.
++`ifdef MISTER_DE25
++  assign sw0   = joystick_0[4] | open_apple;                                         // Open Apple / P1 Fire 1
++  assign sw1   = joystick_0[5] | closed_apple | (paddle_2p_mode & joystick_1[4]);    // Closed Apple / P1 Fire 2 (/ P2 Paddle Fire)
++  assign sw2   = joystick_0[6] | (~paddle_2p_mode & joystick_1[4]);                  // P1 Fire 3 / P2 Joystick Fire 1
++  assign sw3_n = ~(joystick_0[7] | joystick_1[5]);                                   // P1 Fire 4 / P2 Fire 2 (inverted)
++`else
+   wire sw0   = joystick_0[4] | open_apple;                                         // Open Apple / P1 Fire 1
+   wire sw1   = joystick_0[5] | closed_apple | (paddle_2p_mode & joystick_1[4]);    // Closed Apple / P1 Fire 2 (/ P2 Paddle Fire)
+   wire sw2   = joystick_0[6] | (~paddle_2p_mode & joystick_1[4]);                  // P1 Fire 3 / P2 Joystick Fire 1
+   wire sw3_n = ~(joystick_0[7] | joystick_1[5]);                                   // P1 Fire 4 / P2 Fire 2 (inverted)
++`endif
+ 
+ // Raw MMU ROM decode (valid-gated rom_ce is assigned above)
+ assign mmu_rom_ce = rom1_ce | rom2_ce | romc_ce | romd_ce | slot_internalrom_ce;
+@@ -3029,7 +3157,9 @@ assign mmu_rom_ce = rom1_ce | rom2_ce | romc_ce | romd_ce | slot_internalrom_ce;
+ wire       zip_unlocked_raw;
+ wire       zip_accel_en;
+ wire [2:0] zip_speed_code;
++`ifndef MISTER_DE25
+ wire [7:0] zip_rdata;
++`endif
+ wire       zip_cache_disable;
+ wire [7:0] zip_slot_delay;
+ // One write strobe per CPU I/O write to $C058-$C05F (phi2 = one pulse per CPU
+@@ -3040,7 +3170,11 @@ wire       zip_wr_stb = io_valid && we && phi2 && (addr_bef[7:3] == 5'b01011) &&
+ // All software-visibility consumers (read overlay, AN3 write guards, fast
+ // register timing) key off this; forcing it low with zip_regs_en also covers
+ // a mid-session OSD disable while software had the Zip unlocked.
++`ifdef MISTER_DE25
++assign zip_unlocked = zip_unlocked_raw && zip_regs_en;
++`else
+ wire       zip_unlocked = zip_unlocked_raw && zip_regs_en;
++`endif
+ 
+ // The zipgs_regs state doubles as the delay-enable store for the "None (OSD
+ // speed only)" card mode: the registers exist either way, software just can't
+@@ -3087,8 +3221,10 @@ assign cache_disable = zip_cache_disable;
+ // is a pass-through (sel=0, accel_en=0), so the machine is bit-identical to
+ // today when the card is off. Used at the cpu_din overlay (~line 1850) and the
+ // fast_thresh combine below.
++`ifndef MISTER_DE25
+ wire        twgs_sel;
+ wire [7:0]  twgs_dout;
++`endif
+ wire        twgs_accel_en;
+ wire [2:0]  twgs_speed_code;
+ wire [2:0]  twgs_cfg_speed;
+@@ -3239,7 +3375,11 @@ always @(posedge CLK_14M) begin
+     $display("TWGS-NMI: state %0d -> %0d t=%0t", twgs_nmi_state_d, twgs_nmi_state, $time);
+ end
+ `endif
++`ifdef MISTER_DE25
++assign twgs_nmi_n     = (twgs_nmi_pulse == 7'd0);
++`else
+ wire twgs_nmi_n     = (twgs_nmi_pulse == 7'd0);
++`endif
+ twgs_card twgs (
+     .clk(CLK_14M), .reset(reset),
+     .enable(twgs_present),
+@@ -3299,7 +3439,9 @@ wire       slot_delay_this = slot_ce |
+ // (rtl/iwm_woz.v) already track real motor state; gate on those too so
+ // acceleration stays off for the drive's whole motor-on span, not just the
+ // last 2 ms of register activity.
++`ifndef MISTER_DE25
+ reg [14:0] iwm_holdoff;
++`endif
+ always @(posedge CLK_14M) begin
+   if (reset)
+     iwm_holdoff <= 15'd0;
+@@ -3360,10 +3502,17 @@ end
+ wire eff_spkr_en = twgs_present | zip_spkr_delay_en;
+ wire eff_pdl_en  = twgs_present | zip_pdl_delay_en;
+ wire eff_ctr_en  = twgs_present | zip_ctr_delay_en;
++`ifdef MISTER_DE25
++assign io_slow_holdoff = (eff_spkr_en && beep_holdoff    != 20'd0) ||
++                       (eff_pdl_en  && pdl_holdoff     != 16'd0) ||
++                       (eff_ctr_en  && counter_holdoff != 16'd0) ||
++                       (!twgs_present && slot_holdoff  != 20'd0);
++`else
+ wire io_slow_holdoff = (eff_spkr_en && beep_holdoff    != 20'd0) ||
+                        (eff_pdl_en  && pdl_holdoff     != 16'd0) ||
+                        (eff_ctr_en  && counter_holdoff != 16'd0) ||
+                        (!twgs_present && slot_holdoff  != 20'd0);
++`endif
+ 
+ // One accelerator front-end at a time (a real machine holds one card): the
+ // TWGS drives the engine when selected, otherwise the ZipGS state does --
+@@ -3386,8 +3535,13 @@ assign accel_irq_delay  = twgs_present ? twgs_irq_logic_en : zip_irq_delay_en;
+ // timing-sensitive ISR-era code (AppleTalk et al) runs at the speed it
+ // expects. Level-based, exactly the TWGS manual's description ("slows down
+ // whenever the interrupts are disabled ... about a 5% decrease").
++`ifdef MISTER_DE25
++assign irq_slowdown = cpu_i_flag &&
++                    (twgs_present ? twgs_irq_logic_en : zip_irq_delay_en);
++`else
+ wire irq_slowdown = cpu_i_flag &&
+                     (twgs_present ? twgs_irq_logic_en : zip_irq_delay_en);
++`endif
+ 
+ // CPS Follow ($C059 bit 3 = ZipGS SW1/5): when enabled, the accelerator drops
+ // to native the moment the system enters 1 MHz mode (CYAREG bit7=0) --

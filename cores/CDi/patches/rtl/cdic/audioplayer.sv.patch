@@ -1,0 +1,26 @@
+diff --git a/rtl/cdic/audioplayer.sv b/rtl/cdic/audioplayer.sv
+index ed3d785511d68e75ccccf719526307844ac01c1b..b075b64c11d5223a8d133c9c70817eac4d76e236 100644
+--- a/rtl/cdic/audioplayer.sv
++++ b/rtl/cdic/audioplayer.sv
+@@ -68,6 +68,11 @@ module audioplayer (
+     wire [1:0] fifo_nearly_full;
+     wire [1:0] fifo_nearly_empty;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit finished_buffer_playback_latched;
++`endif
++
+     always_ff @(posedge clk) begin
+         decoder_start <= 0;
+         finished_buffer_playback <= 0;
+@@ -172,7 +177,9 @@ module audioplayer (
+     // with Tetris
+     bit audio_fifo_output_enabled_next_sample_tick;
+ 
++`ifndef MISTER_DE25
+     bit finished_buffer_playback_latched;
++`endif
+ 
+     always_ff @(posedge clk) begin
+         dc_bias_cnt <= dc_bias_cnt + 1;

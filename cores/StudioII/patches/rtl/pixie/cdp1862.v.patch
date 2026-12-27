@@ -1,0 +1,14 @@
+diff --git a/rtl/pixie/cdp1862.v b/rtl/pixie/cdp1862.v
+index dfb882875dce88003ff0e916a8c71a2d4917a575..2ae627d161e3c38379795e320b42c3dfc8dd4e24 100644
+--- a/rtl/pixie/cdp1862.v
++++ b/rtl/pixie/cdp1862.v
+@@ -17,7 +17,9 @@
+ //
+ //============================================================================
+ 
++`ifndef MISTER_DE25  // the ports name no net type (de25/NOTES.md)
+ `default_nettype none
++`endif
+ 
+ module cdp1862
+ (

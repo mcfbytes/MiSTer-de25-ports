@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 557349c68b3195019824f3532337a40db7d417ec..f2b4afd48d73f987fa0f54c8e93d294e854ab7fd 100644
+--- a/README.md
++++ b/README.md
+@@ -11,6 +11,16 @@ This core features several extensions modules :
+ - JLP : Cartridge emulator with extra features such as multiplication accelerator, FLASH save game sectors...
+ 
+ 
++## DE25-Nano
++Status: **ported and simulated, built, starts on a board.** The project is `Intv_DE25`; the core's DE10-Nano text is unchanged.
++
++- No feature of the core is left out: Intellivoice, ECS, JLP with flash saves, Intellicart, CFG mapping, NTSC (exact clock) and PAL.
++- The board itself has no analog video, direct video, S/PDIF or user port.
++- A change of video standard restarts the console and keeps the cartridge, as on the DE10-Nano.
++- The same four boot ROMs are needed.
++
++The decisions, clocks, SDRAM timing, estimates, open checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## BIOS
+ This core needs copies of original ROMs in the Intellivision folder
+ 

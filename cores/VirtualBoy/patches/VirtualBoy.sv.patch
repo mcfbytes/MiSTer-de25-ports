@@ -1,0 +1,99 @@
+diff --git a/VirtualBoy.sv b/VirtualBoy.sv
+index 41a2372ba88ca49b5961d94fcc732acea173b972..e9f109a72f2af832a20e79af10258c9103d47059 100644
+--- a/VirtualBoy.sv
++++ b/VirtualBoy.sv
+@@ -80,7 +80,11 @@ module emu
+ 	wire        video_source_enable;
+ 	wire        video_frame_wrap;
+ 	wire        public_video_vsync;
++	`ifdef MISTER_DE25
++	wire signed [31:0] savestate_address;   // driven by a module's output port, so a net
++	`else
+ 	integer     savestate_address;
++	`endif
+ 	wire [63:0] savestate_ddr_dout;
+ 	wire [63:0] savestate_ddr_din;
+ 	wire [27:2] savestate_ddr_addr;
+@@ -185,7 +189,15 @@ module emu
+ 	// clk_ram 1.875 ns early: it forwards SDRAM_CLK, so read data reaches the
+ 	// capture edge with margin in every corner.
+ 	wire clk_ram_pin;
++	`ifdef MISTER_DE25
++	// the IOPLL's locked output is asynchronous: two flops before anything reads it
++	wire pll_locked_a;
++	reg [1:0] pll_locked_s = 2'b00;
++	always @(posedge clk_sys) pll_locked_s <= {pll_locked_s[0], pll_locked_a};
++	wire pll_locked = pll_locked_s[1];
++	`else
+ 	wire pll_locked;
++	`endif
+ 
+ 	pll pll (
+ 		.refclk   (CLK_50M),
+@@ -193,7 +205,11 @@ module emu
+ 		.outclk_0 (clk_sys), // 40 MHz
+ 		.outclk_1 (clk_ram), // 80 MHz (2x clk_sys)
+ 		.outclk_2 (clk_ram_pin), // 80 MHz, -1.875 ns
++	`ifdef MISTER_DE25
++		.locked   (pll_locked_a)
++	`else
+ 		.locked   (pll_locked)
++	`endif
+ 	);
+ 
+ 	reg ce_div = 1'b0;
+@@ -279,7 +295,11 @@ module emu
+ 
+ 	`include "build_id.v"
+ 	localparam CONF_STR = {
++	`ifdef MISTER_DE25
++		"VirtualBoy;", `SYS_LW_CAPS "SS32000000:2000000;",
++	`else
+ 		"VirtualBoy;SS32000000:2000000;",
++	`endif
+ 		"FS1,VB ,Load ROM;",
+ 		"-;",
+ 		"C,Cheats;",
+@@ -309,7 +329,9 @@ module emu
+ 		"P2-;",
+ 		"P2F4,VBT,Load Brightness Table;",
+ 		"P2-;",
++	`ifndef MISTER_DE25   // no user port
+ 		"P2O[20],User IO,Off,SNAC (Controller);",
++	`endif
+ 		"P2O[40],Enable Large SRAM,Off,On;",
+ 		"P2O[28],Serial Port,Rumble,None;",
+ 		"P2O[30],Mirror Spin-up Delay,Off,On;",
+@@ -739,11 +761,20 @@ module emu
+ 	reg         cpu_shadow_seen_valid_q = 1'b0;
+ 	reg         cpu_shadow_seen_tag_q = 1'b0;
+ 	// CPU SRAM writes wait here for DDR ch1; eight entries of {addr, data, be}.
++	`ifdef MISTER_DE25
++	// 32 entries: this board's DDR takes longer to accept (de25/NOTES.md, "Memory plan")
++	(* ramstyle = "MLAB, no_rw_check" *) reg [40:0] cpu_shadow_fifo_q [0:31];
++	reg   [4:0] cpu_shadow_wr_q = 5'd0;
++	reg   [4:0] cpu_shadow_rd_q = 5'd0;
++	reg   [5:0] cpu_shadow_count_q = 6'd0;
++	wire        cpu_shadow_full_w = cpu_shadow_count_q == 6'd32;
++	`else
+ 	reg  [40:0] cpu_shadow_fifo_q [0:7];
+ 	reg   [2:0] cpu_shadow_wr_q = 3'd0;
+ 	reg   [2:0] cpu_shadow_rd_q = 3'd0;
+ 	reg   [3:0] cpu_shadow_count_q = 4'd0;
+ 	wire        cpu_shadow_full_w = cpu_shadow_count_q == 4'd8;
++	`endif
+ 	reg         cpu_shadow_hold_q = 1'b0;
+ 	wire [40:0] cpu_shadow_head_w = cpu_shadow_fifo_q[cpu_shadow_rd_q];
+ 
+@@ -1495,7 +1526,11 @@ module emu
+ 	// USER1 / USB 3.0 D- = clock, USER0 / USB 3.0 D+ = latch,
+ 	// USER5 / USB 3.0 RX- = data.
+ 	// USER_OUT is open-drain: one releases a pin and zero pulls it low.
++	`ifdef MISTER_DE25
++	wire       snac_active = 1'b0;   // no user port
++	`else
+ 	wire       snac_active = status[20] && !tas_pad_override;
++	`endif
+ 	wire       snac_pad_clock;
+ 	reg  [1:0] snac_data_sync_q = 2'b11;
+ 

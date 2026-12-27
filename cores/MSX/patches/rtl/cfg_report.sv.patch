@@ -1,0 +1,14 @@
+diff --git a/rtl/cfg_report.sv b/rtl/cfg_report.sv
+index 386a92aca50831a8cdacda0c5c88168897bbaf79..806d120ed0b44d261dc35fd3305a478ab330c850 100644
+--- a/rtl/cfg_report.sv
++++ b/rtl/cfg_report.sv
+@@ -27,6 +27,9 @@
+ //   12-15 CRC32 of ROM A, 16-19 CRC32 of ROM B (little endian)
+ // The DDR3 port is used only while memory_upload is idle (done); a new upload ends the report
+ // at once and the next one is written after it.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module cfg_report
+ (
+     input                       clk,

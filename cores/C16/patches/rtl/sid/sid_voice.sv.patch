@@ -1,0 +1,53 @@
+diff --git a/rtl/sid/sid_voice.sv b/rtl/sid/sid_voice.sv
+index e8528d07584a4b213dd10c03a60f95847d6adfc6..81e96fea55213a6d6a235975f0d3e8c750de8ef6 100644
+--- a/rtl/sid/sid_voice.sv
++++ b/rtl/sid/sid_voice.sv
+@@ -42,13 +42,22 @@ wire ringmod_ctrl  = control[2];
+ wire sync_ctrl     = control[1];
+ 
+ // Signal Assignments
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [7:0] envelope;
++reg [23:0] oscillator;
++reg [7:0] wave_out;
++reg signed [21:0] dca_out;
++`endif
+ assign osc_msb_out = oscillator[23];
+ assign voice_out   = dca_out;
+ assign osc_out     = wave_out;
+ assign env_out     = envelope;
+ 
+ // Envelope Instantiation
++`ifndef MISTER_DE25
+ wire [7:0] envelope;
++`endif
+ sid_envelope adsr
+ (
+ 	.clock(clock),
+@@ -61,7 +70,9 @@ sid_envelope adsr
+ );
+ 
+ // Phase Accumulating Oscillator
++`ifndef MISTER_DE25
+ reg  [23:0] oscillator;
++`endif
+ reg         osc_msb_in_prv;
+ always @(posedge clock) begin
+ 	reg test_delay;
+@@ -171,11 +182,15 @@ sid_dac #(.BITS (8)) envelope_dac
+ );
+ 
+ // for OSC3 readback
++`ifndef MISTER_DE25
+ reg [7:0] wave_out;
++`endif
+ always @(posedge clock) if(ce_1m) wave_out <= norm[11:4] | comb;
+ 
+ // DAC with floating input simulation
++`ifndef MISTER_DE25
+ reg signed [21:0] dca_out;
++`endif
+ always @(posedge clock) begin
+ 	reg        [23:0] keep_cnt;
+ 	reg signed  [8:0] env_dac;

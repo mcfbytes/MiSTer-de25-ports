@@ -1,0 +1,16 @@
+diff --git a/README.md b/README.md
+index 61569b533de1129ff8f39d1e6dfaef193695c6e6..fb7c934ece3570fc471e3f7f438167800ad5e19e 100644
+--- a/README.md
++++ b/README.md
+@@ -18,3 +18,11 @@ Rename the panafz1j-norsa.bin (for NTSC) or panafz1e-unencrypted.bin (for PAL) f
+ 
+ ## Changing disc (in a multi-disc game) 
+ When the game prompts you to change the disc, you need to save NVRAM. Then insert the next disc. 
++
++## DE25-Nano
++Status: ported, built, starts on a board. There is no release for this board yet.
++
++- `3DO_DE25.qpf` is the project (Quartus Prime Pro 26.3): run `de25/tools/fetch-baseline.sh`, then `de25/tools/build.sh 3DO_DE25`.
++- DRAM is in the on-board SDRAM. Video RAM is in block RAM and, as on the DE10-Nano, partly in DDR: here the LPDDR4 of the FPGA side.
++- A line load from that part of the video RAM takes 60 to 70 ns longer than on the DE10-Nano (calculated), and so does a single BIOS word (about 53 ns). `de25/NOTES.md` says what that means, what was checked and what was not.
++- The board has no analog video, user port or second SDRAM module.

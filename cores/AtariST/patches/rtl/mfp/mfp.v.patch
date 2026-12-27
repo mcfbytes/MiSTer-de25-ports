@@ -1,0 +1,134 @@
+diff --git a/rtl/mfp/mfp.v b/rtl/mfp/mfp.v
+index 0d3ca906024a80a8a02dfa52b90f43467190c463..af166a0fae67392219383fdf7c3c803815abb657 100644
+--- a/rtl/mfp/mfp.v
++++ b/rtl/mfp/mfp.v
+@@ -50,6 +50,10 @@ always @(posedge clk) cen <= {cen[2:0],clk_en};
+ wire [7:0] uart_dout;
+ 
+ wire int_rx_e,int_rx, int_tx_e, int_tx;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire       tdo;
++`endif
+ USART_TOP usart
+ (
+ 	.CLK(clk),
+@@ -94,6 +98,10 @@ end
+ reg iack_dtack;
+ reg iack_sel;
+ reg iack_ack;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [15:0] highest_irq_pending_mask;
++`endif
+ always @(posedge clk) begin
+ 	iack_sel <= 1'b0;
+ 	if (clk_en) begin
+@@ -114,6 +122,10 @@ wire timera_done;
+ wire [7:0] timera_dat_o;
+ wire [3:0] timera_ctrl_o;
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] aer, ddr, gpip;
++`endif
+ mfp_timer timer_a (
+ 	.CLK        ( clk                      ),
+ 	.DS         ( ds                       ),
+@@ -170,7 +182,9 @@ mfp_timer timer_c (
+ wire timerd_done;
+ wire [7:0] timerd_dat_o;
+ wire [3:0] timerd_ctrl_o;
++`ifndef MISTER_DE25
+ wire       tdo;
++`endif
+ 
+ mfp_timer timer_d (
+ 	.CLK        ( clk                      ),
+@@ -186,13 +200,21 @@ mfp_timer timer_d (
+ 	.T_O        ( tdo                      )
+ );
+ 
++`ifndef MISTER_DE25
+ reg [7:0] aer, ddr, gpip;
++`endif
+ 
+ // the mfp can handle 16 irqs, 8 internal and 8 external
+ reg [15:0] imr, ier;   // interrupt registers
+ reg [7:0] vr;
+ 
+ // generate irq signal if an irq is pending and no other irq of same or higher prio is in service
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [3:0] irq_in_service;
++wire  [3:0] highest_irq_pending;
++wire [15:0] ipr;
++`endif
+ wire irq_trigger = ((ipr & imr) != 16'h0000) && (highest_irq_pending > irq_in_service);
+ 
+ // Delay to Falling XINTR from External Input Active Transition: max 380ns
+@@ -200,15 +222,25 @@ wire irq_trigger = ((ipr & imr) != 16'h0000) && (highest_irq_pending > irq_in_se
+ always @(posedge clk) if (clk_en) irq <= irq_trigger;
+ 
+ // check number of current interrupt in service
++`ifndef MISTER_DE25
+ wire [3:0] irq_in_service;
++`endif
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [15:0] isr;
++`endif
+ mfp_hbit16 irq_in_service_index (
+ 	.value  ( isr            ),
+ 	.index  ( irq_in_service )
+ );
+ 
+ // check the number of the highest pending irq 
++`ifndef MISTER_DE25
+ wire  [3:0] highest_irq_pending;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] highest_irq_pending_mask;
++`endif
+ mfp_hbit16 irq_pending_index (
+ 	.value  ( ipr & imr                 ),
+ 	.index  ( highest_irq_pending       ),
+@@ -219,6 +251,10 @@ mfp_hbit16 irq_pending_index (
+ wire [7:0] gpip_cpu_out = (i & ~ddr) | (gpip & ddr);
+ 
+ // cpu read interface
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [7:0] irq_vec;
++`endif
+ always @(*) begin
+ 
+ 	dout = 8'd0;
+@@ -267,13 +303,17 @@ wire [7:0] ti_irq_mask = { 3'b000, pulse_mode, 3'b000};
+ wire [7:0] ti_irq      = { 3'b000, pulse_mode[1] ^ t_i[0], pulse_mode[0] ^ t_i[1], 3'b000};
+ 
+ // latch to keep irq vector stable during irq ack cycle
++`ifndef MISTER_DE25
+ reg [7:0] irq_vec;
++`endif
+ 
+ // IPR bits are always set on the rising edge of their input and are cleared asynchronously
+ wire [7:0] gpio_irq = ~aer ^ ((i & ~ti_irq_mask) | (ti_irq & ti_irq_mask));
+ 
+ // ------------------------ IPR register --------------------------
++`ifndef MISTER_DE25
+ wire [15:0] ipr;
++`endif
+ reg [15:0] ipr_reset;
+ 
+ // map the 16 interrupt sources onto the 16 interrupt register bits
+@@ -292,7 +332,9 @@ mfp_srff16 ipr_latch (
+ );
+ 
+ // ------------------------ ISR register --------------------------
++`ifndef MISTER_DE25
+ wire [15:0] isr;
++`endif
+ reg [15:0] isr_reset;
+ reg [15:0] isr_set;
+ 

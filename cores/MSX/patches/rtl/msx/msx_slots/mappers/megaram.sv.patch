@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/megaram.sv b/rtl/msx/msx_slots/mappers/megaram.sv
+index 10f0f5813ab9b1e2b706f21df3c29d58d8b40c7d..b928e4ca3fd9c076a5e0bb854dc788b190b9ff18 100644
+--- a/rtl/msx/msx_slots/mappers/megaram.sv
++++ b/rtl/msx/msx_slots/mappers/megaram.sv
+@@ -40,6 +40,9 @@
+ // rewrite in Verilog and integrated MiserFpga project by Molekula 2024-2025
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_megaram (
+     cpu_bus_if.device_mp     cpu_bus,
+     output MSX::mapper_out_t out,

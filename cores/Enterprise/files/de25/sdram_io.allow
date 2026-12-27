@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# For the framework's port-check.py (its tools branch): <pin>|<reason>. The machine has one byte on the 16-bit chip.
+SDRAM_DQ[8]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[9]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[10]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[11]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[12]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[13]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[14]|the upper byte is written as 0 and never read, so only its output enable is a register
+SDRAM_DQ[15]|the upper byte is written as 0 and never read, so only its output enable is a register

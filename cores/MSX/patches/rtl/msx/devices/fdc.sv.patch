@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/devices/fdc.sv b/rtl/msx/devices/fdc.sv
+index 9aa997e09cc452e7d42cfe4617e70f9800042fb7..0784977ba5df9240e8de331503c82bca02c1adfe 100644
+--- a/rtl/msx/devices/fdc.sv
++++ b/rtl/msx/devices/fdc.sv
+@@ -19,6 +19,9 @@
+ // One floppy controller per FDC position (MSX::N_FDC; 0 internal, 1 cartridge in slot A),
+ // position i drives FDD unit i. The TC8566AF (MSX::N_TC8566AF) sits at position 0 and takes
+ // the unit over when enabled.
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module dev_FDC #(parameter sysCLK)
+ (
+    cpu_bus_if.device_mp    cpu_bus,

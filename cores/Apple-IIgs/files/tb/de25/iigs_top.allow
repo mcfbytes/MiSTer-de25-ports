@@ -1,0 +1,72 @@
+# CODE FILE text # reason   (iigs_top.py; text is a part of the message)
+# hps_io inputs this core does not use, open in upstream too: Quartus ties an open input to 0, the idle level of each
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_0_rumble' # no rumble
+YOSYS emu hps_io.joystick_0_rumble # no rumble
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_1_rumble' # no rumble
+YOSYS emu hps_io.joystick_1_rumble # no rumble
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_2_rumble' # no rumble
+YOSYS emu hps_io.joystick_2_rumble # no rumble
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_3_rumble' # no rumble
+YOSYS emu hps_io.joystick_3_rumble # no rumble
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_4_rumble' # no rumble
+YOSYS emu hps_io.joystick_4_rumble # no rumble
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_5_rumble' # no rumble
+YOSYS emu hps_io.joystick_5_rumble # no rumble
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_0_ffb' # no force feedback
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_1_ffb' # no force feedback
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_2_ffb' # no force feedback
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_3_ffb' # no force feedback
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_4_ffb' # no force feedback
+PINMISSING Apple-IIgs.sv missing pin: 'joystick_5_ffb' # no force feedback
+PINMISSING Apple-IIgs.sv missing pin: 'save_idle' # the save word is not served: 0 is "not known" to the host
+YOSYS emu hps_io.save_idle # the same
+PINMISSING Apple-IIgs.sv missing pin: 'video_rotated' # no rotation
+YOSYS emu hps_io.video_rotated # no rotation
+PINMISSING Apple-IIgs.sv missing pin: 'new_vmode' # the size of the picture is measured without it
+YOSYS emu hps_io.new_vmode # the size of the picture is measured without it
+PINMISSING Apple-IIgs.sv missing pin: 'info_req' # 0: no message on the screen
+YOSYS emu hps_io.info_req # 0: no message on the screen
+PINMISSING Apple-IIgs.sv missing pin: 'info' # read only with info_req
+YOSYS emu hps_io.info # read only with info_req
+PINMISSING Apple-IIgs.sv missing pin: 'ioctl_upload_req' # 0: no upload
+YOSYS emu hps_io.ioctl_upload_req # 0: no upload
+PINMISSING Apple-IIgs.sv missing pin: 'ioctl_upload_index' # read only with an upload
+YOSYS emu hps_io.ioctl_upload_index # read only with an upload
+PINMISSING Apple-IIgs.sv missing pin: 'ioctl_din' # read only in an upload
+YOSYS emu hps_io.ioctl_din # read only in an upload
+PINMISSING Apple-IIgs.sv missing pin: 'ps2_kbd_clk_in' # masked by PS2WE = 0 in hps_io
+PINMISSING Apple-IIgs.sv missing pin: 'ps2_kbd_data_in' # masked by PS2WE = 0 in hps_io
+PINMISSING Apple-IIgs.sv missing pin: 'ps2_mouse_clk_in' # masked by PS2WE = 0 in hps_io
+PINMISSING Apple-IIgs.sv missing pin: 'ps2_mouse_data_in' # masked by PS2WE = 0 in hps_io
+PINCONNECTEMPTY Apple-IIgs.sv empty reference: 'EXT_BUS' # no extension
+YOSYS emu hps_io.EXT_BUS # no extension
+# open outputs of the adb instance (names that are inputs elsewhere)
+PINCONNECTEMPTY rtl/iigs.sv empty reference: 'STORE80' # an output of that instance, open in upstream too
+PINCONNECTEMPTY rtl/iigs.sv empty reference: 'RAMRD' # an output of that instance, open in upstream too
+PINCONNECTEMPTY rtl/iigs.sv empty reference: 'RAMWRT' # an output of that instance, open in upstream too
+PINCONNECTEMPTY rtl/iigs.sv empty reference: 'ALTZP' # an output of that instance, open in upstream too
+# the filter's run-time coefficients: not read, use_params is 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cx' # IIR_filter with use_params = 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cx0' # IIR_filter with use_params = 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cx1' # IIR_filter with use_params = 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cx2' # IIR_filter with use_params = 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cy0' # IIR_filter with use_params = 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cy1' # IIR_filter with use_params = 1
+PINCONNECTEMPTY rtl/sound.v empty reference: 'cy2' # IIR_filter with use_params = 1
+# no hardware behind these
+YOSYS emu .ram.\i [] # a5_tdp's loop variable of two always blocks
+YOSYS emu .ram.i [] # the same, after flatten
+YOSYS emu select_scc_clock. # the arguments of a function called from two always blocks; each call is its own logic
+YOSYS emu video_mixer.sd.Hq2x.mono # sys/hq2x.sv, read only with HALF_DEPTH 1
+# always @* blocks whose local variables are set just before their use, in the branch that uses them
+LATCH rtl/65C816/P65C816.sv unnamedblk1.sum2low' # a local variable, set before its use in the same branch
+LATCH rtl/65C816/P65C816.sv unnamedblk1.sum2car' # a local variable, set before its use in the same branch
+LATCH rtl/65C816/P65C816.sv unnamedblk2.sum1' # a local variable, set before its use in the same branch
+LATCH rtl/65C816/P65C816.sv unnamedblk3.off' # a local variable, set before its use in the same branch
+LATCH rtl/65C816/P65C816.sv unnamedblk3.sum9' # a local variable, set before its use in the same branch
+LATCH rtl/65C816/P65C816.sv unnamedblk4.useWrap' # a local variable, set before its use in the same branch
+# widths of upstream's own lines, the same in both texts
+WIDTHTRUNC rtl/sdram_burst.sv Bit extraction of var[127:0] requires 7 bit index, not 9 bits # (state - LDAT0) * 16, read only from LDAT0 to LDATL: 0 to 112
+WIDTHTRUNC Apple-IIgs.sv VARREF 'sfx' generates 3 # sfx != 0
+WIDTHTRUNC Apple-IIgs.sv VARREF 'ar' generates 2 # ar == 0
+WIDTHEXPAND Apple-IIgs.sv VARREF 'ar' generates 2 # ar - 1 with ar 1 to 3

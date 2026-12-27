@@ -1,0 +1,26 @@
+diff --git a/rtl/eeprom.sv b/rtl/eeprom.sv
+index fc28032486872dfefc3b22d92b851756bb8105d9..3a60917cdf003bf5fa7190b8796c3daf28d2e272 100644
+--- a/rtl/eeprom.sv
++++ b/rtl/eeprom.sv
+@@ -35,13 +35,21 @@ module eeprom
+ 
+     assign data_out = reg_data_out & data_latch;
+ 
++`ifdef MISTER_DE25
++    // One write port in the text: the RAM is meant to be block RAM.
++    wire [12:0] rom_write_address = rom_we ? rom_address_in : address_latch;
++`endif
+     reg [7:0] rom_read;
+     always_ff @ (posedge clk)
+     begin
+         rom_read  <= rom[address];
+         rom_data_out <= rom[rom_address_in];
++`ifdef MISTER_DE25
++        if(rom_we || we) rom[rom_write_address] <= rom_we ? rom_data_in : input_byte_latch;
++`else
+         if(rom_we) rom[rom_address_in] <= rom_data_in;
+         else if(we) rom[address_latch] <= input_byte_latch;
++`endif
+     end
+ 
+     always_ff @ (posedge clk)

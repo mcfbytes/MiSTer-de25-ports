@@ -1,0 +1,194 @@
+diff --git a/boards/MiSTer/Apple-I.sv b/boards/MiSTer/Apple-I.sv
+index 386e28fd042c8f2dccd089cb9c2831808d3be297..ebb4115a19853ec5ee21aeb1ac7d5253dc51f24e 100644
+--- a/boards/MiSTer/Apple-I.sv
++++ b/boards/MiSTer/Apple-I.sv
+@@ -7,6 +7,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -161,15 +164,33 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro makes an implicit or undriven net otherwise
++wire        clk_sys;
++wire [31:0] status;
++wire        ioctl_download;
++wire        ps2_kbd_clk;
++wire        ps2_kbd_data;
++wire        locked;
++`endif
++
+ ///////// Default values for ports not used in this core /////////
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// No SDRAM in this core: idle levels, since the framework makes the second chip's select from SDRAM_nCS
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH} = '0;
++assign {SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -183,14 +204,20 @@ assign HDMI_BOB_DEINT = 0;
+ assign AUDIO_S = 0;
+ assign AUDIO_MIX = 0;
+ 
++`ifdef MISTER_DE25
++assign LED_DISK = 0;
++`else
+ assign LED_DISK = LED; //0;
++`endif
+ assign LED_POWER = 1; // 0;
+ assign BUTTONS = 0;
+ 
+ assign LED_USER  = ioctl_download;
+ 
+ //////////////////////////////////////////////////////////////////
++`ifndef MISTER_DE25
+ wire LED;
++`endif
+ 
+ wire [1:0] ar = status[9:8];
+ 
+@@ -199,7 +226,11 @@ assign VIDEO_ARY = 3; //(!ar) ? 12'd3 : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"APPLE-I;", `SYS_LW_CAPS ";",
++`else
+ 	"APPLE-I;;",
++`endif
+ 	"F,TXT,Load Ascii;",
+ //	"F,CAS,Load Cassette;",
+ 	"O1,Scanlines,Off,On;",
+@@ -211,10 +242,12 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [31:0] status;
+ wire [10:0] ps2_key;
+ 
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [15:0] ioctl_addr;
+ wire [7:0] ioctl_data;
+@@ -252,8 +285,10 @@ hps_io #(.CONF_STR(CONF_STR),.PS2DIV(4000)) hps_io
+ 	.ps2_kbd_data_out   ( ps2_kbd_data   )	
+ );
+ 
++`ifndef MISTER_DE25
+ wire ps2_kbd_clk;
+ wire ps2_kbd_data;
++`endif
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
+@@ -271,30 +306,56 @@ pll pll (
+ 
+ wire reset = RESET | status[0] | buttons[1];
+ 
++`ifdef MISTER_DE25
++// RESET and locked come from other clocks: two flops into clk25, held in reset until the PLL has locked
++reg [1:0] rst_sync = 2'b11;
++always @(posedge clk25) rst_sync <= {rst_sync[0], RESET | ~locked};
++`endif
++
+ //////////////////////////////////////////////////////////////////
+ 
+ wire [1:0] col = status[4:3];
+ 
++`ifndef MISTER_DE25
+ wire HBlank;
+ wire HSync;
+ wire VBlank;
+ wire VSync;
+ wire ce_pix;
+ wire [7:0] video;
++`endif
+ 
+ wire r,g,b;
+ 
++`ifdef MISTER_DE25
++wire hs,vs;
++`else
+ wire locked;
+ wire hs,vs,hblank,vblank;
++`endif
+ 
+ assign VGA_VS=vs;
+ assign VGA_HS=hs;
++`ifdef MISTER_DE25
++// The ROM and RAM contents, relative to the project directory: the modules' own defaults lead outside the repository
++apple1 #(
++	.BASIC_FILENAME("roms/basic.hex"),
++	.FONT_ROM_FILENAME("roms/vga_font_bitreversed.hex"),
++	.RAM_FILENAME("roms/ram.hex"),
++	.VRAM_FILENAME("roms/vga_vram.bin"),
++	.WOZMON_ROM_FILENAME("roms/wozmon.hex")
++) apple1 (
++	.clk25(clk25),
++	.rst_n(~(rst_sync[1] | status[0] | buttons[1])),
++	.uart_rx(1'b1),
++`else
+ wire [8:0]audiomix;
+ 
+ apple1 apple1 (
+ 	.clk25(clk25),
+ 	.rst_n(~(RESET| status[0] |  buttons[1])),
+ 	.uart_rx(),
++`endif
+ 	.uart_tx(),
+ 	.uart_cts(),
+ 	.ps2_clk(ps2_kbd_clk),
+@@ -306,10 +367,19 @@ apple1 apple1 (
+ 	.vga_grn(g),
+ 	.vga_blu(b),
+ 	.vga_de(VGA_DE),
++`ifdef MISTER_DE25
++	.vga_cls(1'b0),
++`else
+ 	.vga_cls(),
++`endif
+    .ioctl_download(ioctl_download && ioctl_index),
+    .textinput_dout(ioctl_data),
++`ifdef MISTER_DE25
++   // the whole 64 KB of the buffer; upstream's 13 bits wrap a file over 8 KB onto its own start
++   .textinput_addr(ioctl_addr),
++`else
+    .textinput_addr(ioctl_addr[12:0]),
++`endif
+    .pc_monitor(),
+    .large_ram(status[2])
+ );
+@@ -321,7 +391,11 @@ assign VGA_R={{r,r,r},5'b00000};
+ assign VGA_G={{g,g,g},5'b00000};
+ assign VGA_B={{b,b,b},5'b00000};
+ 
++`ifdef MISTER_DE25
++assign AUDIO_L=0;
++`else
+ assign AUDIO_L={audiomix,7'b0000000};
++`endif
+ assign AUDIO_R=AUDIO_L;
+ 
+ reg  [26:0] act_cnt;

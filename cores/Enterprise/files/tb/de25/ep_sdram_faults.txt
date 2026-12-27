@@ -1,0 +1,15 @@
+read_one_clock_early|dut|SPEED=2|s/if (t == 2 && (isrd | iswr))/if (t == 1 \&\& (isrd | iswr))/
+read_again_after_the_precharge|dut|SPEED=2|s/if (t == 2 && (isrd | iswr))/if ((t == 2 || t == 6) \&\& (isrd | iswr))/
+auto_precharge_and_a_second_read|dut|SPEED=2|s/dramA   <= { 3'b000, ra\[22:13\] };/dramA   <= { 3'b001, ra[22:13] };/;s/if (t == 2 && (isrd | iswr))/if ((t == 2 || t == 3) \&\& (isrd | iswr))/
+no_precharge|dut|SPEED=2|s/if (t == 5 && (isrd | iswr))/if (0)/
+precharge_early|dut|SPEED=2|s/if (t == 5 && (isrd | iswr))/if (t == 4 \&\& iswr || t == 3 \&\& isrd)/
+capture_late|dut|SPEED=2|s/if (t == 6 && isrd)/if (t == 7 \&\& isrd)/
+capture_early|dut|SPEED=2|s/if (t == 6 && isrd)/if (t == 5 \&\& isrd)/
+short_start_up|dut|SPEED=2|s/ini == 19200/ini == 9600/
+four_start_up_refreshes|dut|SPEED=2|s/ini >= 19208/ini >= 19240/
+power_up_command|dut|SPEED=2|s/cmd = NOP;/cmd = LMR;/
+refresh_period_too_long|dut|SPEED=2|s/age > 720/age > 780/
+no_refresh_as_refen_ends|dut|SPEED=0|s/ || !refen \&\& age > 64//
+no_refresh_by_itself|glue|SPEED=2|s/^wire refen = .*/wire refen = 0;/
+refresh_until_the_cpu_starts|glue|SPEED=2|s/^wire refen = .*/wire refen = iniIo || !rsr[3];/
+write_data_late|dut|SPEED=2|s/dq_oe   <= iswr;/dq_oe   <= 0;/;s/dq_oe  <= 0;/dq_oe  <= t == 3 \&\& iswr;/

@@ -1,0 +1,4 @@
+reset_length~de25/rtl/mctrl_a5.vhd|s/delay +<= 31;/delay <= 30;/
+block_number~rtl/wd1793.sv|s/buff_a\[20:9\] \+ sd_block;$/buff_a[20:9];/
+busy_bit~rtl/wd1793.sv|s/^assign s_busy = s_drq_busy\[0\];/assign s_busy = s_drq_busy[1];/
+port_data~rtl/sharpmz_top.sv|s/^assign ext_io_oe .*/assign ext_io_oe = qd_io_oe;/

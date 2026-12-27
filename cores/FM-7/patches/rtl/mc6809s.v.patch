@@ -1,0 +1,43 @@
+diff --git a/rtl/mc6809s.v b/rtl/mc6809s.v
+index 10f51dc9fb78d45e8f76fa0fbf25c8d6aa62c5e1..bf5902b5866e398d84b95583cc7e655e8da8cfee 100644
+--- a/rtl/mc6809s.v
++++ b/rtl/mc6809s.v
+@@ -26,6 +26,10 @@ module mc6809s(
+     output  [15:0] ADDR,
+     output  RnW,
+     input   CLK4,
++`ifdef MISTER_DE25
++    input   CLKSYS,     // CLK4 is made from it; every register here is on its falling edge (de25/NOTES.md)
++    output  E_FALL,     // the falling CLKSYS edge at which E falls
++`endif
+     output  BS,
+     output  BA,
+     input   nIRQ,
+@@ -48,11 +52,27 @@ module mc6809s(
+     assign  E = rE;
+     assign  Q = rQ;
+     reg     nCoreRESET;
++`ifdef MISTER_DE25
++    wire    ev4;        // CLK4 rose at the last rising edge of CLKSYS
++    de25_ev ev_clk4(.clk(CLKSYS), .s(CLK4), .rise(ev4), .fall());
++    assign  E_FALL = ev4 & (clk4_cnt == 2'b10) & rE;
++    wire    Q_FALL = ev4 & (clk4_cnt == 2'b11) & rQ;
++`endif
+ 
++`ifdef MISTER_DE25
++ mc6809i corecpu(.D(D), .DOut(DOut), .ADDR(ADDR), .RnW(RnW), .E(rE), .Q(rQ), .BS(BS), .BA(BA), .nIRQ(nIRQ), .nFIRQ(nFIRQ), .nNMI(nNMI), .AVMA(AVMA), .BUSY(BUSY), .LIC(LIC),
++                 .nRESET(nCoreRESET & nRESET), // as upstream samples it: after CLK4's edge
++                 .CLKSYS(CLKSYS), .E_FALL(E_FALL), .Q_FALL(Q_FALL),
++`else
+  mc6809i corecpu(.D(D), .DOut(DOut), .ADDR(ADDR), .RnW(RnW), .E(rE), .Q(rQ), .BS(BS), .BA(BA), .nIRQ(nIRQ), .nFIRQ(nFIRQ), .nNMI(nNMI), .AVMA(AVMA), .BUSY(BUSY), .LIC(LIC), .nRESET(nCoreRESET),
++`endif
+                  .nDMABREQ(nDMABREQ), .nHALT(nHALT), .RegData(RegData) );
+ 
++`ifdef MISTER_DE25
++ always @(negedge CLKSYS) if (ev4)
++`else
+  always @(posedge CLK4)
++`endif
+  begin
+      clk4_cnt <= clk4_cnt+2'b01;
+ 

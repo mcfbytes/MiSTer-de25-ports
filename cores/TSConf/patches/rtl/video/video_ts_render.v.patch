@@ -1,0 +1,96 @@
+diff --git a/rtl/video/video_ts_render.v b/rtl/video/video_ts_render.v
+index 7f9e08a710569cd29012fff0c5ee87e4a87cad3c..a076c00785f6bc56e8c9281e712c83482072e1c2 100644
+--- a/rtl/video/video_ts_render.v
++++ b/rtl/video/video_ts_render.v
+@@ -51,7 +51,18 @@ module video_ts_render
+   // renderer mux
+   reg [15:0] data;
+   reg [3:0] pal_r;
++`ifdef MISTER_DE25
++  // `reset` is a comparator's output, and as an asynchronous clear a glitch on it would stop a job. Here the registers clear
++  // at the clock, and the _r values are masked while it is 1, so every reader sees what the asynchronous clear gives.
++  reg [2:0] pix_cnt_r;
++  reg [4:0] cyc_r;
++  reg tsr_rld_r;
++  wire [2:0] pix_cnt = reset ? 3'b100 : pix_cnt_r;
++  wire [4:0] cyc = reset ? 5'b10000 : cyc_r;
++  wire tsr_rld = reset ? 1'b0 : tsr_rld_r;
++`else
+   reg [2:0] pix_cnt;
++`endif
+ 
+   wire [3:0] pix_m[0:3];
+   wire [3:0] pix = pix_m[pix_cnt[1:0]];
+@@ -77,10 +88,21 @@ module video_ts_render
+     addr_reg <= dram_addr;
+ 
+   // DRAM cycles counter
++`ifndef MISTER_DE25
+   reg [4:0] cyc;
++`endif
+ 
+   assign mem_rdy = cyc[4];
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk)
++    if (reset)
++      cyc_r <= 5'b10000;
++    else if (tsr_go)
++      cyc_r <= {1'b0, x_size, 1'b1};
++    else if (dram_pre_next)
++      cyc_r <= cyc_r - 5'd1;
++`else
+   always @(posedge clk or posedge reset)
+     if (reset)
+       cyc <= 5'b10000;
+@@ -88,6 +110,7 @@ module video_ts_render
+       cyc <= {1'b0, x_size, 1'b1};
+     else if (dram_pre_next)
+       cyc <= cyc - 5'd1;
++`endif
+ 
+   // DRAM data fetching
+   always @(posedge clk)
+@@ -98,6 +121,15 @@ module video_ts_render
+   wire render_on = !pix_cnt[2];
+   assign ts_we = render_on && |pix;   // write signal for TS-line
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk)
++    if (reset)
++      pix_cnt_r <= 3'b100;
++    else if (dram_next)
++      pix_cnt_r <= 3'b000;
++    else if (render_on)
++      pix_cnt_r <= pix_cnt_r + 3'd1;
++`else
+   always @(posedge clk or posedge reset)
+     if (reset)
+       pix_cnt <= 3'b100;
+@@ -105,8 +137,18 @@ module video_ts_render
+       pix_cnt <= 3'b000;
+     else if (render_on)
+       pix_cnt <= pix_cnt + 3'd1;
++`endif
+ 
+   // renderer reload
++`ifdef MISTER_DE25
++  always @(posedge clk)
++    if (reset)
++      tsr_rld_r <= 1'b0;
++    else if (tsr_go)
++      tsr_rld_r <= 1'b1;
++    else if (dram_next)
++      tsr_rld_r <= 1'b0;
++`else
+   reg tsr_rld;
+   always @(posedge clk or posedge reset)
+   if (reset)
+@@ -115,6 +157,7 @@ module video_ts_render
+       tsr_rld <= 1'b1;
+     else if (dram_next)
+       tsr_rld <= 1'b0;
++`endif
+ 
+   // delayed values
+   reg [8:0] x_coord_d;

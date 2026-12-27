@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index b6f5ad7d6a36eaa5b9c1594efeb596f309c5789a..e9f761be54ee8f9bd5cac3d367de36183fa4e299 100644
+--- a/README.md
++++ b/README.md
+@@ -104,6 +104,16 @@ The floppy disk image size must be compatible with the BIOS, for example:
+ 
+ It is possible to use images smaller than the size supported by the BIOS, but only pre-formatted images, as it will not be possible to format them from MS-Dos.
+ 
++## DE25-Nano
++
++Status: **ported and simulated, built, no result on a board yet.** The project is `Tandy1000_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3). The DE10-Nano text of the core is unchanged, but `sys/` is newer, so build DE10-Nano images from upstream's tree.
++
++- The default profile of `config.tcl`: Tandy and CGA video, Tandy sound, AdLib, C/MS, EMS and the A000 UMB, at the same clock rates.
++- COM2 to Linux: in the build, not tried on a board; it needs the kernel's part, which is not merged.
++- Not on this board: the second SD card, whose menu line is hidden, the user port, and analog video.
++
++The decisions, clocks, memories, estimates, risks, checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Developers
+ 
+ Any contribution and pull request, please carry it out on the prerelease branch. Periodically they will be reviewed, moved and merged into the main branch, together with the corresponding release.

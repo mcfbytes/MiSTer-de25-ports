@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index 858eb087988bf4e5bb449ddcf0867307e7e17fbb..f100295fc9b0439d028489b337cd42e4a1be2baa 100644
+--- a/README.md
++++ b/README.md
+@@ -28,6 +28,18 @@ See below for original readme
+ - To use an M99 rom file as default boot cartridge, rename it as **boot0.rom**
+ - Original pyTIrom scripts for legacy Full/Bin files are here: [pyTIrom](https://github.com/GHPS/pyTIrom)
+ 
++## DE25-Nano
++
++Status: **ported, built, starts on a board.** The project is `Ti994a_DE25`; the DE10-Nano's text is unchanged.
++
++- Everything the DE10-Nano build offers, at the same speed, with two exceptions of this core:
++  - **TIPI** needs the user port, which this board does not have. Its menu rows are hidden.
++  - **Cassette input** uses the board's ADC header (docs/DE25-ADC.md). Not tried on a board yet.
++- Not available on this board for any core: analog video, direct video, S/PDIF and ALSA sound, and the host's `hdmi_audio_96k`, `dvi_mode` and `hdmi_limited` settings.
++- The core's simulations and its elaboration pass. Open: the first Quartus Prime Pro build, and the SDRAM clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## TIPI User I/O to Raspberry PI Wiring:
+ 
+ |RPI PIN|USER PORT PIN|USB Name|USB 3.1 Breakout Board Pin|

@@ -1,0 +1,47 @@
+diff --git a/rtl/EEPROM_STM95.sv b/rtl/EEPROM_STM95.sv
+index dacc02fecb00f5612d68532aae4ee2ae6f415fa0..7fa89049f11af71849f4f8d89c311aad9f43c9fb 100644
+--- a/rtl/EEPROM_STM95.sv
++++ b/rtl/EEPROM_STM95.sv
+@@ -20,9 +20,25 @@ module STM95XXX
+ 	output        ram_RnW        // RAM read/write (write is high)
+ );
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++logic [7:0] data_in, data_out;
++`endif
+ assign ram_di = data_out;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++logic [15:0] address;
++`endif
+ assign ram_addr = address[11:0];
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++logic ram_write;
++`endif
+ assign ram_RnW = ram_write;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++logic bit_out;
++`endif
+ assign so = bit_out;
+ 
+ localparam ADDRESS_LEN = 32'hF;
+@@ -47,12 +63,16 @@ enum bit [2:0] {
+ 
+ int bit_count;
+ 
++`ifndef MISTER_DE25
+ logic [15:0] address;
+ logic [7:0] data_in, data_out;
++`endif
+ logic [2:0] byte_ptr;
+ logic old_sck;
++`ifndef MISTER_DE25
+ logic bit_out;
+ logic ram_write;
++`endif
+ 
+ // Hardware registers
+ logic [7:0] status; // {SRWD, 0, 0, 0, BP1, BP0, WEL, WIP};

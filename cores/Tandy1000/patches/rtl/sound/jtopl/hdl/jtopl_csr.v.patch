@@ -1,0 +1,19 @@
+diff --git a/rtl/sound/jtopl/hdl/jtopl_csr.v b/rtl/sound/jtopl/hdl/jtopl_csr.v
+index 1642a54e9033525acb9c4cb447ed54b9c8849e38..cb3f0d40e1c58294f62a2cd7ca19d9a841f77c53 100644
+--- a/rtl/sound/jtopl/hdl/jtopl_csr.v
++++ b/rtl/sound/jtopl/hdl/jtopl_csr.v
+@@ -70,8 +70,13 @@ assign regop_in[31:0] = { // 4 bytes:
+         up_sl_rr_op ? din         : shift_out[ 7: 0]
+     };
+ 
++`ifdef MISTER_DE25
++    // JTOPL2 is defined inside jtopl2.v, which another file's text need not see: this core has no other user of the OPL2 bits
++    assign regop_in[33:32] = up_wav_I ? din[1:0] : shift_out[33:32];
++`else
+ `ifdef JTOPL2
+     assign regop_in[33:32] = up_wav_I ? din[1:0] : shift_out[33:32];
+ `endif
++`endif
+ 
+ endmodule // jtopl_reg
+\ No newline at end of file

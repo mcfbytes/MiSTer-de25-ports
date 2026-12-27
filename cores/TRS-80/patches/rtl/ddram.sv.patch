@@ -1,0 +1,34 @@
+diff --git a/rtl/ddram.sv b/rtl/ddram.sv
+index c10970183dd9a36427e10fb8cf2ef81be26d13b5..ef6c50a90336dc4d857496a4e09193fba2277268 100644
+--- a/rtl/ddram.sv
++++ b/rtl/ddram.sv
+@@ -72,6 +72,15 @@ always @(posedge DDRAM_CLK) begin
+ 	ch_rq <= ch_rq | {ch1_req};
+ 	ready <= 0;
+ 
++`ifdef MISTER_DE25
++	// outside the BUSY test: this board's port does not promise that BUSY is low while read data comes
++	if(state && DDRAM_DOUT_READY) begin
++		ram_q[ch]        <= DDRAM_DOUT;
++		ready[ch]        <= 1;
++		state            <= 0;
++	end
++`endif
++
+ 	if(!DDRAM_BUSY) begin
+ 		ram_write <= 0;
+ 		ram_read  <= 0;
+@@ -94,11 +103,13 @@ always @(posedge DDRAM_CLK) begin
+ 					end
+             end
+ 
++`ifndef MISTER_DE25
+ 			1: if(DDRAM_DOUT_READY) begin
+ 					ram_q[ch]        <= DDRAM_DOUT;
+ 					ready[ch]        <= 1;
+ 					state            <= 0;
+ 				end
++`endif
+ 
+ 		endcase
+ 	end

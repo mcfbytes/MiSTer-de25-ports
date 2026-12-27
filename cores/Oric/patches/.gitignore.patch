@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index 0e0c515a1e5fbf087d7b4162ed92749ea3f9f325..4d2e2726cc716b48b63257c4db26b27a2ddc7310 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -43,3 +43,13 @@ temp_files/
+ mister_screenshots/
+ __pycache__/
+ .DS_Store
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

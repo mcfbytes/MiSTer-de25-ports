@@ -1,0 +1,25 @@
+diff --git a/rtl/ipc.v b/rtl/ipc.v
+index cc2b59aae898ac57050769ba14433513be6beaa1..3fa9c0e87e3ac1aee6081f37f3cb059f46854939 100644
+--- a/rtl/ipc.v
++++ b/rtl/ipc.v
+@@ -41,6 +41,10 @@ module ipc (
+ 	input 		 ps2_kbd_clk,
+ 	input 		 ps2_kbd_data
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [7:0] t8049_p2_o;
++`endif
+ 
+ // ---------------------------------------------------------------------------------
+ // -------------------------------------- KBD --------------------------------------
+@@ -71,7 +75,9 @@ assign ipl = t8049_p2_o[3:2];
+ wire [7:0] t8049_p1_o;
+ wire [7:0] t8049_db_i;
+ 
++`ifndef MISTER_DE25
+ wire [7:0] t8049_p2_o;
++`endif
+ wire [7:0] t8049_p2_i = { comdata_out && comdata_in, 7'b0000000 };
+ 
+ assign comdata_out = t8049_p2_o[7];

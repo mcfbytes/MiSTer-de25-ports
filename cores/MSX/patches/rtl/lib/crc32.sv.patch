@@ -1,0 +1,16 @@
+diff --git a/rtl/lib/crc32.sv b/rtl/lib/crc32.sv
+index e875d7d75f07fe84d2aff220f9a3c5101a2b712d..18fcf2d5f02de7fd100e51df4e98f648961e8d42 100644
+--- a/rtl/lib/crc32.sv
++++ b/rtl/lib/crc32.sv
+@@ -16,7 +16,11 @@ module CRC_32(clk,en,we,crc_in,crc_out);
+         crc_reg = 32'hFFFFFFFF;
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge clk) begin
++`endif
+         if (en) begin
+             if (we) begin
+                 crc_reg <= crc_next(crc_in, crc_reg);

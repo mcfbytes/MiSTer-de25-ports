@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/bunsetsu.sv b/rtl/msx/msx_slots/mappers/bunsetsu.sv
+index 472b6b9fb62d4f98809d117e59b7ee22fab0b568..50212ea87f67ed39e721573110576247a5f7b712 100644
+--- a/rtl/msx/msx_slots/mappers/bunsetsu.sv
++++ b/rtl/msx/msx_slots/mappers/bunsetsu.sv
+@@ -20,6 +20,9 @@
+ //   4000-BFFF  ROM
+ //   BFFC-BFFE  write: dictionary address, low / high byte / bit 16
+ //   BFFF       read: dictionary byte, the address is incremented after the read
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_bunsetsu (
+     cpu_bus_if.device_mp     cpu_bus,
+     input  MSX::block_info_t block_info,

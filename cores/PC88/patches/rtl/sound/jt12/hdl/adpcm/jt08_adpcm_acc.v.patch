@@ -1,0 +1,24 @@
+diff --git a/rtl/sound/jt12/hdl/adpcm/jt08_adpcm_acc.v b/rtl/sound/jt12/hdl/adpcm/jt08_adpcm_acc.v
+index 3dfd3b5006e84918eea1623ff384543325d6dccf..925ac96898d35840f052d736309b13cceeb18f92 100644
+--- a/rtl/sound/jt12/hdl/adpcm/jt08_adpcm_acc.v
++++ b/rtl/sound/jt12/hdl/adpcm/jt08_adpcm_acc.v
+@@ -39,6 +39,9 @@ module jt08_adpcm_acc(
+ 
+ wire signed [17:0] pcm_in_long = en_sum ? { {2{pcm_in[15]}}, pcm_in } : 18'd0;
+ reg  signed [17:0] acc, pcm_full;
++`ifdef MISTER_DE25
++wire overflow = |acc[17:15] & ~&acc[17:15];   // above its use
++`endif
+ 
+ 
+ always @(posedge clk or negedge rst_n)
+@@ -50,6 +53,8 @@ always @(posedge clk or negedge rst_n)
+         if(en_ch[0] && cur_ch[0])
+             pcm_out <= !overflow ? acc[15:0] : acc[17] ? 16'h8000 : 16'h7fff; // saturate
+     end
++`ifndef MISTER_DE25
+ wire overflow = |acc[17:15] & ~&acc[17:15];
++`endif
+ 
+ endmodule // jt10_adpcm_acc
+\ No newline at end of file

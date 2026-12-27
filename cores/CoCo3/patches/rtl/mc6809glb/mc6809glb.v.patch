@@ -1,0 +1,61 @@
+diff --git a/rtl/mc6809glb/mc6809glb.v b/rtl/mc6809glb/mc6809glb.v
+index 9627ab4acf5708055648b96f0d63c6fa410d6eef..8dfc6056b91381d13fdd85fc44e30951b9197c3a 100644
+--- a/rtl/mc6809glb/mc6809glb.v
++++ b/rtl/mc6809glb/mc6809glb.v
+@@ -193,7 +193,11 @@ reg     [15:0] ea_p1;
+ // that changes the value of S from the default (which is currently $0) will clear the mask.  A reset will set the mask again.
+ reg     NMIMask;
+ 
++`ifdef MISTER_DE25
++wire    NMILatched;
++`else
+ reg     NMILatched;
++`endif
+ reg     NMISample;
+ reg     NMISample2;
+ reg     NMIClear;
+@@ -534,6 +538,26 @@ endgenerate
+ ///////////////////////////////////////////////////////////////////////
+ 
+ 
++`ifdef MISTER_DE25
++// The latch on MASTER: it is set on the edge on which NMISample2 falls, from the values NMIMask and NMIClear take on
++// that edge; the clear acts at once. Upstream clocks it with NMISample2 itself (de25/NOTES.md, "The NMI latch").
++reg  NMILatched_r = 1'b1;
++wire NMISample2_fall = E & NMISample2 & ~NMISample;
++`ifdef MISTER_DE25
++// Declared before their first use here and in the blocks like this one: Quartus Prime Pro needs that (Warning 16788).
++reg rnRESET=0; // The latched version of /RESET, useful 1 clock after it's latched
++`endif
++wire NMIMask_new  = ~rnRESET | (NMIMask & (s == s_nxt));
++wire NMIClear_new = rnRESET & NMIClear_nxt;
++always @(negedge MASTER)
++begin
++    if (NMISample2_fall && !NMIClear_new)
++        NMILatched_r <= NMIMask_new;
++    else if (wNMIClear)
++        NMILatched_r <= 1'b1;
++end
++assign NMILatched = NMILatched_r | wNMIClear;
++`else
+ always @(negedge NMISample2 or posedge wNMIClear)
+ begin
+     if (wNMIClear == 1)
+@@ -543,6 +567,7 @@ begin
+     else
+         NMILatched <= 1;
+ end
++`endif
+ 
+ //
+ // The 6809 specs say that the CPU control signals are sampled on the falling edge of Q.
+@@ -579,7 +604,9 @@ begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg rnRESET=0; // The latched version of /RESET, useful 1 clock after it's latched
++`endif
+ always @(negedge MASTER)
+ begin
+     if (E)

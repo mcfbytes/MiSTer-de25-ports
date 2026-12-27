@@ -1,0 +1,219 @@
+diff --git a/rtl/mcd212/mcd212.sv b/rtl/mcd212/mcd212.sv
+index 740dbfbf27ef43a2a895fda18159bea2a17f2a13..6bfec1698bbb7f58c748cbf6cdf14d94b3584938 100644
+--- a/rtl/mcd212/mcd212.sv
++++ b/rtl/mcd212/mcd212.sv
+@@ -112,6 +112,52 @@ module mcd212 (
+     // This matches the description in the MCD212 datasheet
+     wire vt_field_parity  /*verilator public_flat_rd*/;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    wire cpu_starve;
++    struct packed {
++        bit de;
++        bit cf;
++        bit fd;
++        bit sm;
++        bit cm1;
++        bit reserved1;
++        bit ic1;
++        bit dc1;
++        bit [1:0] reserved2;
++        bit [5:0] adr;
++    } command_register_dcr1;
++    struct packed {
++        bit di1;
++        bit st;
++    } control_register_crsr1w;
++    struct packed {bit di2;} control_register_crsr2w;
++    bit ica0_irq;
++    bit ica1_irq;
++    wire new_pixel_plane_a;
++    wire new_pixel_plane_b;
++    struct packed {
++        bit cs;
++        bit nr;
++        bit ev;
++        bit [3:0] cm23_20_planeb;
++        bit [3:0] cm13_10_planea;
++    } image_coding_method_register;
++    rgb888_s plane_a;
++    rgb888_s plane_b;
++    rgb888_s plane_a_q;
++    rgb888_s plane_b_q;
++    rgb555_s rgb555;
++    bit plane_a_visible;
++    bit plane_b_visible;
++    bit plane_a_visible_q;
++    bit plane_b_visible_q;
++    bit plane_a_dyuv_active;
++    bit plane_b_dyuv_active;
++    bit [2:0] rf0_index;
++    bit [1:0] rf1_index;
++`endif
++
+     // According to Kitrinx on Discord
+     // 0 for non interlaced (like in the MiSTer template)
+     // 0 for odd, 1 for even
+@@ -228,7 +274,11 @@ module mcd212 (
+ 
+     bit [5:0] cpu_starve_load;
+     bit [5:0] cpu_starve_cnt;
++`ifdef MISTER_DE25
++    assign cpu_starve = cpu_starve_cnt != 0 && !config_disable_cpu_starve;
++`else
+     wire cpu_starve = cpu_starve_cnt != 0 && !config_disable_cpu_starve;
++`endif
+ 
+     wire [5:0] cpu_starve_video_ram[4];
+     wire [5:0] cpu_starve_dvc_ram[4];
+@@ -518,6 +568,7 @@ module mcd212 (
+     assign hblank_ext = config_crop_st ? hblank : hblank_no_st;
+     assign vblank_ext = config_crop_st ? vblank : vblank_no_st;
+ 
++`ifndef MISTER_DE25
+     struct packed {
+         bit de;
+         bit cf;  // 0=28MHz, 1=30 MHz in PAL and 30.2097 MHz in NTSC
+@@ -530,6 +581,7 @@ module mcd212 (
+         bit [1:0] reserved2;
+         bit [5:0] adr;
+     } command_register_dcr1  /*verilator public_flat_rw*/;
++`endif
+ 
+     struct packed {
+         bit [3:0] reserved1;
+@@ -551,12 +603,16 @@ module mcd212 (
+     s_display_decoder_register_t display_decoder_register_ddr1;
+     s_display_decoder_register_t display_decoder_register_ddr2;
+ 
++`ifndef MISTER_DE25
+     struct packed {
+         bit di1;
+         bit st;
+     } control_register_crsr1w  /*verilator public_flat_rw*/;
++`endif
+ 
++`ifndef MISTER_DE25
+     struct packed {bit di2;} control_register_crsr2w;
++`endif
+ 
+     display_parameters_s ica0_disp_param_out;
+     display_parameters_s ica1_disp_param_out;
+@@ -680,7 +736,9 @@ module mcd212 (
+ 
+     bit ica0_reload_vsr;
+     bit [21:0] ica0_vsr;
++`ifndef MISTER_DE25
+     bit ica0_irq;
++`endif
+ 
+     bit [6:0] ch1_register_adr;
+     bit [23:0] ch1_register_data;
+@@ -688,7 +746,9 @@ module mcd212 (
+ 
+     bit ica1_reload_vsr;
+     bit [21:0] ica1_vsr;
++`ifndef MISTER_DE25
+     bit ica1_irq;
++`endif
+ 
+     wire dca0_read = hblank_vt && !hblank_vt_q && !vblank && command_register_dcr1.dc1 && command_register_dcr1.de;
+     ica_dca_ctrl #(
+@@ -962,8 +1022,16 @@ module mcd212 (
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    assign new_pixel_plane_a = image_coding_method_register.cm13_10_planea == 4'b1011 ? new_pixel_hires : new_pixel_lores;
++`else
+     wire new_pixel_plane_a = image_coding_method_register.cm13_10_planea == 4'b1011 ? new_pixel_hires : new_pixel_lores;
++`endif
++`ifdef MISTER_DE25
++    assign new_pixel_plane_b = image_coding_method_register.cm23_20_planeb == 4'b1011 ? new_pixel_hires : new_pixel_lores;
++`else
+     wire new_pixel_plane_b = image_coding_method_register.cm23_20_planeb == 4'b1011 ? new_pixel_hires : new_pixel_lores;
++`endif
+ 
+     always_ff @(posedge clk) begin
+         if (ica0_reload_vsr) `dp_vsr(("Reload VSR0 %x", ica0_vsr));
+@@ -1013,6 +1081,7 @@ module mcd212 (
+         bit b;
+     } backdrop_color_register;
+ 
++`ifndef MISTER_DE25
+     struct packed {
+         bit cs;  // CLUT select for dual 7-bit CLUT
+         bit nr;  // 0 One region flag, 1 Two region flags used
+@@ -1020,6 +1089,7 @@ module mcd212 (
+         bit [3:0] cm23_20_planeb;
+         bit [3:0] cm13_10_planea;
+     } image_coding_method_register;
++`endif
+ 
+     struct packed {
+         bit mx;
+@@ -1129,12 +1199,16 @@ module mcd212 (
+     end
+ 
+     // color mixing
++`ifndef MISTER_DE25
+     rgb888_s plane_a;
+     rgb888_s plane_b;
+     rgb888_s plane_a_q;
+     rgb888_s plane_b_q;
++`endif
+ 
++`ifndef MISTER_DE25
+     rgb555_s rgb555;
++`endif
+ 
+     function rgb666_s RGB8To6(input rgb888_s rgb);
+         RGB8To6.r = rgb.r[7:2];
+@@ -1142,16 +1216,22 @@ module mcd212 (
+         RGB8To6.b = rgb.b[7:2];
+     endfunction
+ 
++`ifndef MISTER_DE25
+     bit plane_a_visible;
+     bit plane_b_visible;
++`endif
+ 
++`ifndef MISTER_DE25
+     bit plane_a_visible_q;
+     bit plane_b_visible_q;
++`endif
+ 
+     bit [1:0] region_flags = 0;
+ 
++`ifndef MISTER_DE25
+     bit plane_a_dyuv_active;
+     bit plane_b_dyuv_active;
++`endif
+ 
+     always_ff @(posedge clk) begin
+         if (reset) begin
+@@ -1677,8 +1757,10 @@ module mcd212 (
+ 
+ 
+     // --- Regions ---
++`ifndef MISTER_DE25
+     bit [2:0] rf0_index;  // 0 to 7 as it is used for Explicit Control
+     bit [1:0] rf1_index;  // 0 to 3 as only required for Implicit Control
++`endif
+ 
+     always_ff @(posedge clk) begin
+         if (new_line) begin
+@@ -1766,6 +1848,7 @@ endmodule
+ // According to
+ // https://www.intel.com/content/www/us/en/docs/programmable/683082/22-1/true-dual-port-synchronous-ram.html
+ // to ensure that this is indeed a True Dual-Port RAM with Single Clock
++`ifndef MISTER_DE25  // de25/rtl/cdi_ram_a5.sv has it there
+ module clut_dual_port_memory (
+     input clk,
+     input rgb888_s data_a,
+@@ -1796,3 +1879,4 @@ module clut_dual_port_memory (
+         q_b <= ram[addr_b];
+     end
+ endmodule
++`endif

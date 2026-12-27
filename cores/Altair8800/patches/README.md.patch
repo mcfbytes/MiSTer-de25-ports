@@ -1,0 +1,26 @@
+diff --git a/README.md b/README.md
+index 516eef573097ab260215d449281d6ad01a26becc..26732f7647578d9c21f3f2c6a4ff2eac15b9468a 100644
+--- a/README.md
++++ b/README.md
+@@ -277,6 +277,21 @@ For more details on console connection, refer to the official MiSTer documentati
+ 
+     <https://github.com/mmicko/s100fpga>
+ 
++## DE25-Nano
++
++Status: ported and simulated, built, starts on a board. `de25/NOTES.md` lists what was checked and what is owed.
++
++This branch can also be built for the Terasic DE25-Nano (Agilex 5) with Quartus Prime Pro 26.3. The project is `Altair8800_DE25`;
++[de25/README.md](de25/README.md) says how to build and [de25/NOTES.md](de25/NOTES.md) what was decided for this core. The DE10-Nano
++project does not build on this branch, because the newer `sys/sys_top.v` needs ports that upstream's core does not have. Build DE10-Nano images from upstream's repository.
++
++- **No terminal yet.** The core's serial port needs a part of the DE25-Nano framework that is not finished. Until then BASIC, TurnMon and the
++  serial tests cannot be used. KillBits, StatusLights, zeroToSeven and programs entered on the switches do not need it.
++- When the serial port works, use `stty -F /dev/ttyS1 19200 -crtscts`, with the minus sign. Hardware flow control stops the keyboard, because the core never raises RTS.
++- The board has no user port, so the "Serial Port" option is not in the menu. "Enable TurnMon" works again.
++- Clocks: 20 MHz picture and 50 MHz machine, both exact. The CPU runs at 2 MHz. The picture has 16 frames a second, as on the DE10-Nano: hold a key a little longer than a tap.
++- Use `vsync_adjust=0`.
++
+ ## Known issues
+ 
+ Depending on your monitor resolution the Altair8800 front panel might not be complete or centered.

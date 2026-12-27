@@ -1,0 +1,40 @@
+diff --git a/rtl/8088/i8088.v b/rtl/8088/i8088.v
+index c5f0d78864b80aa651a692d4b5dcc55b0083ce0f..0ab9c0770db4d360fdfa48028fcbc163f84f03a9 100644
+--- a/rtl/8088/i8088.v
++++ b/rtl/8088/i8088.v
+@@ -30,14 +30,23 @@ module i8088
+ //------------------------------------------------------------------------
+ 
+ assign dout = ad_out[7:0];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire t_biu_done;
++`endif
+ assign biu_done = t_biu_done;
++`ifdef MISTER_DE25
++assign SEGMENT[2] = 1'b0;    // no driver upstream
++`endif
+ 
+ // Internal Signals
+ 
+ wire t_eu_prefix_lock;
+ wire t_eu_flag_i;
+ wire t_pfq_empty;
++`ifndef MISTER_DE25
+ wire t_biu_done;
++`endif
+ wire t_biu_clk_counter_zero;
+ wire t_biu_ad_oe;
+ wire t_biu_nmi_caught;
+@@ -79,7 +88,11 @@ biu_max                     BIU_CORE
+     .EU_PREFIX_LOCK         (t_eu_prefix_lock),
+     .BIU_DONE               (t_biu_done),
+     .BIU_CLK_COUNTER_ZERO   (t_biu_clk_counter_zero),
++`ifdef MISTER_DE25
++    .BIU_SEGMENT            (SEGMENT[1:0]),
++`else
+     .BIU_SEGMENT            (SEGMENT),
++`endif
+     .BIU_NMI_CAUGHT         (t_biu_nmi_caught),
+     .BIU_NMI_DEBOUNCE       (t_biu_nmi_debounce),
+     .BIU_INTR               (t_biu_intr),

@@ -1,0 +1,25 @@
+diff --git a/rtl/am29f040.sv b/rtl/am29f040.sv
+index afeca765dcd1c0c84f269894a72ae8e153293b57..757784991b4a969814120cdb2a0ed9552912d7d0 100644
+--- a/rtl/am29f040.sv
++++ b/rtl/am29f040.sv
+@@ -273,6 +273,10 @@ logic        mem0_ce;
+ logic        mem0_we;
+ logic        mem0_req;
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++logic mem_rom_sel;
++`endif
+ am29f040 rom0
+ (
+ 	.clk(clk),
+@@ -338,7 +342,9 @@ end
+ 
+ assign mem_oe = ~mem_cycle_q & mem_cycle & mem_req_en;
+ 
++`ifndef MISTER_DE25
+ logic mem_rom_sel;
++`endif
+ always_ff @(posedge clk) begin
+ 	if(mem_oe) begin
+ 		if(mem0_req && mem1_req) mem_rom_sel <= ~mem_rom_sel;

@@ -1,0 +1,67 @@
+diff --git a/rtl/cv_addr_dec.sv b/rtl/cv_addr_dec.sv
+index c25754bdd4613f2dc74c1392c945a2cd607cd4f1..4bc384492841e43fec767406c8b1059e1882e2c1 100644
+--- a/rtl/cv_addr_dec.sv
++++ b/rtl/cv_addr_dec.sv
+@@ -93,7 +93,9 @@ module cv_addr_dec (
+   logic       ocm_reg_wr;
+  // logic       bios_en;
+   logic       eos_en;
++`ifndef MISTER_DE25
+   logic       last_35_reset_bit;
++`endif
+   logic [1:0] lower_mem_adam;
+   logic [1:0] upper_mem_adam;
+   logic [1:0] lower_mem_nadam;
+@@ -231,8 +233,17 @@ module cv_addr_dec (
+ 
+   //
+   //---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++  // A reset loads two signals here (mode, game_mode_i). An asynchronous load has no register form on this chip, so it is
++  // clocked, and lasts one clock longer than the reset, to take their settled value (de25/NOTES.md)
++  logic reset_q = 1'b0;
++  always @(posedge clk_i) reset_q <= reset_n_i;
++  always @(posedge clk_i) begin : m_adam
++    if (~reset_n_i | ~reset_q) begin
++`else
+   always @(negedge reset_n_i, posedge clk_i) begin : m_adam
+     if (~reset_n_i) begin
++`endif
+       // Console, or the ADAM's cartridge reset: OS-7 + 24K RAM and the cartridge. The ADAM's
+       // computer reset selects SmartWRITER and intrinsic RAM (ADAM Technical Manual 2.3, 2.6).
+       lower_mem_adam <= (mode | game_mode_i) ? 2'b11 : 2'b00;
+@@ -254,7 +265,9 @@ module cv_addr_dec (
+       end else
+ 		  if (~iorq_n_i && mreq_n_i && rfsh_n_i && ~wr_n_i && (a_i[7:5] == 3'b001)) begin
+         $display("B SETTING MEMORY MODE 3F? addr %x data %x", a_i, d_i);
++`ifndef MISTER_DE25
+         last_35_reset_bit <= d_i[0];
++`endif
+         eos_en <= d_i[1];
+       end
+ 
+@@ -262,8 +275,14 @@ module cv_addr_dec (
+   end
+ 
+ 
++`ifdef MISTER_DE25
++  // a reset's first clock already has its map, as with an asynchronous load: the CPU's strobes end a clock after it
++  assign lower_mem = (~reset_n_i & reset_q) ? {2{mode | game_mode_i}} : lower_mem_adam;
++  assign upper_mem = (~reset_n_i & reset_q) ? {2{mode | game_mode_i}} : upper_mem_adam;
++`else
+   assign lower_mem = lower_mem_adam;
+   assign upper_mem = upper_mem_adam;
++`endif
+ 
+   // OCM: a write to FFFC-FFFF sets a bank register; any other write to the cartridge goes to its
+   // flash chip (cv_ocm_flash). The bank number is masked to the image, 8K banks.
+@@ -289,7 +308,9 @@ module cv_addr_dec (
+     if (~reset_n_i) begin
+       megacart_page     <= '0;
+       //bios_en           <= '1;
++`ifndef MISTER_DE25
+       last_35_reset_bit <= '0;
++`endif
+       //eos_en            <= '0;
+     end else begin
+       // MegaCart paging

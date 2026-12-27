@@ -1,0 +1,161 @@
+diff --git a/rtl/sdram.v b/rtl/sdram.v
+index d5661d8b1bd7a53b708351416cbe6c4f7a3b28f6..78d9573a7a96ad565ffa17f4e71174d33f112b98 100644
+--- a/rtl/sdram.v
++++ b/rtl/sdram.v
+@@ -27,7 +27,11 @@
+ module sdram (
+ 
+ 	// interface to the MT48LC16M16 chip
++`ifdef MISTER_DE25
++	inout      [15:0]	sd_data,    // 16 bit bidirectional data bus
++`else
+ 	inout  reg [15:0]	sd_data,    // 16 bit bidirectional data bus
++`endif
+ 	output reg [12:0]	sd_addr,    // 13 bit multiplexed address bus
+ 	output     [1:0] 	sd_dqm,     // two byte masks
+ 	output reg [1:0] 	sd_ba,      // two banks
+@@ -37,6 +41,10 @@ module sdram (
+ 	output 				sd_cas,     // columns address select
+ 	output 				sd_clk,
+ 
++`ifdef MISTER_DE25
++	input             clk_sd,     // clk_96 at SDRAM_CLK's phase (de25/core_up)
++	output reg        ready = 1'b0, // the start-up sequence is done
++`endif
+ 	// cpu/chipset interface
+ 	input             init,       // init signal after FPGA config to initialize RAM
+ 	input             clk_96,     // sdram is accessed at 96MHz
+@@ -92,12 +100,24 @@ end
+ 
+ // wait 1ms (32 8Mhz cycles) after FPGA config is done before going
+ // into normal operation. Initialize the ram in the last 16 reset cycles (cycles 15-0)
++`ifdef MISTER_DE25
++// 1800 frames of 12 clocks: 224 us of NOP, PRECHARGE ALL, 8 AUTO REFRESH, LOAD MODE (de25/NOTES.md, "SDRAM")
++reg [11:0] reset = 12'd1800;
++reg  [1:0] init_s = 2'b11;
++always @(posedge clk_96) begin
++	init_s <= {init_s[0], init};
++	if (init_s[1]) reset <= 12'd1800;
++	else if ((t == STATE_LAST) && (reset != 0)) reset <= reset - 1'd1;
++	ready <= (reset == 0);
++end
++`else
+ reg [4:0] reset = 5'h1f;
+ always @(posedge clk_96 or posedge init) begin
+ 	if(init)	reset <= 5'h1f;
+ 	else if((t == STATE_LAST) && (reset != 0))
+ 		reset <= reset - 5'd1;
+ end
++`endif
+ 
+ // ---------------------------------------------------------------------
+ // ------------------ generate ram control signals ---------------------
+@@ -113,7 +133,11 @@ localparam CMD_PRECHARGE       = 4'b0010;
+ localparam CMD_AUTO_REFRESH    = 4'b0001;
+ localparam CMD_LOAD_MODE       = 4'b0000;
+ 
++`ifdef MISTER_DE25
++reg [3:0] sd_cmd = CMD_NOP; // at 0 the chip's first clock would be a LOAD MODE
++`else
+ reg [3:0] sd_cmd;   // current command sent to sd ram
++`endif
+ // drive control signals according to current command
+ assign sd_cs  = sd_cmd[3];
+ assign sd_ras = sd_cmd[2];
+@@ -132,10 +156,26 @@ reg [15:0] din_latch;
+ reg        req_latch;
+ reg        rom_port;
+ 
++`ifdef MISTER_DE25
++// the pins' output register is loaded on every clock; dq_oe follows WRITE
++reg [15:0] dq_o;
++reg        dq_oe = 1'b0;
++assign sd_data = dq_oe ? dq_o : 16'hZZZZ;
++
++// we and ds as they are when upstream samples them (STATE_CMD_CONT): WRITE goes out one clock later, for tRAS
++reg        we_q;
++reg  [1:0] ds_q;
++
++`endif
+ always @(posedge clk_96) begin
+ 	// permanently latch ram data to reduce delays
+ 	sd_din <= sd_data;
++`ifdef MISTER_DE25
++	dq_o <= din_latch;
++	dq_oe <= 1'b0;
++`else
+ 	sd_data <= 16'bZZZZZZZZZZZZZZZZ;
++`endif
+ 	sd_cmd <= CMD_NOP;  // default: idle
+ 
+ 	if(reset != 0) begin
+@@ -144,6 +184,11 @@ always @(posedge clk_96) begin
+ 
+ 			sd_ba <= 0;
+ 			sd_addr <= 0;
++`ifdef MISTER_DE25
++			if (reset == 10)                begin sd_cmd <= CMD_PRECHARGE; sd_addr <= 13'b0010000000000; end
++			if (reset >= 2 && reset <= 9)   sd_cmd <= CMD_AUTO_REFRESH;
++			if (reset == 1)                 begin sd_cmd <= CMD_LOAD_MODE; sd_addr <= MODE; end
++`else
+ 			if(reset == 14) begin
+ 				sd_cmd <= CMD_PRECHARGE;
+ 				sd_addr <= 13'b0010000000000;
+@@ -153,6 +198,7 @@ always @(posedge clk_96) begin
+ 				sd_cmd <= CMD_LOAD_MODE;
+ 				sd_addr <= MODE;
+ 			end
++`endif
+ 
+ 		end
+ 	end else begin
+@@ -196,6 +242,24 @@ always @(posedge clk_96) begin
+ 		if(req_latch) begin
+ 
+ 			// CAS phase 
++`ifdef MISTER_DE25
++			if(t == STATE_CMD_CONT) begin
++				we_q <= we & ~rom_port; // a ROM port slot is always a read
++				ds_q <= ds;
++				if (!we || rom_port) begin
++					sd_cmd <= CMD_READ;
++					sd_addr <= { 2'b00, 2'b10, addr_latch[22], addr_latch[7:0] };  // auto precharge
++				end
++			end
++			if(t == STATE_CMD_CONT + 1'd1 && we_q) begin
++				sd_cmd <= CMD_WRITE;
++				dq_oe <= 1'b1;
++				sd_addr <= { ~ds_q, 2'b10, addr_latch[22], addr_latch[7:0] };  // auto precharge
++			end
++
++			// read phase
++			if(!we_q) begin
++`else
+ 			if(t == STATE_CMD_CONT) begin
+ 				sd_cmd <= we?CMD_WRITE:CMD_READ;
+ 				if (we) sd_data <= din_latch;
+@@ -206,6 +270,7 @@ always @(posedge clk_96) begin
+ 
+ 			// read phase
+ 			if(!we || rom_port) begin
++`endif
+ 				if((t >= STATE_READ) && (t < STATE_READ+4'd4)) begin
+ 					if (burst_addr == addr_latch[1:0]) if (rom_port) rom_dout <= sd_din; else dout <= sd_din;
+ 					// de-multiplex the data directly into the 64 bit buffer
+@@ -223,6 +288,9 @@ always @(posedge clk_96) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk (.clk(clk_sd), .SDRAM_CLK(sd_clk));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -247,5 +315,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

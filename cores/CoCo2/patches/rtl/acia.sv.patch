@@ -1,0 +1,16 @@
+diff --git a/rtl/acia.sv b/rtl/acia.sv
+index 05d7b2853509a777e088ab3b2a4939bf76aaf973..e0676a25c0e4dc796fbe7f6df5c03b2911c07a72 100644
+--- a/rtl/acia.sv
++++ b/rtl/acia.sv
+@@ -14,7 +14,11 @@ This is a stub for now to get the machine running
+ module acia (
+   input clk,
+   input [2:0]addr,
++`ifdef MISTER_DE25
++  output reg [7:0]data
++`else
+   output [7:0]data
++`endif
+   );
+   
+ 

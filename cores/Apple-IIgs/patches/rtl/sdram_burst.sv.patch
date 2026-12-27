@@ -1,0 +1,162 @@
+diff --git a/rtl/sdram_burst.sv b/rtl/sdram_burst.sv
+index 06671d44d606ff8746a059115c965ffec9a79236..b6fc3c4f615d4a9ac60a256dc0f78db8f36c94a5 100644
+--- a/rtl/sdram_burst.sv
++++ b/rtl/sdram_burst.sv
+@@ -48,6 +48,10 @@ module sdram_burst #(
+     output reg        SDRAM_nCAS,
+     output            SDRAM_CLK,
+     output            SDRAM_CKE,
++`ifdef MISTER_DE25
++    input             clk_pin,         // the PLL's SDRAM clock, phase included (de25/core_mhz)
++    output reg        ready = 1'b0,    // the start-up sequence is done; low again from a loss of lock on
++`endif
+ 
+     input             init,
+     input             clk,
+@@ -69,7 +73,13 @@ module sdram_burst #(
+     assign SDRAM_CKE  = 1;
+     assign {SDRAM_DQMH,SDRAM_DQML} = SDRAM_A[12:11];
+ 
++`ifdef MISTER_DE25
++    // The command pins start at NOP, and the data bus undriven
++    reg [15:0] dq_out = 16'd0; reg dq_oe = 1'b0;
++    initial {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = 3'b111;
++`else
+     reg [15:0] dq_out; reg dq_oe;
++`endif
+     assign SDRAM_DQ = dq_oe ? dq_out : 16'bzzzz_zzzz_zzzz_zzzz;
+ 
+     // power-up values for the toggle handshake acks (matches the FPGA's
+@@ -103,6 +113,9 @@ module sdram_burst #(
+     localparam [4:0] STATE_LDATL = STATE_RDATL + 5'd1;               // 16
+     localparam [4:0] STATE_LAST_RD = STATE_RDATL + 5'd3;            // 18 (tRP/tRC guard)
+     localparam [4:0] STATE_LAST_WR = STATE_CONT  + 5'd4;            // 8  (tRC guard)
++`ifdef MISTER_DE25
++    localparam [4:0] STATE_HOLD  = 5'd30;                           // one clock before START
++`endif
+ 
+     localparam CMD_NOP=3'b111, CMD_ACTIVE=3'b011, CMD_READ=3'b101, CMD_WRITE=3'b100,
+                CMD_PRECHARGE=3'b010, CMD_AUTO_REFRESH=3'b001, CMD_LOAD_MODE=3'b000;
+@@ -114,6 +127,11 @@ module sdram_burst #(
+     reg [24:1] cur = 0;
+     reg [15:0] wdata = 0;
+     reg  [1:0] wdqm = 0;
++`ifdef MISTER_DE25
++    // tRFC is 80 ns here and upstream's refresh round 78.6: a round that follows it at once starts its commands one clock
++    // later and ends on upstream's clock, acks included, so the core sees no difference (de25/NOTES.md, "SDRAM").
++    reg        after_rfs = 0, late = 0;
++`endif
+ 
+     // refresh: the counter only emits a one-cycle strobe; the rfs flag itself
+     // is owned by the access-manager block below (single driver for synthesis)
+@@ -128,8 +146,17 @@ module sdram_burst #(
+     reg [1:0] mode = MODE_RESET;
+     reg [4:0] rst = 5'h1f;
+     reg       init_s1 = 1'b0, init_s2 = 1'b0, init_old = 1'b0;
++`ifdef MISTER_DE25
++    // start-up: 286 us of NOP, PRECHARGE ALL, ten AUTO REFRESH 10 clocks apart, LOAD MODE
++    wire [4:0] state_last = (mode != MODE_NORMAL) ? STATE_LAST_WR + 5'd1
++                          : (is_read ? STATE_LAST_RD : STATE_LAST_WR) - {4'd0, late};
++    reg [14:0] pwr_cnt = 15'd0;
++    wire       pwr_wait = ~&pwr_cnt;
++    always @(posedge clk) ready <= (mode == MODE_NORMAL) & ~init_s1 & ~init_s2 & ~init_old;
++`else
+     wire [4:0] state_last = (mode != MODE_NORMAL) ? STATE_LAST_WR
+                           : is_read ? STATE_LAST_RD : STATE_LAST_WR;
++`endif
+     always @(posedge clk) begin
+         init_s1  <= init;
+         init_s2  <= init_s1;
+@@ -137,6 +164,11 @@ module sdram_burst #(
+         if (init_old & ~init_s2) begin
+             rst  <= 5'h1f;
+             mode <= MODE_RESET;
++`ifdef MISTER_DE25
++            pwr_cnt <= 15'd0;
++        end else if (pwr_wait) begin
++            pwr_cnt <= pwr_cnt + 1'd1;
++`endif
+         end else if (state == state_last) begin
+             if (rst != 0) begin
+                 rst <= rst - 5'd1;
+@@ -167,6 +199,10 @@ module sdram_burst #(
+             end else if (rfs) begin
+                 rfs <= 0; active <= 0; we <= 0; is_read <= 0; state <= STATE_START;
+             end
++`ifdef MISTER_DE25
++            late <= after_rfs;
++            if (after_rfs && (ack0 != req0 || ack3 != req3 || ack1 != req1 || ack2 != req2)) state <= STATE_HOLD;
++`endif
+         end
+ 
+         // arm the refresh flag after the dispatch logic so a set on the same
+@@ -194,18 +230,35 @@ module sdram_burst #(
+ 
+         // completion acks
+         if (mode == MODE_NORMAL && active) begin
++`ifdef MISTER_DE25
++            if (is_read && serving == 2'd1 && state == STATE_LDATL - {4'd0, late}) ack1 <= req1;
++            if (we && state == STATE_CONT - {4'd0, late}) begin
++`else
+             if (is_read && serving == 2'd1 && state == STATE_LDATL) ack1 <= req1;
+             if (we && state == STATE_CONT) begin
++`endif
+                 if (serving == 2'd0) ack0 <= req0;
+                 else                 ack2 <= req2;
+             end
+         end
+ 
+         // round advance
++`ifdef MISTER_DE25
++        after_rfs <= 1'b0;
++        if (mode != MODE_NORMAL || state != STATE_IDLE) begin
++            state <= (state == STATE_HOLD) ? STATE_START : state + 5'd1;
++            if (state == state_last) begin
++                state     <= STATE_IDLE;
++                active    <= 0;
++                after_rfs <= (mode == MODE_NORMAL) & ~active;
++            end
++        end
++`else
+         if (mode != MODE_NORMAL || state != STATE_IDLE) begin
+             state <= state + 5'd1;
+             if (state == state_last) begin state <= STATE_IDLE; active <= 0; end
+         end
++`endif
+     end
+ 
+     // command + address output
+@@ -215,9 +268,17 @@ module sdram_burst #(
+         if (state == STATE_START) SDRAM_BA <= (mode == MODE_NORMAL) ? a_bank(cur) : 2'b00;
+ 
+         dq_oe <= 1'b0;
++`ifdef MISTER_DE25
++        dq_out <= wdata;   // every clock, without an enable: the pin's own register
++`endif
+         casex ({active, we, mode, state})
+             {2'bXX, MODE_NORMAL, STATE_START}: {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= active ? CMD_ACTIVE : CMD_AUTO_REFRESH;
++`ifdef MISTER_DE25
++            {2'b11, MODE_NORMAL, STATE_CONT }: begin {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= CMD_WRITE; dq_oe <= 1'b1; end
++            {2'bXX, MODE_RESET,  STATE_START}: {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= (rst <= 5'd12 && rst >= 5'd3) ? CMD_AUTO_REFRESH : CMD_NOP;
++`else
+             {2'b11, MODE_NORMAL, STATE_CONT }: begin {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= CMD_WRITE; dq_out <= wdata; dq_oe <= 1'b1; end
++`endif
+             {2'b10, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= CMD_READ;
+             {2'bXX, MODE_LDM,    STATE_START}: {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= CMD_LOAD_MODE;
+             {2'bXX, MODE_PRE,    STATE_START}: {SDRAM_nRAS,SDRAM_nCAS,SDRAM_nWE} <= CMD_PRECHARGE;
+@@ -240,6 +301,9 @@ module sdram_burst #(
+         else SDRAM_A <= 0;
+     end
+ 
++`ifdef MISTER_DE25
++    de25_sdram_clk sdram_clk_pin (.clk(clk_pin), .SDRAM_CLK(SDRAM_CLK));
++`else
+     // DDR clock-forward to the SDRAM_CLK pin (same cell as rtl/sdram.sv). The standalone TB
+     // supplies a Verilator stub for altddio_out.
+     altddio_out #(
+@@ -250,4 +314,5 @@ module sdram_burst #(
+         .datain_h(1'b0), .datain_l(1'b1), .outclock(clk), .dataout(SDRAM_CLK),
+         .aclr(1'b0), .aset(1'b0), .oe(1'b1), .outclocken(1'b1), .sclr(1'b0), .sset(1'b0)
+     );
++`endif
+ endmodule

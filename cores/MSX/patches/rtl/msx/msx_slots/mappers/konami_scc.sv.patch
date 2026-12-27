@@ -1,0 +1,37 @@
+diff --git a/rtl/msx/msx_slots/mappers/konami_scc.sv b/rtl/msx/msx_slots/mappers/konami_scc.sv
+index b17329a74c570953b575bf0c0dcd49ce6a994cc4..cc65701881550df6001680dcc988ad23392bdc93 100644
+--- a/rtl/msx/msx_slots/mappers/konami_scc.sv
++++ b/rtl/msx/msx_slots/mappers/konami_scc.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_konami_scc (
+    cpu_bus_if.device_mp     cpu_bus,        // Interface for CPU communication
+    output MSX::mapper_out_t out,            // Mapper output, merged in mappers.sv
+@@ -32,6 +35,10 @@ module mapper_konami_scc (
+ 
+     // SCC+ (openMSX MSXSCCPlusCart) maps 4000-BFFF. The SCC ROM type (RomKonamiSCC) mirrors
+     // 4000-7FFF in C000-FFFF and 8000-BFFF in 0000-3FFF: the bank follows addr[14:13].
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [26:0] ram_addr;
++`endif
+     assign mapped = (!sccType || cpu_bus.addr[15] ^ cpu_bus.addr[14]) && (ram_addr < {2'b0, block_info.rom_size});
+ 
+ 
+@@ -109,7 +116,11 @@ module mapper_konami_scc (
+     wire  [7:0] bank_base = sccType ? {4'b0, bank_reg[3:0]} : bank_rom[7:0];
+ 
+     // Generate RAM address based on bank and lower address bits
++`ifdef MISTER_DE25
++    assign ram_addr = {6'b0, bank_base, cpu_bus.addr[12:0]};
++`else
+     wire [26:0] ram_addr = {6'b0, bank_base, cpu_bus.addr[12:0]};
++`endif
+ 
+     // As openMSX MSXSCCPlusCart: memory is readable in every segment, the RAM mode controls
+     // writes only. A write in a RAM segment goes to the RAM, not to the SCC or a bank register.

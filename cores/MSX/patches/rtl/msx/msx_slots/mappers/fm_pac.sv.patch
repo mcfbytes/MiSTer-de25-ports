@@ -1,0 +1,26 @@
+diff --git a/rtl/msx/msx_slots/mappers/fm_pac.sv b/rtl/msx/msx_slots/mappers/fm_pac.sv
+index 513923f1d72ca7029e022cfc13f2afa8a847e1dc..e578056e8b8094a0aee722a84cdb5ded7d8ea868 100644
+--- a/rtl/msx/msx_slots/mappers/fm_pac.sv
++++ b/rtl/msx/msx_slots/mappers/fm_pac.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_fm_pac (
+     cpu_bus_if.device_mp    cpu_bus,       // Interface for CPU communication
+     input  MSX::block_info_t block_info,    // Active block (slot layout entry)
+@@ -41,7 +44,11 @@ module mapper_fm_pac (
+     end
+ 
+     // Main control logic
++`ifdef MISTER_DE25
++    always @(posedge cpu_bus.clk) begin // not always_ff: an initial block writes here too
++`else
+     always_ff @(posedge cpu_bus.clk) begin
++`endif
+         if (cpu_bus.reset) begin
+             // Reset states
+             enable  <= '{default: 8'b0};

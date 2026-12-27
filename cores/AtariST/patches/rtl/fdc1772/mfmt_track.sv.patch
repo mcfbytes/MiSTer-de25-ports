@@ -1,0 +1,26 @@
+diff --git a/rtl/fdc1772/mfmt_track.sv b/rtl/fdc1772/mfmt_track.sv
+index e70112cc3840bb412c868018032bd361bfbe1986..0d8854000feda7c5744314f29d024d2acb1b8317 100644
+--- a/rtl/fdc1772/mfmt_track.sv
++++ b/rtl/fdc1772/mfmt_track.sv
+@@ -14,6 +14,9 @@ module mfmt_track #(
+ )(
+ 	input             clk,
+ 	input             reset,
++`ifdef MISTER_DE25
++	input             sd_free,   // nobody else has the image link
++`endif
+ 
+ 	input             enable,
+ 	input       [6:0] cyl,
+@@ -104,7 +107,11 @@ always @(posedge clk) begin
+ 	end
+ 	else case (lstate)
+ 	L_IDLE:
++`ifdef MISTER_DE25
++		if (enable && !key_match && sd_free) begin
++`else
+ 		if (enable && !key_match) begin
++`endif
+ 			key_cyl <= cyl;
+ 			key_head <= head;
+ 			key_drive <= drive;

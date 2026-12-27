@@ -1,0 +1,58 @@
+diff --git a/rtl/fourway.sv b/rtl/fourway.sv
+index 6ad19bb313947a179f32d4964f1886d4e89e292a..419f637ea10f96ea0aac2a0b7d520b38fe83deb5 100644
+--- a/rtl/fourway.sv
++++ b/rtl/fourway.sv
+@@ -108,6 +108,9 @@ pad_io pad1
+ (
+ 	.clk(clk),
+ 	.reset(reset),
++`ifdef MISTER_DE25
++	.SMS(1'b0), .GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0), .MOUSE_EN(1'b0), .MOUSE_FLIPY(1'b0), .MOUSE(25'd0),
++`endif
+ 
+ 	.MODE(MODE),
+ 
+@@ -150,6 +153,9 @@ pad_io pad2
+ 	.P_Z(P2_Z),
+ 
+ 	.port_out(player_out[1]),
++`ifdef MISTER_DE25
++	.SMS(1'b0), .GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0), .MOUSE_EN(1'b0), .MOUSE_FLIPY(1'b0), .MOUSE(25'd0),
++`endif
+ 	.port_in(port1_in),
+ 	.port_dir(player_dir[1])
+ );
+@@ -175,6 +181,9 @@ pad_io pad3
+ 	.P_Z(P3_Z),
+ 
+ 	.port_out(player_out[2]),
++`ifdef MISTER_DE25
++	.SMS(1'b0), .GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0), .MOUSE_EN(1'b0), .MOUSE_FLIPY(1'b0), .MOUSE(25'd0),
++`endif
+ 	.port_in(port1_in),
+ 	.port_dir(player_dir[2])
+ );
+@@ -200,14 +209,23 @@ pad_io pad4
+ 	.P_Z(P4_Z),
+ 
+ 	.port_out(player_out[3]),
++`ifdef MISTER_DE25
++	.SMS(1'b0), .GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0), .MOUSE_EN(1'b0), .MOUSE_FLIPY(1'b0), .MOUSE(25'd0),
++`endif
+ 	.port_in(port1_in),
+ 	.port_dir(player_dir[3])
+ );
+ 
+ assign port2_out = port2_dir | port2_in;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg [2:0] n;
++`endif
+ assign port1_out = n[2] ? 7'h7C : player_out[n[1:0]];
+ 
++`ifndef MISTER_DE25
+ reg [2:0] n;
++`endif
+ always @(posedge clk) if(!port2_out[1:0]) n <= port2_out[6:4];
+ 
+ always_comb begin

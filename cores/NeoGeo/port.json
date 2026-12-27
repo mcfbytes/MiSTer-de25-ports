@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/NeoGeo_MiSTer",
+  "commit": "ffaab14cd6cc8683bcf88b710cb7d52934f0ec68"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "f65c9ed17868ad6aae0dd00f393bb56ac674d3df"
+}

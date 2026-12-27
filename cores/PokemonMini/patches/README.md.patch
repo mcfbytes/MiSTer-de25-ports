@@ -1,0 +1,18 @@
+diff --git a/README.md b/README.md
+index 5cee6004aca958a27f481da3af04f430a9e015e1..3b4b9a8dea57b195f6b62804599ab16bbda736fc 100644
+--- a/README.md
++++ b/README.md
+@@ -21,6 +21,13 @@ The core currently uses 4 framebuffers to do qudruple buffering, and refreshes t
+ 
+ Commercial games take advantage of the LCD response time to create the illusion of additional shades by flickering an alternating grid of pixels. To support these additional shades, there is a 'Frame Blend' option for blending 4 frames to recreate this effect. Some homebrew go a step further, being able to produce 6 shades instead of the 3 shades that commercial games can produce. The core does not handle these as well, and further investigation in PokemonMini's LCD screen behavior would be needed to reproduce these effects more accurately.
+ 
++# DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported and simulated, built once with timing met, not run on a board.** The core's own DE10-Nano source text is unchanged, but `sys/` is the DE25 framework's newer copy, so a DE10-Nano build from this branch is not identical to upstream's (`de25/NOTES.md`, "The DE10 revision").
++
++- Quartus Prime Pro 26.3 project: `PokemonMini_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, risks, the checks that ran and those still owed, and the board test plan: `de25/NOTES.md`.
++- The cartridge is in the board's own SDRAM; no module is needed. All menu options are kept.
++- The 32 kHz clock is exact and none of its ticks or interrupts are lost, so timers can differ from the DE10-Nano core.
++
+ # Missing Features
+ - IR functionality is not implemented.
+ 

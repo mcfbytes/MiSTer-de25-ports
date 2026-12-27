@@ -1,0 +1,53 @@
+diff --git a/rtl/midi_port.sv b/rtl/midi_port.sv
+index bae7be8ab8c73a1537dba8d1c8701f19f4667a67..f6e024afb1236518795cd8bfae45f8e6bc534c63 100644
+--- a/rtl/midi_port.sv
++++ b/rtl/midi_port.sv
+@@ -87,6 +87,8 @@ module midi_port #(
+     wire        mt32_mute = avail_s[1] &  mt32_disable;
+     wire        mt32_use  = avail_s[1] & ~mt32_disable;
+ 
++`ifdef MISTER_DE25
++`ifdef MSX_DE25_USER_PORT
+     mt32pi mt32pi (
+         .CLK_AUDIO(CLK_AUDIO),
+         .CLK_VIDEO(clk),
+@@ -112,6 +114,39 @@ module midi_port #(
+         .mt32_lcd_pix(lcd_pix),
+         .mt32_lcd_update(pi_lcd_update)
+     );
++`else
++    // no user port on this board: what a missing Pi gives
++    assign mt32_out = 7'h7F;
++    assign {i2s_l, i2s_r, pi_mode, pi_rom, pi_sf} = '0;
++    assign {pi_available, pi_newmode, pi_lcd_update, lcd_en, lcd_pix} = '0;
++`endif
++`else
++    mt32pi mt32pi (
++        .CLK_AUDIO(CLK_AUDIO),
++        .CLK_VIDEO(clk),
++        .CE_PIXEL(ce_rise),
++        .VGA_VS(video_in.VS),
++        .VGA_DE(~(video_in.hblank | video_in.vblank)),
++        .USER_IN(port_mt32 ? USER_IN : 7'h7F),
++        .USER_OUT(mt32_out),
++        .reset(rst_a[1]),
++        .midi_tx(midi_tx | mt32_mute),
++        .midi_rx(),
++        .mt32_i2s_r(i2s_r),
++        .mt32_i2s_l(i2s_l),
++        .mt32_available(pi_available),
++        .mt32_mode_req(mt32_mode_req),
++        .mt32_rom_req(mt32_rom_req),
++        .mt32_sf_req({5'd0, mt32_sf_req}),
++        .mt32_mode(pi_mode),
++        .mt32_rom(pi_rom),
++        .mt32_sf(pi_sf),
++        .mt32_newmode(pi_newmode),
++        .mt32_lcd_en(lcd_en),
++        .mt32_lcd_pix(lcd_pix),
++        .mt32_lcd_update(pi_lcd_update)
++    );
++`endif
+ 
+     // ---------------------------------------------------------------- lines
+     assign UART_TXD = midi_tx | (hps_midi & mt32_use);

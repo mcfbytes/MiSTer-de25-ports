@@ -1,0 +1,40 @@
+diff --git a/rtl/tape_overlay.sv b/rtl/tape_overlay.sv
+index 48bd446d833b2eb3a400901dec82984a6e5369a2..60613da8807e187bb72dfdcc91af8dbcf796c076 100644
+--- a/rtl/tape_overlay.sv
++++ b/rtl/tape_overlay.sv
+@@ -66,7 +66,11 @@ module svi_tape_hint (
+     ftype = 0; run_done = 0; old_tog = 0;
+   end
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk) begin   // the initial block writes these registers too
++`else
+   always_ff @(posedge clk) begin
++`endif
+     if (dl_start) begin
+       run55 <= 0; nblk <= 0; blk1 <= 0; blk2 <= 0; hcnt <= 0; hdr_on <= 0; hdr_ok <= 0;
+       ftype <= 0; run_done <= 0;
+@@ -192,7 +196,11 @@ module svi_tape_status (
+     thresh = 0; fill = 0; computing = 0; was_busy = 0; req = 0; status = 0; ack_sync = 0;
+   end
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk) begin   // the initial block writes these registers too
++`else
+   always_ff @(posedge clk) begin
++`endif
+     ack_sync <= {ack_sync[0], ack};
+ 
+     // Total: ticks of the image as the player will send it.
+@@ -263,7 +271,11 @@ module svi_tape_overlay #(
+   end
+ 
+   // Measure the active picture each frame (256x192, or larger with the border).
++`ifdef MISTER_DE25
++  always @(posedge clk) begin   // the initial block writes these registers too
++`else
+   always_ff @(posedge clk) begin
++`endif
+     req_sync <= {req_sync[0], req};
+     if (req_sync[1] != ack) begin shown <= status; ack <= req_sync[1]; end
+     if (ce_pix) begin

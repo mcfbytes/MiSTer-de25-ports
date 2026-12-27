@@ -1,0 +1,270 @@
+diff --git a/PC8801SR.sv b/PC8801SR.sv
+index 3720708a05acca1b64b84e62c5e244abc12b84c4..74f6360194675e7ede92e158215fb5191523ad5b 100644
+--- a/PC8801SR.sv
++++ b/PC8801SR.sv
+@@ -22,6 +22,18 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [63:0] status;
++wire  [3:0] dsk_rd, dsk_wr;
++wire        disk_led;
++reg         en400p = 0;
++wire        ldr_ack;
++reg         ldr_wr = 0;
++reg         ldr_done = 0;
++reg         ldr_jisyo = 0;
++wire  [2:0] scale, sl;
++`endif
+ ///////// Default values for ports not used in this core /////////
+ 
+ assign {UART_RTS, UART_DTR} = 0;
+@@ -50,7 +62,11 @@ wire [1:0] ar = status[2:1];
+ 
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"PC8801;", `SYS_LW_CAPS ";",
++`else
+ 	"PC8801;;",
++`endif
+ 	"-;",
+ 	"S0,D88,FDD0;",
+ 	"S1,D88,FDD1;",
+@@ -81,7 +97,9 @@ parameter CONF_STR = {
+ 	"P2OK,Input,Joypad,Mouse;",
+ 	"P2ON,Keyboard layout,JP,US;",
+ 	"P2O[34],Arrow keys,Cursor,Numpad 8/2/4/6;",
++`ifndef MISTER_DE25   // no user port
+ 	"P2O[33:32],SNAC,Off,Keyboard;",
++`endif
+ 	"P2-;",
+ 	"P2OA,Basic mode,Basic,Terminal;",
+ 	"P2OB,Cols,80,40;",
+@@ -106,6 +124,34 @@ parameter CONF_STR = {
+ 
+ /////////////////  CLOCKS  ////////////////////////
+ 
++`ifdef MISTER_DE25
++wire clk_ram, clk_sys;
++wire clk_sdram;   // clk_ram's frequency at SDRAM_CLK's phase (de25/core_mhz)
++wire pll_locked;
++
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_ram),
++	.outclk_1(clk_sys),
++	.outclk_2(clk_sdram),
++	.locked(pll_locked)
++);
++
++de25_sdram_clk sdramclk
++(
++	.clk(clk_sdram),
++	.SDRAM_CLK(SDRAM_CLK)
++);
++
++// the machine takes the lock as an asynchronous reset: its end is on clk_ram here
++reg [1:0] lock_s = 0;
++always @(posedge clk_ram or negedge pll_locked) begin
++	if(~pll_locked) lock_s <= 0;
++	else            lock_s <= {lock_s[0], 1'b1};
++end
++`else
+ wire clk_ram, clk_sys, clk_emu;
+ wire pll_locked;
+ 
+@@ -143,10 +189,13 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire [15:0] joystick_0, joystick_1;
+@@ -175,8 +224,10 @@ wire  [31:0] sd_lba;
+ wire   [4:0] sd_rd;
+ wire   [4:0] sd_wr;
+ // The disk requests and acknowledges, on the core side of cmt_arb.
++`ifndef MISTER_DE25
+ wire   [3:0] dsk_rd;
+ wire   [3:0] dsk_wr;
++`endif
+ wire   [3:0] dsk_ack;
+ // The tape image's SD requests (slot 4), before and after cmt_arb.
+ wire  [31:0] cmt_lba, cmt_host_lba;
+@@ -192,7 +243,12 @@ wire  [7:0] sd_buff_dout;
+ wire  [7:0] sd_buff_din;
+ wire        sd_buff_wr;
+ wire  [4:0] img_mounted;
++`ifdef MISTER_DE25
++wire        img_ro;   // hps_io has one, for the slot in img_mounted; upstream leaves bits 3 to 1 open
++wire  [3:0] img_readonly = {3'b000, img_ro};
++`else
+ wire  [3:0] img_readonly;
++`endif
+ wire [63:0] img_size;
+ 
+ wire [65:0] ps2_key;
+@@ -223,7 +279,11 @@ hps_io #(.CONF_STR(CONF_STR), .PS2DIV(600), .PS2WE(1), .VDNUM(5)) hps_io
+ 	.info(cmt_info),
+  
+ 	.img_mounted(img_mounted),
++`ifdef MISTER_DE25
++	.img_readonly(img_ro),
++`else
+ 	.img_readonly(img_readonly),
++`endif
+ 	.img_size(img_size),
+ 
+ 	.gamma_bus(gamma_bus),
+@@ -272,7 +332,11 @@ wire	MTSAVE	=1;
+ wire [1:0]FDsync=status[16:15];
+ wire	cInDev	=status[20];
+ wire	cKbUS	=status[23];
++`ifdef MISTER_DE25
++wire cSnacKb = 1'b0;   // no user port, and a saved setting must not take the PS/2 keyboard's place
++`else
+ wire	cSnacKb	=status[33:32]==2'd1;
++`endif
+ // USER_IO[0] is let go, so that a keyboard on the SNAC is not held low while SNAC is Off
+ assign USER_OUT = {6'b0, 1'b1};
+ wire [1:0]cSB	=status[22:21];
+@@ -281,7 +345,9 @@ wire [1:0]cVtiming=status[25:24];
+ assign CLK_VIDEO = clk_ram;
+ assign AUDIO_S = 1;
+ 
++`ifndef MISTER_DE25
+ wire disk_led;
++`endif
+ 
+ wire [7:0] red, green, blue;
+ 
+@@ -345,6 +411,22 @@ wire tape_on  = tape_sel;
+ wire tape_run = tape_on & tape_motor;
+ 
+ wire tape_level;
++`ifdef MISTER_DE25
++`ifndef PC88_TAPE_ADC   // until the framework reads this board's ADC (de25/NOTES.md, "Tape input")
++assign tape_level = 1'b0;
++assign ADC_BUS = 'Z;
++`else
++ltc2308_tape #(.CLK_RATE(CLK_SYS_HZ)) tape_adc
++(
++	.reset(1'b0),
++	.clk(clk_sys),
++
++	.ADC_BUS(ADC_BUS),
++
++	.dout(tape_level)
++);
++`endif
++`else
+ ltc2308_tape #(.CLK_RATE(CLK_SYS_HZ)) tape_adc
+ (
+ 	.reset(1'b0),
+@@ -354,6 +436,7 @@ ltc2308_tape #(.CLK_RATE(CLK_SYS_HZ)) tape_adc
+ 
+ 	.dout(tape_level)
+ );
++`endif
+ 
+ wire tape_rxd, tape_mark, tape_space;
+ cmt_demod #(.CLK_HZ(CLK_SYS_HZ)) tape_demod
+@@ -634,8 +717,13 @@ PC88MiSTer PC88_top
+ (
+ 	.clk21m(clk_sys),
+ 	.rclk(clk_ram),
++`ifdef MISTER_DE25
++	.emuclk(1'b0),       // nothing reads it
++	.plllocked(lock_s[1]),
++`else
+ 	.emuclk(clk_emu),
+ 	.plllocked(pll_locked),
++`endif
+ 	
+ 	.sysrtc(sysrtc),
+ 
+@@ -712,6 +800,9 @@ PC88MiSTer PC88_top
+ 	.cmt_mode(cmt_mode),
+ 	.pCOM_RxD(cmt_rxd),
+ 	.pCOM_TxD(cmt_txd_8251),
++`ifdef MISTER_DE25
++	.pCOM_CTS(1'b0),      // left open upstream, which reads as 0
++`endif
+ 
+ 	.pSnacKbEn(cSnacKb),
+ 	.pSnacKbRxd(USER_IN[0]),
+@@ -719,10 +810,14 @@ PC88MiSTer PC88_top
+ 	.rstn(reset_n & ~reset)
+ );
+ 
++`ifdef MISTER_DE25
++reg ldr_end = 0;
++`else
+ wire ldr_ack;
+ reg ldr_wr = 0;
+ reg ldr_end = 0;
+ reg ldr_done = 0;
++`endif
+ wire ldr_idx0 = (ioctl_index == 16'h0000);	// boot.rom, or FC0 in CONF_STR
+ wire ldr_idx1 = (ioctl_index[5:0] == 6'd1);	// FC1 in CONF_STR
+ wire ldr_in1 = ~|ioctl_addr[24:19];	// within the 512KB of the dictionary
+@@ -732,7 +827,9 @@ wire ldr_in1 = ~|ioctl_addr[24:19];	// within the 512KB of the dictionary
+ // before FC0 in CONF_STR: Main sends them in that order and ldr_done is set
+ // at the end of the first index 0 download. A file chosen while the core runs
+ // comes after ldr_done and is not taken until the core is loaded again.
++`ifndef MISTER_DE25
+ reg ldr_jisyo = 0;
++`endif
+ reg jisyo_last = 0;
+ reg jisyo_over = 0;
+ always @(posedge clk_sys) begin
+@@ -773,6 +870,7 @@ end
+ //////////////////   SD LED   ///////////////////
+ // reg sd_act;
+ 
++`ifndef MISTER_DE25   // drives nothing
+ always @(posedge clk_sys) begin
+ 	reg old_mosi, old_miso;
+ 	integer timeout = 0;
+@@ -788,12 +886,15 @@ always @(posedge clk_sys) begin
+ 
+ 	if((old_mosi ^ SD_MOSI) || (old_miso ^ SD_MISO)) timeout <= 0;
+ end
++`endif
+ 
+ ////////////////////////////  VIDEO  ////////////////////////////////////
+ 
+ 
+ assign VGA_SL = sl[1:0];
++`ifndef MISTER_DE25
+ reg en400p = 0;
++`endif
+ always @(posedge CLK_VIDEO) en400p <= (HDMI_HEIGHT == 1080 &&  !scale);
+ 
+ wire vga_de;
+@@ -810,8 +911,13 @@ video_freak video_freak
+ );
+ 
+ 
++`ifdef MISTER_DE25
++assign scale = status[19:17];
++assign sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] scale = status[19:17];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`endif
+ 
+ // wire freeze = 0;
+ wire freeze_sync;

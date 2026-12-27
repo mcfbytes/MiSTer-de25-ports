@@ -1,0 +1,49 @@
+diff --git a/rtl/Cassette_Write.sv b/rtl/Cassette_Write.sv
+index bfeea4702c2a017fa28f985a98d84f2edd08c133..83cc9811f861be94a890b5bf9df227ebaa21f0e2 100644
+--- a/rtl/Cassette_Write.sv
++++ b/rtl/Cassette_Write.sv
+@@ -68,7 +68,11 @@ module Cassette_Write(
+ 	input				img_readonly, 	// mounted as read only. valid only for active bit in img_mounted
+ 	input 		[63:0] 	img_size,    	// size of image in bytes.
+ 
++`ifdef MISTER_DE25
++	output reg	[31:0] 	sd_lba,
++`else
+ 	output		[31:0] 	sd_lba,
++`endif
+ 	output		[5:0]	sd_blk_cnt,		// number of blocks-1, total size ((sd_blk_cnt+1)*(1<<(BLKSZ+7))) must be <= 16384!
+ 	output reg			sd_rd,
+ 	output reg  		sd_wr,
+@@ -156,10 +160,19 @@ reg 	[7:0]	protocol_data_count;
+ reg				gap;
+ 
+ //	Buffer interface
++`ifdef MISTER_DE25
++reg 	[8:0]	buf_address;
++reg		[7:0]	buf_data_in;
++`else
+ wire 	[8:0]	buf_address;
+ wire	[7:0]	buf_data_in;
++`endif
+ wire	[7:0]	buf_data_out;
++`ifdef MISTER_DE25
++reg				buf_write;
++`else
+ wire			buf_write;
++`endif
+ 
+ //	State Mach states
+ localparam 		st_beg0 = 			4'd0;
+@@ -495,6 +508,7 @@ cass_dpram cas_wr_buff
+ endmodule
+ 
+ 
++`ifndef MISTER_DE25   // de25/rtl/coco_ram_a5.sv has it: two always_ff write one array here
+ module cass_dpram
+ (
+ 	input	    	 	clock,
+@@ -531,3 +545,4 @@ always_ff@(posedge clock) begin
+ end
+ 
+ endmodule
++`endif

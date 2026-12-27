@@ -1,0 +1,17 @@
+diff --git a/rtl/VM1/vm1_qbus_se.sv b/rtl/VM1/vm1_qbus_se.sv
+index 217724f48bd405a4d47351b1293a44de5695daa9..8f0038decf9f0086deece47b37624ab3b34ff93a 100644
+--- a/rtl/VM1/vm1_qbus_se.sv
++++ b/rtl/VM1/vm1_qbus_se.sv
+@@ -2000,6 +2000,7 @@ endmodule
+ //
+ // Register file, RAM implementation
+ //
++`ifndef MISTER_DE25   // not used, and vm1_aram assigns q_b in two always_ff blocks
+ module vm1_reg_ram
+ (
+ 	input				clk,  		//
+@@ -2099,3 +2100,4 @@ always_ff@(posedge clock) begin
+ end
+ 
+ endmodule
++`endif

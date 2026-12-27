@@ -1,0 +1,68 @@
+diff --git a/rtl/KFPC-XT/HDL/Chipset.sv b/rtl/KFPC-XT/HDL/Chipset.sv
+index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..2cb157e10b1991d57d99f67af1aca9960c34593c 100644
+--- a/rtl/KFPC-XT/HDL/Chipset.sv
++++ b/rtl/KFPC-XT/HDL/Chipset.sv
+@@ -29,6 +29,9 @@ module CHIPSET #(
+         // VGA
+         output  logic           std_hsyncwidth,
+         input   logic           clk_video,
++`ifdef MISTER_DE25
++        input   logic           clk_ram,        // twice clock, edges aligned: the video memories
++`endif
+         output  logic           de_o,
+         output  logic   [5:0]   VGA_R,
+         output  logic   [5:0]   VGA_G,
+@@ -154,7 +157,11 @@ module CHIPSET #(
+         output  logic   [1:0]   sdram_ba,
+         input   logic   [15:0]  sdram_dq_in,
+         output  logic   [15:0]  sdram_dq_out,
++`ifdef MISTER_DE25
++        output  logic   [15:0]  sdram_dq_io,    // one enable per pin
++`else
+         output  logic           sdram_dq_io,
++`endif
+         output  logic           sdram_ldqm,
+         output  logic           sdram_udqm,
+         // EMS
+@@ -231,6 +238,9 @@ module CHIPSET #(
+     logic   [7:0]   internal_data_bus;
+     logic   [7:0]   internal_data_bus_ext;
+     logic   [7:0]   internal_data_bus_chipset;
++`ifdef MISTER_DE25
++    logic   [7:0]   internal_data_bus_vga;
++`endif
+     logic   [7:0]   internal_data_bus_ram;
+     logic   [15:0]  internal_data_bus_ram_word;
+     logic           data_bus_out_from_chipset;
+@@ -405,6 +415,9 @@ module CHIPSET #(
+         .splashscreen                       (splashscreen),
+         .std_hsyncwidth                     (std_hsyncwidth),
+         .clk_video                        (clk_video),
++`ifdef MISTER_DE25
++        .clk_ram                            (clk_ram),
++`endif
+         .de_o                               (de_o),
+         .VGA_R                              (VGA_R),
+         .VGA_G                              (VGA_G),
+@@ -418,6 +431,9 @@ module CHIPSET #(
+ 	    .latch_address                      (latch_address),
+         .internal_data_bus                  (internal_data_bus),
+         .data_bus_out                       (internal_data_bus_chipset),
++`ifdef MISTER_DE25
++        .data_bus_out_vga                   (internal_data_bus_vga),
++`endif
+         .data_bus_out_from_chipset          (data_bus_out_from_chipset),
+         .interrupt_request                  (interrupt_request),
+         .io_read_n                          (io_read_n),
+@@ -595,7 +611,11 @@ module CHIPSET #(
+     begin
+         if (data_bus_out_from_chipset)
+         begin
++`ifdef MISTER_DE25
++            internal_data_bus_ext = internal_data_bus_chipset | internal_data_bus_vga;
++`else
+             internal_data_bus_ext = internal_data_bus_chipset;
++`endif
+             data_bus_direction    = 1'b0;
+         end
+         else if ((~ram_address_select_n) && (~memory_read_n))

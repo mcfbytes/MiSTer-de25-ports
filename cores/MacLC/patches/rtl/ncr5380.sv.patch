@@ -1,0 +1,255 @@
+diff --git a/rtl/ncr5380.sv b/rtl/ncr5380.sv
+index 899c63261f815ae4b51f35a3e1f3a550dbb09e7c..962df873ba7fb71a6d7817b5021b9d8299c8f197 100644
+--- a/rtl/ncr5380.sv
++++ b/rtl/ncr5380.sv
+@@ -43,6 +43,9 @@
+ `define TCR_A_IO        0
+ 
+ module ncr5380
++`ifdef MISTER_DE25
++#(parameter DEVS = 2)   // the port list uses it
++`endif
+ (
+ 	input    		clk,
+ 	input 	     	reset,
+@@ -70,7 +73,11 @@ module ncr5380
+ 	input  [DEVS-1:0] img_mounted,
+ 	input      [31:0] img_size,
+ 	
++`ifdef MISTER_DE25
++	output     [31:0] io_lba[DEVS],   // driven by the targets' ports
++`else
+ 	output reg [31:0] io_lba[DEVS],
++`endif
+ 	output [DEVS-1:0] io_rd,
+ 	output [DEVS-1:0] io_wr,
+ 	input  [DEVS-1:0] io_ack,
+@@ -162,7 +169,47 @@ module ncr5380
+ 	output      [31:0] dbg_cda4,
+ 	output      [31:0] dbg_cdur
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire [7:0] scsi_bus_data;
++wire [7:0] cur_data;
++wire [15:0] cur_data_pair;
++wire [7:0] icr_read;
++wire bsr_pmatch;
++wire [7:0] bsr;
++wire scsi_bsy;
++wire icr_aip;
++wire icr_la;
++wire scsi_sel;
++wire scsi_rst;
++wire scsi_ack;
++wire scsi_atn;
++reg scsi_cd, scsi_io, scsi_msg, scsi_req;
++reg scsi_req_bus;
++wire [DEVS-1:0] target_bsy;
++wire [DEVS-1:0] target_msg;
++wire [DEVS-1:0] target_io;
++wire [DEVS-1:0] target_cd;
++wire [DEVS-1:0] target_req;
++wire [DEVS-1:0] target_req_bus;
++wire [7:0] target_dout[DEVS];
++wire [15:0] target_dout_pair[DEVS];
++wire [15:0] target_dout_pair_next[DEVS];
++reg [15:0] din_pair;
++reg [15:0] din_pair_next;
++wire cd_bsy;
++wire cd_msg;
++wire cd_io;
++wire cd_cd;
++wire cd_req;
++wire cd_req_bus;
++wire [7:0] cd_dout;
++wire [15:0] cd_dout_pair;
++wire [15:0] cd_dout_pair_next;
++`endif
++`ifndef MISTER_DE25
+ 	parameter DEVS = 2;
++`endif
+ 	// Read-prefetch ring depth for the CD target. 3 => 8 sectors / 4KB = two
+ 	// 2048-byte CD blocks buffered. Kept smaller than the disks' RING_LOG=5:
+ 	// the sector-buffer M10K budget is nearly full (scsi.v RING_LOG notes) and
+@@ -387,15 +434,34 @@ module ncr5380
+ 	 */
+ 	wire       out_en = icr[`ICR_A_DATA] | mr[`MR_ARB];
+ 	wire [7:0] dma_write_data = (dma_ack_holdoff == 3'd1 && dma_word_latched) ? dma_write_low_byte : dout;
++`ifdef MISTER_DE25
++	assign scsi_bus_data = (out_en ? dma_write_data : 8'h00) | din;
++`else
+ 	wire [7:0] scsi_bus_data = (out_en ? dma_write_data : 8'h00) | din;
++`endif
+ 	/* Host-read face: registered copies (see the PDMA pipeline block above).
+ 	 * cur_data's CDR/IDR consumers are VPA-paced (microsecond-stable values);
+ 	 * the DACK byte leg and cur_data_pair are DREQ-gated — both tolerate the
+ 	 * one-cycle lag by the invariant argued there. */
++`ifdef MISTER_DE25
++	assign cur_data = host_bus_r;
++	assign cur_data_pair = out_en ? { dout, dout } : (dma_suppress_ack_latched ? dma_second_word_data : din_pair_r);
++`else
+ 	wire [7:0] cur_data = host_bus_r;
+ 	wire [15:0] cur_data_pair = out_en ? { dout, dout } : (dma_suppress_ack_latched ? dma_second_word_data : din_pair_r);
++`endif
+ 
+ 	/* ICR read wires */
++`ifdef MISTER_DE25
++	assign icr_read = { icr[`ICR_A_RST],
++	                        icr_aip,
++	                        icr_la,
++	                        icr[`ICR_A_ACK],
++	                        icr[`ICR_A_BSY],
++	                        icr[`ICR_A_SEL],
++	                        icr[`ICR_A_ATN],
++	                        icr[`ICR_A_DATA] };
++`else
+ 	wire [7:0] icr_read = { icr[`ICR_A_RST],
+ 	                        icr_aip,
+ 	                        icr_la,
+@@ -404,6 +470,7 @@ module ncr5380
+ 	                        icr[`ICR_A_SEL],
+ 	                        icr[`ICR_A_ATN],
+ 	                        icr[`ICR_A_DATA] };
++`endif
+ 
+ 	/* ICR write */
+ 	always@(posedge clk or posedge reset) begin
+@@ -579,18 +646,37 @@ module ncr5380
+ 	wire bsr_dmarq = scsi_req_bus & dma_en;
+ 	wire bsr_perr = 1'b0;	/* We don't do parity */
+ 	wire bsr_irq = irq_latch;
++`ifdef MISTER_DE25
++	assign bsr_pmatch = tcr[`TCR_A_MSG] == scsi_msg &&
++	         tcr[`TCR_A_CD ] == scsi_cd  &&
++	         tcr[`TCR_A_IO ] == scsi_io;
++`else
+ 	wire bsr_pmatch = 
+ 	         tcr[`TCR_A_MSG] == scsi_msg &&
+ 	         tcr[`TCR_A_CD ] == scsi_cd  &&
+ 	         tcr[`TCR_A_IO ] == scsi_io;
++`endif
+ 
+ 	wire bsr_berr = 1'b0;	/* XXX ? Does MacOS use this ? */
++`ifdef MISTER_DE25
++	assign bsr = { bsr_eodma, bsr_dmarq, bsr_perr, bsr_irq,
++	                   bsr_pmatch, bsr_berr, scsi_atn, scsi_ack };
++`else
+ 	wire [7:0] bsr = { bsr_eodma, bsr_dmarq, bsr_perr, bsr_irq,
+ 	                   bsr_pmatch, bsr_berr, scsi_atn, scsi_ack };
++`endif
+ 
+    /* --- Simulated SCSI Signals --- */
+ 
+    /* BSY logic (simplified arbitration, see notes) */
++`ifdef MISTER_DE25
++	assign scsi_bsy = icr[`ICR_A_BSY] |
++	    |target_bsy |
++	    cd_bsy |
++	    //scsi2_bsy |
++	    //scsi6_bsy |
++	    mr[`MR_ARB];
++`else
+ 	wire scsi_bsy =
+ 	    icr[`ICR_A_BSY] |
+ 	    |target_bsy |
+@@ -598,22 +684,41 @@ module ncr5380
+ 	    //scsi2_bsy |
+ 	    //scsi6_bsy |
+ 	    mr[`MR_ARB];
++`endif
+ 
+ 	/* Keep AIP visible while the ROM is requesting arbitration. */
++`ifdef MISTER_DE25
++	assign icr_aip = mr[`MR_ARB];
++	assign icr_la = 0;
++`else
+ 	wire icr_aip = mr[`MR_ARB];
+ 	wire icr_la = 0;
++`endif
+ 
+ 	/* Other ORed SCSI signals */
++`ifdef MISTER_DE25
++	assign scsi_sel = icr[`ICR_A_SEL];
++	assign scsi_rst = icr[`ICR_A_RST];
++	assign scsi_ack = icr[`ICR_A_ACK] | dma_ack;
++	assign scsi_atn = icr[`ICR_A_ATN];
++`else
+ 	wire scsi_sel = icr[`ICR_A_SEL];
+ 	wire scsi_rst = icr[`ICR_A_RST];
+ 	wire scsi_ack = icr[`ICR_A_ACK] | dma_ack;
+ 	wire scsi_atn = icr[`ICR_A_ATN];
++`endif
+ 
+ 	/* Mux target signals */
++`ifndef MISTER_DE25
+ 	reg scsi_cd, scsi_io, scsi_msg, scsi_req;
+ 	reg scsi_req_bus;  // bus-visible REQ (no HPS-fetch dropouts in data phases)
++`endif
+ 
++`ifdef MISTER_DE25
++	always_comb begin
++`else
+ 	always begin
++`endif
+ 		integer i;
+ 		scsi_cd = 0;
+ 		scsi_io = 0;
+@@ -660,7 +765,9 @@ module ncr5380
+ 	wire [31:0]     target_wrstall[DEVS];  // JTAG debug: write-stall snapshot (PSCW)
+ 	wire [31:0]     target_wrfb[DEVS];     // JTAG debug: write first-beat forensics (WRFB)
+ 	wire [31:0]     target_ring[DEVS];     // read-ring bookkeeping (anchor feed)
++`ifndef MISTER_DE25
+ 	wire [DEVS-1:0] target_bsy;
++`endif
+ 
+ 	// Count SCSI bus resets (Mac asserting ICR.RST) -- the abort/retry signal.
+ 	// Resets only on the global module reset, so it survives scsi_rst.
+@@ -676,6 +783,7 @@ module ncr5380
+ 				dbg_rst_count <= dbg_rst_count + 8'd1;
+ 		end
+ 	end
++`ifndef MISTER_DE25
+ 	wire [DEVS-1:0] target_msg;
+ 	wire [DEVS-1:0] target_io;
+ 	wire [DEVS-1:0] target_cd;
+@@ -684,15 +792,19 @@ module ncr5380
+ 	wire      [7:0] target_dout[DEVS];
+ 	wire     [15:0] target_dout_pair[DEVS];
+ 	wire     [15:0] target_dout_pair_next[DEVS];
++`endif
+ 
+ 	// BlueSCSI Toolbox per-target transport wires; only index 0 (the primary
+ 	// ID-6 target, TOOLBOX_ENABLE) drives real values — others tie off to 0.
+ 	wire     [31:0] tb_lba_g[DEVS];
+ 	wire [DEVS-1:0] tb_rd_g, tb_wr_g;
+ 	wire     [15:0] tb_buff_din_g[DEVS];
++`ifndef MISTER_DE25
+ 	reg      [15:0] din_pair;
+ 	reg      [15:0] din_pair_next;
++`endif
+ 
++`ifndef MISTER_DE25
+ 	wire cd_bsy;
+ 	wire cd_msg;
+ 	wire cd_io;
+@@ -702,6 +814,7 @@ module ncr5380
+ 	wire [7:0] cd_dout;
+ 	wire [15:0] cd_dout_pair;
+ 	wire [15:0] cd_dout_pair_next;
++`endif
+ 
+ 	// CD-ROM target (SCSI ID 3, MAME maclc.cpp attaches NSCSI_CDROM_APPLE
+ 	// there). Same wedge-hardened scsi.v target as the disks, in CDROM mode:
+@@ -972,7 +1085,11 @@ module ncr5380
+ 	// (PHASE_DATA_IN=3); defaults to target 1 (the OSD-mounted disk usually
+ 	// lands on t1, so the idle snapshot is the real disk).
+ 	reg [31:0] dbg_wr_mux;
++`ifdef MISTER_DE25
++	always_comb begin : pscw_mux
++`else
+ 	always begin : pscw_mux
++`endif
+ 		integer j;
+ 		dbg_wr_mux = target_wrstall[DEVS-1];
+ 		// Route whichever target is in a DATA phase — WRITE (PHASE_DATA_IN=3) or

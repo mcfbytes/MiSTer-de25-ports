@@ -1,0 +1,16 @@
+diff --git a/rtl/keyboard.sv b/rtl/keyboard.sv
+index 1bc5514ea79b91d39ef0723c91b5e2b00484dffb..c0cb757e7e62c27819d350737fda9da2ab17c209 100644
+--- a/rtl/keyboard.sv
++++ b/rtl/keyboard.sv
+@@ -81,7 +81,11 @@ assign key_data =  (addr[0] ? keys[0] : 8'b00000000)
+ reg  input_strobe = 0;
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_reset;
++`else
+ 	reg old_reset = 0;
++`endif
+ 	old_reset <= reset;
+ 
+ 	if(~old_reset & reset) begin

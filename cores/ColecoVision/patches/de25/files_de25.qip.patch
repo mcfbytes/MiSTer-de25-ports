@@ -1,0 +1,52 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..3f9946562f363d5cd07bcfee76d74f2583e9a837 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,41 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# ColecoVision's files on the DE25-Nano, in place of files.qip. rtl/*_a5.vhd are upstream's files with small edits, made and
++# checked by tb/de25/coleco_vhdl.py. Not listed: rtl/bram.vhd (ram_a5 instead), rtl/pll*, rtl/sdram.sv, T80s.vhd (unused).
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/ram_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/T80_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/T80pa_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/sn76489_audio_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/ym2149_audio_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_pattern.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_sprite.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_clk_gen.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_col_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_col_mux.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_cpuio.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vdp18_ctrl_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vdp18_hor_vert_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/vdp18/vdp18_addr_mux.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vdp18_core_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cv_addr_dec.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/cv_ctrl_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cv_bus_mux.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cv_clock.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/cv_por_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/cv_console_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sdram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/savestate.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/savestate_keys.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../ColecoVision.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../ColecoVision_DE25.sdc ]

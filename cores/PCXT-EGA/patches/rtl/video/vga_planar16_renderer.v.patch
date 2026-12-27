@@ -1,0 +1,90 @@
+diff --git a/rtl/video/vga_planar16_renderer.v b/rtl/video/vga_planar16_renderer.v
+index d3d89184965759e7f81093b2b3b9922106ae25a0..0b10e4c039f8eedb68eb829413b11fc5510b3d40 100644
+--- a/rtl/video/vga_planar16_renderer.v
++++ b/rtl/video/vga_planar16_renderer.v
+@@ -25,6 +25,9 @@ module vga_planar16_renderer(
+ 
+     output wire [15:0] vram_addr,
+     output wire        vram_read_en,
++`ifdef MISTER_DE25
++    output wire        vram_ahead_en,     // vram_addr's read, two clocks before its vram_read_en
++`endif
+     input  wire [7:0]  vram_plane0,
+     input  wire [7:0]  vram_plane1,
+     input  wire [7:0]  vram_plane2,
+@@ -43,6 +46,11 @@ module vga_planar16_renderer(
+ 
+     wire [9:0] pixel_x;
+     wire [9:0] pixel_y;
++`ifdef MISTER_DE25
++    wire [9:0] ahead_x;
++    wire [9:0] ahead_y;
++    wire ahead_active;
++`endif
+     wire timing_active;
+     wire timing_hblank;
+     wire timing_vblank;
+@@ -71,8 +79,14 @@ module vga_planar16_renderer(
+     wire split_active = (crtc_line_compare < 10'd400);
+     wire [10:0] line_compare_plus_two = {1'b0, crtc_line_compare} + 11'd2;
+     wire [9:0] split_start_y = line_compare_plus_two[10:1];
++`ifdef MISTER_DE25
++    // The address is formed for the pixel two clocks on; the bit within its byte, at the end, for the present one.
++    wire below_split = split_active && (ahead_y >= split_start_y);
++    wire [10:0] physical_y = {ahead_y, 1'b0};
++`else
+     wire below_split = split_active && (pixel_y >= split_start_y);
+     wire [10:0] physical_y = {pixel_y, 1'b0};
++`endif
+     wire [10:0] split_physical_y = {1'b0, crtc_line_compare} + 11'd1;
+     wire [10:0] source_physical_y = below_split ?
+                                       (physical_y - split_physical_y) : physical_y;
+@@ -81,7 +95,14 @@ module vga_planar16_renderer(
+     // Attribute Mode Control bit 5 resets pel panning below Line Compare.
+     wire [2:0] pan_pixels = (below_split && split_panning_suppress) ? 3'd0 :
+                                                                       attr_pixel_pan[2:0];
++`ifdef MISTER_DE25
++    wire [10:0] source_x = {1'b0, ahead_x} + {8'd0, pan_pixels};
++    wire shown_below_split = split_active && (pixel_y >= split_start_y);
++    wire [2:0] shown_pan = (shown_below_split && split_panning_suppress) ? 3'd0 : attr_pixel_pan[2:0];
++    wire [2:0] shown_x = pixel_x[2:0] + shown_pan;
++`else
+     wire [10:0] source_x = {1'b0, pixel_x} + {8'd0, pan_pixels};
++`endif
+ 
+     // The accepted strides are 40, 42, 44 and 46 bytes. Explicit shift/add
+     // cases keep this small and prevent inference of a generic multiplier.
+@@ -120,6 +141,11 @@ module vga_planar16_renderer(
+         .pixel_x        (pixel_x),
+         .pixel_y        (pixel_y),
+         .active         (timing_active),
++`ifdef MISTER_DE25
++        .ahead_x        (ahead_x),
++        .ahead_y        (ahead_y),
++        .ahead_active   (ahead_active),
++`endif
+         .hblank         (timing_hblank),
+         .vblank         (timing_vblank),
+         .hsync          (timing_hsync),
+@@ -131,6 +157,9 @@ module vga_planar16_renderer(
+ 
+     assign vram_addr = plane_address[15:0];
+     assign vram_read_en = timing_active;
++`ifdef MISTER_DE25
++    assign vram_ahead_en = ahead_active;
++`endif
+     assign plane_index = vram_data_valid ?
+                          {vram_plane3[bit_select_q],
+                           vram_plane2[bit_select_q],
+@@ -154,7 +183,11 @@ module vga_planar16_renderer(
+                 start_address_latched <= crtc_start_address;
+ 
+             timing_vsync_q <= timing_vsync;
++`ifdef MISTER_DE25
++            bit_select_q <= 3'd7 - shown_x;
++`else
+             bit_select_q <= 3'd7 - source_x[2:0];
++`endif
+             render_en_q <= vram_read_en;
+             hsync <= timing_hsync;
+             vsync <= timing_vsync;

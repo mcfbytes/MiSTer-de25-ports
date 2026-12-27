@@ -1,0 +1,16 @@
+diff --git a/rtl/VIDEO/x68k_video_cdc.sv b/rtl/VIDEO/x68k_video_cdc.sv
+index f71f8ddd22e82274a57e42ae209e5baf55a77487..0aea146de1702c103cca424e32adf50c8e045f5d 100644
+--- a/rtl/VIDEO/x68k_video_cdc.sv
++++ b/rtl/VIDEO/x68k_video_cdc.sv
+@@ -39,7 +39,11 @@ module x68k_scanline_ram (
+     input [15:0] data,
+     output reg [15:0] q
+ );
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) reg [15:0] mem [0:1023];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) reg [15:0] mem [0:1023];
++`endif
+     always @(posedge wrclk) if (wren) mem[wraddr] <= data;
+     always @(posedge rdclk) q <= mem[rdaddr];
+ endmodule

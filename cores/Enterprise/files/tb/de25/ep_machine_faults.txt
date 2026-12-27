@@ -1,0 +1,10 @@
+nick_interrupt_lost%rtl/interrupts.v%s/zv <= irqv_s\[1\] \&\& !zd;/zv <= 0;/
+cpu_data_bit_cut%rtl/ep.v%s/^wire\[ 7:0\] q;/wire[ 6:0] q;/
+spi_reply_cut%rtl/usd.v%s/^wire\[7:0\] spiQ; .*/wire[6:0] spiQ;/
+second_data_byte_early%rtl/video.v%s/^assign ul2 = hs >= 5/assign ul2 = hs >= 4/
+line_counter_cut%rtl/video.v%s/^reg\[7:0\] sc;/reg[6:0] sc;/
+video_ram_page_wrong%de25/rtl/ep_ram_a5.sv%s/\.address_a(a2)/.address_a(a2 ^ 1)/
+floppy_block_number_cut%rtl/wd17xx.v%s/lba_h <= lba_c;/lba_h <= lba_c \& ~32'd8;/
+request_waits_for_ever%rtl/wd17xx.v%s/if (!(sd_busy | sd_rd | sd_wr | (|ack))) begin/if (sd_busy) begin/
+keyboard_rows_short%rtl/keyboard.v%s/a > 4'd9/a > 4'd8/
+sdram_q_late%de25/rtl/sdram_de25.sv%s/if (t == 6 \&\& isrd) q <= dq_in;/if (t == 7 \&\& isrd) q <= dq_in;/

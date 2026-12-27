@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/msxmusic_wx.sv b/rtl/msx/msx_slots/mappers/msxmusic_wx.sv
+index 0f67b7a29a73e26400c2ba0c9035752bab218ddc..b77fb8b7838c98f66759b4935911e6da14f60f9a 100644
+--- a/rtl/msx/msx_slots/mappers/msxmusic_wx.sv
++++ b/rtl/msx/msx_slots/mappers/msxmusic_wx.sv
+@@ -18,6 +18,9 @@
+ // openMSX MSXMusicWX: 7FF0h-7FFFh read control | FCh, write control = value & 3; control
+ // bit 0 = 1 hides the FM-BASIC ROM. The OPLL ports 7Ch-7Dh are not affected.
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_msxmusic_wx (
+     cpu_bus_if.device_mp    cpu_bus,
+     input  MSX::block_info_t block_info,

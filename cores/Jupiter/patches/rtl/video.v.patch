@@ -1,0 +1,28 @@
+diff --git a/rtl/video.v b/rtl/video.v
+index 530bee1c3600e4cc8070d5aee24f4f11af1be90d..6b060772af5e48723720f9fd60c60f843cdf7873 100644
+--- a/rtl/video.v
++++ b/rtl/video.v
+@@ -34,14 +34,23 @@ module video
+ 	output reg    vblank
+ );
+ 
++`ifdef MISTER_DE25
++reg [8:0] hcnt;
++reg [8:0] vcnt;
++reg [7:0] pix;
++reg       inv;
++`endif
++
+ assign sram_addr = {vcnt[7:3], hcnt[7:3]};
+ assign cram_addr = {sram_data[6:0], vcnt[2:0]};
+ assign video_out = pix[7] ^ inv;
+ 
++`ifndef MISTER_DE25
+ reg [8:0] hcnt;
+ reg [8:0] vcnt;
+ reg [7:0] pix;
+ reg       inv;
++`endif
+ always @(posedge clk) begin
+ 	reg ven,hen;
+ 

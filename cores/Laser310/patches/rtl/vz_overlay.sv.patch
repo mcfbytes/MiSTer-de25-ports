@@ -1,0 +1,40 @@
+diff --git a/rtl/vz_overlay.sv b/rtl/vz_overlay.sv
+index 9dcbc8b524f65cf77a3b2ef27775386fc5cfe44f..8de4bd5e96fe167da8da8fc3e6a5b53fe0400407 100644
+--- a/rtl/vz_overlay.sv
++++ b/rtl/vz_overlay.sv
+@@ -84,7 +84,11 @@ module vz_overlay (
+         for (int i = 0; i < NAME; i++) name[i] = 8'h20;
+     end
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) begin      // not always_ff: `initial` writes these too
++`else
+     always_ff @(posedge clk) begin
++`endif
+         old_download <= dn_download;
+         old_strobe   <= key_strobe;
+         if (dn_download && !old_download) begin
+@@ -145,7 +149,11 @@ module vz_overlay (
+     endfunction
+ 
+     wire [31:0] cell_bits = tape_len[31:6] == 0 ? 32'd1 : {6'd0, tape_len[31:6]};
++`ifdef MISTER_DE25
++    always @(posedge clk) begin
++`else
+     always_ff @(posedge clk) begin
++`endif
+         last_pos <= tape_pos;
+         if (tape_pos == 0 || tape_pos < last_pos) begin
+             elapsed <= 0; frac <= 0; fill <= 0; cell_count <= 0;
+@@ -172,7 +180,11 @@ module vz_overlay (
+     logic        line_active, old_hblank, old_vblank;
+     initial begin x = 0; y = 0; width = 0; height = 0; line_active = 0; old_hblank = 0; old_vblank = 0; end
+ 
++`ifdef MISTER_DE25
++    always @(posedge clk) if (ce_pix) begin
++`else
+     always_ff @(posedge clk) if (ce_pix) begin
++`endif
+         old_hblank <= hblank; old_vblank <= vblank;
+         if (!hblank && !vblank) begin x <= x + 11'd1; line_active <= 1; end
+         if (hblank && !old_hblank) begin

@@ -1,0 +1,39 @@
+diff --git a/rtl/Mem/ddram.v b/rtl/Mem/ddram.v
+index 769caa5664f2e23ba42197040a80bb327df883c1..4134febd07cac68764763693ea439ce6833b01ae 100644
+--- a/rtl/Mem/ddram.v
++++ b/rtl/Mem/ddram.v
+@@ -69,6 +69,16 @@ module ddram
+ 		ch1_ready_q <= 1'b0;
+ 		ch2_ready_q <= 1'b0;
+ 
++	`ifdef MISTER_DE25
++		// an answer can come while the port is busy with other work: it is taken in any clock
++		if ((state_q == STATE_WAIT_READ) && DDRAM_DOUT_READY) begin
++			read_data_q <= DDRAM_DOUT;
++			ch1_ready_q <= !active_ch2_q;
++			ch2_ready_q <= active_ch2_q;
++			state_q <= STATE_IDLE;
++		end
++	`endif
++
+ 		if (!DDRAM_BUSY) begin
+ 			write_q <= 1'b0;
+ 			read_q <= 1'b0;
+@@ -104,6 +114,9 @@ module ddram
+ 					end
+ 				end
+ 
++	`ifdef MISTER_DE25
++				default: ;
++	`else
+ 				STATE_WAIT_READ: begin
+ 					if (DDRAM_DOUT_READY) begin
+ 						read_data_q <= DDRAM_DOUT;
+@@ -115,6 +128,7 @@ module ddram
+ 						state_q <= STATE_IDLE;
+ 					end
+ 				end
++	`endif
+ 			endcase
+ 		end
+ 	end

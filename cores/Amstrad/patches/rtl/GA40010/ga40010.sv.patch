@@ -1,0 +1,61 @@
+diff --git a/rtl/GA40010/ga40010.sv b/rtl/GA40010/ga40010.sv
+index a2a9b0573a5aec090688bbd826ac9b8fd8818259..15c8f45129fa2129e5df4583c5dffee75b21f49f 100644
+--- a/rtl/GA40010/ga40010.sv
++++ b/rtl/GA40010/ga40010.sv
+@@ -44,8 +44,13 @@ module ga40010 (
+ 	output CCLK_EN_P,
+ 	output CCLK_EN_N,
+ 	output reg PHI_N,
++`ifdef MISTER_DE25
++	output PHI_EN_N,   // assigned, not registers
++	output PHI_EN_P,
++`else
+ 	output reg PHI_EN_N,
+ 	output reg PHI_EN_P,
++`endif
+ 
+ 	output reg RAS_N,
+ 	output CAS_N,
+@@ -62,7 +67,11 @@ module ga40010 (
+ 	output HSYNC_O,
+ 	output VSYNC_O,
+ 	output SYNC_N,
++`ifdef MISTER_DE25
++	output INT_N,      // syncgen_sync drives it
++`else
+ 	output reg INT_N,
++`endif
+ 	output VBLANK,
+ 
+ 	output BLUE_OE_N,  // BLUE   50%
+@@ -77,12 +86,20 @@ module ga40010 (
+ 	input [135:0] SNA_PALETTE,
+ 	input  [7:0] SNA_CONFIG
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire       irq_reset;
++`endif
+ 
+ wire reset = ~RESET_N;
+ 
+ ////// SEQUENCER ///////
+ 
++`ifdef MISTER_DE25
++reg [7:0] S = 8'd0;   // starts in phase with the SDRAM's slots (de25/NOTES.md, "The phase")
++`else
+ reg [7:0] S;
++`endif
+ wire U204 = (reset & ~M1_N & ~IORQ_N & ~RD_N) | (S[6] & ~S[7]);
+ 
+ `ifdef VERILATOR
+@@ -174,7 +191,9 @@ assign VBLANK = HCNTLT28;
+ reg  [4:0] inksel;
+ reg  [4:0] border;
+ reg  [4:0] inkr[16];
++`ifndef MISTER_DE25
+ wire       irq_reset;
++`endif
+ reg        hromen;
+ reg        lromen;
+ reg        mode1;

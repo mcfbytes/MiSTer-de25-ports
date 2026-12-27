@@ -1,0 +1,50 @@
+diff --git a/rtl/video/lspc_timer.v b/rtl/video/lspc_timer.v
+index 28c9066a36c6835865b8877753e35ceaaa8aea70..93ee2a95812b77c2ed824e9cf22fa4698861474c 100644
+--- a/rtl/video/lspc_timer.v
++++ b/rtl/video/lspc_timer.v
+@@ -64,6 +64,10 @@ module lspc_timer_sync(
+ 	
+ 	*/
+ 	reg [15:0] TIMER_LOW;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire nRELOAD;
++`endif
+ 	always @(posedge CLK)
+ 		if (LSPC_EN_6M_N) begin
+ 			if (!nRESETP)
+@@ -110,6 +114,10 @@ module lspc_timer_sync(
+ 	wire E10_Q;
+ 	reg E20_Q, E20_nQ, E32_nQ;
+ 	//FDPCell E10(WR_TIMER_LOW, 1'b0, E14A_OUT, 1'b1, E10_Q);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire E14A_OUT;
++`endif
+ 	register E10(CLK, !E14A_OUT, 1'b0, WR_TIMER_LOW, 1'b0, E10_Q);
+ 	//FDPCell E20(~LSPC_6M, E10_Q, 1'b1, nRESETP, E20_Q, E20_nQ);
+ 	//FDPCell E32(~LSPC_6M, E20_Q, 1'b1, nRESETP, , E32_nQ);
+@@ -118,7 +126,11 @@ module lspc_timer_sync(
+ 			{E20_Q, E20_nQ} <= {E10_Q, ~E10_Q};
+ 			E32_nQ <= ~E20_Q;
+ 		end
++`ifdef MISTER_DE25
++	assign E14A_OUT = ~&{E20_nQ, E32_nQ};
++`else
+ 	wire E14A_OUT = ~&{E20_nQ, E32_nQ};
++`endif
+ 	wire RELOAD_MODE0 = ~|{E32_nQ, ~TIMER_MODE[0], E20_Q};
+ 
+ 	// Mode 1 reload pulse gen
+@@ -155,7 +167,11 @@ module lspc_timer_sync(
+ 	wire RELOAD_MODE2 = TIMER_MODE[2] & K22A_OUT;
+ 	assign D46A_OUT = ~|{~TIMER_IRQ_EN, E43_nQ};
+ 	
++`ifdef MISTER_DE25
++	assign nRELOAD = ~|{RELOAD_MODE0, RELOAD_MODE1, RELOAD_MODE2};
++`else
+ 	wire nRELOAD = ~|{RELOAD_MODE0, RELOAD_MODE1, RELOAD_MODE2};
++`endif
+ 	
+ 	// Stop option
+ 	wire J257A_OUT = ~|{RASTERC[5:4]};

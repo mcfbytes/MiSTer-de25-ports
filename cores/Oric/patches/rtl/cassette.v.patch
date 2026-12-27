@@ -1,0 +1,22 @@
+diff --git a/rtl/cassette.v b/rtl/cassette.v
+index 1656ea68390448d210676583d80a53e59c2fe593..4ef7d546619a965d8756ca04618593102f8d8786 100644
+--- a/rtl/cassette.v
++++ b/rtl/cassette.v
+@@ -105,10 +105,17 @@ always @(posedge clk) begin
+ 				eos <= 1'b1;                        //Raise the End of Sync flag so we can stop looking for it
+ 				bot_seg <= tape_addr + 18'd1;       //Set the Beginning of Tape Segment address to the first byte of the Header (current address + 1)
+ 			end
++`ifdef MISTER_DE25
++			if(tape_addr == bot_seg + 18'd4) data_end_addr[15:8] <= r_tape_data;
++			if(tape_addr == bot_seg + 18'd5) data_end_addr[7:0] <= r_tape_data;
++			if(tape_addr == bot_seg + 18'd6) data_start_addr[15:8] <= r_tape_data;
++			if(tape_addr == bot_seg + 18'd7) data_start_addr[7:0] <= r_tape_data;
++`else
+ 			if(tape_addr == bot_seg + 18'd4) data_end_addr[15:8] = r_tape_data;
+ 			if(tape_addr == bot_seg + 18'd5) data_end_addr[7:0] = r_tape_data;
+ 			if(tape_addr == bot_seg + 18'd6) data_start_addr[15:8] = r_tape_data;
+ 			if(tape_addr == bot_seg + 18'd7) data_start_addr[7:0] = r_tape_data;
++`endif
+ 			if(tape_addr == bot_seg + 18'd8) data_size <= (data_end_addr - data_start_addr) + 16'd2;
+ 			if(tape_addr >= bot_seg + 18'd9 && ~eoh) begin                             //Starting with 9 bytes after the BoT segment,
+ 				if(r_tape_data == 8'h00) begin                                          //look for the terminating 'h0 of the FileName

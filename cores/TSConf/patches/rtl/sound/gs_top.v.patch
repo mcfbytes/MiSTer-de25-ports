@@ -1,0 +1,34 @@
+diff --git a/rtl/sound/gs_top.v b/rtl/sound/gs_top.v
+index 3db5e6d5f95e616f490b54866cea2a3fcc5124ce..baa78b3067125025f49edae19b4128c2e9b4288f 100644
+--- a/rtl/sound/gs_top.v
++++ b/rtl/sound/gs_top.v
+@@ -27,6 +27,12 @@ module gs_top
+    input         ROM_INITING
+ );
+ 
++`ifdef MISTER_DE25
++  // Declared above their first use, which Quartus Prime Pro needs (16746, 16788); upstream declares them below.
++  wire [15:0] cache_do;
++  wire cache_hit;
++`endif
++
+   wire [20:0] mem_addr;
+   assign DRAM_ADDR = {4'b0100, mem_addr[20:1]};
+   assign DRAM_BSEL = {mem_addr[0], ~mem_addr[0]};
+@@ -54,10 +60,16 @@ module gs_top
+ 
+   wire [7:0] cache_al = mem_addr[8:1];
+   wire [11:0] cache_ah = mem_addr[20:9];
++`ifndef MISTER_DE25
+   wire [15:0] cache_do;
++`endif
+   wire [11:0] cache_rd_ah;
+   wire cache_rd_v;
++`ifdef MISTER_DE25
++  assign cache_hit = (cache_ah == cache_rd_ah) && cache_rd_v;
++`else
+   wire cache_hit = (cache_ah == cache_rd_ah) && cache_rd_v;
++`endif
+   wire cache_inv = (cache_ah == cache_rd_ah) && mem_wr;
+ 
+   dpram #(.DATAWIDTH(16), .ADDRWIDTH(8)) cache_data

@@ -1,0 +1,16 @@
+diff --git a/rtl/vmpeg/mpeg_demuxer.sv b/rtl/vmpeg/mpeg_demuxer.sv
+index 894a9eb2b9146e6ea22ea9e004d9038e44c917b2..170429e791f8fb0f19c8448e02bb4d6c8e499c75 100644
+--- a/rtl/vmpeg/mpeg_demuxer.sv
++++ b/rtl/vmpeg/mpeg_demuxer.sv
+@@ -13,7 +13,11 @@ module mpeg_demuxer (
+     output bit system_clock_reference_updated,
+     output bit event_program_end
+ );
++`ifdef MISTER_DE25
++    parameter unit = "";    // only the simulator's messages use it
++`else
+     parameter string unit = "";
++`endif
+ 
+     enum bit [4:0] {
+         IDLE,

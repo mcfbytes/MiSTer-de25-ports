@@ -1,0 +1,332 @@
+diff --git a/rtl/iec_drive/c157x_fdc1772.sv b/rtl/iec_drive/c157x_fdc1772.sv
+index 757f104cd73ed3d99dc5393791431dbef935c282..981e1503ef951cd405c6243187e56658528ec40e 100644
+--- a/rtl/iec_drive/c157x_fdc1772.sv
++++ b/rtl/iec_drive/c157x_fdc1772.sv
+@@ -23,7 +23,11 @@ module c157x_fdc1772
+     output           busy,
+ 
+     // signals to/from heads
++`ifdef MISTER_DE25
++    output reg       hinit,
++`else
+     output           hinit,
++`endif
+     input            hclk,
+     output           ht,
+     input            hf,
+@@ -37,6 +41,51 @@ module c157x_fdc1772
+     output reg [7:0] cpu_dout
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg cmd_busy;
++reg data_transfer_start;
++reg data_transfer_done;
++reg aligned;
++reg align_on_sync;
++reg dam_detected, idam_detected;
++reg data_in_strobe, write_out_strobe;
++reg [15:0] write_out;
++wire data_transfer_active;
++reg [7:0] track;
++reg [7:0] sector;
++reg [7:0] data_in;
++reg [7:0] data_out;
++reg step_dir;
++reg motor_on = 0;
++reg data_lost = 0;
++wire cmd_type_1;
++wire cmd_restore;
++wire cmd_seek;
++wire cmd_step_to;
++wire cmd_step;
++wire cmd_type_2;
++wire cmd_rd_sec;
++wire cmd_wr_sec;
++wire cmd_type_3;
++wire cmd_rd_adr;
++wire cmd_rd_trk;
++wire cmd_wr_trk;
++wire cmd_stop;
++wire cmd_stop_idx;
++wire cmd_stop_imm;
++wire [1:0] cmd_flag_r;
++wire cmd_flag_a;
++wire cmd_flag_v;
++wire cmd_flag_e;
++wire cmd_flag_h;
++wire cmd_flag_m;
++wire cmd_flag_u;
++wire cmd_flag_d;
++localparam FDC_REG_CMDSTATUS = 0;
++localparam FDC_REG_DATA = 3;
++reg cmd_rx;
++`endif
+ assign busy = cmd_busy;
+ 
+ parameter CLK_EN           = 16'd8000; // in kHz
+@@ -147,7 +196,9 @@ end
+ // motor is switched off again
+ localparam MOTOR_IDLE_COUNTER = 4'd10;
+ reg [3:0] motor_timeout_index;
++`ifndef MISTER_DE25
+ reg cmd_busy;
++`endif
+ reg [3:0] motor_spin_up_sequence;
+ 
+ // consider spin up done either if the motor is not supposed to spin at all or
+@@ -472,8 +523,10 @@ end
+ 
+ // floppy delivers data at a floppy generated rate (usually 250kbit/s), so the start and stop
+ // signals need to be passed forth and back from cpu clock domain to floppy data clock domain
++`ifndef MISTER_DE25
+ reg data_transfer_start;
+ reg data_transfer_done;
++`endif
+ 
+ // Sync detector, byte aligner
+ 
+@@ -489,7 +542,9 @@ wire sync_a1 = (shift_in == SYNC_A1_PATTERN);
+ wire sync_c2 = (shift_in == SYNC_C2_PATTERN);
+ wire sync    = (sync_a1 || sync_c2);
+ 
++`ifndef MISTER_DE25
+ reg       aligned;
++`endif
+ reg [7:0] aligned_data;
+ reg       aligned_sync_a1, aligned_sync_c2;
+ 
+@@ -539,23 +594,35 @@ end
+ 
+ reg        data_mark;
+ reg  [1:0] sector_size_code;
++`ifndef MISTER_DE25
+ reg        align_on_sync;
++`endif
+ reg  [2:0] sync_detected;
+ reg [10:0] data_read_count; // including CRC bytes
+ reg  [7:0] data_read;
+ reg        fd_track_updated;
+ reg        crc_error_hdr, crc_error_data;
+ wire       crc_error = crc_error_data | crc_error_hdr;
++`ifndef MISTER_DE25
+ reg        dam_detected, idam_detected;
++`endif
+ 
++`ifdef MISTER_DE25
++function automatic [10:0] sector_size;
++`else
+ function [10:0] sector_size;
++`endif
+     input [1:0] code;
+     begin
+         sector_size = {4'd1 << code, 7'd0};
+     end
+ endfunction
+ 
++`ifdef MISTER_DE25
++function automatic [15:0] crc;
++`else
+ function [15:0] crc;
++`endif
+     input [15:0] curcrc;
+     input  [7:0] val;
+     reg    [3:0] i;
+@@ -669,8 +736,10 @@ begin
+ end
+ 
+ // -------------------- CPU data read/write -----------------------
++`ifndef MISTER_DE25
+ reg        data_in_strobe, write_out_strobe;
+ reg [15:0] write_out;
++`endif
+ 
+ typedef enum bit[3:0] {
+     // transfer idle
+@@ -685,7 +754,11 @@ typedef enum bit[3:0] {
+     XF_WRTR, XF_WRTR_DATA, XF_WRTR_CRC
+ } xfer_state_t;
+ 
++`ifdef MISTER_DE25
++function automatic [15:0] mfm_encode;
++`else
+ function [15:0] mfm_encode;
++`endif
+     input  [8:0] data;
+     reg    [7:0] clock;
+     begin
+@@ -705,7 +778,11 @@ endfunction
+ 
+ xfer_state_t xfer_state = XF_IDLE;
+ 
++`ifdef MISTER_DE25
++assign data_transfer_active = xfer_state != XF_IDLE;
++`else
+ wire       data_transfer_active = xfer_state != XF_IDLE;
++`endif
+ wire [7:0] data_in_drq = drq ? 8'h00 : data_in;
+ wire [7:0] DAM = cmd_flag_a ? 8'hF8 : 8'hFB;
+ 
+@@ -957,51 +1034,151 @@ wire [7:0] status = { (MODEL == 1 || MODEL == 3) ? !floppy_ready : motor_on,
+               (idle||cmd_type_1)?~fd_index:drq,           // index mark/drq
+               cmd_busy } /* synthesis keep */;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] track;
+ reg [7:0] sector;
+ reg [7:0] data_in;
+ reg [7:0] data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg step_dir;
+ reg motor_on = 0;
+ reg data_lost = 0;
++`endif
+ 
+ // ---------------------------- command register -----------------------
+ reg [7:0] cmd;
++`ifdef MISTER_DE25
++assign cmd_type_1 = cmd[7]   == 1'b0;
++`else
+ wire cmd_type_1   = cmd[7]   == 1'b0;
++`endif
++`ifdef MISTER_DE25
++assign cmd_restore = cmd[7:4] == 4'b0000;
++`else
+ wire cmd_restore  = cmd[7:4] == 4'b0000;
++`endif
++`ifdef MISTER_DE25
++assign cmd_seek = cmd[7:4] == 4'b0001;
++`else
+ wire cmd_seek     = cmd[7:4] == 4'b0001;
++`endif
++`ifdef MISTER_DE25
++assign cmd_step_to = cmd[7:5] == 3'b001;
++`else
+ wire cmd_step_to  = cmd[7:5] == 3'b001;
++`endif
++`ifdef MISTER_DE25
++assign cmd_step = cmd[7:6] == 3'b01;
++`else
+ wire cmd_step     = cmd[7:6] == 3'b01;
++`endif
+ 
++`ifdef MISTER_DE25
++assign cmd_type_2 = cmd[7:6] == 2'b10;
++`else
+ wire cmd_type_2   = cmd[7:6] == 2'b10;
++`endif
++`ifdef MISTER_DE25
++assign cmd_rd_sec = cmd[7:5] == 3'b100;
++`else
+ wire cmd_rd_sec   = cmd[7:5] == 3'b100;
++`endif
++`ifdef MISTER_DE25
++assign cmd_wr_sec = cmd[7:5] == 3'b101;
++`else
+ wire cmd_wr_sec   = cmd[7:5] == 3'b101;
++`endif
+ 
++`ifdef MISTER_DE25
++assign cmd_type_3 = cmd[7:5] == 3'b111 || cmd[7:4] == 4'b1100;
++`else
+ wire cmd_type_3   = cmd[7:5] == 3'b111 || cmd[7:4] == 4'b1100;
++`endif
++`ifdef MISTER_DE25
++assign cmd_rd_adr = cmd[7:4] == 4'b1100;
++`else
+ wire cmd_rd_adr   = cmd[7:4] == 4'b1100;
++`endif
++`ifdef MISTER_DE25
++assign cmd_rd_trk = cmd[7:4] == 4'b1110;
++`else
+ wire cmd_rd_trk   = cmd[7:4] == 4'b1110;
++`endif
++`ifdef MISTER_DE25
++assign cmd_wr_trk = cmd[7:4] == 4'b1111;
++`else
+ wire cmd_wr_trk   = cmd[7:4] == 4'b1111;
++`endif
+ 
+ wire cmd_type_4   = cmd[7:4] == 4'b1101;
++`ifdef MISTER_DE25
++assign cmd_stop = cmd_type_4;
++`else
+ wire cmd_stop     = cmd_type_4;
++`endif
++`ifdef MISTER_DE25
++assign cmd_stop_idx = cmd_stop && cmd[2];
++`else
+ wire cmd_stop_idx = cmd_stop && cmd[2];
++`endif
++`ifdef MISTER_DE25
++assign cmd_stop_imm = cmd_stop && cmd[3];
++`else
+ wire cmd_stop_imm = cmd_stop && cmd[3];
++`endif
+ 
++`ifdef MISTER_DE25
++assign cmd_flag_r = cmd[1:0];
++`else
+ wire [1:0] cmd_flag_r = cmd[1:0];
++`endif
++`ifdef MISTER_DE25
++assign cmd_flag_a = cmd[0];
++`else
+ wire       cmd_flag_a = cmd[0];
++`endif
+ // wire    cmd_flag_p = cmd[1];
++`ifdef MISTER_DE25
++assign cmd_flag_v = cmd[2];
++`else
+ wire       cmd_flag_v = cmd[2];
++`endif
++`ifdef MISTER_DE25
++assign cmd_flag_e = cmd[2];
++`else
+ wire       cmd_flag_e = cmd[2];
++`endif
++`ifdef MISTER_DE25
++assign cmd_flag_h = cmd[3];
++`else
+ wire       cmd_flag_h = cmd[3];
++`endif
++`ifdef MISTER_DE25
++assign cmd_flag_m = cmd[4];
++`else
+ wire       cmd_flag_m = cmd[4];
++`endif
++`ifdef MISTER_DE25
++assign cmd_flag_u = cmd[4];
++`else
+ wire       cmd_flag_u = cmd[4];
++`endif
++`ifdef MISTER_DE25
++assign cmd_flag_d = cmd[5];
++`else
+ wire       cmd_flag_d = cmd[5];
++`endif
+ 
++`ifndef MISTER_DE25
+ localparam FDC_REG_CMDSTATUS = 0;
++`endif
+ localparam FDC_REG_TRACK     = 1;
+ localparam FDC_REG_SECTOR    = 2;
++`ifndef MISTER_DE25
+ localparam FDC_REG_DATA      = 3;
++`endif
+ 
+ // CPU register read
+ always @(*) begin
+@@ -1018,7 +1195,9 @@ always @(*) begin
+ end
+ 
+ // cpu register write
++`ifndef MISTER_DE25
+ reg cmd_rx;
++`endif
+ reg cmd_rx_i;
+ 
+ always @(posedge clkcpu) begin

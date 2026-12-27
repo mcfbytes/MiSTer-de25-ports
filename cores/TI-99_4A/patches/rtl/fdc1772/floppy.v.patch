@@ -1,0 +1,112 @@
+diff --git a/rtl/fdc1772/floppy.v b/rtl/fdc1772/floppy.v
+index dd36d2b63b5fc91e98831796e0ca7a4d16eebf97..feac0ffed7f610880c3e5e8005886f5fb998dff8 100644
+--- a/rtl/fdc1772/floppy.v
++++ b/rtl/fdc1772/floppy.v
+@@ -46,6 +46,20 @@ module floppy (
+ // The sysclock is the value all floppy timings are derived from. 
+ // Default: 8 MHz
+ parameter SYS_CLK = 8000000;
++`ifdef MISTER_DE25
++
++// declared above their first use: Quartus Prime Pro makes an undriven 1-bit net of a name it has not seen yet
++reg   [6:0] current_track = 7'd0;
++reg  [19:0] step_busy;
++reg   [1:0] sec_state;
++reg         index_pulse_start;
++reg         byte_clk_en;
++reg  [31:0] rate = 0;
++reg         data_clk_en;
++localparam  SECTOR_STATE_GAP  = 2'd0;
++localparam  SECTOR_STATE_HDR  = 2'd1;
++localparam  SECTOR_STATE_DATA = 2'd2;
++`endif
+ 
+ assign sector_hdr = (sec_state == SECTOR_STATE_HDR);
+ assign sector_data = (sec_state == SECTOR_STATE_DATA);
+@@ -101,11 +115,15 @@ end
+ localparam STEP_BUSY_CLKS = (SYS_CLK/1000)*STEPBUSY;  // steprate is in ms
+ 
+ assign track = current_track;
++`ifndef MISTER_DE25
+ reg [6:0] current_track /* verilator public */ = 7'd0;
++`endif
+ 
+ reg step_inD;
+ reg step_outD;
++`ifndef MISTER_DE25
+ reg [19:0] step_busy /* verilator public */;
++`endif
+    
+ always @(posedge clk) begin
+ 	step_inD <= step_in;
+@@ -140,14 +158,18 @@ reg [4:0] interleaved_sector;
+ assign sector = interleaved_sector;
+ 
+ 
++`ifndef MISTER_DE25
+ localparam SECTOR_STATE_GAP  = 2'd0;
+ localparam SECTOR_STATE_HDR  = 2'd1;
+ localparam SECTOR_STATE_DATA = 2'd2;
++`endif
+ 
+ // we simulate an interleave of 1
+ //reg [4:0] start_sector = 4'd1;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sec_state;
++`endif
+ reg [10:0] sec_byte_cnt;  // counting bytes within sectors
+ //reg [4:0] current_sector = 4'd1;
+ reg [4:0] current_sector = 4'd0;	
+@@ -199,7 +221,11 @@ always @(posedge clk) begin
+ 							endcase
+ 						end
+ 								
++`ifdef MISTER_DE25
++						1: interleaved_sector <= current_sector;
++`else
+ 						1: interleaved_sector = current_sector;
++`endif
+ 					endcase
+ 				end
+ 				default:
+@@ -219,7 +245,9 @@ end
+ // An ed floppy at 300rpm with 1MBit/s has max 31.250 bytes/track
+ // thus we need to support up to 31250 events
+ reg [14:0] byte_cnt;
++`ifndef MISTER_DE25
+ reg 	   index_pulse_start;
++`endif
+ always @(posedge clk) begin
+ 	if (byte_clk_en) begin
+ 		index_pulse_start <= 1'b0;
+@@ -235,7 +263,9 @@ end
+ // Make byte clock from bit clock.
+ // When a DD disk spins at 300RPM every 32us a byte passes the disk head
+ assign dclk_en = byte_clk_en;
++`ifndef MISTER_DE25
+ reg byte_clk_en;
++`endif
+ reg [2:0] clk_cnt2;
+ always @(posedge clk) begin
+ 	byte_clk_en <= 0;
+@@ -259,7 +289,9 @@ reg [31:0] spin_up_counter;
+ wire motor_on_sel = motor_on && select;
+    
+ // data rate determines rotation speed
++`ifndef MISTER_DE25
+ reg [31:0] rate /* verilator public */ = 0;
++`endif
+ reg motor_onD;
+ 
+ always @(posedge clk) begin
+@@ -293,7 +325,9 @@ end
+ // speed and reaches the full rate when the disk rotates at 300RPM. No
+ // valid data can be read until the disk has reached it's full speed.
+ reg data_clk;
++`ifndef MISTER_DE25
+ reg data_clk_en;
++`endif
+ reg [31:0] clk_cnt;
+ always @(posedge clk) begin
+ 	data_clk_en <= 0;

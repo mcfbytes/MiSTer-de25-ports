@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""port: a DE25-Nano core = upstream commit + framework commit + the changes in cores/<Core>.
+
+  port compose CORE DIR    write the complete source tree of a core to the new folder DIR
+  port check [CORE...]     compose in memory and compare with the tree in port.json
+  port export CORE CLONE FRAMEWORK [URL]   maintainers: write cores/CORE from the HEAD of a finished clone
+  port list                pins of every core
+"""
+import json, os, re, subprocess, sys, tempfile, shutil
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+FRAMEWORK = "https://github.com/mcfbytes/Template_MiSTer"
+PARTS = ("sys", "de25", "docs", "tb")     # the framework's folders; upstream's sys/ goes away
+CACHE = os.environ.get("PORT_CACHE", os.path.join(ROOT, ".cache"))
+ENV = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0"}
+
+
+def git(repo, *a, data=None, index=None):
+    env = dict(ENV, GIT_INDEX_FILE=index) if index else ENV
+    p = subprocess.run(["git", "-C", repo, *a], input=data, capture_output=True, env=env)
+    if p.returncode:
+        sys.exit("git %s: %s" % (" ".join(a[:3]), p.stderr.decode(errors="replace").strip()))
+    return p.stdout
+
+
+def store(core):
+    d = os.path.join(CACHE, core)
+    if not os.path.isdir(d):
+        subprocess.run(["git", "init", "-q", "--bare", d], check=True, env=ENV)
+    return d
+
+
+def fetch(repo, url, commit):
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        sys.exit("not a full commit: " + commit)
+    if subprocess.run(["git", "-C", repo, "cat-file", "-e", commit + "^{tree}"], capture_output=True, env=ENV).returncode:
+        git(repo, "fetch", "-q", "--depth=1", url, commit)
+
+
+def values(name, text):
+    """the numbers in one of upstream's .mif, Intel .hex or plain hex files"""
+    if name.endswith(".mif"):
+        text = re.sub(r"--[^\n]*|%[^%]*%", "", text)
+        depth = int(re.search(r"DEPTH\s*=\s*(\d+)", text, re.I).group(1))
+        mem = [0] * depth
+        for a, z, v in re.findall(r"\[?\s*([0-9A-Fa-f]+)(?:\s*\.\.\s*([0-9A-Fa-f]+)\s*\])?\s*:\s*([^;]+);", re.split(r"\bBEGIN\b", text, flags=re.I)[1]):
+            a, v = int(a, 16), [int(x, 16) for x in v.split()]
+            n = int(z, 16) - a + 1 if z else len(v)
+            mem[a:a + n] = [v[i % len(v)] for i in range(n)]
+        return mem[:depth]
+    if text.startswith(":"):
+        mem, high = {}, 0
+        for line in text.split():
+            r = bytes.fromhex(line[1:])
+            if r[3] == 4:
+                high = int.from_bytes(r[4:-1], "big") << 16
+            elif r[3] == 0:
+                step = 2 if r[0] == 2 else 1          # one 16-bit word a record, else bytes
+                for i in range(0, r[0], step):
+                    mem[high + (r[1] << 8 | r[2]) + i // step] = int.from_bytes(r[4 + i:4 + i + step], "big")
+        return [mem[a] for a in range(len(mem))]
+    return [int(x, 16) for x in re.sub(r"//[^\n]*", "", text).split()]
+
+
+def derive(repo, upstream, rule):
+    """a memory image in another text form, made from upstream's own file"""
+    text = git(repo, "cat-file", "blob", upstream + ":" + rule["from"]).decode("latin1")
+    if rule["form"] == "head":
+        return "".join(l + "\n" for l in text.split("\n")[:rule["size"]]).encode()
+    v = values(rule["from"], text)
+    v = [x >> rule.get("shift", 0) & (1 << rule["bits"]) - 1 for x in v] + [0] * (rule["size"] - len(v))
+    dig = "%%0%d%s" % (rule["bits"] // 4, rule.get("case", "X"))
+    if rule["form"] == "rows":
+        k = rule["row"]
+        return "".join(" ".join(dig % x for x in v[i:i + k]) + "\n" for i in range(0, len(v), k)).encode()
+    out = [rule["title"], "WIDTH=%d;" % rule["bits"], "DEPTH=%d;" % len(v), "ADDRESS_RADIX=HEX;", "DATA_RADIX=HEX;", "CONTENT BEGIN"]
+    a = 0
+    while a < len(v):
+        b = a
+        while b + 1 < len(v) and v[b + 1] == v[a]:
+            b += 1
+        out.append(("%04X : " % a if a == b else "[%04X..%04X] : " % (a, b)) + dig % v[a] + ";")
+        a = b + 1
+    return ("\n".join(out + ["END;"]) + "\n").encode()
+
+
+def base(repo, idx, upstream, framework):
+    """upstream without sys/, with the framework's folders laid over it"""
+    git(repo, "read-tree", upstream, index=idx)
+    keep = [l for l in git(repo, "ls-files", "-s", "-z", index=idx).split(b"\0") if l and not l.split(b"\t", 1)[1].startswith(b"sys/")]
+    add = []
+    for l in git(repo, "ls-tree", "-r", "-z", framework, *PARTS).split(b"\0"):
+        if l:
+            meta, path = l.split(b"\t", 1)
+            mode, _, blob = meta.split()
+            add.append(mode + b" " + blob + b" 0\t" + path)
+    git(repo, "read-tree", "--empty", index=idx)
+    git(repo, "update-index", "-z", "--index-info", data=b"\0".join(keep + add) + b"\0", index=idx)
+    return git(repo, "write-tree", index=idx).decode().strip()
+
+
+def compose(core):
+    d = os.path.join(ROOT, "cores", core)
+    pin = json.load(open(os.path.join(d, "port.json")))
+    repo = store(core)
+    fetch(repo, pin["upstream"]["url"], pin["upstream"]["commit"])
+    fetch(repo, FRAMEWORK, pin["framework"])
+    with tempfile.TemporaryDirectory() as t:
+        idx = os.path.join(t, "index")
+        base(repo, idx, pin["upstream"]["commit"], pin["framework"])
+        if pin["removed"]:
+            gone = b"".join(b"0 " + b"0" * 40 + b"\t" + p.encode() + b"\0" for p in pin["removed"])
+            git(repo, "update-index", "-z", "--index-info", data=gone, index=idx)
+        for r, _, fs in sorted(os.walk(os.path.join(d, "patches"))):
+            for f in sorted(fs):
+                git(repo, "apply", "--cached", "--whitespace=nowarn", os.path.join(r, f), index=idx)
+        rows = []
+        for path, rule in pin.get("derived", {}).items():
+            blob = git(repo, "hash-object", "-w", "--stdin", data=derive(repo, pin["upstream"]["commit"], rule)).decode().strip()
+            rows.append(("100644 %s 0\t%s" % (blob, path)).encode())
+        top = os.path.join(d, "files")
+        for r, _, fs in os.walk(top):
+            for f in fs:
+                p = os.path.join(r, f)
+                mode = "100755" if os.stat(p).st_mode & 0o100 else "100644"
+                blob = git(repo, "hash-object", "-w", "--no-filters", p).decode().strip()
+                rows.append(("%s %s 0\t%s" % (mode, blob, os.path.relpath(p, top))).encode())
+        if rows:
+            git(repo, "update-index", "-z", "--index-info", data=b"\0".join(rows) + b"\0", index=idx)
+        tree = git(repo, "write-tree", index=idx).decode().strip()
+    if tree != pin["tree"]:
+        sys.exit("%s: composed tree %s, port.json says %s" % (core, tree, pin["tree"]))
+    return repo, tree
+
+
+def export(core, clone, framework, url=None):
+    up = git(clone, "rev-parse", "--verify", "-q", "origin/HEAD").decode().strip()
+    upstream = git(clone, "merge-base", "HEAD", up).decode().strip()
+    url = url or git(clone, "remote", "get-url", "origin").decode().strip().removesuffix(".git")
+    repo = store(core)
+    fetch(repo, clone, upstream)
+    fetch(repo, FRAMEWORK, framework)
+    git(repo, "fetch", "-q", clone, "HEAD")
+    head = git(repo, "rev-parse", "FETCH_HEAD^{tree}").decode().strip()
+    d = os.path.join(ROOT, "cores", core)
+    for sub in ("files", "patches"):
+        if os.path.isdir(os.path.join(d, sub)):
+            shutil.rmtree(os.path.join(d, sub))
+    with tempfile.TemporaryDirectory() as t:
+        b = base(repo, os.path.join(t, "index"), upstream, framework)
+    rules = os.path.join(d, "derived.json")   # kept by hand: memory images made from upstream's
+    derived = json.load(open(rules)) if os.path.exists(rules) else {}
+    removed = []
+    for l in git(repo, "diff-tree", "-r", "-z", "--no-renames", b, head).decode().split("\0:"):
+        f = l.strip("\0").lstrip(":").split("\0")
+        if len(f) < 2:
+            continue
+        (_, mode, _, blob, st), path = f[0].split(), f[1]
+        if st == "D":
+            removed.append(path)
+            continue
+        if path in derived:
+            continue
+        if mode not in ("100644", "100755"):
+            sys.exit("%s: %s has mode %s" % (core, path, mode))
+        data = git(repo, "cat-file", "blob", blob)
+        if b"\0" in data:
+            sys.exit("%s: %s is a binary file" % (core, path))
+        if st == "A":
+            out = os.path.join(d, "files", path)
+        else:
+            out = os.path.join(d, "patches", path + ".patch")
+            data = git(repo, "diff-tree", "-p", "--full-index", "--no-renames", "--text", b, head, "--", path)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        open(out, "wb").write(data)
+        if st == "A" and mode == "100755":
+            os.chmod(out, 0o755)
+    pin = {"upstream": {"url": url, "commit": upstream}, "framework": framework, "removed": sorted(removed), "tree": head}
+    if derived:
+        pin["derived"] = derived
+    json.dump(pin, open(os.path.join(d, "port.json"), "w"), indent=1)
+    open(os.path.join(d, "port.json"), "a").write("\n")
+    compose(core)
+
+
+def main(a):
+    names = sorted(os.listdir(os.path.join(ROOT, "cores")))
+    if a[:1] == ["compose"] and len(a) == 3:
+        repo, tree = compose(a[1])
+        out = os.path.abspath(a[2])
+        os.makedirs(out)               # must be new
+        with tempfile.TemporaryDirectory() as t:
+            i = os.path.join(t, "i")
+            git(repo, "read-tree", tree, index=i)
+            # upstream's old binaries are no source
+            keep = [l for l in git(repo, "ls-files", "-s", "-z", index=i).split(b"\0") if l and not l.split(b"\t", 1)[1].startswith(b"releases/")]
+            git(repo, "read-tree", "--empty", index=i)
+            git(repo, "update-index", "-z", "--index-info", data=b"\0".join(keep) + b"\0", index=i)
+            open(os.path.join(repo, "info", "attributes"), "w").write("* -text -filter -ident\n")
+            git(repo, "--work-tree=" + out, "checkout-index", "-a", index=i)
+    elif a[:1] == ["check"]:
+        for c in a[1:] or names:
+            compose(c)
+            print(c, "ok")
+    elif a[:1] == ["list"]:
+        for c in names:
+            p = json.load(open(os.path.join(ROOT, "cores", c, "port.json")))
+            print("%-20s upstream %s framework %s" % (c, p["upstream"]["commit"][:10], p["framework"][:10]))
+    elif a[:1] == ["export"] and len(a) in (4, 5):
+        export(a[1], os.path.abspath(a[2]), a[3], *a[4:])
+    else:
+        sys.exit(__doc__)
+
+
+main(sys.argv[1:])

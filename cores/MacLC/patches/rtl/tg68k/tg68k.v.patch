@@ -1,0 +1,67 @@
+diff --git a/rtl/tg68k/tg68k.v b/rtl/tg68k/tg68k.v
+index 39c76b193e2b6e250cb38cc55da396d040e7ae26..5ba0408fad03525e7be4db43dc0b420abcf49b07 100644
+--- a/rtl/tg68k/tg68k.v
++++ b/rtl/tg68k/tg68k.v
+@@ -43,6 +43,14 @@ module tg68k (
+ 	// Debug outputs
+ 	output [1:0] busstate
+ );
++`ifdef MISTER_DE25
++// declared here, before their first use (Quartus Prime Pro); upstream's places below
++wire xVma;
++reg en_E;
++wire busreq_ack;
++reg bgack, bus_granted, bus_acked, bus_acked_d;
++wire berr_held;
++`endif
+ 
+ wire  [1:0] tg68_busstate;
+ 
+@@ -164,12 +172,18 @@ reg Vpai;
+ assign vma_n = rVma;
+ 
+ // Internal stop just one cycle before E falling edge
++`ifdef MISTER_DE25
++assign xVma = ~rVma & (eCntr == 8) & en_E;
++`else
+ wire xVma = ~rVma & (eCntr == 8) & en_E;
++`endif
+ 
+ assign E_PosClkEn = (phi2 & (eCntr == 5) & en_E);
+ assign E_NegClkEn = (phi2 & (eCntr == 9) & en_E);
+ 
++`ifndef MISTER_DE25
+ reg en_E;
++`endif
+ 
+ always @( posedge clk) begin
+ 	if (reset) begin
+@@ -208,10 +222,16 @@ assign bg_n = bg_n_r;
+ 
+ // process the bus request at the start of any bus cycle
+ // (start at only instruction fetch doesn't work well with ACSI DMA)
++`ifdef MISTER_DE25
++assign busreq_ack = !br_n /*&& tg68_busstate == 0*/ && s_state == 0;
++`else
+ wire busreq_ack = !br_n /*&& tg68_busstate == 0*/ && s_state == 0;
++`endif
+ wire busrel_ack = bus_acked && !bgack;
+ 
++`ifndef MISTER_DE25
+ reg bgack, bus_granted, bus_acked, bus_acked_d;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (reset) begin
+@@ -254,7 +274,11 @@ end
+ 		else if (berr)
+ 			berr_hold <= 1'b1;
+ 	end
++`ifdef MISTER_DE25
++	assign berr_held = berr | berr_hold;
++`else
+ 	wire berr_held = berr | berr_hold;
++`endif
+ 
+ `ifdef SIMULATION
+ 	// ── Step-0 bus-cycle histogram (branch cpu-enhancements) ─────────────────

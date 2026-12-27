@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/crossBlaim.sv b/rtl/msx/msx_slots/mappers/crossBlaim.sv
+index 23ea645eff6c393397d703556f37e1a4c6dd1bce..919270a30c2c25dfb5c0d9d32db7bf71d92c7d18 100644
+--- a/rtl/msx/msx_slots/mappers/crossBlaim.sv
++++ b/rtl/msx/msx_slots/mappers/crossBlaim.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_crossBlaim (
+     cpu_bus_if.device_mp    cpu_bus,                // Interface for CPU communication
+     input  MSX::block_info_t block_info,             // Active block (slot layout entry)

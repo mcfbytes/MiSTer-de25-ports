@@ -1,0 +1,32 @@
+diff --git a/rtl/gameandwatch.sv b/rtl/gameandwatch.sv
+index dfda9a3c37dcb26864e7439129126e2ccf948dd0..772cb7e54a7381244488dee9619c37afdf9d056b 100644
+--- a/rtl/gameandwatch.sv
++++ b/rtl/gameandwatch.sv
+@@ -3,6 +3,9 @@ import types::*;
+ module gameandwatch (
+     input wire clk_sys_99_287,
+     input wire clk_vid_33_095,
++`ifdef MISTER_DE25
++    input wire clk_sdram_ph,  // clk_sys at SDRAM_CLK's phase
++`endif
+ 
+     input wire reset,
+     input wire video_blank,
+@@ -624,10 +627,17 @@ module gameandwatch (
+ 
+   wire sdram_wr = image_write_pending;
+ 
++`ifdef MISTER_DE25
++  sdram_burst #(
++      .CAS_LATENCY(2)
++  ) sdram (
++      .clk_ph(clk_sdram_ph),
++`else
+   sdram_burst #(
+       .CLOCK_SPEED_MHZ(98.3203125),
+       .CAS_LATENCY(2)
+   ) sdram (
++`endif
+       .clk  (clk_sys_99_287),
+       .reset(~pll_core_locked),
+ 

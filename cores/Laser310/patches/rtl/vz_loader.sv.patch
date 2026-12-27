@@ -1,0 +1,28 @@
+diff --git a/rtl/vz_loader.sv b/rtl/vz_loader.sv
+index 3dd2a19f14101eab6c601357a2012c025c625dd9..0bcf6d0ad92e3f1612c482a678d52ae681a06991 100644
+--- a/rtl/vz_loader.sv
++++ b/rtl/vz_loader.sv
+@@ -23,7 +23,11 @@ module vz_loader
+ 	output reg        vz_wr,
+ 	output reg led,
+ 	output reg [15:0] execute_addr,     // Start address for program start
++`ifdef MISTER_DE25
++        output reg execute_enable    // assigned in an always block
++`else
+         output execute_enable        // Jump to start address (out_execute_addr) 
++`endif
+ 
+ 
+ );
+@@ -43,7 +47,11 @@ reg [31:0] count;
+ // load...
+ 
+ reg oneclock=0;
++`ifdef MISTER_DE25
++always@(posedge I_CLK) if (CPU_CLOCK) begin	// CPU_CLOCK is an enable here (LASER310_TOP.v)
++`else
+ always@(posedge CPU_CLOCK) begin
++`endif
+ begin
+         if (oneclock) begin
+                 oneclock<= 0;

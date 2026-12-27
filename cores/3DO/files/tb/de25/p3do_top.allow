@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/p3do_top.sh lets pass: file|verilator tag, slang or yosys|name|reason. A line nothing matches is a failure.
+# hps_io's inputs this core leaves open, as upstream does on the DE10: an open input is 0 in Quartus
+3DO.sv|PINMISSING|joystick_0_rumble|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_0_ffb|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_1_rumble|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_1_ffb|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_2_rumble|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_2_ffb|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_3_rumble|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_3_ffb|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_4_rumble|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_4_ffb|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_5_rumble|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|joystick_5_ffb|no rumble or force feedback; hps_io reads 0
+3DO.sv|PINMISSING|ps2_kbd_clk_in|no PS/2 port; hps_io reads 0
+3DO.sv|PINMISSING|ps2_kbd_data_in|no PS/2 port; hps_io reads 0
+3DO.sv|PINMISSING|ps2_kbd_led_status|no keyboard lights; hps_io reads 0
+3DO.sv|PINMISSING|ps2_kbd_led_use|no keyboard lights; hps_io reads 0
+3DO.sv|PINMISSING|ps2_mouse_clk_in|no PS/2 port; hps_io reads 0
+3DO.sv|PINMISSING|ps2_mouse_data_in|no PS/2 port; hps_io reads 0
+3DO.sv|PINMISSING|video_rotated|the picture is never turned; hps_io reads 0
+3DO.sv|PINMISSING|info_req|no info text; hps_io reads 0
+3DO.sv|PINMISSING|info|no info text; hps_io reads 0
+3DO.sv|PINMISSING|save_idle|the LW save word, not set (MISTER_LW_SAVE_STAT); hps_io reads 0, "not known"
+3DO.sv|PINMISSING|sd_blk_cnt|one block a request; hps_io reads 0
+3DO.sv|PINMISSING|ioctl_upload_req|no upload; hps_io reads 0
+3DO.sv|PINMISSING|ioctl_upload_index|no upload; hps_io reads 0
+3DO.sv|PINMISSING|ioctl_din|no upload; hps_io reads 0
+# the RAM form ignores both (de25/rtl/p3do_ram_a5.sv); the read has no clock
+rtl/3DO/MADAM_mem.sv|PINMISSING|outclock|not read by p3do_dpram; the core has no output register
+rtl/3DO/MADAM_mem.sv|PINMISSING|outclocken|not read by p3do_dpram; the core has no output register
+rtl/3DO/CLIO_mem.sv|PINMISSING|outclock|not read by p3do_dpram; the core has no output register
+rtl/3DO/CLIO_mem.sv|PINMISSING|outclocken|not read by p3do_dpram; the core has no output register
+rtl/ddram.sv|PINMISSING|outclock|not read by p3do_dpram; the core has no output register
+rtl/ddram.sv|PINMISSING|outclocken|not read by p3do_dpram; the core has no output register
+# 0 on the DE10 by the VHDL's default; the 16-bit in, 8-bit out form of dpram_dif has no write on port B
+rtl/3DO_CDROM.sv|PINMISSING|data_b|port B only reads
+rtl/3DO_CDROM.sv|PINMISSING|wren_b|port B only reads
+rtl/3DO/MADAM_SE.sv|PINMISSING|START|an input that MADAM_MATH_PLATFORM never reads; upstream's
+# upstream's widths
+3DO.sv|WIDTHEXPAND|joystick_0|the pads have 16 bits or fewer (CONF_STR); upstream's
+3DO.sv|WIDTHEXPAND|joystick_1|the pads have 16 bits or fewer (CONF_STR); upstream's
+3DO.sv|WIDTHEXPAND|joystick_2|the pads have 16 bits or fewer (CONF_STR); upstream's
+3DO.sv|WIDTHEXPAND|joystick_3|the pads have 16 bits or fewer (CONF_STR); upstream's
+3DO.sv|WIDTHEXPAND|joystick_4|the pads have 16 bits or fewer (CONF_STR); upstream's
+3DO.sv|WIDTHEXPAND|status|the menu uses status[63:0]; upstream's
+3DO.sv|WIDTHEXPAND|status_in|status_set is 0, never taken; upstream's
+3DO.sv|WIDTHEXPAND|ioctl_index|the core decodes bits 5:0; upstream's
+3DO.sv|WIDTHEXPAND|ioctl_addr|no file of the core passes 32 MB; upstream's
+3DO.sv|WIDTHEXPAND|sd_buff_addr|a block has 256 words of 16 bits; upstream's
+3DO.sv|WIDTHEXPAND|SCALE|bit 2 of video_freak SCALE is 0 for the four modes of the menu; upstream's
+rtl/3DO/MADAM_SE.sv|WIDTHEXPAND|CLIPX|an unsigned 11-bit register, extended with 0; upstream's
+rtl/3DO/MADAM.sv|WIDTHTRUNC|DBG_EXT|debug switches; MADAM_ARB has four of the eight; upstream's
+# framework text (152b982) that names a net or parameter above its declaration
+sys/hps_io.sv|slang|AW|framework text; the finished ports build with it
+sys/hps_io.sv|slang|DW|framework text; the finished ports build with it
+sys/hps_io.sv|slang|VD|framework text; the finished ports build with it
+sys/hps_io.sv|slang|byte_cnt|framework text; the finished ports build with it
+sys/hps_io.sv|slang|fp_dout|framework text; the finished ports build with it
+sys/hps_io.sv|slang|gamma_en|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_ccnt|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_de_h|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_de_v|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_fclks|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_hcnt|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_htime|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_int|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_pix|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_pixrep|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_vcnt|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_vtime|framework text; the finished ports build with it
+sys/hps_io.sv|slang|vid_vtime_hdmi|framework text; the finished ports build with it
+sys/video_mixer.sv|slang|DWIDTH|framework text; the finished ports build with it
+sys/gamma_corr.sv|slang|gamma|framework text; the finished ports build with it
+sys/gamma_corr.sv|slang|gamma_index|framework text; the finished ports build with it
+sys/scandoubler.v|slang|DWIDTH|framework text; the finished ports build with it
+sys/scandoubler.v|slang|hbo|framework text; the finished ports build with it
+sys/hq2x.sv|slang|AWIDTH|framework text; the finished ports build with it
+sys/hq2x.sv|slang|DWIDTH|framework text; the finished ports build with it
+sys/hq2x.sv|slang|nextpatt|framework text; the finished ports build with it
+rtl/hps_ext.v|slang|CD_GET|a localparam, a constant wherever it stands; the PSX port builds with the same text
+rtl/hps_ext.v|slang|CD_SET|a localparam, a constant wherever it stands; the PSX port builds with the same text

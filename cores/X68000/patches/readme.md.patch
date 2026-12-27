@@ -1,0 +1,22 @@
+diff --git a/readme.md b/readme.md
+index b0f844bc751178f12fcfbbc3dc7b1550c7534080..b07650a4384d5c9fc304828cd94ac196a8aee532 100644
+--- a/readme.md
++++ b/readme.md
+@@ -28,6 +28,17 @@ This is the port of the [Sharp X68000](http://fpga8801.seesaa.net/category/24786
+ Copy *.rbf to SD card. Copy boot.rom and boot3.vhd to Games/X68000 folder.
+ You can use BLANK_disk_X68000.D88 if you need to make a new FDD image (or for saves).
+ 
++## DE25-Nano
++Status: **ported and simulated in parts, not built, not run on a board.** The project is `X68000_DE25`; the DE10-Nano build and its text are unchanged.
++
++- The machine runs from the same exact 40 and 80 MHz clocks. Both OPM chips, both floppy engines, SASI, SxSI and all the video modes are in.
++- **Known difference:** a CPU read of text video RAM that misses a small cache takes about one wait state longer than on the DE10-Nano (in simulation,
++  not yet on a board). See [de25/NOTES.md](de25/NOTES.md).
++- Not on this board yet, and hidden in its OSD: MIDI over the UART (`MIDI Board`), which waits for a serial link in the framework.
++- Not on this board: MT32-pi, as there is no user port, and analog video.
++
++The decisions, clocks, memories, estimates, risks, the checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Keyboard Layouts
+ There is an OSD option to choose different keyboard layouts.
+ Each layout are described on this excel sheet [Keyboard Layouts Excel Sheet](Doc/keymap.xlsx) from Puu-San, there is also this PDF file [Keyboard Layouts PDF](Doc/keymap.pdf) from Tonton that you can deployed on your MiSTer at this directory /media/fat/docs/X68000. You could opened this PDF on the core by selecting System -> Help on the OSD.

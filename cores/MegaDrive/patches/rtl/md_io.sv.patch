@@ -1,0 +1,34 @@
+diff --git a/rtl/md_io.sv b/rtl/md_io.sv
+index e1d622679d4275b9230e347527c7846dfaa16e3d..e5b638dc008d4cf78950f0c69173e7a6e5ff6289 100644
+--- a/rtl/md_io.sv
++++ b/rtl/md_io.sv
+@@ -149,6 +149,9 @@ pad_io input1
+ (
+ 	.clk(clk),
+ 	.reset(reset),
++`ifdef MISTER_DE25
++	.GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0),
++`endif
+ 
+ 	.MODE(MODE),
+ 	.SMS(SMS),
+@@ -218,6 +221,9 @@ pad_io jcart_l
+ (
+ 	.clk(clk),
+ 	.reset(reset),
++`ifdef MISTER_DE25
++	.SMS(1'b0), .GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0), .MOUSE_EN(1'b0), .MOUSE_FLIPY(1'b0), .MOUSE(25'd0),
++`endif
+ 
+ 	.MODE(MODE),
+ 
+@@ -243,6 +249,9 @@ pad_io jcart_u
+ (
+ 	.clk(clk),
+ 	.reset(reset),
++`ifdef MISTER_DE25
++	.SMS(1'b0), .GUN_EN(1'b0), .GUN_TYPE(1'b0), .GUN_SENSOR(1'b0), .GUN_A(1'b0), .GUN_B(1'b0), .GUN_C(1'b0), .GUN_START(1'b0), .MOUSE_EN(1'b0), .MOUSE_FLIPY(1'b0), .MOUSE(25'd0),
++`endif
+ 
+ 	.MODE(MODE),
+ 

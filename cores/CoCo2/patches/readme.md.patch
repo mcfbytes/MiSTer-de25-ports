@@ -1,0 +1,25 @@
+diff --git a/readme.md b/readme.md
+index 084f6d453e76028635a7ff46617b665f3ef19c98..bbec091701c943ef403dc4c7b43295cd5a892b56 100644
+--- a/readme.md
++++ b/readme.md
+@@ -28,6 +28,20 @@ This core implements a Tandy Color Computer 2 (CoCo2) including:
+  * Cartridge Support
+  * Disk support
+ 
++### DE25-Nano
++
++Status: **ported, simulated beside the DE10-Nano's text, not built, not run on a board.** The project is `CoCo2_DE25`.
++
++The DE10-Nano project is not expected to build from this branch as it stands (read, not tried): the framework's `sys_top.v` connects ports that this core's DE10-Nano port list does not have. Use the upstream branch for a DE10-Nano. The core's own DE10-Nano text is unchanged.
++
++ * The three machines, their speed and every feature of the core are as on the DE10-Nano. The tape input from the ADC is there too: J5 pin 2, never above 3.4 V, not tried on a board yet.
++ * Disk blocks and saved cassette blocks go over the slower serial link until the framework has a faster way for written blocks, so disks take longer to load and save.
++ * The board or the framework does not offer analog video, direct video, S/PDIF and ALSA, and does not honour the host's `hdmi_audio_96k`, `dvi_mode` and `hdmi_limited`.
++ * The cassette image is held in block RAM; the SDRAM is not used.
++ * Open: the first Quartus Prime Pro build.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### ROMS
+ 
+ This core needs ROMS, that you may build from files you find easely on colorcomputerarchive (or elsewhere)

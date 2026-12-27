@@ -1,0 +1,10 @@
+refresh_of_8_clocks|CHIP tRFC|s/(run \&\& ram_req) ? S_READY/run ? S_READY/
+refresh_in_any_clock|BENCH |s/^wire        odd      = .*/wire        odd      = 1;/
+line_read_before_full|BENCH a Layer 2 byte late or wrong|s/ \&\& !b_dir \&\& !b_fill//
+read_a_clock_early|CHIP tRCD|s/S_CAS   = 4'd3/S_CAS   = 4'd2/
+capture_a_clock_late|BENCH |s/S_READY = 4'd7/S_READY = 4'd6/
+short_start_up|CHIP PRECHARGE inside the power-up wait|s/12'd2600/12'd200/
+no_auto_precharge|CHIP READ or WRITE without auto precharge|s/we & a\[0\], 2'b10, /we \& a[0], 2'b00, /
+bytes_swapped|BENCH |s/f_byte <= a\[0\]/f_byte <= ~a[0]/
+write_data_late|CHIP write data not driven|s/dq_oe <= run \&\& state == S_CAS/dq_oe <= run \&\& state == S_READY/
+power_up_command|CHIP MODE REGISTER SET|s/SDRAM_nWE} = CMD_NOP;/SDRAM_nWE} = CMD_LOAD_MODE;/

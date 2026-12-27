@@ -1,0 +1,23 @@
+# Findings of jupiter_top.sh that are no fault: TOOL ; regular expression, one file and one name ; reason
+yosys ; conflicting drivers for (a5_tdp\$emu\.(ace\.)?(sram|cram|uram|xram|eram)\.g_ram\.ram\.\\i|emu\.\\(ace\.)?(sram|cram|uram|xram|eram)\.g_ram\.ram\.i) \[\d+\] ; ram_a5.sv: `i`, the loop variable that a5_tdp's two always blocks share, set before each use; no hardware
+slang ; ^sys/hps_io\.sv:\d+:.*'(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before its declaration ; framework text, which the released cores build with
+verilator ; PINMISSING: Jupiter\.sv:.*pin: '(joystick_[0-5]_(rumble|ffb))' ; hps_io: the core has no rumble; reads 0, as upstream
+verilator ; PINMISSING: Jupiter\.sv:.*pin: '(ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use))' ; hps_io: PS/2 to the host, not used; reads 0, as upstream
+verilator ; PINMISSING: Jupiter\.sv:.*pin: '(sd_(lba|blk_cnt|rd|wr|buff_din))' ; hps_io: the core has no disk; reads 0, as upstream
+verilator ; PINMISSING: Jupiter\.sv:.*pin: '(status_(in|set|menumask)|info(_req)?|new_vmode|video_rotated)' ; hps_io: the core sends no status, menu mask, message or mode; reads 0, as upstream
+verilator ; PINMISSING: Jupiter\.sv:.*pin: 'ioctl_(upload_req|upload_index|din)' ; hps_io: no upload; reads 0, as upstream
+verilator ; PINMISSING: Jupiter\.sv:.*pin: '(EXT_BUS|gamma_bus)' ; hps_io: inouts for core modules on the bus and for a gamma table, none here, as upstream
+verilator ; PINMISSING: Jupiter\.sv:.*pin: 'save_idle' ; hps_io: the LW save word, not set (MISTER_LW_SAVE_STAT); reads 0, "not known"
+verilator ; PINMISSING: de25/rtl/ram_a5\.sv:.*pin: '(address_b|clock1)' ; the one-port form (operation_mode SINGLE_PORT) has no port b; the core uses no RAM of this form
+verilator ; Jupiter\.sv:.*Operator SUB expects 12 bits .*'ar' generates 2 ; ARX: ar - 1 from 0 up, widened with zeros
+verilator ; Jupiter\.sv:.*connection 'SCALE' expects 3 bits .* 2 bits ; video_freak: values 0 to 3, widened with zeros
+verilator ; Jupiter\.sv:.*connection 'status' expects 128 bits .* 32 bits ; the menu uses bits 0 to 11, as upstream
+verilator ; Jupiter\.sv:.*connection 'ioctl_addr' expects 27 bits .* 25 bits ; an .ace file is well below 32 MB, as upstream
+verilator ; Jupiter\.sv:.*connection 'ioctl_index' expects 16 bits .* 8 bits ; Main's file and extension number fit 8 bits, as upstream
+slang ; ^sys/(scandoubler\.v|hq2x\.sv|video_mixer\.sv):\d+:.*'[AD]WIDTH' used before its declaration ; framework text: a localparam of the module's own port list, which NES and SNES build with
+slang ; ^sys/(scandoubler\.v:\d+:.*'hbo'|hq2x\.sv:\d+:.*'nextpatt'|gamma_corr\.sv:\d+:.*'gamma(_index)?') used before its declaration ; framework text: registers, not nets; the NES and SNES synthesis reports have no 16746 or 16788 for them
+verilator ; PINCONNECTEMPTY: Jupiter\.sv:.*'freeze_sync' ; video_mixer: an output the core does not use, as upstream
+yosys ; Wire emu\.\\hps_io\.(EXT_BUS|save_idle|gamma_bus|joystick_\d_(rumble|ffb)|ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use)|sd_(lba|blk_cnt|rd|wr|buff_din)|status_(in|set|menumask)|info(_req)?|new_vmode|video_rotated|ioctl_(upload_req|upload_index|din))(\[\d+\])*( \[\d+\])? is used but has no driver ; the open inputs of hps_io listed above, seen again when flat; 0, as upstream
+verilator ; PINCONNECTEMPTY: Jupiter\.sv:.*'(gamma_bus|VGA_DE)' ; video_mixer without gamma (GAMMA 0), and video_freak's output, which the mixer drives instead, as upstream
+verilator ; Jupiter\.sv:.*connection 'joystick_[01]' expects 32 bits .* 16 bits ; the core connects no pad to the machine, as upstream
+yosys ; Wire emu\.\\mixer\.sd\.Hq2x\.mono is used but has no driver ; scandoubler.v leaves hq2x's `mono` open: framework text. This core reads it (HALF_DEPTH 1): 0, colours of 4 bits each, as upstream

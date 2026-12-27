@@ -1,0 +1,602 @@
+diff --git a/C16.sv b/C16.sv
+index 28ef482642dc22709a9e47b401b651fec237e07a..e583821619a8c6d37790ebf346b5f51cca7b082b 100644
+--- a/C16.sv
++++ b/C16.sv
+@@ -24,9 +24,64 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use, and registers with an initial value outside their always block (Quartus Prime Pro)
++wire        ioctl_download;
++wire  [1:0] led_disk;
++wire        tape_led;
++wire        pal;
++reg         c16_pal = 1;        // PAL until the TED has spoken: a 0 would ask pll.sv for NTSC at power-up
++reg         model, romv;
++reg         rom_loaded = 0;
++wire        cart_reset;
++reg         ram_we;
++reg         cartl, carth;
++wire        kern;
++reg   [1:0] roml, romh;
++wire  [7:0] c16_dout;
++wire [15:0] c16_addr;
++wire        c16_rnw, c16_mux, c16_ras, c16_cas, cs0, cs1;
++wire        c16_iec_atn_o, c16_iec_data_o, c16_iec_clk_o, c16_iec_reset_o;
++wire        c1541_iec_data_o, c1541_iec_clk_o;
++wire        ext_iec_clk, ext_iec_data;
++wire        hs, vs, hblank, vblank, ce_pix;
++wire  [3:0] r,g,b,rc,gc,bc;
++reg         en1080p, wide;
++reg   [9:0] vcrop;
++wire        vcrop_en;
++reg  [11:0] sid_ld_addr = 0;
++reg  [15:0] sid_ld_data = 0;
++reg         sid_ld_wr   = 0;
++reg   [1:0] drive_mounted = 0;
++reg         ce_c1541;
++wire  [7:0] cass_dout;
++wire        cass_motor, cass_run, cass_read, cass_write, cass_sense, key_play;
++wire        tape_adc, tape_adc_act;
++reg         tap_wr, tap_rd;
++reg  [24:0] tap_play_addr;
++wire  [7:0] tap_data;
++wire        tap_data_ready, tap_loaded;
++reg         old_download = 0;   // the program loader
++reg   [3:0] state = 0;
++int         sum = 0;            // ce_c1541
++reg         tap_cycle = 0;      // the tape reader
++// the change of TV standard (de25/NOTES.md, "Clocks")
++wire        quiesce;
++reg   [1:0] quiesce_r = 0;
++wire        quiesce_s = quiesce_r[1];
++reg         ddr_idle = 0;
++`endif
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++// this core has no use for the SDRAM: the chips stay deselected, the pins at rest
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = 0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 6'b111111;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+  
+ assign LED_USER  = ioctl_download | |led_disk | tape_led;
+ assign LED_DISK  = 0;
+@@ -47,7 +102,11 @@ assign HDMI_BOB_DEINT = 0;
+ 
+ `include "build_id.v" 
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"C16;", `SYS_LW_CAPS ";",
++`else
+ 	"C16;;",
++`endif
+ 	"S0,D64G64,Mount #8;",
+ 	"S1,D64G64,Mount #9;",
+ 	"-;",
+@@ -83,8 +142,10 @@ parameter CONF_STR = {
+ 	"d5P1FC7,FLT,Load Custom Filters;",
+ 
+ 	"-;",
++`ifndef MISTER_DE25
+ 	"OB,External IEC,Disabled,Enabled;",
+ 	"-;",
++`endif
+ 	"O9,Model,C16,Plus/4;",
+ 	"D0O6,Kernal,Loaded,Original;",
+ 	"FC3,ROM,Load Kernal;",
+@@ -96,6 +157,34 @@ parameter CONF_STR = {
+ 
+ /////////////////  CLOCKS  ////////////////////////
+ 
++`ifdef MISTER_DE25
++wire clk_sys;
++always @(posedge clk_sys) c16_pal <= pal;
++
++// Two fixed PLLs and a clean switch in place of the DE10's retune. The machine runs on through a change, as there:
++// the TED makes it by itself, so `locked` resets nothing. Only the tape reader and downloads wait (de25/NOTES.md)
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.refclk_ntsc(PLL_REFCLK),
++	.rst_ntsc(PLL_REFRST),
++	.ntsc(~c16_pal),
++	.parked(quiesce_s),
++	.ddr_idle(ddr_idle),
++	.quiesce(quiesce),
++	.outclk_0(clk_sys),
++	.outclk_1(CLK_VIDEO),
++	.outclk_2(),
++	.locked(),
++	.status()
++);
++
++always @(posedge clk_sys) begin
++	quiesce_r <= {quiesce_r[0], quiesce};
++	ddr_idle  <= quiesce_s & tap_data_ready & ~(tap_wr | tap_rd | tap_cycle | DDRAM_RD | DDRAM_WE);
++end
++`else
+ wire clk_sys;
+ wire locked;
+ 
+@@ -164,6 +253,7 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
+ 
+ /////////////////  HPS  ///////////////////////////
+ 
+@@ -173,7 +263,9 @@ wire  [1:0] buttons;
+ wire [15:0] joya, joyb;
+ wire [10:0] ps2_key;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+@@ -213,7 +305,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(2), .BLKSZ(1)) hps_io
+ 	.ioctl_wr(ioctl_wr),
+ 	.ioctl_addr(ioctl_addr),
+ 	.ioctl_dout(ioctl_dout),
++`ifdef MISTER_DE25
++	.ioctl_wait(ioctl_wait | quiesce_s),
++`else
+ 	.ioctl_wait(ioctl_wait),
++`endif
+ 
+ 	.sd_lba(sd_lba),
+ 	.sd_blk_cnt(sd_blk_cnt),
+@@ -248,12 +344,16 @@ wire reset = sys_reset | cart_reset;
+ reg [15:0] dl_addr;
+ reg  [7:0] dl_data;
+ reg        dl_wr;
++`ifndef MISTER_DE25
+ reg        model;
+ reg        romv;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg        old_download = 0;
+ 	reg  [3:0] state = 0;
++`endif
+ 	reg [15:0] addr;
+ 
+ 	if(reset) begin
+@@ -296,6 +396,12 @@ end
+ wire [7:0] ram_dout;
+ gen_dpram #(16) main_ram
+ (
++`ifdef MISTER_DE25
++	.enable_a(1'b1),
++	.cs_a(1'b1),
++	.q_a(),
++	.enable_b(1'b1),
++`endif
+ 	.clock_a(clk_sys),
+ 	.address_a(dl_addr),
+ 	.data_a(dl_data),
+@@ -309,7 +415,9 @@ gen_dpram #(16) main_ram
+ 	.cs_b(~c16_cas & cs0 & cs1)
+ );
+ 
++`ifndef MISTER_DE25
+ reg ram_we;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_cas;
+ 	ram_we <= 0;
+@@ -320,7 +428,9 @@ end
+ 
+ /////////////////   ROM   /////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg rom_loaded =0;
++`endif
+ always @(posedge clk_sys) if(ioctl_wr && (ioctl_addr[24:14]==1) && load_rom) rom_loaded <=1;
+ 
+ // Kernal rom
+@@ -342,6 +452,11 @@ wire [7:0] kernal1_dout;
+ gen_rom #("rtl/roms/c16_kernal.mif") kernal1
+ (
+ 	.wrclock(clk_sys),
++`ifdef MISTER_DE25
++	.wraddress(14'd0),
++	.data(8'd0),
++	.wren(1'b0),
++`endif
+ 
+ 	.rdclock(clk_sys),
+ 	.rdaddress(c16_addr[13:0]),
+@@ -424,17 +539,27 @@ gen_rom cart_h
+ 	.cs(~cs1 && carth && romh==2 && ~kern)
+ );
+ 
++`ifdef MISTER_DE25
++assign cart_reset = model & ioctl_download & load_crt;
++`else
+ wire cart_reset = model & ioctl_download & load_crt;
+ reg cartl,carth;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(sys_reset) {cartl,carth} <= 0;
+ 	if(ioctl_wr && (ioctl_addr[24:14]==0) && load_crt) cartl <= 1;
+ 	if(ioctl_wr && (ioctl_addr[24:14]==1) && load_crt) carth <= 1;
+ end
+ 
++`ifdef MISTER_DE25
++assign kern = (c16_addr[15:8]==8'hFC);
++`else
+ wire kern = (c16_addr[15:8]==8'hFC);
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [1:0] roml, romh;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_mux;
+ 
+@@ -446,15 +571,19 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] c16_dout;
+ wire [15:0] c16_addr;
+ wire        c16_rnw;
+ wire        pal;
++`endif
+ 
+ wire  [7:0] c16_din = ram_dout & kernal0_dout & kernal1_dout & basic_dout & fh_dout & fl_dout & cartl_dout & carth_dout & cass_dout;
+ 
+ 
++`ifndef MISTER_DE25
+ wire        c16_mux,c16_ras,c16_cas,cs0,cs1;
++`endif
+ C16 c16
+ (
+ 	.CLK28   ( clk_sys ), // PAL 28.375168, NTSC 28.636360
+@@ -517,16 +646,20 @@ C16 c16
+ 	.IEC_RESET   ( c16_iec_reset_o  )
+ );
+ 
++`ifndef MISTER_DE25
+ wire c16_iec_atn_o;
+ wire c16_iec_data_o;
+ wire c16_iec_clk_o;
+ wire c16_iec_reset_o;
++`endif
+ 
+ assign AUDIO_MIX = 0;
+ assign AUDIO_S = 1;
+ 
++`ifndef MISTER_DE25
+ wire hs, vs, hblank, vblank, ce_pix;
+ wire [3:0] r,g,b,rc,gc,bc;
++`endif
+ 
+ wire [2:0] scale = status[4:2];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+@@ -555,6 +688,11 @@ video_cleaner video_cleaner
+ 	.VSync(vs),
+ 	.HBlank(hblank),
+ 	.VBlank(vblank),
++`ifdef MISTER_DE25
++	.DE_in(1'b0),
++	.interlace(1'b0),
++	.f1(1'b0),
++`endif
+ 
+ 	.VGA_R(rc),
+ 	.VGA_G(gc),
+@@ -565,8 +703,10 @@ video_cleaner video_cleaner
+ 	.VBlank_out(vblc)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [9:0] vcrop;
+ reg wide;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	vcrop <= 0;
+ 	wide <= 0;
+@@ -581,11 +721,17 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg en1080p;
++`endif
+ always @(posedge CLK_VIDEO) en1080p <= (HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080);
+ 
+ wire [1:0] ar = status[20:19];
++`ifdef MISTER_DE25
++assign vcrop_en = en1080p ? |status[24:23] : status[23];
++`else
+ wire vcrop_en = en1080p ? |status[24:23] : status[23];
++`endif
+ wire vga_de;
+ video_freak video_freak
+ (
+@@ -614,6 +760,10 @@ video_mixer #(456, 1, 1) mixer
+ 	.VSync(vsc),
+ 	.HBlank(hblc),
+ 	.VBlank(vblc),
++`ifdef MISTER_DE25
++	.HDMI_FREEZE(1'b0),
++	.freeze_sync(),
++`endif
+ 
+ 	.CE_PIXEL(CE_PIXEL),
+ 	.VGA_R(VGA_R),
+@@ -624,9 +774,11 @@ video_mixer #(456, 1, 1) mixer
+ 	.VGA_DE(vga_de)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [11:0] sid_ld_addr = 0;
+ reg [15:0] sid_ld_data = 0;
+ reg        sid_ld_wr   = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	sid_ld_wr <= 0;
+ 	if(ioctl_wr && load_flt && ioctl_addr < 6144) begin
+@@ -643,10 +795,12 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [1:0] led_disk;
+ 
+ wire c1541_iec_data_o;
+ wire c1541_iec_clk_o;
++`endif
+ 
+ c1541_multi #(.PARPORT(0)) c1541
+ (
+@@ -659,6 +813,13 @@ c1541_multi #(.PARPORT(0)) c1541
+ 	.img_size(img_size),
+ 
+ 	.gcr_mode(2'b11),
++`ifdef MISTER_DE25
++	.pause(1'b0),
++	.par_data_i(8'hFF),
++	.par_stb_i(1'b1),
++	.par_data_o(),
++	.par_stb_o(),
++`endif
+ 
+ 	.led(led_disk),
+ 
+@@ -680,40 +841,64 @@ c1541_multi #(.PARPORT(0)) c1541
+ 	.sd_buff_din(sd_buff_din),
+ 	.sd_buff_wr(sd_buff_wr),
+ 	
++`ifdef MISTER_DE25
++	.rom_addr({1'b0, ioctl_addr[13:0]}),
++`else
+ 	.rom_addr(ioctl_addr[13:0]),
++`endif
+ 	.rom_data(ioctl_dout),
+ 	.rom_wr(ioctl_wr && (ioctl_addr[24:14] == 0) && load_rom),
+ 	.rom_std(romv)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [1:0] drive_mounted = 0;
++`endif
+ always @(posedge clk_sys) begin 
+ 	if(img_mounted[0]) drive_mounted[0] <= |img_size;
+ 	if(img_mounted[1]) drive_mounted[1] <= |img_size;
+ end
+ 
++`ifndef MISTER_DE25
+ reg ce_c1541;
++`endif
+ always @(negedge clk_sys) begin
+ 	reg pald0, pald1;
++`ifndef MISTER_DE25
+ 	int sum = 0;
++`endif
+ 	int msum;
+ 	
+ 	pald0 <= c16_pal;
+ 	pald1 <= pald0;
+ 
++`ifdef MISTER_DE25
++	msum <= pald1 ? 3546896 : 3579545;    // the DE10's three numbers divided by 8: the same enable, no bit stuck at 0
++`else
+ 	msum <= pald1 ? 28375168 : 28636360;
++`endif
+ 
+ 	ce_c1541 <= 0;
++`ifdef MISTER_DE25
++	sum = sum + 2000000;
++`else
+ 	sum = sum + 16000000;
++`endif
+ 	if(sum >= msum) begin
+ 		sum = sum - msum;
+ 		ce_c1541 <= 1;
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++wire   ext_iec_en   = 1'b0;             // no connector on this board, and a saved setting may ask for it
++assign ext_iec_clk  = USER_IN[2] | ~ext_iec_en;
++assign ext_iec_data = USER_IN[4] | ~ext_iec_en;
++`else
+ wire ext_iec_en   = status[11];
+ wire ext_iec_clk  = USER_IN[2] | ~ext_iec_en;
+ wire ext_iec_data = USER_IN[4] | ~ext_iec_en;
++`endif
+ 
+ assign USER_OUT[0] = 1;
+ assign USER_OUT[1] = 1;
+@@ -730,6 +915,9 @@ assign DDRAM_CLK = clk_sys;
+ ddram ddram
+ (
+ 	.*,
++`ifdef MISTER_DE25
++	.dout64(),
++`endif
+ 	.addr((ioctl_download & load_tap) ? ioctl_addr : tap_play_addr),
+ 	.dout(tap_data),
+ 	.din(ioctl_dout),
+@@ -738,7 +926,9 @@ ddram ddram
+ 	.ready(tap_data_ready)
+ );
+ 
++`ifndef MISTER_DE25
+ reg       tap_wr;
++`endif
+ reg [1:0] tap_version;
+ always @(posedge clk_sys) begin
+ 	reg old_reset;
+@@ -758,24 +948,50 @@ always @(posedge clk_sys) begin
+ end
+ 
+ wire       cass_io_sel = (c16_addr[15:4] == 12'hFD1);
++`ifdef MISTER_DE25
++assign     cass_dout = {5'b11111, ~cass_io_sel | (~tape_adc_act & cass_sense), 2'b11};
++`else
+ wire [7:0] cass_dout = {5'b11111, ~cass_io_sel | (~tape_adc_act & cass_sense), 2'b11};
++`endif
+ 
++`ifndef MISTER_DE25
+ reg        tap_rd;
++`endif
+ wire       tap_finish;
++`ifndef MISTER_DE25
+ reg [24:0] tap_play_addr;
++`endif
+ reg [24:0] tap_last_addr;
++`ifndef MISTER_DE25
+ wire [7:0] tap_data;
+ wire       tap_data_ready;
++`endif
++`ifdef MISTER_DE25
++// these drive asynchronous clears, so the comparison and the player's own error come from registers
++reg        tap_end = 0, tap_err = 0;
++always @(posedge clk_sys) begin
++	tap_end <= cass_run & ((tap_last_addr - tap_play_addr) < 80);
++	tap_err <= tap_finish;
++end
++wire       tap_reset = reset | (ioctl_download & load_tap) | status[18] | tap_end;
++`else
+ wire       tap_reset = reset | (ioctl_download & load_tap) | status[18] | tap_finish | (cass_run & ((tap_last_addr - tap_play_addr) < 80));
++`endif
+ reg        tap_wrreq;
+ wire       tap_wrfull;
++`ifdef MISTER_DE25
++assign     tap_loaded = (tap_play_addr < tap_last_addr);
++`else
+ wire       tap_loaded = (tap_play_addr < tap_last_addr);
+ wire       cass_sense;
+ wire       key_play;
++`endif
+ reg        tap_autoplay = 0;
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg tap_cycle = 0;
++`endif
+ 
+ 	if(tap_reset) begin
+ 		//C1530 module requires one more byte at the end due to fifo early check.
+@@ -799,7 +1015,11 @@ always @(posedge clk_sys) begin
+ 				end
+ 			end
+ 			else begin
++`ifdef MISTER_DE25
++				if(~tap_wrfull & tap_loaded & ~quiesce_s) begin
++`else
+ 				if(~tap_wrfull & tap_loaded) begin
++`endif
+ 					tap_rd <= 1;
+ 					tap_cycle <= 1;
+ 				end
+@@ -810,19 +1030,33 @@ end
+ 
+ reg [26:0] act_cnt;
+ always @(posedge clk_sys) act_cnt <= act_cnt + (cass_sense ? 4'd1 : 4'd8);
++`ifdef MISTER_DE25
++assign tape_led = tap_loaded && (act_cnt[26] ? ((cass_sense | ~cass_motor) && act_cnt[25:18] > act_cnt[7:0]) : act_cnt[25:18] <= act_cnt[7:0]);
++`else
+ wire tape_led = tap_loaded && (act_cnt[26] ? ((cass_sense | ~cass_motor) && act_cnt[25:18] > act_cnt[7:0]) : act_cnt[25:18] <= act_cnt[7:0]);
++`endif
+ 
++`ifndef MISTER_DE25
+ wire cass_motor;
+ wire cass_run;
+ wire cass_read;
+ wire cass_write;
++`endif
+ 
+ c1530 c1530
+ (
+ 	.clk32(clk_sys),
++`ifdef MISTER_DE25
++	.restart_tape(tap_reset | tap_err),
++`else
+ 	.restart_tape(tap_reset),
++`endif
+ 	
++`ifdef MISTER_DE25
++	.wav_mode(1'b0),
++`else
+ 	.wav_mode(0),
++`endif
+ 	.tap_version(tap_version),
+ 
+ 	.host_tap_in(tap_data),
+@@ -836,9 +1070,33 @@ c1530 c1530
+ 	.cass_read(cass_read),
+ 	.cass_write(cass_write),
+ 	.cass_run(cass_run),
++`ifdef MISTER_DE25
++	.ear_input(1'b0)
++`else
+ 	.ear_input(0)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++`ifdef C16_TAPE_ADC
++// one more than the DE10's rate (0.04 ppm): an odd number leaves no bit of the reader's sum stuck at 0
++ltc2308_tape #(.CLK_RATE(28375169)) ltc2308_tape
++(
++  .clk(clk_sys),
++  .reset(1'b0),
++  .adc_sync(),
++  .adc_data(),
++  .ADC_BUS(ADC_BUS),
++  .dout(tape_adc),
++  .active(tape_adc_act)
++);
++`else
++// without the ADC the tape input is silent
++assign tape_adc     = 1'b0;
++assign tape_adc_act = 1'b0;
++assign ADC_BUS      = 'Z;
++`endif
++`else
+ wire tape_adc, tape_adc_act;
+ ltc2308_tape #(.CLK_RATE(28375168)) ltc2308_tape
+ (
+@@ -847,5 +1105,6 @@ ltc2308_tape #(.CLK_RATE(28375168)) ltc2308_tape
+   .dout(tape_adc),
+   .active(tape_adc_act)
+ );
++`endif
+ 
+ endmodule

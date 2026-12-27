@@ -1,0 +1,25 @@
+diff --git a/rtl/tape_subsystem.sv b/rtl/tape_subsystem.sv
+index dfc7d3aa065e8c05caf062a5584921c2a38340c9..2e12a3af864199cfb3af2bb27d14fc34b0afa735 100644
+--- a/rtl/tape_subsystem.sv
++++ b/rtl/tape_subsystem.sv
+@@ -75,6 +75,10 @@ reg [24:0] tap_last_addr_r;
+ assign tap_play_addr = tap_play_addr_r;
+ assign tap_last_addr = tap_last_addr_r;
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg tape_end;
++`endif
+ assign tap_reset  = ~reset_n | tap_download | cmd_unload | !tap_last_addr_r | tape_end;
+ assign tap_loaded = (|tap_last_addr_r) && tap_ready_gated; // keep mounted at end-of-tape
+ assign tap_at_end = tap_loaded && (tap_play_addr_r >= tap_last_addr_r);
+@@ -183,7 +187,9 @@ reg        tape_seek_reset = 1'b0;
+ 
+ reg  [1:0] tap_wrreq;
+ wire       tap_wrfull;
++`ifndef MISTER_DE25
+ reg        tape_end;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg io_cycleD;

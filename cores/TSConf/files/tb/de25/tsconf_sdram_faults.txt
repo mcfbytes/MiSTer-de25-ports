@@ -1,0 +1,13 @@
+second_refresh|s|// no second refresh: .*|if (!rq1 \&\& !rq2) sdr_cmd <= SdrCmd_re;|
+a9_differs|s/{dqm1, 2'b10, col}/{dqm1, 2'b11, col}/
+trcd_1|s/^    27: begin/    26: begin/;s/state == 27/state == 26/
+precharge_one_bank|s/SDRAM_A\[10\] <= 1'b1/SDRAM_A[10] <= 1'b0/
+no_start_up_wait|s/15'd16800/15'd30/
+two_refreshes|s/init_ref != 6/init_ref != 0/
+refresh_too_close|s/^            state <= 4;/            state <= 5;/
+ready_early|s/ready <= 1'b0;/ready <= 1'b1;/
+power_up_command|s/sdr_cmd = 3'b111;/sdr_cmd = 3'b000;/
+capture_late|s/^    data <= SDRAM_DQ;/    data2 <= SDRAM_DQ; data <= data2;/;s/^reg  \[1:0\] dqm1, dqm2;/reg [1:0] dqm1, dqm2; reg [15:0] data2;/
+write_enable_early|s/state == 27 && rq1/state == 26 \&\& rq1/
+port_2_data_wrong|s/state == 31) ? port2_di/state == 30) ? port2_di/
+no_byte_masks|s/~port1_bsel/2'b00/

@@ -1,0 +1,14 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..630cbd4c61e5bf687c1e4413b302c7ea9729f48d 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,9 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# the savestate words' spare bits: nothing drives them and they are saved as 0; upstream's, as on the DE10
++timer.v SS_Timer_BACK[41]
++video.v SS_Video1_BACK[2]
++# gb_savestates.vhd: the sizes of the RAMs that never change stand in the signal's initial value alone; the fit has them
++# (de25/NOTES.md, "Quartus Prime Pro")
++gb_savestates.vhd savetypes[0][17]

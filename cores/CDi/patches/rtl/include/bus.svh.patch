@@ -1,0 +1,19 @@
+diff --git a/rtl/include/bus.svh b/rtl/include/bus.svh
+index b8ddfd911b594e9a4d0699c15dd46c00aba408d8..3f21b5509982c3d1f5fc274f58fa3d0c9e57c752 100644
+--- a/rtl/include/bus.svh
++++ b/rtl/include/bus.svh
+@@ -1,6 +1,7 @@
+ `ifndef BUS_SVH
+ `define BUS_SVH
+ 
++`ifndef MISTER_DE25    // de25/rtl/cdi_types.sv has them
+ interface bus68k (
+     input clk
+ );
+@@ -82,5 +83,6 @@ interface ddr_if;
+         input addr, wdata, read, write, burstcnt, byteenable, acquire
+     );
+ endinterface
++`endif
+ 
+ `endif

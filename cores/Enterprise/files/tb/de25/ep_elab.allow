@@ -1,0 +1,100 @@
+# CODE FILE text # reason   (ep_elab.py; text is a part of the message)
+PINCONNECTEMPTY Enterprise.sv reference: 'busy' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY Enterprise.sv reference: 'cep2x' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY Enterprise.sv reference: 'freeze_sync' # an output nobody reads, open in upstream too
+# hps_io
+PINMISSING Enterprise.sv missing pin: 'new_vmode' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.new_vmode  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'status_in' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.status_in  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'save_idle' # hps_io, DE25 only: open reads 0, "not known" to the host (docs/DE25.md, SAVE_STAT)
+YOSYS emu hps_io.save_idle # hps_io, DE25 only: open reads 0, "not known" to the host (docs/DE25.md, SAVE_STAT)
+PINMISSING Enterprise.sv missing pin: 'info' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.info  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'ioctl_upload_index' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.ioctl_upload_index  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'sd_blk_cnt' # 0 is one 512-byte block a request, as on the DE10
+YOSYS emu hps_io.sd_blk_cnt  # 0 is one 512-byte block a request, as on the DE10
+PINMISSING Enterprise.sv missing pin: 'info_req' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.info_req  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'ioctl_upload_req' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.ioctl_upload_req  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'status_set' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.status_set  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'video_rotated' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.video_rotated  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'ps2_kbd_led_use' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.ps2_kbd_led_use  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'ps2_kbd_led_status' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.ps2_kbd_led_status  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'ioctl_din' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.ioctl_din  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_0_rumble' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.joystick_0_rumble  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_1_rumble' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.joystick_1_rumble  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_2_rumble' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.joystick_2_rumble  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_3_rumble' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.joystick_3_rumble  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_4_rumble' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.joystick_4_rumble  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_5_rumble' # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.joystick_5_rumble  # hps_io: a feature this core has not, open in upstream too; an open input reads 0
+YOSYS emu hps_io.EXT_BUS  # no extension bus: connected as .EXT_BUS() in upstream too
+PINMISSING Enterprise.sv missing pin: 'joystick_0_ffb' # no force feedback; it reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_1_ffb' # no force feedback; it reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_2_ffb' # no force feedback; it reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_3_ffb' # no force feedback; it reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_4_ffb' # no force feedback; it reads 0
+PINMISSING Enterprise.sv missing pin: 'joystick_5_ffb' # no force feedback; it reads 0
+PINMISSING Enterprise.sv missing pin: 'ps2_kbd_clk_in' # read only with PS2WE = 1 in hps_io
+PINMISSING Enterprise.sv missing pin: 'ps2_kbd_data_in' # read only with PS2WE = 1 in hps_io
+PINMISSING Enterprise.sv missing pin: 'ps2_mouse_clk_in' # read only with PS2WE = 1 in hps_io
+PINMISSING Enterprise.sv missing pin: 'ps2_mouse_data_in' # read only with PS2WE = 1 in hps_io
+PINCONNECTEMPTY Enterprise.sv reference: 'EXT_BUS' # no extension bus, open in upstream too
+PINCONNECTEMPTY rtl/cpu.v reference: 'BUSAK_n' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/cpu.v reference: 'HALT_n' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/cpu.v reference: 'M1_n' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/cpu.v reference: 'REG' # an output nobody reads, open in upstream too
+PINCONNECTEMPTY rtl/ep.v reference: 'page' # an output nobody reads, open in upstream too
+# framework files
+SLANG sys/sd_card.sv 'AW' used before # framework text: localparams of the body in the port list, unchanged; Quartus Prime Pro's own order of reading is owed to the first build
+SLANG sys/sd_card.sv 'DW' used before # framework text: localparams of the body in the port list, unchanged; Quartus Prime Pro's own order of reading is owed to the first build
+SLANG sys/sd_card.sv 'SW' used before # framework text: localparams of the body in the port list, unchanged; Quartus Prime Pro's own order of reading is owed to the first build
+YOSYS emu fdd0.sbuf.ram. # a5_tdp's loop variable i of two always blocks; no hardware
+YOSYS emu rom8.ram.init.ram.clock1  # SINGLE_PORT altera_syncram: port B does not exist
+YOSYS emu rom8.ram.init.ram.address_b  # SINGLE_PORT altera_syncram: port B does not exist
+PINMISSING de25/rtl/ram_a5.sv missing pin: 'clock1' # SINGLE_PORT altera_syncram: port B does not exist
+PINCONNECTEMPTY de25/rtl/ep_ram_a5.sv reference: 'q_a' # port A only writes
+YOSYS emu video_mixer.sd.Hq2x.mono  # sys/hq2x.sv: read only with HALF_DEPTH 1
+WIDTHEXPAND sys/sd_card.sv VARREF 'mosi' generates 1 # the OCTAL arm, not taken here
+# widths of upstream's own lines: unsigned values that get zeros in front, the same in both texts
+WIDTHEXPAND rtl/audio.v VARREF 'aRLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'bRLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'cRLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'nRLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'aLLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'bLLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'cLLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/audio.v VARREF 'nLLevel' generates 6 # a 6-bit level in a 9-bit sum
+WIDTHEXPAND rtl/wd17xx.v Conditional True's SEL generates 12 # a 12-bit block number in the 32-bit sd_lba
+WIDTHEXPAND rtl/wd17xx.v LHS's SEL generates 12 # a 12-bit block number in the 32-bit sd_lba
+WIDTHEXPAND rtl/wd17xx.v VARREF 'sd_block' generates 2 # a 12-bit block number in the 32-bit sd_lba
+WIDTHEXPAND rtl/wd17xx.v 'address_a' expects 12 bits on the pin connection, but pin connection's REPLICATE generates 11 # 2 KB of the 4 KB buffer are used, in both texts
+WIDTHEXPAND rtl/wd17xx.v Conditional True's SEL generates 10 # the EDSK scan address of the buffer
+WIDTHEXPAND rtl/wd17xx.v Conditional False's SEL generates 9 # the EDSK scan address of the buffer
+WIDTHEXPAND rtl/wd17xx.v RHS's REPLICATE generates 11 # terms of the sector's offset, unsigned; the sum's width holds 85 tracks
+WIDTHEXPAND rtl/wd17xx.v RHS's REPLICATE generates 9 # terms of the sector's offset, unsigned; the sum's width holds 85 tracks
+WIDTHEXPAND rtl/wd17xx.v VARREF 'wdreg_sector' generates 8 # terms of the sector's offset, unsigned; the sum's width holds 85 tracks
+WIDTHEXPAND rtl/wd17xx.v VARREF 'dts' generates 8 # terms of the sector's offset, unsigned; the sum's width holds 85 tracks
+WIDTHEXPAND rtl/wd17xx.v VARREF 'addr' generates 2 # register number 0 to 3 in cur_addr
+WIDTHEXPAND rtl/wd17xx.v VARREF 'edsk_sizecode' generates 2 # a size code in a byte of READ ADDRESS
+WIDTHEXPAND rtl/wd17xx.v VARREF 'wd_size_code' generates 2 # a size code in a byte of READ ADDRESS
+WIDTHEXPAND rtl/wd17xx.v VARREF 'edsk_track' generates 7 # a track number compared with an 8-bit one
+WIDTHEXPAND rtl/wd17xx.v ASSIGNDLY expects 12 bits on the Assign RHS, but Assign RHS's SEL generates 9 # the first byte in the 12-bit buffer address
+WIDTHEXPAND Enterprise.sv 'status_menumask' expects 16 # three menu masks, the other 13 are 0
+WIDTHEXPAND Enterprise.sv VARREF 'vcrop_en' generates 1 # wide[1] is 0 there, as upstream
+WIDTHEXPAND Enterprise.sv VARREF 'ar' generates 2 # ar - 1 with ar 1 to 3
+WIDTHEXPAND Enterprise.sv VARREF 'vcrop' generates 10 # a crop size of at most 270 lines
+WIDTHEXPAND Enterprise.sv 'SCALE' expects 3 # four of video_freak's scales, bit 2 is 0

@@ -1,0 +1,76 @@
+diff --git a/rtl/opl3/opl3.sv b/rtl/opl3/opl3.sv
+index f33a5205275a3300c5611da2ccf9c672602b50bb..ce71a1aa7674784966326b042c8022a3b7251742 100644
+--- a/rtl/opl3/opl3.sv
++++ b/rtl/opl3/opl3.sv
+@@ -45,6 +45,11 @@ module opl3
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg timer1_overflow;
++reg timer2_overflow;
++`endif
+ wire [7:0] io_readdata = { timer1_overflow | timer2_overflow, timer1_overflow, timer2_overflow, 5'd0 };
+ assign dout = !addr ? io_readdata : 8'hFF;
+ 
+@@ -82,7 +87,9 @@ end
+ wire timer1_pulse;
+ timer #(OPLCLK) timer1( clk, 12500, timer1_preset, timer1_active, timer1_pulse );
+ 
++`ifndef MISTER_DE25
+ reg timer1_overflow;
++`endif
+ always @(posedge clk or negedge rst_n) begin
+ 	if(rst_n == 0)                                   timer1_overflow <= 0;
+ 	else begin
+@@ -110,7 +117,9 @@ end
+ wire timer2_pulse;
+ timer #(OPLCLK) timer2( clk, 3125, timer2_preset, timer2_active, timer2_pulse );
+ 
++`ifndef MISTER_DE25
+ reg timer2_overflow;
++`endif
+ always @(posedge clk or negedge rst_n) begin
+ 	if(rst_n == 0)                                   timer2_overflow <= 0;
+ 	else begin
+@@ -131,6 +140,11 @@ always @(posedge clk or negedge rst_n) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// the samples leave clk_opl as whole words
++wire [15:0] opl_l, opl_r;
++c64_opl_out opl_out(.clk_s(clk_opl), .d({opl_l, opl_r}), .clk_d(clk), .q({sample_l, sample_r}));
++`endif
+ opl3sw #(OPLCLK) opl3
+ (
+     .reset(~rst_n),
+@@ -141,8 +155,13 @@ opl3sw #(OPLCLK) opl3
+     .wr(write),
+ 
+     .clk(clk_opl),
++`ifdef MISTER_DE25
++    .left(opl_l),
++    .right(opl_r)
++`else
+     .left(sample_l),
+     .right(sample_r)
++`endif
+ );
+ 
+ endmodule
+@@ -159,8 +178,13 @@ module timer #(parameter OPLCLK)
+ reg  [31:0] sum;
+ wire [31:0] next = sum + hz;
+ 
++`ifdef MISTER_DE25
++reg [7:0] counter = 0;
++`endif
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg [7:0] counter = 0;
++`endif
+ 	reg       old_act;
+ 
+ 	old_act <= active;

@@ -1,0 +1,17 @@
+diff --git a/.gitignore b/.gitignore
+index ba3aff1cf95a39f667e287662fb1df13a1ff6713..296c9ca98413bf18c29a28f8db8e83bc1235b256 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -50,3 +50,12 @@ verilator/SuperBlock.sv
+ verilator/LinearRacing.sv
+ verilator/FinalCombat.bin
+ verilator/LinearRacing.bin
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/
++/de25/tools/__pycache__/

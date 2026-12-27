@@ -1,0 +1,57 @@
+diff --git a/rtl/scc.v b/rtl/scc.v
+index a0a08e53c8a4138a650c827445862fdfe3eb6dad..03cce25d7ead6715058538ba1e2d51976aac2c2b 100644
+--- a/rtl/scc.v
++++ b/rtl/scc.v
+@@ -152,6 +152,10 @@ module scc
+ 	
+ 	reg rx_wr_a_latch;
+ 	reg rx_first_a=1;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire rx_wr_a;
++`endif
+ 	always@(posedge clk /*or posedge reset*/) begin
+ 	
+ 		if (rx_wr_a) begin
+@@ -489,6 +493,11 @@ module scc
+ 		       rindex == 15          ? rr15_b : 8'hff;
+ 
+ 	/* RR0 */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire tx_busy_a;
++wire cts_a;
++`endif
+ 	assign rr0_a = { 1'b0, /* Break */
+ 			 1'b1, /* Tx Underrun/EOM */
+ 			 wr15_a[5] ? cts_latch_a : cts_a, /* CTS */
+@@ -910,12 +919,17 @@ wr_3_a[7:6]  -- bits per char
+ //reg [23:0] baud_divid_speed_a = 24'd544;
+ reg [23:0] baud_divid_speed_a = 24'd272;   // 31.3344 MHz / 115,200, exact
+ //reg [23:0] baud_divid_speed_a = 24'd564;
++`ifndef MISTER_DE25
+ wire tx_busy_a;
+ wire rx_wr_a;
++`endif
+ wire [30:0] uart_setup_rx_a = { 1'b0, bit_per_char_a, 1'b0, parity_ena_a, 1'b0, parity_even_a, baud_divid_speed_a  } ;
+ wire [30:0] uart_setup_tx_a = { 1'b0, bit_per_char_a, 1'b0, parity_ena_a, 1'b0, parity_even_a, baud_divid_speed_a  } ;
+ //wire [30:0] uart_setup_rx_a = { 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, baud_divid_speed_a  } ;
+ //wire [30:0] uart_setup_tx_a = { 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, baud_divid_speed_a  } ;
++`ifdef MISTER_DE25
++wire break_a, parity_err_a, frame_err_a; // implicit nets upstream; nothing reads them
++`endif
+ rxuart rxuart_a (
+ 	.i_clk(clk), 
+ 	.i_reset(reset_a|reset_hw), 
+@@ -941,7 +955,11 @@ txuart txuart_a
+ 	.o_uart_tx(txd), 
+ 	.o_busy(tx_busy_a)); // TODO -- do we need this busy line?? probably 
+ 
++`ifdef MISTER_DE25
++	assign cts_a = ~tx_busy_a;
++`else
+ 	wire cts_a = ~tx_busy_a;
++`endif
+ 	
+ 	// RTS and CTS are active low
+ 	assign rts = rx_wr_a_latch;

@@ -1,0 +1,16 @@
+diff --git a/rtl/msx/devices/matsushita.sv b/rtl/msx/devices/matsushita.sv
+index f81a85f45b5d082b98f197e55dc9667185fdf169..b2249d4f621eed1ca3e30ea104032a3b72f2f20b 100644
+--- a/rtl/msx/devices/matsushita.sv
++++ b/rtl/msx/devices/matsushita.sv
+@@ -104,7 +104,11 @@ module dev_matsushita (
+ 
+     // 2 kB SRAM, port A CPU and sram_init, port B SRAM save. A writing port gives the written
+     // data: the form Quartus infers as a true dual-port block RAM (else 16384 registers).
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] sram [0:2047];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] sram [0:2047];
++`endif
+     logic [7:0] sram_q;
+     initial for (int i = 0; i < 2048; i++) sram[i] = 8'hFF;
+     wire sram_sel = has_sram && address[12:11] == 2'b00;

@@ -1,0 +1,61 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..cf4685139787284056ff2eca5b02cc7bdd86a945 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,50 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The Oric's files on the DE25-Nano, in place of files.qip. rtl/*_a5.vhd are upstream's files with small edits, made and checked by
++# tb/de25/oric_vhdl.py. Not listed: rtl/apple2_disk/dpram.vhd (dpram_a5.sv), rtl/video.vhd (unused), rtl/pll*, and
++# rtl/ram_a5.vhd, whose spram and dpram would clash with the core's.
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/dpram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/wd1793_dpram_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T65/T65_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T65/T65_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T65/T65_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T65/T65.vhd ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/psg.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/spram.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/cassette.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/cas_sig_gen.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/snap_loader.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/snap_ss.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/savestate_hotkeys.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ddram.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/cload_patch_rom.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/tap_segment_loader.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/tap_byte_streamer.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/tap_autorun_keys.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/wd1793.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/apple2_disk/disk_ii_rom.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/apple2_disk/drive_ii.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/apple2_disk/disk_ii.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/apple2_disk/floppy_track.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/keyboard.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/joystick.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/microdisc_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/pravetz8d_fdc.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/MICRODIS.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/BASIC10.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/BASIC11A.vhdl ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/PRAVETZ8D.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/rom/PRAVETZ8D_FDC.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/ula_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/m6522.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/oricatmos_a5.vhd ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++# with ORIC_TAPE_ADC (Oric_DE25.qsf)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/ltc2308.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Oric.sv ]

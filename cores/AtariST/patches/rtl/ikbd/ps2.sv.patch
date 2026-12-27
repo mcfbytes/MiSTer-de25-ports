@@ -1,0 +1,52 @@
+diff --git a/rtl/ikbd/ps2.sv b/rtl/ikbd/ps2.sv
+index 9598de6c62fb3832016dd26ce85e80d3e18a8dcf..e15c453fbc65ad79746c02ff638551d15757b145 100644
+--- a/rtl/ikbd/ps2.sv
++++ b/rtl/ikbd/ps2.sv
+@@ -5,6 +5,9 @@
+ module ps2
+ (
+ 	input 		  clk,
++`ifdef MISTER_DE25
++	input 		  en,
++`endif
+ 	input 		  reset,
+ 
+ 	input  [10:0] ps2_key,
+@@ -23,7 +26,16 @@ wire       kbd_release = ~ps2_key[9];
+ wire       kbd_ext = ps2_key[8];
+ reg        mouse_z_up_d, mouse_z_down_d;
+    
++`ifdef MISTER_DE25
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg       mouse_z_up;
++reg       mouse_z_down;
++`endif
++always @(posedge clk) if (en) begin
++`else
+ always @(posedge clk) begin
++`endif
+ 	reg old_stb;
+     
+ 	old_stb <= ps2_key[10];
+@@ -182,12 +194,20 @@ reg[15:0] mouse_z;
+ reg [1:0] mouse_x_cnt;   
+ reg [1:0] mouse_y_cnt;   
+ reg [9:0] mouse_ev_cnt;
++`ifndef MISTER_DE25
+ reg       mouse_z_up;
++`endif
++`ifndef MISTER_DE25
+ reg       mouse_z_down;
++`endif
+ 
+ assign mouse_atari = { ps2_mouse[1:0], mouse_y_cnt, mouse_x_cnt };   
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (en) begin
++`else
+ always @(posedge clk) begin
++`endif
+ 	reg old_stb;
+ 	
+ 	old_stb <= ps2_mouse[24];

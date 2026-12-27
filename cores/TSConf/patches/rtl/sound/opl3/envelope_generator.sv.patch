@@ -1,0 +1,14 @@
+diff --git a/rtl/sound/opl3/envelope_generator.sv b/rtl/sound/opl3/envelope_generator.sv
+index 8a4aa04c1a0708c2bebaf6411a1c8885b5ce88f1..32e29f77be3f012b8835cfcc7ebf50923445a232 100644
+--- a/rtl/sound/opl3/envelope_generator.sv
++++ b/rtl/sound/opl3/envelope_generator.sv
+@@ -204,6 +204,9 @@ module envelope_generator
+ 
+     always_comb begin
+         eg_reset_p0 = 0;
++`ifdef MISTER_DE25
++        requested_rate_p0 = rr; // the state is one of four; without this the other codes make a latch
++`endif
+ 
+         if (key_on_p0 && state_p0 == RELEASE) begin
+             eg_reset_p0 = 1;

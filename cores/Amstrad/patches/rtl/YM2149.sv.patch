@@ -1,0 +1,35 @@
+diff --git a/rtl/YM2149.sv b/rtl/YM2149.sv
+index e1c310b96d03590e17b5042f91f49b1c1215efaa..341882e0de7f42556c416579d6497a5b8db0d524 100644
+--- a/rtl/YM2149.sv
++++ b/rtl/YM2149.sv
+@@ -67,13 +67,20 @@ module YM2149
+ 	input  [3:0] SNA_ADDR,
+ 	input [127:0] SNA_REGS
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [7:0] ymreg[16];
++reg [7:0] dout;
++`endif
+ 
+ assign ACTIVE  = ~ymreg[7][5:0];
+ assign IOA_out = ymreg[14];
+ assign IOB_out = ymreg[15];
+ 
+ reg [7:0] addr;
++`ifndef MISTER_DE25
+ reg [7:0] ymreg[16];
++`endif
+ 
+ // Write to PSG
+ reg env_reset;
+@@ -102,7 +109,9 @@ end
+ 
+ // Read from PSG
+ assign DO = dout;
++`ifndef MISTER_DE25
+ reg [7:0] dout;
++`endif
+ always_comb begin
+ 	dout = 8'hFF;
+ 	if(~BDIR & BC & !addr[7:4]) begin

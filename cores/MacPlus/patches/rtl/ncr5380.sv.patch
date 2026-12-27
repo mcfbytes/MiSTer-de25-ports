@@ -1,0 +1,272 @@
+diff --git a/rtl/ncr5380.sv b/rtl/ncr5380.sv
+index 4f6a916950228c0f824ebc6d2603da1749dad220..67427acebf95bdc917cc65501ad16731f2df1a49 100644
+--- a/rtl/ncr5380.sv
++++ b/rtl/ncr5380.sv
+@@ -43,6 +43,16 @@
+ `define TCR_A_IO        0
+ 
+ module ncr5380
++`ifdef MISTER_DE25
++// the ports below use DEVS: Quartus Prime Pro wants it declared first
++#(
++	parameter DEVS = 2,
++	parameter CD_DEV = DEVS,
++	parameter WDOG_LOG = 22,
++	parameter IOWDOG_LOG = 24,
++	parameter SPINUP_LOG = 27
++)
++`endif
+ (
+ 	input    		clk,
+ 	input 	     	reset,
+@@ -64,7 +74,11 @@ module ncr5380
+ 	input  [DEVS-1:0] img_mounted,
+ 	input      [31:0] img_size,
+ 	
++`ifdef MISTER_DE25
++	output     [31:0] io_lba[DEVS], // driven by the targets
++`else
+ 	output reg [31:0] io_lba[DEVS],
++`endif
+ 	output [DEVS-1:0] io_rd,
+ 	output [DEVS-1:0] io_wr,
+ 	input  [DEVS-1:0] io_ack,
+@@ -107,6 +121,7 @@ module ncr5380
+ 	// CONDITION, never a hang.
+ 	,output            bus_hold
+ );
++`ifndef MISTER_DE25
+ 	parameter DEVS = 2;
+ 	// Index of the CD-ROM target within the DEVS arrays, or DEVS for "none".
+ 	// The disks keep indices 0..n at IDs 6,5,... exactly as before; the CD takes
+@@ -119,11 +134,17 @@ module ncr5380
+ 	parameter IOWDOG_LOG = 24;
+ 	// CD spin-up window; see the spin-up block in scsi.v.
+ 	parameter SPINUP_LOG = 27;
++`endif
+ 
+ 	// The one definition of "the target is offering bytes for a data phase".
+ 	// Declared here because dreq, dma_ack, bsr_dmarq and bsr_eodma all key off
+ 	// it; see bsr_dmarq below for why the DMA handshake is gated on the BUS
+ 	// phase rather than on TCR.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire scsi_bsy;
++	reg scsi_cd, scsi_io, scsi_msg, scsi_req;
++`endif
+ 	wire bus_data_phase = scsi_bsy & ~scsi_cd & ~scsi_msg;
+ 
+ 	// NOT gated on bus_data_phase, and that is deliberate. A real 5380 does
+@@ -137,6 +158,11 @@ module ncr5380
+ 	// A write the target is still flushing raises DRQ anyway: the DACK access
+ 	// then waits on DTACK (bus_hold), as on the SE glue. The SE ROM gives up
+ 	// on a blind write if DRQ stays low ~2 ms after a block.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	wire [DEVS-1:0] target_holdoff;
++	reg        dma_en;
++`endif
+ 	wire write_holdable = ~scsi_io & (|target_holdoff);
+ 	assign dreq = (scsi_req | write_holdable) & dma_en;
+ 
+@@ -159,7 +185,9 @@ module ncr5380
+ 	*/
+ 	reg  [7:0] din;
+ 	reg  [7:0] dout;
++`ifndef MISTER_DE25
+ 	reg        dma_en;
++`endif
+ 
+ 	/* --- Main host-side interface --- */
+ 
+@@ -194,6 +222,12 @@ module ncr5380
+ 	end
+ 
+ 	/* System bus reads */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] cur_data;
++wire [7:0] icr_read;
++wire [7:0] bsr;
++`endif
+ 	assign rdata = dack                ? cur_data         :
+ 	               bus_rs == `RREG_CDR ? cur_data         :
+ 	               bus_rs == `RREG_ICR ? icr_read         :
+@@ -214,12 +248,34 @@ module ncr5380
+ 	* output data if we are asserting the bus, else we get the
+ 	* input latch
+     */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire out_en;
++wire icr_aip;
++wire icr_la;
++	assign cur_data = out_en ? dout : din;
++`else
+ 	wire [7:0] cur_data = out_en ? dout : din;
++`endif
+ 
+ 	/* Logic for "asserting the bus" simplified */
++`ifdef MISTER_DE25
++	assign out_en = icr[`ICR_A_DATA] | mr[`MR_ARB];
++`else
+ 	wire       out_en = icr[`ICR_A_DATA] | mr[`MR_ARB];
++`endif
+ 
+ 	/* ICR read wires */
++`ifdef MISTER_DE25
++	assign icr_read = { icr[`ICR_A_RST],
++	                        icr_aip,
++	                        icr_la,
++	                        icr[`ICR_A_ACK],
++	                        icr[`ICR_A_BSY],
++	                        icr[`ICR_A_SEL],
++	                        icr[`ICR_A_ATN],
++	                        icr[`ICR_A_DATA] };
++`else
+ 	wire [7:0] icr_read = { icr[`ICR_A_RST],
+ 	                        icr_aip,
+ 	                        icr_la,
+@@ -228,6 +284,7 @@ module ncr5380
+ 	                        icr[`ICR_A_SEL],
+ 	                        icr[`ICR_A_ATN],
+ 	                        icr[`ICR_A_DATA] };
++`endif
+ 
+ 	/* ICR write */
+ 	always@(posedge clk or posedge reset) begin
+@@ -268,6 +325,12 @@ module ncr5380
+ 	end
+ 
+ 	/* CSR (read only). We don't do parity */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire scsi_sel;
++wire scsi_rst;
++	reg req_deferred;
++`endif
+ 	assign csr = { scsi_rst, scsi_bsy, scsi_req & ~req_deferred, scsi_msg,
+ 	               scsi_cd, scsi_io, scsi_sel, 1'b0 };	
+ 
+@@ -297,6 +360,10 @@ module ncr5380
+ 	 */
+ 	wire bsr_dmarq = dreq;	/* see dreq: DRQ stays visible */
+ 	wire bsr_perr = 1'b0;	/* We don't do parity */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	reg irq_latch;
++`endif
+ 	wire bsr_irq = irq_latch;	/* latched completion IRQ, cleared by a reg-7 read */
+ 	wire bsr_pmatch = 
+ 	         tcr[`TCR_A_MSG] == scsi_msg &&
+@@ -322,32 +389,70 @@ module ncr5380
+ 	 */
+ 	reg  berr_latch;
+ 	wire bsr_berr = berr_latch;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire scsi_ack;
++wire scsi_atn;
++	assign bsr = { bsr_eodma, bsr_dmarq, bsr_perr, bsr_irq,
++	                   bsr_pmatch, bsr_berr, scsi_atn, scsi_ack };
++`else
+ 	wire [7:0] bsr = { bsr_eodma, bsr_dmarq, bsr_perr, bsr_irq,
+ 	                   bsr_pmatch, bsr_berr, scsi_atn, scsi_ack };
++`endif
+ 
+    /* --- Simulated SCSI Signals --- */
+ 
+    /* BSY logic (simplified arbitration, see notes) */
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	wire [DEVS-1:0] target_bsy;
++	assign scsi_bsy = icr[`ICR_A_BSY] |
++	    |target_bsy |
++	    mr[`MR_ARB];
++`else
+ 	wire scsi_bsy = 
+ 	    icr[`ICR_A_BSY] |
+ 	    |target_bsy |
+ 	    //scsi2_bsy |
+ 	    //scsi6_bsy |
+ 	    mr[`MR_ARB];
++`endif
+ 
+ 	/* Remains of simplified arbitration logic */
++`ifdef MISTER_DE25
++	assign icr_aip = mr[`MR_ARB];
++	assign icr_la = 0;
++`else
+ 	wire icr_aip = mr[`MR_ARB];
+ 	wire icr_la = 0;
++`endif
+ 
+ 	/* Other ORed SCSI signals */
++`ifdef MISTER_DE25
++	assign scsi_sel = icr[`ICR_A_SEL];
++	assign scsi_rst = icr[`ICR_A_RST];
++	assign scsi_ack = icr[`ICR_A_ACK] | dma_ack;
++	assign scsi_atn = icr[`ICR_A_ATN];
++`else
+ 	wire scsi_sel = icr[`ICR_A_SEL];
+ 	wire scsi_rst = icr[`ICR_A_RST];
+ 	wire scsi_ack = icr[`ICR_A_ACK] | dma_ack;
+ 	wire scsi_atn = icr[`ICR_A_ATN];
++`endif
+ 
+ 	/* Mux target signals */
++`ifndef MISTER_DE25
+ 	reg scsi_cd, scsi_io, scsi_msg, scsi_req;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	wire [DEVS-1:0] target_msg;
++	wire [DEVS-1:0] target_io;
++	wire [DEVS-1:0] target_cd;
++	wire [DEVS-1:0] target_req;
++	wire      [7:0] target_dout[DEVS];
++`endif
+ 	always @* begin
+ 		integer i;
+ 		scsi_cd = 0;
+@@ -390,7 +495,9 @@ module ncr5380
+ 	 * BSR.DRQ and dreq are deliberately NOT deferred, so DRQ-polled transfer
+ 	 * loops and DACK pacing are unaffected.
+ 	 */
++`ifndef MISTER_DE25
+ 	reg req_deferred;
++`endif
+ 	reg [9:0] defer_age;   // bounds how long a REQ can stay hidden
+ 	reg old_req_bus_d;
+ 	reg old_csr_rd_d;
+@@ -427,7 +534,9 @@ module ncr5380
+ 	 * bus reset. Polled through BSR bit 4 -- the Plus routes no 5380 IRQ to
+ 	 * the VIA, so no interrupt line is synthesised here.
+ 	 */
++`ifndef MISTER_DE25
+ 	reg irq_latch;
++`endif
+ 	reg dma_armed;
+ 	reg pmatch_d;
+ 	reg old_rst_rd;
+@@ -480,15 +589,19 @@ module ncr5380
+ 		end
+ 	end
+ 
++`ifndef MISTER_DE25
+ 	wire [DEVS-1:0] target_holdoff;
++`endif
+ 
+ 	// input signals from targets
++`ifndef MISTER_DE25
+ 	wire [DEVS-1:0] target_bsy;
+ 	wire [DEVS-1:0] target_msg;
+ 	wire [DEVS-1:0] target_io;
+ 	wire [DEVS-1:0] target_cd;
+ 	wire [DEVS-1:0] target_req;
+ 	wire      [7:0] target_dout[DEVS];
++`endif
+ 	wire signed [15:0] target_snd_l[DEVS];
+ 	wire signed [15:0] target_snd_r[DEVS];
+ 

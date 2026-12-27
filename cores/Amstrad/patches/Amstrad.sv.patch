@@ -1,0 +1,566 @@
+diff --git a/Amstrad.sv b/Amstrad.sv
+index 7231fa9dfb5395926d8c475b96651df7c25a8ce2..839d56439d26a2a19b3b267b1c2ec06a034fe974 100644
+--- a/Amstrad.sv
++++ b/Amstrad.sv
+@@ -21,8 +21,65 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire        ioctl_download;
++wire [63:0] status;
++reg  [15:0] sna_mem_size = 16'd64;
++wire        sdram_ready;
++reg         romdl_wait = 0;
++reg [1:0] model = 2'd0;
++reg reset;
++reg  [22:0] tape_last_addr;
++reg   [7:0] tape_din;
++reg         tape_wr = 0;
++wire        tape_wr_ack;
++wire        tape_data_req;
++wire        tape_data_ack;
++wire  [7:0] tape_dout;
++reg  [22:0] tape_play_addr;
++wire tape_led;
++reg [24:0] act_cnt;
++wire [7:0] u765_dout;
++wire u765_sel;
++reg         mf2_en = 0;
++wire mf2_ram_en;
++wire mf2_rom_en;
++reg   [7:0] mf2_ram_in, mf2_ram_out;
++wire [15:0] cpu_addr;
++wire  [7:0] cpu_dout;
++wire        phi_n, phi_en_p, phi_en_n;
++wire        m1, key_nmi, key_reset;
++wire        rd, wr, iorq;
++wire        cursor;
++wire  [9:0] Fn;
++wire        joy1_sel;
++wire [7:0] cpu_din;
++wire io_rd;
++wire io_wr;
++wire ready;
++wire [4:0] dan_bank;
++reg dan_eeprom_loaded = 1'b0;
++wire dan_ena;
++wire [1:0] b, g, r;
++wire       hs, vs, hbl, vbl;
++wire [7:0] B, G, R;
++wire       HSync, VSync, HBlank, VBlank;
++wire hq2x;
++reg en270p;
++wire vga_de;
++wire [7:0] audio_l, audio_r;
++wire tape_play;
++wire tape_adc, tape_adc_act;
++`endif
+ 
++`ifdef MISTER_DE25
++`ifndef AMSTRAD_ADC
++assign ADC_BUS  = 'Z;   // else ltc2308_tape's
++`endif
++`else
+ assign ADC_BUS  = 'Z;
++`endif
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+@@ -46,7 +103,11 @@ assign HDMI_BOB_DEINT = 0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Amstrad;", `SYS_LW_CAPS ";",
++`else
+ 	"Amstrad;;",
++`endif
+ 	"S0,DSK,Mount A:;",
+ 	"S1,DSK,Mount B:;",
+ 	"-;",
+@@ -59,8 +120,10 @@ localparam CONF_STR = {
+ 	"F7,E??,Load CPC464 ROM;",
+ 	"OK,Tape sound,Disabled,Enabled;",
+ 	"-;",
++`ifndef MISTER_DE25   // no user port
+ 	"O[62:61],SNAC,Off,Player 1,Player 2;",
+ 	"-;",
++`endif
+ 	"OI,Joysticks swap,No,Yes;",
+ 	"-;",
+ 	
+@@ -109,15 +172,43 @@ wire st_right_shift_mod = status[22];
+ wire st_keypad_mod = status[23];
+ wire st_progressbar = status[31];
+ 
++`ifdef MISTER_DE25
++wire clk_sdram;   // clk_sys at SDRAM_CLK's phase (de25/core_mhz)
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_sys),
++	.outclk_1(clk_sdram),
++	.locked(locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+ 	.outclk_0(clk_sys),
+ 	.locked(locked)
+ );
++`endif
+ 
+ reg ce_ref, ce_u765;
+ reg ce_16;
++`ifdef MISTER_DE25
++// The gate array's sequencer must run in phase with the SDRAM's slots, or no CPU access is served. Both start from 0
++// here, once, when the PLL has locked; nothing stops or restarts them (de25/NOTES.md, "The phase").
++reg [1:0] lock_s = 0;
++reg       run = 0;
++reg [2:0] div = 0;
++always @(posedge clk_sys) begin
++	lock_s <= {lock_s[0], locked};
++	if(lock_s[1]) run <= 1;
++	if(run) div <= div + 1'd1;
++
++	ce_ref  <= run & !div;
++	ce_u765 <= run & !div;      //8 MHz
++	ce_16   <= run & !div[1:0]; //16 MHz
++end
++`else
+ always @(posedge clk_sys) begin
+ 	reg [2:0] div = 0;
+ 
+@@ -127,6 +218,7 @@ always @(posedge clk_sys) begin
+ 	ce_u765 <= !div[2:0]; //8 MHz
+ 	ce_16   <= !div[1:0]; //16 MHz
+ end
++`endif
+ 
+ //////////////////////////////////////////////////////////////////////////
+ 
+@@ -145,7 +237,9 @@ wire        img_readonly;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire [31:0] ioctl_file_ext;
+ wire        ioctl_wait;
+@@ -156,12 +250,18 @@ wire [24:0] ps2_mouse;
+ wire  [1:0] buttons;
+ wire  [6:0] joy1_usb;
+ wire  [6:0] joy2_usb;
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ 
+ wire        forced_scandoubler;
+ wire [21:0] gamma_bus;
+ 
++`ifdef MISTER_DE25
++wire  [1:0] snac_player = 2'd0; // no user port, and a saved setting must not replace the pad
++`else
+ wire  [1:0] snac_player = status[62:61];
++`endif
+ wire [15:0] joydb_1;
+ wire [15:0] joydb_2;
+ wire        joydb_1ena;
+@@ -245,7 +345,9 @@ reg   [7:0] sna_ppi_c = 8'd0;
+ reg   [7:0] sna_ppi_control = 8'h9b;
+ reg   [3:0] sna_psg_addr = 4'd0;
+ reg [127:0] sna_psg_regs = 128'd0;
++`ifndef MISTER_DE25
+ reg  [15:0] sna_mem_size = 16'd64;
++`endif
+ reg   [1:0] sna_model = 2'd0;
+ reg   [2:0] sna_apply_cnt = 3'd0;
+ reg         sna_finish_pending = 1'b0;
+@@ -267,7 +369,11 @@ reg   [1:0] sna_rle_state = 2'd0;
+ reg   [7:0] sna_rle_count = 8'd0;
+ reg   [7:0] sna_rle_value = 8'd0;
+ 
++`ifdef MISTER_DE25
++assign ioctl_wait = romdl_wait | tape_wr | (ioctl_download & ~sdram_ready) | (sna_download && |sna_rle_count && (sna_rle_state == 2'd0));
++`else
+ assign ioctl_wait = romdl_wait | (sna_download && |sna_rle_count && (sna_rle_state == 2'd0));
++`endif
+ 
+ function automatic [1:0] valid_model(input [1:0] requested);
+ 	begin
+@@ -288,14 +394,25 @@ reg   [7:0] boot_dout;
+ 
+ reg [255:0] rom_map = '0;
+ 
++`ifndef MISTER_DE25
+ reg         romdl_wait = 0;
++`endif
++`ifdef MISTER_DE25
++reg   [8:0] page = 0;
++reg         combo = 0;
++reg         old_st0 = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [8:0] page = 0;
+ 	reg       combo = 0;
++`endif
+ 	reg       old_download;
+ 	reg 	  old_dan_download;
+ 	reg       old_sna_download;
++`ifndef MISTER_DE25
+ 	reg  	  old_st0 = 0;
++`endif
+ 
+ 	if(!romdl_wait && sna_rle_count && (sna_rle_state == 2'd0) && sna_chunk_mem && (sna_chunk_bank < 4'd2)) begin
+ 		romdl_wait <= 1;
+@@ -611,6 +728,10 @@ sdram sdram
+ 	.init(~locked),
+ 	.clk(clk_sys),
+ 	.clkref(ce_ref),
++`ifdef MISTER_DE25
++	.clk_ph(clk_sdram),
++	.ready(sdram_ready),
++`endif
+ 
+ 	.oe  (reset ? 1'b0      : mem_rd & ~mf2_ram_en),
+ 	.we  (reset ? boot_wr   : mem_wr & ~mf2_ram_en & ~mf2_rom_en),
+@@ -622,7 +743,11 @@ sdram sdram
+ 	.vram_addr({2'b10,vram_addr,1'b0}),
+ 	.vram_dout(vram_dout),
+ 
++`ifdef MISTER_DE25
++	.tape_addr((tape_download | tape_wr) ? tape_last_addr : tape_play_addr), // the last byte may outlive the download
++`else
+ 	.tape_addr(tape_download ? tape_last_addr : tape_play_addr),
++`endif
+ 	.tape_din(tape_din),
+ 	.tape_dout(tape_dout),
+ 	.tape_wr(tape_wr),
+@@ -631,30 +756,42 @@ sdram sdram
+ 	.tape_rd_ack(tape_data_ack)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [1:0] model = 2'd0;
+ reg reset;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if(sna_load) model <= sna_model;
+ 	else if(reset) model <= menu_model;
+ 	old_sna_download_reset <= sna_download;
++`ifdef MISTER_DE25
++	reset <= RESET | ~sdram_ready | status[0] | status[32] | buttons[1] | rom_download | key_reset | dan_download |
++`else
+ 	reset <= RESET | status[0] | status[32] | buttons[1] | rom_download | key_reset | dan_download |
++`endif
+ 	         sna_download | sna_finish_pending | (old_sna_download_reset & ~sna_download) | (sna_apply_cnt > 3'd2);
+ end
+ 
+ ////////////////////// CDT playback ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg  [22:0] tape_last_addr;
+ reg   [7:0] tape_din;
+ reg         tape_wr = 0;
+ wire        tape_wr_ack;
++`endif
+ wire        tape_read;
+ wire        tape_running;
++`ifndef MISTER_DE25
+ wire        tape_data_req;
+ wire        tape_data_ack;
++`endif
+ reg         tape_reset;
++`ifndef MISTER_DE25
+ wire  [7:0] tape_dout;
+ reg  [22:0] tape_play_addr;
++`endif
+ wire        tape_motor;
+ 
+ always @(posedge clk_sys) begin
+@@ -698,7 +835,11 @@ tzxplayer #(
+ )
+ tzxplayer (
+ 	.clk(clk_sys),
++`ifdef MISTER_DE25
++	.ce(1'b1),
++`else
+ 	.ce(1),
++`endif
+ 	.restart_tape(tape_reset),
+ 	.host_tap_in(tape_dout),
+ 	.tzx_req(tape_data_req),
+@@ -722,9 +863,15 @@ progressbar progressbar(
+ );
+ 
+ wire tape_ready = tape_last_addr && (tape_play_addr <= tape_last_addr);
++`ifdef MISTER_DE25
++assign tape_led = act_cnt[24] ? act_cnt[23:16] > act_cnt[7:0] : act_cnt[23:16] <= act_cnt[7:0];
++`else
+ wire tape_led = act_cnt[24] ? act_cnt[23:16] > act_cnt[7:0] : act_cnt[23:16] <= act_cnt[7:0];
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [24:0] act_cnt;
++`endif
+ always @(posedge clk_sys) if((tape_ready & tape_motor) || ~act_cnt[24] || act_cnt[23:0]) act_cnt <= act_cnt + 1'd1;
+ 
+ //////////////////////////////////////////////////////////////////////////
+@@ -742,8 +889,14 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] u765_dout;
++`endif
++`ifdef MISTER_DE25
++assign u765_sel = (fdc_sel[3:1] == 'b010) & ~status[17];
++`else
+ wire       u765_sel = (fdc_sel[3:1] == 'b010) & ~status[17];
++`endif
+ 
+ reg  [1:0] u765_ready = 0;
+ always @(posedge clk_sys) if(img_mounted[0]) u765_ready[0] <= |img_size;
+@@ -787,17 +940,33 @@ u765 u765
+ wire  [7:0] mf2_dout = (mf2_ram_en & mem_rd) ? mf2_ram_out : 8'hFF;
+ 
+ reg         mf2_nmi = 0;
++`ifndef MISTER_DE25
+ reg         mf2_en = 0;
++`endif
+ reg         mf2_hidden = 0;
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)   // the word read during a write is not needed
++`endif
+ reg   [7:0] mf2_ram[8192];
++`ifdef MISTER_DE25
++assign mf2_ram_en = mf2_en & cpu_addr[15:13] == 3'b001;
++assign mf2_rom_en = mf2_en & cpu_addr[15:13] == 3'b000;
++`else
+ wire        mf2_ram_en = mf2_en & cpu_addr[15:13] == 3'b001;
+ wire        mf2_rom_en = mf2_en & cpu_addr[15:13] == 3'b000;
++`endif
+ reg   [4:0] mf2_pen_index;
+ reg   [3:0] mf2_crtc_register;
++`ifdef MISTER_DE25
++logic [12:0] mf2_store_addr; // set in always_comb: not a net
++`else
+ wire [12:0] mf2_store_addr;
++`endif
+ reg  [12:0] mf2_ram_a;
+ reg         mf2_ram_we;
++`ifndef MISTER_DE25
+ reg   [7:0] mf2_ram_in, mf2_ram_out;
++`endif
+ 
+ always_comb begin
+ 	casex({ cpu_addr[15:8], cpu_dout[7:6] })
+@@ -939,27 +1108,44 @@ amx_mouse amx_mouse
+ 
+ /////////////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [15:0] cpu_addr;
+ wire  [7:0] cpu_dout;
+ wire        phi_n, phi_en_p, phi_en_n;
+ wire        m1, key_nmi, key_reset;
+ wire        rd, wr, iorq;
++`endif
+ wire        mreq;
+ wire        field;
++`ifndef MISTER_DE25
+ wire        cursor;
+ wire  [9:0] Fn;
++`endif
+ wire        tape_rec;
+ wire  [1:0] mode;
++`ifndef MISTER_DE25
+ wire        joy1_sel;
++`endif
+ 
++`ifdef MISTER_DE25
++assign cpu_din = ram_dout & mf2_dout & fdc_dout & kmouse_dout & smouse_dout & mmouse_dout & playcity_dout;
++`else
+ wire  [7:0] cpu_din = ram_dout & mf2_dout & fdc_dout & kmouse_dout & smouse_dout & mmouse_dout & playcity_dout;
++`endif
+ wire NMI = playcity_nmi | mf2_nmi;
+ wire        IRQ = ~playcity_int_n;
+ 
++`ifdef MISTER_DE25
++assign io_rd = rd & iorq;
++assign io_wr = wr & iorq;
++`else
+ wire io_rd = rd & iorq;
+ wire io_wr = wr & iorq;
++`endif
+ wire romen;
++`ifndef MISTER_DE25
+ wire ready;
++`endif
+ 
+ Amstrad_motherboard motherboard
+ (
+@@ -976,7 +1162,12 @@ Amstrad_motherboard motherboard
+ 	.no_wait(status[6] & ~tape_motor),
+ 	.ppi_jumpers({1'b1, ~status[44:42]}),
+ 	.crtc_type(~status[2]),
++`ifdef MISTER_DE25
++	.sync_filter(1'b1),
++	.ps2_mouse(25'd0),       // left open upstream: the mice are in this file
++`else
+ 	.sync_filter(1),
++`endif
+ 
+ 	.sna_load(sna_load),
+ 	.sna_cpu_dir(sna_cpu_dir),
+@@ -1046,15 +1237,23 @@ Amstrad_motherboard motherboard
+ );
+ 
+ /////////////////////////////////Dandanator/////////////////////
++`ifndef MISTER_DE25
+ wire [4:0] dan_bank;
++`endif
+ wire dan_romdis;
+ wire dan_ramdis;
+ //wire [7:0] dan_databus;
+ wire dan_eeprom_nce;
+ wire dan_eeprom_nwr;
+ //wire dan_nnmi;
++`ifndef MISTER_DE25
+ reg dan_eeprom_loaded = 1'b0;
++`endif
++`ifdef MISTER_DE25
++assign dan_ena = ~dan_eeprom_nce & dan_eeprom_loaded;
++`else
+ wire dan_ena = ~dan_eeprom_nce & dan_eeprom_loaded;
++`endif
+ 
+ CPC_Dandanator dandanator(
+     .clk(clk_sys),
+@@ -1077,7 +1276,11 @@ CPC_Dandanator dandanator(
+     .DataBusIn(cpu_din),
+     //.DataBusOut(dan_databus),
+     .DataBusOut(),
++`ifdef MISTER_DE25
++    .EXP(1'b1),              // the entity never reads it
++`else
+     .EXP(),
++`endif
+     
+     //.nNMI(dan_nnmi),
+ 	.nNMI(),
+@@ -1088,7 +1291,11 @@ CPC_Dandanator dandanator(
+     .Ep_A18_14(dan_bank),
+     
+     .CHG_Txd(1'b1),
++`ifdef MISTER_DE25
++    .CHG_Rxd()               // an output: upstream ties it to a constant
++`else
+     .CHG_Rxd(1'b1)
++`endif
+ );
+ //////////////////////////////////////////////////////////////////////
+ 
+@@ -1126,8 +1333,10 @@ end
+ 
+ wire ce_pix = (hq2x | status[30]) ? ce_pix_fs : ce_16;
+ 
++`ifndef MISTER_DE25
+ wire [1:0] b, g, r;
+ wire       hs, vs, hbl, vbl;
++`endif
+ 
+ color_mix color_mix
+ (
+@@ -1152,11 +1361,17 @@ color_mix color_mix
+ 	.R_out(R)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] B, G, R;
+ wire       HSync, VSync, HBlank, VBlank;
++`endif
+ 
+ wire [1:0] scale = status[10:9];
++`ifdef MISTER_DE25
++assign hq2x = (scale == 1);
++`else
+ wire       hq2x = (scale == 1);
++`endif
+ 
+ assign VGA_SL = scale[1] ? scale : 2'b00;
+ 
+@@ -1179,14 +1394,18 @@ video_mixer #(.LINE_LENGTH(800), .GAMMA(1)) video_mixer
+ 	.scandoubler((scale || forced_scandoubler) && !interlace)
+ );
+ 
++`ifndef MISTER_DE25
+ reg en270p;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	en270p <= ((HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scale);
+ end
+ 
+ wire [1:0] ar = status[26:25];
+ wire vcrop_en = status[27];
++`ifndef MISTER_DE25
+ wire vga_de;
++`endif
+ video_freak video_freak
+ (
+ 	.*,
+@@ -1201,7 +1420,9 @@ video_freak video_freak
+ 
+ //////////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [7:0] audio_l, audio_r;
++`endif
+ 
+ wire [8:0] audio_sys_l = audio_l + {tape_rec, 1'b0, tape_play & status[20], 3'd0};
+ wire [8:0] audio_sys_r = audio_r + {tape_rec, 1'b0, tape_play & status[20], 3'd0};
+@@ -1213,9 +1434,29 @@ assign AUDIO_R   = {audio_sys_r + (playcity_ena ? playcity_audio_r : audio_sys_r
+ 
+ //////////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign tape_play = tape_ready ? tape_read : tape_adc;
++`else
+ wire tape_play = tape_ready ? tape_read : tape_adc;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire tape_adc, tape_adc_act;
++`endif
++`ifdef MISTER_DE25
++`ifdef AMSTRAD_ADC
++ltc2308_tape ltc2308_tape
++(
++	.reset(1'b0),
++	.clk(CLK_50M),
++	.ADC_BUS(ADC_BUS),
++	.dout(tape_adc),
++	.active(tape_adc_act)
++);
++`else
++assign {tape_adc, tape_adc_act} = 2'b00; // without AMSTRAD_ADC (de25/NOTES.md, "Tape input")
++`endif
++`else
+ ltc2308_tape ltc2308_tape
+ (
+ 	.clk(CLK_50M),
+@@ -1223,5 +1464,6 @@ ltc2308_tape ltc2308_tape
+ 	.dout(tape_adc),
+ 	.active(tape_adc_act)
+ );
++`endif
+ 
+ endmodule

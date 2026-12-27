@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/zxn_src.py lets pass: text in the finding|the reason. A line nothing matches fails.
+zxn_mlab_a5.mem has several drivers|an initial block gives the content, one always block writes

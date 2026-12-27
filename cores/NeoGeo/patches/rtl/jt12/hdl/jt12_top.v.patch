@@ -1,0 +1,55 @@
+diff --git a/rtl/jt12/hdl/jt12_top.v b/rtl/jt12/hdl/jt12_top.v
+index 8bdac2dc39f714d4d76fcab1017ce77f75b53c94..a51dc9d13a4f04e045106adfa4384acad2bf5e70 100644
+--- a/rtl/jt12/hdl/jt12_top.v
++++ b/rtl/jt12/hdl/jt12_top.v
+@@ -41,6 +41,9 @@ module jt12_top (
+     output  [19:0]  adpcma_addr,  // real hardware has 10 pins multiplexed through RMPX pin
+     output  [ 4:0]  adpcma_bank,
+     output          adpcma_roe_n, // ADPCM-A ROM output enable
++`ifdef MISTER_DE25
++    output  [ 5:0]  adpcma_ch,    // the channel adpcma_addr belongs to, a one-hot label
++`endif
+     input   [ 7:0]  adpcma_data,  // Data from RAM
+     output  [23:0]  adpcmb_addr,  // real hardware has 12 pins multiplexed through PMPX pin
+     input   [ 7:0]  adpcmb_data,
+@@ -182,6 +185,10 @@ assign adpcmA_r = snd_enable[1] ? adpcmAt_r : 16'd0;
+ assign adpcmB_l = snd_enable[2] ? adpcmBt_l : 16'd0;
+ assign adpcmB_r = snd_enable[2] ? adpcmBt_r : 16'd0;
+ wire  [13:0] op_result_hdt;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire    [13:0]  op_result_hd;
++`endif
+ assign op_result_hd = snd_enable[0] ? op_result_hdt : 14'd0;
+ 
+ assign debug_view = { 4'd0, flag_B, flag_A, div_setting };
+@@ -206,6 +213,9 @@ if( use_adpcm==1 ) begin: gen_adpcm
+         .addr       ( adpcma_addr   ),  // real hardware has 10 pins multiplexed through RMPX pin
+         .bank       ( adpcma_bank   ),
+         .roe_n      ( adpcma_roe_n  ),  // ADPCM-A ROM output enable
++`ifdef MISTER_DE25
++        .ch         ( adpcma_ch     ),
++`endif
+         .datain     ( adpcma_data   ),
+ 
+         // Control Registers
+@@ -286,6 +296,9 @@ end else begin : gen_adpcm_no
+     assign adpcma_addr  = 'd0;
+     assign adpcma_bank  = 'd0;
+     assign adpcma_roe_n = 'b1;
++`ifdef MISTER_DE25
++    assign adpcma_ch    = 'd0;
++`endif
+     assign adpcmb_addr  = 'd0;
+     assign adpcmb_roe_n = 'd1;
+     assign adpcma_flags = 0;
+@@ -510,7 +523,9 @@ endgenerate
+ `endif
+ 
+ wire    [ 8:0]  op_result;
++`ifndef MISTER_DE25
+ wire    [13:0]  op_result_hd;
++`endif
+ `ifndef NOFM
+ 
+ jt12_pg #(.num_ch(num_ch)) u_pg(

@@ -1,0 +1,14 @@
+diff --git a/rtl/8088/mcl86_eu_core.sv b/rtl/8088/mcl86_eu_core.sv
+index ec113f8528e6fa3237738b3db8efe3092d74d1ab..3ac706ac69f8ca12a8a32257846f181cb98f7143 100644
+--- a/rtl/8088/mcl86_eu_core.sv
++++ b/rtl/8088/mcl86_eu_core.sv
+@@ -432,6 +432,9 @@ module mcl86_eu_core
+     assign system_signals[2]  = eu_parity;             // Parity of the last ALU result
+     assign system_signals[1]  = intr_asserted;         // Maskable interrupt, already IF-qualified
+     assign system_signals[0]  = eu_add_carry;          // Word carry out
++`ifdef MISTER_DE25
++    assign {system_signals[15:14], system_signals[10]} = 3'd0;
++`endif
+ 
+     //--------------------------------------------------------------------------
+     // Flags Register Bit Assignments

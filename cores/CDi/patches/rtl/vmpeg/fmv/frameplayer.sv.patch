@@ -1,0 +1,46 @@
+diff --git a/rtl/vmpeg/fmv/frameplayer.sv b/rtl/vmpeg/fmv/frameplayer.sv
+index 30db99bcec28face16bd37f0123cdc27b1be4412..ee13605dc7966ca73e4c90c2f724410a40568eda 100644
+--- a/rtl/vmpeg/fmv/frameplayer.sv
++++ b/rtl/vmpeg/fmv/frameplayer.sv
+@@ -40,6 +40,13 @@ module frameplayer (
+     bit latched_frame_valid;
+     bit fetch_and_show_frame;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    wire reset_clkddr;
++    bit hsync_q;
++    bit [8:0] vertical_offset_wait;
++`endif
++
+     always_ff @(posedge clkddr) begin
+         if (reset_clkddr || invalidate_latched_frame) begin
+             latched_frame_valid <= 0;
+@@ -83,7 +90,9 @@ module frameplayer (
+     wire new_line_started = hsync && !hsync_q && (vertical_offset_wait == 0);
+     wire new_line_started_clkddr;
+ 
++`ifndef MISTER_DE25
+     wire reset_clkddr;
++`endif
+     wire vblank_clkddr;
+ 
+     flag_cross_domain cross_new_line_started (
+@@ -157,13 +166,17 @@ module frameplayer (
+     bit [8:0] pixelcnt;
+     bit [8:0] linecnt;
+     bit [8:0] linecnt_clkddr;
++`ifndef MISTER_DE25
+     bit hsync_q;
++`endif
+     bit line_alternate;
+     bit u_requested;
+     bit v_requested;
+     bit y_requested;
+ 
++`ifndef MISTER_DE25
+     bit [8:0] vertical_offset_wait;
++`endif
+     bit [10:0] horizontal_offset_wait;
+     bit [8:0] latched_offset_x;
+ 

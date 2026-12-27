@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index dbf5c743ea0858d4f99c39d720bc5732ca9f0c9f..7e0a3e57b26437666bdf65dad2ee7d3123986c5d 100644
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,18 @@ This is a MiSTer port of the core by:
+ https://github.com/zzemu-cn/LASER310_FPGA_DD20
+ 
+ 
++# DE25-Nano
++
++Status: **ported and simulated, built, starts on a board.** The project is `Laser310_DE25`, for Quartus Prime Pro; [de25/README.md](de25/README.md) says how to build it.
++
++- Every feature and every menu line of the DE10-Nano build is kept, at the exact clock. The core needs no SDRAM.
++- Not proven: fast `.wav` tapes. The board's present link to the ARM side is probably too slow for them, and a faster one is being made. `.cas` files are not affected.
++  - Mono files of up to 44.1 kHz and 16 bits: use Tape speed Normal until then, not 3x.
++  - 44.1 kHz 16-bit stereo has little margin. 96 kHz float files and stereo float files may fail at every setting: convert them to 44.1 kHz 16-bit mono, or wait for the faster link.
++- The board has no analog video output.
++
++The decisions, memories, risks, the checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ # OSD
+ 
+ The menu follows the MiSTer computer-core layout: the media on the top page, the settings on pages.

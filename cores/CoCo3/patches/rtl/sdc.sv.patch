@@ -1,0 +1,59 @@
+diff --git a/rtl/sdc.sv b/rtl/sdc.sv
+index 4335f54727d338cc68c07d469748734ec7cfa114..cef063374c696a3c5ccf08254efbd0059c1f0569 100644
+--- a/rtl/sdc.sv
++++ b/rtl/sdc.sv
+@@ -67,7 +67,11 @@ module sdc(
+ 	
+ // 	SD block level interface
+ 
++`ifdef MISTER_DE25
++	output reg	[31:0] 	sd_lba[2],
++`else
+ 	output		[31:0] 	sd_lba[2],
++`endif
+ 	output reg	[1:0]	sd_rd,
+ 	output reg  [1:0]	sd_wr,
+ 	input       [1:0]	sd_ack,
+@@ -212,7 +216,11 @@ begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++reg				sdc_fail, sdc_ready, sdc_busy;
++`else
+ wire			sdc_fail, sdc_ready, sdc_busy;
++`endif
+ 
+ localparam 		CMD_READ  = 			5'b10000;
+ localparam 		CMD_WRITE = 			5'b10100;
+@@ -221,8 +229,14 @@ localparam 		CMD_EXT = 				5'b11000;
+ reg				wr_cmd;
+ reg				ack_d;
+ reg		[23:0]	response_reg;
++`ifdef MISTER_DE25
++// Declared before their first use here and in the blocks like this one: Quartus Prime Pro needs that (Warning 16788).
++reg				l_drive, buffer_upper;
++`endif
+ wire			end_ack = ~sd_ack[l_drive] & ack_d;
++`ifndef MISTER_DE25
+ reg				l_drive, buffer_upper;
++`endif
+ reg				time_clr;
+ reg		[13:0]	delay_time;
+ 
+@@ -479,6 +493,7 @@ assign	SDC_READ_DATA =	(ADDRESS == ADRS_FF42) 						?	{sdc_data_reg, 4'h0}:
+ endmodule
+ 
+ 
++`ifndef MISTER_DE25   // de25/rtl/coco3_ram_a5.sv has it: two always_ff write one array here
+ module sdc_dpram
+ (
+ 	input	    	 	clock,
+@@ -514,4 +529,5 @@ always_ff@(posedge clock) begin
+ 	end
+ end
+ 
+-endmodule
+\ No newline at end of file
++endmodule
++`endif

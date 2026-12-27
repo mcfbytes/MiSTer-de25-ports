@@ -1,0 +1,35 @@
+diff --git a/rtl/core/mc6850.v b/rtl/core/mc6850.v
+index c697cdd8ea41694ce3c4fd956b441012f10dee8d..6b000a33716dc15a98b35d7744b0e586eed6e8b5 100644
+--- a/rtl/core/mc6850.v
++++ b/rtl/core/mc6850.v
+@@ -1,5 +1,8 @@
+ module mc6850(
+   input clk,
++`ifdef MISTER_DE25
++  input cen,
++`endif
+   input reset,
+   input addr,
+   input [7:0] data_in,
+@@ -21,6 +24,9 @@ module mc6850(
+   
+   simpleuart uart(
+ 	.clk(clk),
++`ifdef MISTER_DE25
++	.cen(cen),
++`endif
+ 	.resetn(~reset),
+ 
+ 	.ser_tx(tx),
+@@ -37,7 +43,11 @@ module mc6850(
+ 	.tdre(tdre)
+ );
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk) if (cen)
++`else
+   always @(posedge clk)
++`endif
+   begin
+ 	  `ifdef DEBUG
+ 		if (we)

@@ -1,0 +1,62 @@
+diff --git a/rtl/ascii_input.v b/rtl/ascii_input.v
+index ddf3d10669052b5f0a7cb5113c943352bc784d54..7b9242440b76ab6ac46bebd8ef599dadfa987a5b 100644
+--- a/rtl/ascii_input.v
++++ b/rtl/ascii_input.v
+@@ -64,8 +64,20 @@ module ascii_input(
+ 
+ 	// save loaded data into ram
+    reg [15:0] ascii_last_byte = 16'b0;
++`ifdef MISTER_DE25
++   // 17 bits: past the last byte of a 64 KB file the count must exceed ascii_last_byte, not return to 0
++   reg [16:0] text_byte = 17'b0;
++   // One write and one read port. text_byte is still for 4000 clocks before a tick reads ascii_q (de25/NOTES.md)
++   (* ramstyle = "M20K" *) reg [7:0] ascii_data[0:65535];
++   reg [7:0] ascii_q;
++   always @(posedge clk25) begin
++      if (ioctl_download & ~rst) ascii_data[textinput_addr] <= textinput_dout;
++      ascii_q <= ascii_data[text_byte[15:0]];
++   end
++`else
+    reg [7:0] ascii_data[0:65535]; //65536
+    reg [15:0] text_byte = 16'b0;
++`endif
+    reg in_dl = 1'b0;
+  
+    assign data_ready= in_dl & !ioctl_download;
+@@ -75,9 +87,11 @@ module ascii_input(
+     // keyboard translation signals
+     reg [7:0]  ascii;       // ASCII code of received character
+     reg ascii_rdy;          // new ASCII character received
++`ifndef MISTER_DE25
+     reg shift;              // state of the shift key
+     reg [2:0] cur_state;
+     reg [2:0] next_state;
++`endif
+ 
+     always @(posedge clk25 or posedge rst)
+     begin
+@@ -96,10 +110,14 @@ module ascii_input(
+               // check for negative edge of PS/2 clock
+               if (!ascii_rdy & data_ready& (text_byte<=ascii_last_byte))
+ 		        begin
++`ifdef MISTER_DE25
++				     ascii = (ascii_q == 8'h0A) ? 8'h0D : ascii_q;
++`else
+ 				     case(ascii_data[text_byte])
+ 					  8'h0A: ascii=8'h0D;
+ 					  default: ascii= ascii_data[text_byte];
+ 					  endcase
++`endif
+                  
+             	  ascii_rdy   <= 1;
+                  $display("inside a %x text_byte %x ascii_last_byte %x",ascii,text_byte,ascii_last_byte);
+@@ -114,7 +132,9 @@ module ascii_input(
+   	         if (ioctl_download)
+             begin
+                  $display("ioctl_download: %x",textinput_addr);
++`ifndef MISTER_DE25
+                  ascii_data[textinput_addr] = textinput_dout;
++`endif
+                  ascii_last_byte = textinput_addr;
+                  text_byte = 16'b0;
+                  in_dl=1'b1;

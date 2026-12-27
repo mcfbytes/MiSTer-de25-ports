@@ -1,0 +1,263 @@
+diff --git a/rtl/pcw_core.sv b/rtl/pcw_core.sv
+index 8f59068cb99a1e0d42aeb857300eaf16cbcc40b1..4d8b9b4f4b90071142079617e0c40d5d61551b4f 100644
+--- a/rtl/pcw_core.sv
++++ b/rtl/pcw_core.sv
+@@ -66,7 +66,9 @@ module pcw_core(
+     input wire [127:0] palette ,
+     input wire [1:0] overclock,
+     // SDRAM signals
++`ifndef MISTER_DE25
+ 	 output        SDRAM_CLK,
++`endif
+ 	 output        SDRAM_CKE,
+ 	 output [12:0] SDRAM_A,
+ 	 output  [1:0] SDRAM_BA,
+@@ -114,6 +116,24 @@ module pcw_core(
+     localparam MEM_512K = 1;
+     localparam MEM_1M = 2;
+     localparam MEM_2M = 3;
++`ifdef MISTER_DE25
++    // declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++    wire sdram_ready, sdram_access;
++    wire cpu_reg_set;
++    wire [211:0] cpu_reg, cpu_reg_out;
++    wire nmi_sig, int_sig;
++    logic fdc_int_latch = 1'b0;
++    wire fdc_int;
++    wire [7:0] fdc_dout, daisy_dout, amx_dout, kempston_dout;
++    wire [7:0] dk_out, dk_out2;
++    logic dk_card = 1'b0;
++    wire [7:0] kbd_data;
++    logic [3:0] kbd_scan_cnt;
++    wire kbd_write_en;
++    wire line_up, line_down, toggle_full;
++    wire [7:0] pixel8;
++    wire speaker_out;
++`endif
+ 
+ 	 wire cpu_ce_p /* synthesis keep */;
+     wire cpu_ce_n /* synthesis keep */;
+@@ -138,7 +158,12 @@ module pcw_core(
+ 	 
+    wire dn_wr;
+     wire dn_rd;
++`ifdef MISTER_DE25
++    wire [15:0] boot_addr;
++    wire [24:0] dn_addr = {9'd0, boot_addr};   // pcw_starter drives 16 bits
++`else
+     wire [24:0] dn_addr;
++`endif
+     wire [7:0] dn_data;
+     wire dn_active;
+     wire [15:0] execute_addr;
+@@ -152,7 +177,11 @@ module pcw_core(
+         .model(model),
+         .wr(dn_wr),
+         .rd(dn_rd),
++`ifdef MISTER_DE25
++        .addr(boot_addr),
++`else
+         .addr(dn_addr),
++`endif
+         .data(dn_data),
+         .active(dn_active),
+         .exec_addr(execute_addr),
+@@ -178,16 +207,28 @@ module pcw_core(
+     logic romrd,ramrd,ramwr;
+     logic ior,iow,memr,memw;
+ 	 
++`ifdef MISTER_DE25
++    wire cpu_ce_g_p, cpu_ce_g_n;
++`else
+ 	 reg cpu_ce_g_p /* synthesis keep */;
+     reg cpu_ce_g_n /* synthesis keep */;
++`endif
+     assign cpu_ce_g_p = dn_active ? 1'b0 : cpu_ce_p;
+     assign cpu_ce_g_n = dn_active ? 1'b0 : cpu_ce_n;
+ 	 
++`ifdef MISTER_DE25
++	 wire cpu_reset;
++`else
+ 	 reg cpu_reset;
++`endif
+ 	 assign cpu_reset = reset || dn_active;
+     
+ 	 reg [1:0] tstate /* synthesis keep */;
++`ifdef MISTER_DE25
++    wire WAIT_n;
++`else
+     reg WAIT_n /* synthesis keep */;
++`endif
+     reg [20:0] sdram_addr;
+     wire rfsh;
+     reg cpu_ce_g_p_last;
+@@ -557,7 +598,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+     logic fdc_pe, fdc_ne;
+     edge_det fdc_edge_det(.clk_sys(clk_sys), .signal(fdc_int), .pos_edge(fdc_pe), .neg_edge(fdc_ne));
+     //  Drive FDC status latch (portF8) and NMI flag
++`ifndef MISTER_DE25
+ 	 logic fdc_int_latch /* synthesis keep */ = 1'b0;
++`endif
+     logic clear_nmi_flag = 1'b0;
+     logic nmi_flag = 1'b0;
+ 
+@@ -650,7 +693,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+     end
+ 
+   
++`ifndef MISTER_DE25
+ 	 logic nmi_sig/* synthesis keep */, int_sig/* synthesis keep */;
++`endif
+     assign nmi_sig = ~nmi_line;
+     // Disk int and timer int combined
+     assign int_sig = nmi_line ? 1'b1 : (~int_line & ~timer_line);   // Don't fire if NMI outstanding
+@@ -765,7 +810,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+         .b_dout(dpram_b_dout)
+     );
+ 
++`ifndef MISTER_DE25
+     logic sdram_ready;
++`endif
+     logic [7:0] sdram_b_dout;
+     // Extended SDRAM for memory above 256K.  2MB in size, but first 256K will not be used
+     sdram sdram
+@@ -781,7 +828,11 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+         .ready(sdram_ready)
+     );
+ 
++`ifdef MISTER_DE25
++    assign sdram_access = |ram_b_addr[20:18] && memory_size > MEM_256K;
++`else
+     wire sdram_access = |ram_b_addr[20:18] && memory_size > MEM_256K;
++`endif
+ 
+     wire sdram_wait = sdram_access & ~cpumreq & ~sdram_ready;
+     wire fdc_wait;
+@@ -818,9 +869,11 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+     logic [23:0] rgb_green;
+     logic [23:0] rgb_amber;
+ 
++`ifndef MISTER_DE25
+     logic cpu_reg_set = 1'b0;
+     logic [211:0] cpu_reg = 'b0;
+     logic [211:0] cpu_reg_out;
++`endif
+     logic [7:0] ypos;
+     logic [3:0] video_mode;     // PCW+ mode the video is drawing in right now
+ 
+@@ -883,7 +936,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+         else mono_colour = rgb_white;
+     end
+ 
++`ifndef MISTER_DE25
+     logic [7:0] pixel8;         // Raw byte for PCW+ mode 4, a direct 332 colour
++`endif
+ 
+     // PCW+ palette index: 1, 2 or 4 bits per pixel depending on the mode
+     logic [3:0] pcwplus_idx;
+@@ -939,7 +994,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+         if (hblank | vblank) RGB = 24'h000000;
+     end
+ 
++`ifndef MISTER_DE25
+     logic [7:0] daisy_dout;
++`endif
+     // Fake daisywheel printer interface
+     fake_daisy daisy(
+         .reset(reset),
+@@ -960,7 +1017,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+     );
+ 
+     // AMX mouse driver
++`ifndef MISTER_DE25
+     logic [7:0] amx_dout;
++`endif
+     wire amx_sel = ~ior && (cpua[7:2]==6'b101000) && mouse_type==MOUSE_AMX; // only ports A0,A1,A2,A3
+     amx_mouse amx_mouse(
+         .sel(amx_sel),
+@@ -971,7 +1030,9 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+     );
+ 
+     // Kempston mouse driver
++`ifndef MISTER_DE25
+     logic [7:0] kempston_dout;
++`endif
+     wire kempston_sel = ~ior && (cpua[7:0] ==? 8'b110100?? || cpua[7:0]==8'hd4) && mouse_type==MOUSE_KEMPSTON;
+     kempston_mouse kempston_mouse(
+         .sel(kempston_sel),
+@@ -982,13 +1043,17 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+     );
+ 
+     // Keyboard / Joystick controller
++`ifndef MISTER_DE25
+     logic line_up, line_down;   // line up and down signals for moving fake colour
+     logic toggle_full;          // Toggle full screen colour on / off
+     logic [7:0] kbd_data;
++`endif
+ 
+     // Keyboard scanner logic
++`ifndef MISTER_DE25
+     logic [3:0] kbd_scan_cnt;
+     logic kbd_write_en;
++`endif
+     logic [15:0] kbd_timer;
+     logic kbd_update_request;
+ 
+@@ -1055,10 +1120,14 @@ wire iow_falling_edge = (iow_prev == 1'b0) && (iow == 1'b1);
+         else {dk_busdir,dk_bc} = 2'b00;
+     end 
+ 
++`ifndef MISTER_DE25
+ logic [7:0] dk_out, dk_out2;
++`endif
+ logic [7:0] dacOut, dacOut2;
+ 
++`ifndef MISTER_DE25
+     logic dk_card = 1'b0;      // Card addressed by $A9 / $AA / $AB, and its DAC and joystick
++`endif
+     logic dk_stereo = 1'b0;    // Latched the first time card 1 is selected
+     always @(posedge clk_sys)
+     begin
+@@ -1129,8 +1198,12 @@ psg soundchip2(
+         .speaker(speaker_out)
+     );
+ 
++`ifdef MISTER_DE25
++    logic [11:0] speaker;   // driven by an assign: no initial value
++`else
+     logic [11:0] speaker = 'b0;
+     logic speaker_out;
++`endif
+     assign speaker = {speaker_out, 11'b0};
+     wire [13:0] dk0_mix = ({2'b00,ch_a}  >> 2) + ({2'b00,ch_b}  >> 2) + ({2'b00,ch_c}  >> 2)
+                         + ({dacOut, dacOut[7:3]}   >> 2);
+@@ -1146,13 +1219,19 @@ psg soundchip2(
+     wire fdc_sel = {~cpua[7]};
+     
+     //wire [7:0] u765_dout;
++`ifndef MISTER_DE25
+     wire [7:0] fdc_dout ; //= (fdc_sel & ~ior) ? u765_dout : 8'hFF;
++`endif
+ 
+     reg  [1:0] u765_ready = 0;
+     always @(posedge clk_sys) if(img_mounted[0]) u765_ready[0] <= |img_size;
+     always @(posedge clk_sys) if(img_mounted[1]) u765_ready[1] <= |img_size;
+ 
++`ifdef MISTER_DE25
++    wire fdc_slow   = |overclock;   // 8 MHz too: there a0 has gone when the controller sees a write end, and bytes are lost
++`else
+     wire fdc_slow   = overclock[1];
++`endif
+     wire fdc_access = fdc_sel & (~ior | ~iow);
+     logic fdc_req = 1'b0, fdc_taken = 1'b0, fdc_idle = 1'b1;
+     logic fdc_a0, fdc_wr;
+@@ -1181,7 +1260,9 @@ psg soundchip2(
+ 
+ 	 logic [1:0] motor_p;
+ 	 assign motor_p ={motor,motor};
++`ifndef MISTER_DE25
+     logic fdc_int;
++`endif
+ 
+ 	 u765 u765
+     (

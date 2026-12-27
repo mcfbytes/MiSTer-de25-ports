@@ -1,0 +1,25 @@
+diff --git a/rtl/se30_flp_decoder.v b/rtl/se30_flp_decoder.v
+index eaf2b63bd5cb27090b8a0ce49318bc8624d8f7dc..e06f945e5184e5fee0732345faee828b2823aafd 100644
+--- a/rtl/se30_flp_decoder.v
++++ b/rtl/se30_flp_decoder.v
+@@ -197,6 +197,10 @@ module se30_flp_decoder #(
+ 
+   // a group's decode: A', B', C' from the held codes and this one
+   wire [7:0] rot = {cc[6:0], cc[7]};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++  reg  [6:0] dnib_q;                             // and its code's value
++`endif
+   wire [5:0] cur = dnib_q[5:0];
+   wire [7:0] Ap  = {c0[5:4], c1};
+   wire [7:0] Bp  = {c0[3:2], c2};
+@@ -212,7 +216,9 @@ module se30_flp_decoder #(
+   wire [8:0] sbl = {1'b0, cb} + {1'b0, Bl} + {8'd0, sa[8]};
+ 
+   reg  [7:0] byte_q;                             // the byte just framed
++`ifndef MISTER_DE25
+   reg  [6:0] dnib_q;                             // and its code's value
++`endif
+   reg        byte_v;
+ 
+   // ------------------------------------------------------------ the image

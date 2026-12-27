@@ -1,0 +1,14 @@
+diff --git a/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_In_Service.sv b/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_In_Service.sv
+index 85a781ef74125e4367944291fa49860935a03f45..8fd933ad5d187aad3da05a4aa8d352b680abe15b 100644
+--- a/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_In_Service.sv
++++ b/rtl/KFPC-XT/HDL/KF8259/HDL/KF8259_In_Service.sv
+@@ -3,7 +3,9 @@
+ //
+ // Written by Kitune-san
+ //
++`ifndef MISTER_DE25    // de25/files_de25.qip lists the package once
+ `include "KF8259_Common_Package.svh"
++`endif
+ 
+ module KF8259_In_Service (
+     input   logic           clock,

@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/ws_top.sh may find: KIND FILE NAME. ws_top.py fails on any other finding, and on a line nobody needs.
+#
+# Framework text, unchanged. Quartus Prime Pro binds each of these to its later declaration (Warning 16749, not 16788);
+# the build reports of other cores with the same files show no net without a driver among them.
+BEFORE sys/gamma_corr.sv gamma
+BEFORE sys/gamma_corr.sv gamma_index
+BEFORE sys/hps_io.sv AW
+BEFORE sys/hps_io.sv DW
+BEFORE sys/hps_io.sv VD
+BEFORE sys/hps_io.sv byte_cnt
+BEFORE sys/hps_io.sv fp_dout
+BEFORE sys/hps_io.sv gamma_en
+BEFORE sys/hps_io.sv vid_ccnt
+BEFORE sys/hps_io.sv vid_de_h
+BEFORE sys/hps_io.sv vid_de_v
+BEFORE sys/hps_io.sv vid_fclks
+BEFORE sys/hps_io.sv vid_hcnt
+BEFORE sys/hps_io.sv vid_htime
+BEFORE sys/hps_io.sv vid_int
+BEFORE sys/hps_io.sv vid_pix
+BEFORE sys/hps_io.sv vid_pixrep
+BEFORE sys/hps_io.sv vid_vcnt
+BEFORE sys/hps_io.sv vid_vtime
+BEFORE sys/hps_io.sv vid_vtime_hdmi
+BEFORE sys/hq2x.sv AWIDTH
+BEFORE sys/hq2x.sv DWIDTH
+BEFORE sys/hq2x.sv nextpatt
+BEFORE sys/scandoubler.v DWIDTH
+BEFORE sys/scandoubler.v hbo
+BEFORE sys/video_mixer.sv DWIDTH
+#
+# Inputs of hps_io that upstream leaves open too: rumble and force feedback, PS/2 port, rotation flag, upload, and
+# sd_blk_cnt, where 0 means one sector; save_idle, the LW save word, where 0 means "not known". An open input is 0.
+OPENINPUT WonderSwan.sv ioctl_din
+OPENINPUT WonderSwan.sv ioctl_upload_index
+OPENINPUT WonderSwan.sv ioctl_upload_req
+OPENINPUT WonderSwan.sv joystick_0_ffb
+OPENINPUT WonderSwan.sv joystick_0_rumble
+OPENINPUT WonderSwan.sv joystick_1_ffb
+OPENINPUT WonderSwan.sv joystick_1_rumble
+OPENINPUT WonderSwan.sv joystick_2_ffb
+OPENINPUT WonderSwan.sv joystick_2_rumble
+OPENINPUT WonderSwan.sv joystick_3_ffb
+OPENINPUT WonderSwan.sv joystick_3_rumble
+OPENINPUT WonderSwan.sv joystick_4_ffb
+OPENINPUT WonderSwan.sv joystick_4_rumble
+OPENINPUT WonderSwan.sv joystick_5_ffb
+OPENINPUT WonderSwan.sv joystick_5_rumble
+OPENINPUT WonderSwan.sv ps2_kbd_clk_in
+OPENINPUT WonderSwan.sv ps2_kbd_data_in
+OPENINPUT WonderSwan.sv ps2_kbd_led_status
+OPENINPUT WonderSwan.sv ps2_kbd_led_use
+OPENINPUT WonderSwan.sv ps2_mouse_clk_in
+OPENINPUT WonderSwan.sv ps2_mouse_data_in
+OPENINPUT WonderSwan.sv save_idle
+OPENINPUT WonderSwan.sv sd_blk_cnt
+OPENINPUT WonderSwan.sv video_rotated
+#
+# Declared by upstream, with no driver and no reader
+UNDRIVEN WonderSwan.sv SaveStateBus_Adr
+UNDRIVEN WonderSwan.sv SaveStateBus_Din
+UNDRIVEN WonderSwan.sv SaveStateBus_Dout
+UNDRIVEN WonderSwan.sv SaveStateBus_rst
+UNDRIVEN WonderSwan.sv SaveStateBus_wren
+UNDRIVEN WonderSwan.sv cart_addr
+UNDRIVEN WonderSwan.sv cart_rd
+UNDRIVEN WonderSwan.sv cart_wr
+UNDRIVEN WonderSwan.sv ff_on
+UNDRIVEN WonderSwan.sv savestate_load
+#
+# The bus carries clk_sys in bit 20 beside the data: the framework's gamma table port
+SYNCASYNCNET WonderSwan.sv gamma_bus
+#
+# a5_tdp's for loops share one integer; they unroll, and nothing else reads it
+NET a5_tdp i
+#
+# Outputs of hps_io wider than upstream's net on them. The net holds all the core uses: 32 MB of address, 64 status bits,
+# 16 buttons, the menu index and its extension bits, 256 words of a sector.
+NARROW WonderSwan.sv ioctl_addr
+NARROW WonderSwan.sv ioctl_index
+NARROW WonderSwan.sv joystick_0
+NARROW WonderSwan.sv joystick_1
+NARROW WonderSwan.sv joystick_2
+NARROW WonderSwan.sv joystick_3
+NARROW WonderSwan.sv sd_buff_addr
+NARROW WonderSwan.sv status

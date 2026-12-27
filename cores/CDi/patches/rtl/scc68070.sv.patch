@@ -1,0 +1,64 @@
+diff --git a/rtl/scc68070.sv b/rtl/scc68070.sv
+index 153cef4f4885d9bf1e6d77f482b9794e06f2f117..305d6ea42ba24e0a138ec074b5e19c563e53043d 100644
+--- a/rtl/scc68070.sv
++++ b/rtl/scc68070.sv
+@@ -33,7 +33,11 @@ module scc68070 (
+     output ack1,  // DMA request acknowledge
+     output ack2,  // DMA request acknowledge
+     input rdy,  // DMA Device Ready, device provides data on bus or has read it
++`ifdef MISTER_DE25
++    output bit dtc,  // DMA Device Transfer Complete. Open Drain -> Wired Or
++`else
+     output dtc,  // DMA Device Transfer Complete. Open Drain -> Wired Or
++`endif
+     input done_in,  // Low active Tri-State in Original. Open Drain -> Wired Or
+     output done_out,  // Low active Tri-State in Original. Open Drain -> Wired Or
+ 
+@@ -145,6 +149,12 @@ module scc68070 (
+ 
+     assign bypass_uart_rts = !uart_command_register.receiver_enabled;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit uart_receive_holding_valid = 0;
++    bit uart_transmit_holding_valid = 0;
++`endif
++
+     always_comb begin
+         ipl = 0;
+         autovector_lut = 8'hff;
+@@ -258,9 +268,13 @@ module scc68070 (
+     } uart_status_register  /*verilator public_flat_rw*/;
+ 
+     bit [7:0] uart_receive_holding_register  /*verilator public_flat_rw*/ = 0;
++`ifndef MISTER_DE25
+     bit uart_receive_holding_valid = 0;
++`endif
+     bit [7:0] uart_transmit_holding_register  /*verilator public_flat_rd*/ = 0;
++`ifndef MISTER_DE25
+     bit uart_transmit_holding_valid  /*verilator public_flat_rd*/ = 0;
++`endif
+     wire uart_tx_data_ready  /*verilator public_flat_rd*/;
+ 
+     always_comb begin
+@@ -272,10 +286,20 @@ module scc68070 (
+ 
+     bit [15:0] timer_reload_register  /*verilator public_flat_rd*/;
+     bit [15:0] timer0  /*verilator public_flat_rd*/;
++`ifdef MISTER_DE25
++    // Without a driver on the DE10, where they are 0
++    wire [15:0] timer1 = 16'd0;
++    wire [15:0] timer2 = 16'd0;
++    assign timer_control_register = '0;
++`else
+     bit [15:0] timer1;  // unused in the CD-i
+     bit [15:0] timer2;  // unused in the CD-i
++`endif
+ 
+     always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++        timer_status_register[6:0] <= '0;
++`endif
+         if (reset) begin
+             timer_status_register.t0_ov <= 0;
+         end else if (timer0 == 16'hffff) begin

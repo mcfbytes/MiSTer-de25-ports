@@ -1,0 +1,16 @@
+diff --git a/rtl/peripheral/rtc.sv b/rtl/peripheral/rtc.sv
+index febfb20db0076d32db7a8a121564c61ee49da185..1de1618ba39dee63638ad81640780d9233e488a1 100644
+--- a/rtl/peripheral/rtc.sv
++++ b/rtl/peripheral/rtc.sv
+@@ -473,7 +473,11 @@ module ram_v (
+   output logic [7:0] q_b
+ );
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] blkram[0:63];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] blkram[0:63];
++`endif
+     initial for (int i = 0; i < 64; i++) blkram[i] = 8'hFF;
+ 
+     always @(posedge clk) begin

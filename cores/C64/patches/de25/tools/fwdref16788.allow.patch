@@ -1,0 +1,15 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..0582fdf4e123edae3379baa7f8bdfd17a690025a 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,10 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# The C64's own, expected and not yet seen in a report (de25/NOTES.md, "Constant bits"): both only step by multiples of 8
++c1541_track.sv dma_ptr[2]
++# bit 3 as well where the FM input is known to be 0
++floppy.v spin_up_counter[2]
++floppy.v spin_up_counter[3]
++# c64.sv: the debug view's base address moves by 8 and 256 only, so bits 2 to 0 are never anything but 0
++c64.sv dbg_base_addr[2]

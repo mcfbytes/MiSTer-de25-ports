@@ -1,0 +1,145 @@
+diff --git a/Supervision.sv b/Supervision.sv
+index bf599cb59833ab80be7010cb94dfa05428f1b326..b8f6f4a0640eaa621ad7a3818605dddeb54aba10 100644
+--- a/Supervision.sv
++++ b/Supervision.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -171,15 +174,24 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
++`ifdef MISTER_DE25
++// declared before their first use: Quartus Prime Pro makes a new, undriven net there otherwise
++wire         clk_sys;
++wire [127:0] status;
++wire   [1:0] scale;
++`endif
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT[6:4] = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifndef MISTER_DE25   // cart_rom drives them
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
+ 
+ assign VGA_SL = scale ? scale - 1'd1 : 2'd0;
+@@ -205,12 +217,20 @@ assign USER_OUT[3:0] = (link_ddr[3:0] | link_data[3:0]);
+ 
+ //////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign scale = status[3:2];
++`else
+ wire [1:0] scale = status[3:2];
++`endif
+ wire [1:0] ar = status[122:121];
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"SuperVision;", `SYS_LW_CAPS ";",
++`else
+ 	"SuperVision;;",
++`endif
+ 	"-;",
+ 	"F1,binsv,Load Cartridge;",
+ 	"-;",
+@@ -232,7 +252,9 @@ localparam CONF_STR = {
+ wire forced_scandoubler;
+ wire [15:0] joystick_0;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire [10:0] ps2_key;
+ 
+ wire [24:0] ioctl_addr;
+@@ -267,15 +289,25 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 	.ioctl_index(ioctl_index)
+ );
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire clk_vid; // Make a different clock to seperate intent in case the video rate needs change
+ wire clk_ram;
+ wire clock_locked;
++`ifdef MISTER_DE25
++wire clk_ram_ph; // clk_ram at the phase the SDRAM pin needs (de25/core_mhz)
++`endif
+ 
+ pll pll
+ (
+ 	.refclk(CLK_50M),
++`ifdef MISTER_DE25
++	.rst(1'b0),
++	.outclk_2(clk_ram_ph),
++`else
+ 	.rst(0),
++`endif
+ 	.outclk_0(clk_ram), // 50
+ 	.outclk_1(clk_sys), // 9
+ 	.locked(clock_locked)
+@@ -292,7 +324,11 @@ wire hblank;
+ wire vblank;
+ wire vga_de;
+ 
++`ifdef MISTER_DE25
++logic [8:0] red, green, blue;
++`else
+ wire [8:0] red, green, blue;
++`endif
+ wire palette_download = (ioctl_index[5:0] == 3) && ioctl_download;
+ wire reset = RESET | status[0] | buttons[1] | rom_download;
+ 
+@@ -300,7 +336,12 @@ assign CLK_VIDEO = clk_vid;
+ 
+ wire [7:0] rom_dout;
+ wire [18:0] rom_addr;
++`ifdef MISTER_DE25
++logic [1:0] last_pixel;
++wire [1:0] pixel, prev_pixel;
++`else
+ wire [1:0] last_pixel, pixel, prev_pixel;
++`endif
+ wire rom_cs;
+ reg [14:0] vbuffer_addr;
+ wire cart_busy;
+@@ -376,6 +417,12 @@ always @(posedge clk_sys) begin
+ 		user_palette[{~ioctl_addr[3:0], 3'b000}+:8] <= ioctl_dout;
+ end
+ 
++`ifdef MISTER_DE25
++// high for the clk_sys after ce_pix, where the console asks for no cartridge byte (de25/NOTES.md, "SDRAM")
++reg ref_slot = 1'b0;
++always @(posedge clk_sys) ref_slot <= ce_pix;
++`endif
++
+ sdram cart_rom
+ (
+ 	.SDRAM_DQ       (SDRAM_DQ),
+@@ -392,6 +439,10 @@ sdram cart_rom
+ 
+ 	.init           (!clock_locked),
+ 	.clk            (clk_ram),
++`ifdef MISTER_DE25
++	.clk_ph         (clk_ram_ph),
++	.ref_slot       (ref_slot),
++`endif
+ 
+ 	.ch0_addr       (rom_download ? ioctl_addr : (rom_addr & rom_mask)),
+ 	.ch0_rd         (rom_cs && ~rom_download),

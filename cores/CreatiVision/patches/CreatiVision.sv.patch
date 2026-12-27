@@ -1,0 +1,229 @@
+diff --git a/CreatiVision.sv b/CreatiVision.sv
+index 6daa793464d153bac511d893fa9deb82868a00a3..9b63b98407638a967fe3821be42adb488e2e9e66 100644
+--- a/CreatiVision.sv
++++ b/CreatiVision.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -171,15 +174,39 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a net it meets too early no driver (Warning 16788).
++wire       cart_download, bootrom_download, text_download;
++wire       ioctl_wait;
++wire       kb_matrix, pia_ca2;
++wire [7:0] pa_out;
++reg        en216p;
++
++`endif
+ ///////// Default values for ports not used in this core /////////
+ 
++`ifdef MISTER_DE25
++`ifndef CV_TAPE_ADC
++assign ADC_BUS  = 'Z;       // else ltc2308_tape's, its only driver
++`endif
++`else
+ assign ADC_BUS  = 'Z;
++`endif
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = '1;
++// The SDRAM is not used: clock stopped, no command. The shell inverts SDRAM_nCS for the second chip, so it must have a level.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_CLK, SDRAM_CKE, SDRAM_A, SDRAM_BA} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
+ 
+ assign VGA_F1 = 0;
+@@ -205,7 +232,11 @@ assign BUTTONS = 0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"CreatiVision;", `SYS_LW_CAPS ";",
++`else
+ 	"CreatiVision;;",
++`endif
+ 	"-;",
+ 	"F1,rombin,Load Cartridge;",
+ 	"FC2,rombin,Load Bios;",
+@@ -245,12 +276,16 @@ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_index;
+ wire ioctl_wr;
+ wire ioctl_download;
++`ifndef MISTER_DE25
+ wire ioctl_wait;
++`endif
+ wire [21:0] gamma_bus;
+ 
+ wire clk_sys;
+ wire clk_vid; // Make a different clock to seperate intent in case the video rate needs change
++`ifndef MISTER_DE25
+ wire clock_locked;
++`endif
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ (
+@@ -286,7 +321,14 @@ pll pll
+ 
+ assign clk_vid = clk_sys;
+ 
++`ifdef MISTER_DE25
++// RESET is on the link's clock: it takes effect at once and ends in step with clk_sys.
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++wire reset = reset_sys | status[0] | status[8] | buttons[1] | cart_download | bootrom_download;
++`else
+ wire reset = RESET | status[0] | status[8] | buttons[1] | cart_download | bootrom_download;
++`endif
+ 
+ //////////////////////////////////////////////////////////////////
+ 
+@@ -297,15 +339,23 @@ wire VSync;
+ wire HBlank;
+ wire VBlank;
+ wire ce_pix;
++`ifndef MISTER_DE25
+ wire [7:0] video;
++`endif
+ wire border = status[1];
+ 
+ wire [7:0] bootrom_dout, cart_dout;
+ wire [15:0] cpu_addr_bus;
+ 
++`ifdef MISTER_DE25
++assign bootrom_download = ioctl_download && ((ioctl_index[7:6] == 0 &&ioctl_index[5:0] == 0) || ioctl_index[5:0] == 2);
++assign cart_download = ioctl_download && ((ioctl_index[7:6] == 1 &&ioctl_index[5:0] == 0) || ioctl_index[5:0] == 1);
++assign text_download = ioctl_download && ioctl_index[5:0] == 3;
++`else
+ wire bootrom_download = ioctl_download && ((ioctl_index[7:6] == 0 &&ioctl_index[5:0] == 0) || ioctl_index[5:0] == 2);
+ wire cart_download = ioctl_download && ((ioctl_index[7:6] == 1 &&ioctl_index[5:0] == 0) || ioctl_index[5:0] == 1);
+ wire text_download = ioctl_download && ioctl_index[5:0] == 3;
++`endif
+ 
+ reg [15:0] cart_mask = 0;
+ reg [15:0] bios_mask = 0;
+@@ -324,6 +374,20 @@ always @(posedge clk_sys)
+ wire [1:0] cart_wr;
+ wire [7:0] cart_din;
+ 
++`ifdef MISTER_DE25
++`ifdef CV_TAPE_ADC
++wire tape_adc;
++ltc2308_tape #(.CLK_RATE(42954545)) ltc2308_tape
++(
++	.clk(clk_sys),
++	.reset(reset),
++	.ADC_BUS(ADC_BUS),
++	.dout(tape_adc)
++);
++`else
++wire tape_adc = 1'b0;   // a silent tape, for a build without CV_TAPE_ADC (de25/NOTES.md, "Tape input")
++`endif
++`else
+ logic tape_adc;
+ logic tape_adc_act;
+ 
+@@ -335,38 +399,75 @@ ltc2308_tape #(.CLK_RATE(42954545)) ltc2308_tape
+ 	.dout(tape_adc),
+ 	.active(tape_adc_act)
+ );
++`endif
+ 
+ // 16kb system ROM
+ spram #(.addr_width(14), .mem_name("ROM")) bootrom
+ (
+ 	.clock          (clk_sys),
++`ifdef MISTER_DE25
++	.address        (bootrom_download ? ioctl_addr[13:0] : (cpu_addr_bus[13:0] & bios_mask[13:0])),
++`else
+ 	.address        (bootrom_download ? ioctl_addr : (cpu_addr_bus[13:0] & bios_mask[13:0])),
++`endif
+ 	.data           (ioctl_dout),
++`ifdef MISTER_DE25
++	.enable         (1'b1),
++`else
+ 	.enable         (1),
++`endif
+ 	.wren           (bootrom_download & ioctl_wr),
+ 	.q              (bootrom_dout),
++`ifdef MISTER_DE25
++	.cs             (1'b1)
++`else
+ 	.cs             (1)
++`endif
+ );
+ 
+ // 32kb cart ROM
+ spram #(.addr_width(15), .mem_name("CART")) cartrom
+ (
+ 	.clock          (clk_sys),
++`ifdef MISTER_DE25
++	.address        (cart_download ? ioctl_addr[14:0] : cpu_addr_bus[14:0]),
++`else
+ 	.address        (cart_download ? ioctl_addr : cpu_addr_bus[14:0]),
++`endif
+ 	.data           (cart_download ? ioctl_dout : cart_din),
++`ifdef MISTER_DE25
++	.enable         (1'b1),
++`else
+ 	.enable         (1),
++`endif
+ 	.wren           (cart_download ? (cart_download & ioctl_wr) : |cart_wr),
+ 	.q              (cart_dout),
++`ifdef MISTER_DE25
++	.cs             (1'b1)
++`else
+ 	.cs             (1)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++wire [7:0] pb_out;
++`else
+ wire [7:0] pa_out, pb_out;
++`endif
+ wire [7:0] pa_in, pb_in;
++`ifdef MISTER_DE25
++wire pia_ca1;
++`else
+ wire pia_ca1, pia_ca2;
++`endif
+ 
+ wire [1:0] bank_mode = status[14] && !status[18] ? {1'b0, status[17]} : 2'b11; // Default to RAM unless cart. Why not?
+ wire [1:0] page0_mode = status[14] ? status[16:15] : (status[13] ? 2'b10 : 2'b00);
++`ifdef MISTER_DE25
++assign kb_matrix = status[14] ? status[19] : status[13];
++`else
+ wire kb_matrix = status[14] ? status[19] : status[13];
++`endif
+ assign pia_ca1 = kb_matrix ? tape_adc : 1'b1;
+ 
+ creativision creativision
+@@ -415,7 +516,9 @@ assign VGA_SL = sl[1:0];
+ 
+ wire       vcrop_en = status[6];
+ reg  [4:0] voff;
++`ifndef MISTER_DE25
+ reg en216p;
++`endif
+ 
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= ((HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scale);

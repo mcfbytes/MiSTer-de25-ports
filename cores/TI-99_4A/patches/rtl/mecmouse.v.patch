@@ -1,0 +1,80 @@
+diff --git a/rtl/mecmouse.v b/rtl/mecmouse.v
+index 8db5d01065c22688d6050d22bbd12c212217d310..5213deeb86583cf5aa81d563273237245920ef4c 100644
+--- a/rtl/mecmouse.v
++++ b/rtl/mecmouse.v
+@@ -25,8 +25,13 @@ reg               last_select;    // Last Joystick selected
+ reg               read_y;
+ reg					dec_x, dec_y, reset_dec_x, reset_dec_y, set_dec_x, set_dec_y = 0;
+ reg         [31:0] js_idle_counter;
++`ifdef MISTER_DE25
++reg  old_stb = 0;
++`endif
+ wire strobe = (old_stb != ps2_mouse[24]);
++`ifndef MISTER_DE25
+ reg  old_stb = 0;
++`endif
+ 
+ reg          [7:0] offset_n_x, offset_n_y /* synthesis keep */;
+ 
+@@ -100,13 +105,21 @@ always@(posedge clk) begin
+ 	end
+ 	else begin
+ 		if(dec_x && reset_dec_x != 1) begin
++`ifdef MISTER_DE25
++			mx <= mx - mx_buf;
++`else
+ 			mx = mx - mx_buf;
++`endif
+ 			reset_dec_x <= 1;
+ 		end
+ 		else if(strobe) begin
+ 			if (ps2_mouse[15:8] != last_mx) begin
+ 				mx <= mx + $signed(ps2_mouse[15:8]);
++`ifdef MISTER_DE25
++				last_mx <= ps2_mouse[15:8];
++`else
+ 				last_mx = ps2_mouse[15:8];
++`endif
+ 			end
+ 		end
+ 	end
+@@ -129,7 +142,11 @@ always@(posedge clk) begin
+ 		else if(strobe) begin
+ 			if (ps2_mouse[23:16] != last_my) begin
+ 				my <= my - $signed(ps2_mouse[23:16]);
++`ifdef MISTER_DE25
++				last_my <= ps2_mouse[23:16];
++`else
+ 				last_my = ps2_mouse[23:16];
++`endif
+ 			end
+ 		end
+ 		
+@@ -155,15 +172,27 @@ always@(posedge clk) begin
+ 		if(~last_j2_s && j2_s) begin
+ 			if(last_select == 0) begin
+ 				if(~read_y) begin
++`ifdef MISTER_DE25
++					if(mx < $signed(-4)) mx_buf <= -8'd4;
++					else if(mx > $signed(3)) mx_buf <= 3; 
++					else mx_buf <= mx;
++`else
+ 					if(mx < $signed(-4)) mx_buf = -8'd4;
+ 					else if(mx > $signed(3)) mx_buf = 3; 
+ 					else mx_buf = mx;
++`endif
+ 					if(mx != 0) set_dec_x = 1;
+ 				end
+ 				else begin
++`ifdef MISTER_DE25
++					if(my < $signed(-4)) my_buf <= -8'd4;
++					else if(my > $signed(3)) my_buf <= 3;
++					else my_buf <= my;
++`else
+ 					if(my < $signed(-4)) my_buf = -8'd4;
+ 					else if(my > $signed(3)) my_buf = 3;
+ 					else my_buf = my;
++`endif
+ 					if(my != 0) set_dec_y = 1;
+ 				end
+ 			end

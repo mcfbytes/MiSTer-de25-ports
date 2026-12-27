@@ -1,0 +1,87 @@
+# What tsconf_top.sh allows in the core's own Verilog: FILE|KIND|TEXT, each with its reason. An entry that matches nothing is a failure.
+# localparams of the module body used in its port list: sys/hps_io.sv does the same, and the released cores build with it
+sys/sd_card.sv|slang|AW
+sys/sd_card.sv|slang|DW
+sys/sd_card.sv|slang|SW
+# hps_io's inputs for what the core has not: rumble, the PS/2 back channel, status write-back, notes, uploads, video mode requests
+# and more than one block a request; they read 0, as on the DE10. EXT_BUS is for a core's own host commands
+TSConf.sv|PINMISSING|'joystick_0_rumble'
+TSConf.sv|PINMISSING|'joystick_1_rumble'
+TSConf.sv|PINMISSING|'joystick_2_rumble'
+TSConf.sv|PINMISSING|'joystick_3_rumble'
+TSConf.sv|PINMISSING|'joystick_4_rumble'
+TSConf.sv|PINMISSING|'joystick_5_rumble'
+TSConf.sv|PINMISSING|'joystick_0_ffb'
+TSConf.sv|PINMISSING|'joystick_1_ffb'
+TSConf.sv|PINMISSING|'joystick_2_ffb'
+TSConf.sv|PINMISSING|'joystick_3_ffb'
+TSConf.sv|PINMISSING|'joystick_4_ffb'
+TSConf.sv|PINMISSING|'joystick_5_ffb'
+TSConf.sv|PINMISSING|'ps2_kbd_clk_in'
+TSConf.sv|PINMISSING|'ps2_kbd_data_in'
+TSConf.sv|PINMISSING|'ps2_kbd_led_status'
+TSConf.sv|PINMISSING|'ps2_kbd_led_use'
+# the LW save word, not set (MISTER_LW_SAVE_STAT): 0 is "not known" to the host
+TSConf.sv|PINMISSING|'save_idle'
+TSConf.sv|PINMISSING|'ps2_mouse_clk_in'
+TSConf.sv|PINMISSING|'ps2_mouse_data_in'
+TSConf.sv|PINMISSING|'video_rotated'
+TSConf.sv|PINMISSING|'new_vmode'
+TSConf.sv|PINMISSING|'status_in'
+TSConf.sv|PINMISSING|'status_set'
+TSConf.sv|PINMISSING|'info_req'
+TSConf.sv|PINMISSING|'info'
+TSConf.sv|PINMISSING|'sd_blk_cnt'
+TSConf.sv|PINMISSING|'ioctl_upload_req'
+TSConf.sv|PINMISSING|'ioctl_upload_index'
+TSConf.sv|PINMISSING|'ioctl_din'
+TSConf.sv|PINMISSING|'EXT_BUS'
+# the single-port form of altera_syncram has no second clock
+de25/rtl/ram_a5.sv|PINMISSING|'clock1'
+de25/rtl/ram_a5.sv|PINMISSING|'address_b'
+# tsconf_dpram_a5.sv with one writer: its second write port is open and read by nothing in that form
+rtl/sound/gs_top.v|PINMISSING|'data_b'
+rtl/sound/gs_top.v|PINMISSING|'wren_b'
+rtl/video/video_ts.v|PINMISSING|'data_b'
+rtl/video/video_ts.v|PINMISSING|'wren_b'
+rtl/video/video_out.v|PINMISSING|'data_b'
+rtl/video/video_out.v|PINMISSING|'wren_b'
+rtl/video/video_top.v|PINMISSING|'data_b'
+rtl/video/video_top.v|PINMISSING|'wren_b'
+rtl/z80/zmem.v|PINMISSING|'data_b'
+rtl/z80/zmem.v|PINMISSING|'wren_b'
+# outputs of always_comb with a start value in their declaration, upstream's text: one driver, as yosys' check of the same nets shows
+rtl/sound/opl3/host_if.sv|MULTIDRIVEN|'dout'
+rtl/sound/opl3/leds.sv|MULTIDRIVEN|'led'
+rtl/sound/opl3/control_operators.sv|MULTIDRIVEN|'modulation_p1'
+rtl/sound/opl3/timer.sv|MULTIDRIVEN|'tick_pulse'
+rtl/sound/opl3/edge_detector.sv|MULTIDRIVEN|'edge_detected'
+rtl/sound/opl3/calc_phase_inc.sv|MULTIDRIVEN|'phase_inc_p2'
+# an array written by one bank instance per element and read by a third index; bit by bit there is no loop (yosys' check)
+rtl/sound/opl3/mem_multi_bank.sv|UNOPTFLAT|'de25_top.sys_top.emu.tsconf.opl3.channels.ch_abcd_cnt_mem.dob_array'
+# snes_fifo_a5's output, which ZiFi's receiver does not use; another module has an input of that name
+rtl/periph/zifi.v|PINCONNECTEMPTY|'empty'
+# the same open inputs of hps_io and altera_syncram, as yosys names them, and hq2x's `mono`, open in sys/scandoubler.v: hq2x reads it only for HALF_DEPTH 1
+yosys|net|emu.\hps_io.save_idle is used but has no driver
+yosys|net|emu.\hps_io.new_vmode is used but has no driver
+yosys|net|emu.\hps_io.video_rotated is used but has no driver
+yosys|net|emu.\hps_io.status_in [] is used but has no driver
+yosys|net|emu.\hps_io.info [] is used but has no driver
+yosys|net|emu.\hps_io.joystick_0_rumble [] is used but has no driver
+yosys|net|emu.\hps_io.joystick_1_rumble [] is used but has no driver
+yosys|net|emu.\hps_io.joystick_2_rumble [] is used but has no driver
+yosys|net|emu.\hps_io.joystick_3_rumble [] is used but has no driver
+yosys|net|emu.\hps_io.joystick_4_rumble [] is used but has no driver
+yosys|net|emu.\hps_io.joystick_5_rumble [] is used but has no driver
+yosys|net|emu.\hps_io.ioctl_upload_index [] is used but has no driver
+yosys|net|emu.\hps_io.ps2_kbd_led_status [] is used but has no driver
+yosys|net|emu.\hps_io.ps2_kbd_led_use [] is used but has no driver
+yosys|net|emu.\hps_io.ioctl_din [] is used but has no driver
+yosys|net|emu.\hps_io.sd_blk_cnt [] is used but has no driver
+yosys|net|emu.\hps_io.info_req is used but has no driver
+yosys|net|emu.\hps_io.ioctl_upload_req is used but has no driver
+yosys|net|emu.\hps_io.status_set is used but has no driver
+yosys|net|emu.\hps_io.EXT_BUS [] is used but has no driver
+yosys|net|emu.\tsconf.zmem.trdos_3dxx.init.ram.address_b is used
+yosys|net|emu.\tsconf.zmem.trdos_3dxx.init.ram.clock1 is used
+yosys|net|emu.\video_mixer.sd.Hq2x.mono is used

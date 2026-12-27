@@ -1,0 +1,171 @@
+diff --git a/rtl/cart.v b/rtl/cart.v
+index 279fd810490bd197053a1853e57b19d35d9ffd8d..f69a8a15450563b0de1fee1548ba35f0ca9c4349 100644
+--- a/rtl/cart.v
++++ b/rtl/cart.v
+@@ -77,6 +77,32 @@ module cart_top (
+ 	output [15:0] Savestate_CRAM_Q,
+ 	output        rumbling
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++reg [7:0] cart_mbc_type;
++wire [3:0] ram_mask;
++reg [8:0] rom_mask;
++wire mbc1;
++wire mbc2;
++wire mbc3;
++wire mbc30;
++wire mbc5;
++wire mbc6;
++wire mbc7;
++wire rocket;
++wire megaduck_en;
++wire gb_camera;
++wire tama;
++wire HuC3;
++wire HuC1;
++wire wisdom_tree;
++wire mani161;
++wire cart_rumbling;
++reg mbc1m, mmm01;
++reg sachen, sachen_t1, sachen_t2;
++reg [2:0] mapper_sel_r;
++wire [7:0] cram_q;
++`endif
+ ///////////////////////////////////////////////////
+ 
+ 
+@@ -194,7 +220,9 @@ mappers mappers (
+ 
+ // extract header fields extracted from cartridge
+ // during download
++`ifndef MISTER_DE25
+ reg [7:0] cart_mbc_type;
++`endif
+ reg [7:0] cart_rom_size;
+ reg [7:0] cart_ram_size;
+ reg       cart_cgb_flag;
+@@ -203,12 +231,21 @@ reg [7:0] cart_old_licensee;
+ reg [15:0] cart_logo_data[0:7];
+ 
+ // RAM size
++`ifdef MISTER_DE25
++assign ram_mask =                  // 0 - no ram
++	   (ram_size == 1)?4'b0000:   // 1 - 2k, 1 bank
++	   (ram_size == 2)?4'b0000:   // 2 - 8k, 1 bank
++	   (ram_size == 3)?4'b0011:   // 3 - 32k, 4 banks
++	   (ram_size == 5)?4'b0111:   // 5 - 64k, 8 banks
++	   4'b1111;                        // 4 - 128k 16 banks
++`else
+ wire [3:0] ram_mask =                  // 0 - no ram
+ 	   (ram_size == 1)?4'b0000:   // 1 - 2k, 1 bank
+ 	   (ram_size == 2)?4'b0000:   // 2 - 8k, 1 bank
+ 	   (ram_size == 3)?4'b0011:   // 3 - 32k, 4 banks
+ 	   (ram_size == 5)?4'b0111:   // 5 - 64k, 8 banks
+ 	   4'b1111;                        // 4 - 128k 16 banks
++`endif
+ 
+ // ROM size
+ /*
+@@ -228,24 +265,52 @@ wire [8:0] rom_mask =
+                             9'b001111111;  //$54 - 96 banks = 1.5M
+ */
+ 
++`ifndef MISTER_DE25
+ reg [8:0] rom_mask; // get mask from file size
++`endif
+ 
++`ifdef MISTER_DE25
++assign mbc1 = (mapper_sel_r == 3'd3) || (cart_mbc_type == 1) || (cart_mbc_type == 2) || (cart_mbc_type == 3);
++assign mbc2 = (cart_mbc_type == 5) || (cart_mbc_type == 6);
++`else
+ wire mbc1 = (mapper_sel_r == 3'd3) || (cart_mbc_type == 1) || (cart_mbc_type == 2) || (cart_mbc_type == 3);
+ wire mbc2 = (cart_mbc_type == 5) || (cart_mbc_type == 6);
++`endif
+ //wire mmm01 = (cart_mbc_type == 11) || (cart_mbc_type == 12) || (cart_mbc_type == 13) || (cart_mbc_type == 14);
++`ifdef MISTER_DE25
++assign mbc3 = (mapper_sel_r == 3'd4) || (cart_mbc_type == 15) || (cart_mbc_type == 16) || (cart_mbc_type == 17) || (cart_mbc_type == 18) || (cart_mbc_type == 19);
++assign mbc30 = mbc3 && ( (cart_rom_size == 7) || (ram_size == 5) );
++`else
+ wire mbc3 = (mapper_sel_r == 3'd4) || (cart_mbc_type == 15) || (cart_mbc_type == 16) || (cart_mbc_type == 17) || (cart_mbc_type == 18) || (cart_mbc_type == 19);
+ wire mbc30 = mbc3 && ( (cart_rom_size == 7) || (ram_size == 5) );
++`endif
+ //wire mbc4 = (cart_mbc_type == 21) || (cart_mbc_type == 22) || (cart_mbc_type == 23);
++`ifdef MISTER_DE25
++assign mbc5 = (cart_mbc_type == 25) || (cart_mbc_type == 26) || (cart_mbc_type == 27) || (cart_mbc_type == 28) || (cart_mbc_type == 29) || (cart_mbc_type == 30);
++assign mbc6 = (cart_mbc_type == 32);
++assign mbc7 = (cart_mbc_type == 34);
++assign rocket = (cart_mbc_type == 151) || (cart_mbc_type == 153);
++assign megaduck_en = (cart_mbc_type == 250); // Use a wire to ensure enable is low while loading
++`else
+ wire mbc5 = (cart_mbc_type == 25) || (cart_mbc_type == 26) || (cart_mbc_type == 27) || (cart_mbc_type == 28) || (cart_mbc_type == 29) || (cart_mbc_type == 30);
+ wire mbc6 = (cart_mbc_type == 32);
+ wire mbc7 = (cart_mbc_type == 34);
+ wire rocket = (cart_mbc_type == 151) || (cart_mbc_type == 153);
+ wire megaduck_en = (cart_mbc_type == 250); // Use a wire to ensure enable is low while loading
++`endif
+ wire duck_md0_cart = megaduck_en && duck_md0_mode;
+ 
+ // MD0 system ROM/laptop carts expose the 32KB external memory cart.
+ assign ram_size = duck_md0_cart ? 8'd3 : cart_ram_size;
+ 
++`ifdef MISTER_DE25
++assign gb_camera = (cart_mbc_type == 252);
++assign tama = (cart_mbc_type == 253);
++assign HuC3 = (cart_mbc_type == 254);
++assign HuC1 = (cart_mbc_type == 255);
++assign wisdom_tree = (mapper_sel_r == 3'd1);
++assign mani161     = (mapper_sel_r == 3'd2);
++`else
+ wire gb_camera = (cart_mbc_type == 252);
+ wire tama = (cart_mbc_type == 253);
+ 
+@@ -254,9 +319,12 @@ wire HuC1 = (cart_mbc_type == 255);
+ 
+ wire wisdom_tree = (mapper_sel_r == 3'd1);
+ wire mani161     = (mapper_sel_r == 3'd2);
++`endif
+ 
+ wire has_rumble = (cart_mbc_type[7:2] == 6'b0001_11);
++`ifndef MISTER_DE25
+ wire cart_rumbling;
++`endif
+ assign rumbling = has_rumble & cart_rumbling;
+ 
+ assign isGBC_game = (cart_cgb_flag);
+@@ -266,17 +334,23 @@ assign isSGB_game = (cart_sgb_flag == 8'h03 && cart_old_licensee == 8'h33);
+ // MBC1M detect
+ reg [7:0] cart_logo_check;
+ reg [2:0] cart_logo_idx;
++`ifndef MISTER_DE25
+ reg mbc1m, mmm01;
++`endif
+ reg mbc1m_check_end, mmm01_check_end;
+ 
++`ifndef MISTER_DE25
+ reg sachen, sachen_t1, sachen_t2;
++`endif
+ 
+ wire mbc1m_bank = (~|ioctl_addr[24:20] && ioctl_addr[19:12] == 8'h40); // $40000
+ wire mmm01_bank = (ioctl_addr[18:12] == 7'h78); // $78000+
+ wire cart_logo_match = &cart_logo_check;
+ 
+ reg old_cart_download;
++`ifndef MISTER_DE25
+ reg [2:0] mapper_sel_r;
++`endif
+ always @(posedge clk_sys) begin
+ 
+ 	old_cart_download <= cart_download;
+@@ -401,7 +475,11 @@ end
+ assign cart_do = cart_do_r;
+ 
+ wire [7:0] cram_q_h, cram_q_l;
++`ifdef MISTER_DE25
++assign cram_q = cram_addr[0] ? cram_q_h : cram_q_l;
++`else
+ wire [7:0] cram_q = cram_addr[0] ? cram_q_h : cram_q_l;
++`endif
+ 
+ assign is_cram_addr = ~nCS & ~cart_addr[14];
+ assign cram_rd = cart_rd & is_cram_addr;

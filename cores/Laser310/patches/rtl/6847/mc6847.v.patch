@@ -1,0 +1,50 @@
+diff --git a/rtl/6847/mc6847.v b/rtl/6847/mc6847.v
+index 4d41e9d312ffdb05a32517e02de3d3f62c314936..c833c879ce6b0ffcc5fb725e4a2f93bac466c2c4 100644
+--- a/rtl/6847/mc6847.v
++++ b/rtl/6847/mc6847.v
+@@ -89,7 +89,9 @@ module mc6847 (
+    reg [8:0]                     vga_linebuf_addr;
+    reg [7:0]                     vga_char_d_o;
+    reg                           vga_hborder;
++`ifndef MISTER_DE25
+    reg                           vga_vborder;
++`endif
+ 
+    // CVBS signals
+    reg                           cvbs_clk_ena;  // PAL/NTSC*2
+@@ -108,7 +110,11 @@ module mc6847 (
+    reg                           intn_ext_r;
+    reg [7:0]                     dd_r;
+    reg [7:0]                     pixel_char_d_o;
++`ifdef MISTER_DE25
++   wire [7:0]                    cvbs_char_d_o = 8'd0;   // nothing drives it
++`else
+    reg [7:0]                     cvbs_char_d_o;
++`endif
+    wire                          hs_int = cvbs_hblank;
+    reg                           fs_int;
+    reg [4:0]                     da0_int;
+@@ -293,7 +299,11 @@ module mc6847 (
+           begin
+              fs_int         <= 1'b0;
+              h_count        = H_TOTAL_PER_LINE;
++`ifdef MISTER_DE25
++             v_count        = 9'h1FF;    // a constant for the asynchronous reset: the first line end takes it to 0 too
++`else
+              v_count        = V2_TOTAL_PER_FIELD;
++`endif
+              active_h_count = 0;
+              active_h_start <= 1'b0;
+              cvbs_hsync     <= 1'b1;
+@@ -751,7 +761,11 @@ module mc6847 (
+ 	 
+ sprom #(
+ 	`ifndef VERILATOR
++`ifdef MISTER_DE25
++		.init_file("rtl/roms/charrom_4k.mif"),
++`else
+ 		.init_file("./roms/charrom_4k.mif"),
++`endif
+ 	`else
+ 		.init_file("./roms/charrom_4k.hex"),
+ 	`endif

@@ -1,0 +1,38 @@
+diff --git a/rtl/peripheral/CPU/tv80.sv b/rtl/peripheral/CPU/tv80.sv
+index 165781e339afbba648553d2798fb84572d90884a..64a991471998b59f30f465735d5e0a62e539c8a9 100644
+--- a/rtl/peripheral/CPU/tv80.sv
++++ b/rtl/peripheral/CPU/tv80.sv
+@@ -104,7 +104,12 @@ module TV80#( parameter Mode      = 0,
+     output logic [15:0] A,
+     input         [7:0] DInst,
+     input         [7:0] DI,
++`ifdef MISTER_DE25
++// MISTER_DE25: a net cannot be assigned in an always block (Quartus Prime Pro, error 13386)
++    output logic  [7:0] DO,
++`else
+     output        [7:0] DO,
++`endif
+     output        [2:0] MC,
+     output        [2:0] TS,
+     output              IntCycle_n,
+@@ -888,6 +893,10 @@ module TV80#( parameter Mode      = 0,
+     end
+ 
+ // BC('), DE('), HL('), IX and IY
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    logic [2:0] RegAddrA_n, RegAddrB_n, RegAddrC_n;
++`endif
+     always_ff @(posedge CLK_n) begin
+         if (ClkEn) begin
+             RegAddrA_r <= RegAddrA_n;
+@@ -907,7 +916,9 @@ module TV80#( parameter Mode      = 0,
+     end
+ 
+     // what RegAddrA_r / RegAddrB_r / RegAddrC take at the next clock
++`ifndef MISTER_DE25
+     logic [2:0] RegAddrA_n, RegAddrB_n, RegAddrC_n;
++`endif
+     always_comb begin
+         // Bus A / Write
+         RegAddrA_n = {Alternate, Set_BusA_To[2:1]};

@@ -1,0 +1,18 @@
+diff --git a/rtl/keyboard.sv b/rtl/keyboard.sv
+index 9e21aae8fbe578da9001b97e25fba56e3ee505a7..13c73dbbc68d0a3e4fcb41fbded5d47d8868f0cc 100644
+--- a/rtl/keyboard.sv
++++ b/rtl/keyboard.sv
+@@ -25,8 +25,13 @@ assign     keyin = keys[keyrow];
+ 
+ wire       shift = mod[0];
+ 
++`ifdef MISTER_DE25
++reg old_reset = 0;
++`endif
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg old_reset = 0;
++`endif
+ 	reg old_stb;
+ 
+ 	old_reset <= reset;

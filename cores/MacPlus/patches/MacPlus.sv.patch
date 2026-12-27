@@ -1,0 +1,506 @@
+diff --git a/MacPlus.sv b/MacPlus.sv
+index cf0fecd06dc1dfd42d494ef9b6254ffbd4d58cbb..55c01d2f66989ff2a2edd38c790f655f0eb4e727 100644
+--- a/MacPlus.sv
++++ b/MacPlus.sv
+@@ -33,6 +33,15 @@ assign USER_OUT = '1;
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0; 
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [1:0] diskMotor, diskAct;
++wire wr_int_busy, wr_ext_busy;
++wire        ldr_int_busy, ldr_ext_busy;
++reg disk_act;
++wire dio_download;
++wire [31:0] status;
++`endif
+ assign LED_USER  = dio_download || ldr_int_busy || ldr_ext_busy || wr_int_busy || wr_ext_busy || (disk_act ^ |diskMotor);
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+@@ -59,7 +68,16 @@ video_freak video_freak
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	// MACPLUS_UART: Main's serial port on the modem port, over the framework's serial lane (de25/NOTES.md)
++`ifdef MACPLUS_UART
++	"MACPLUS;", `SYS_LW_CAPS "UART115200;",
++`else
++	"MACPLUS;", `SYS_LW_CAPS ";",
++`endif
++`else
+ 	"MACPLUS;UART115200;",
++`endif
+ 	"-;",
+ 	"S2,DSKIM*DC*MO*,Internal floppy;",
+ 	"S3,DSKIM*DC*MO*,External floppy;",
+@@ -154,6 +172,30 @@ wire [15:0] status_menumask;
+ ////////////////////   CLOCKS   ///////////////////
+ 
+ wire clk_sys, clk_mem;
++`ifdef MISTER_DE25
++// the core's PLL runs from the framework's pll_up (de25/core_up), exact to the hertz. pll_locked, two flops into
++// clk_sys, also waits for the SDRAM's start-up: every reset and download below then waits for both
++wire clk_sdram, pll_lock_a, sdram_ready;
++reg  [1:0] lock_s = 0, ram_s = 0;
++always @(posedge clk_sys) begin
++	lock_s <= {lock_s[0], pll_lock_a};
++	ram_s  <= {ram_s[0], sdram_ready};
++end
++wire pll_ok     = lock_s[1];
++wire pll_locked = lock_s[1] & ram_s[1];
++
++pll pll
++(
++	.refclk(PLL_UPCLK),
++	.rst(1'b0),
++	.clk_fab(CLK_50M),
++	.permit_cal(PLL_UPLOCKED),
++	.outclk_0(clk_mem),
++	.outclk_1(clk_sys),
++	.outclk_2(clk_sdram),
++	.locked(pll_lock_a)
++);
++`else
+ wire pll_locked;
+ 
+ pll pll
+@@ -163,6 +205,7 @@ pll pll
+ 	.outclk_1(clk_sys),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ reg       status_mem;
+ reg [1:0] status_cpu;
+@@ -170,6 +213,13 @@ reg [2:0] status_model;
+ reg [1:0] status_fdhd_drive2;
+ wire      pram_hold;   // a PRAM image load holds the Mac in reset
+ reg       n_reset = 0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg [2:0] menu_model;
++wire  [1:0] buttons;
++wire clk8, _cpuReset, _cpuReset_o, _cpuUDS, _cpuLDS, _cpuRW, _cpuAS;
++wire clk8_en_p, clk8_en_n;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [15:0] rst_cnt;
+ 
+@@ -204,11 +254,15 @@ localparam SCSI_CD_DEV = 2;
+ localparam VDNUM = 7;
+ 
+ // the status register is controlled by the on screen display (OSD)
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ 
+ // Menu order -> mac_model code (0 Plus, 1 SE, 2 512K, 3 128K, 4 512Ke,
+ // 5 SE FDHD)
++`ifndef MISTER_DE25
+ reg [2:0] menu_model;
++`endif
+ always @(*) begin
+ 	case (status[3:1])
+ 		3'd2:    menu_model = 3'd5; // SE FDHD
+@@ -218,7 +272,9 @@ always @(*) begin
+ 	endcase
+ end
+ 
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
++`endif
+ wire [31:0] sd_lba[VDNUM];
+ wire  [VDNUM-1:0] sd_rd;
+ wire  [VDNUM-1:0] sd_wr;
+@@ -269,6 +325,10 @@ wire [15:0] ioctl_data;
+ 
+ wire [32:0] TIMESTAMP;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire  [7:0] dio_index;
++`endif
+ hps_io #(.CONF_STR(CONF_STR), .VDNUM(VDNUM), .WIDE(1)) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -279,6 +339,9 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(VDNUM), .WIDE(1)) hps_io
+ 	.status_menumask(status_menumask),
+ 
+ 	.sd_lba(sd_lba),
++`ifdef MISTER_DE25
++	.sd_blk_cnt('{0,0,0,0,0,0,0}),
++`endif
+ 	.sd_rd(sd_rd),
+ 	.sd_wr(sd_wr),
+ 	.sd_ack(sd_ack),
+@@ -297,7 +360,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(VDNUM), .WIDE(1)) hps_io
+ 	.ioctl_wr(ioctl_write),
+ 	.ioctl_addr(ioctl_addr),
+ 	.ioctl_dout(ioctl_data),
++`ifdef MISTER_DE25
++	.ioctl_wait(ioctl_wait | ~pll_locked),
++`else
+ 	.ioctl_wait(ioctl_wait),
++`endif
+ 
+ 	.TIMESTAMP(TIMESTAMP),
+ 
+@@ -309,6 +376,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(VDNUM), .WIDE(1)) hps_io
+ );
+ 
+ assign CLK_VIDEO = clk_sys;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire clk16_en_p, clk16_en_n;
++wire vid_alt, loadPixels, pixelOut, _hblank, _vblank, vid_de, hsync, vsync;
++`endif
+ assign CE_PIXEL  = clk16_en_p;	// the 15.6672 MHz dot clock, as the SE/30 core
+ 
+ assign VGA_R  = {8{pixelOut}};
+@@ -664,6 +736,9 @@ assign UART_TXD = serialOut;
+ //assign UART_RTS = UART_CTS;
+ assign UART_RTS = serialRTS ;
+ assign UART_DTR = UART_DSR;
++`ifdef MISTER_DE25
++assign serialCTS = 1'b0; // the DE10 build leaves it undriven, which Quartus takes as 0
++`endif
+ 
+ //assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ /*
+@@ -678,9 +753,11 @@ assign UART_DTR = UART_DSR;
+ 
+ // interconnects
+ // CPU
++`ifndef MISTER_DE25
+ wire clk8, _cpuReset, _cpuReset_o, _cpuUDS, _cpuLDS, _cpuRW, _cpuAS;
+ wire clk8_en_p, clk8_en_n;
+ wire clk16_en_p, clk16_en_n;
++`endif
+ wire _cpuVMA, _cpuVPA, _cpuDTACK;
+ wire E_rising, E_falling;
+ wire [2:0] _cpuIPL;
+@@ -701,7 +778,9 @@ wire [15:0] memoryDataOut;
+ wire memoryLatch;
+ 
+ // peripherals
++`ifndef MISTER_DE25
+ wire vid_alt, loadPixels, pixelOut, _hblank, _vblank, vid_de, hsync, vsync;
++`endif
+ wire memoryOverlayOn, selectSCSI, selectSCC, selectIWM, selectVIA, selectRAM, selectROM, selectSEOverlay;
+ wire        scsi_bus_hold; // SCSI pseudo-DMA back-pressure, see ncr5380.sv
+ wire [15:0] dataControllerDataOut;
+@@ -714,6 +793,10 @@ wire snd_advance;
+ // floppy disk image interface
+ wire dskReadAckInt;
+ wire [21:0] dskReadAddrInt, dskReadAddrIntImage;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire        ldr_int_dc42, ldr_ext_dc42, ldr_int_tags, ldr_ext_tags;
++`endif
+ assign dskReadAddrInt = dskReadAddrIntImage + (ldr_int_dc42 ? 22'd84 : 22'd0);
+ wire dskReadAckExt;
+ wire [21:0] dskReadAddrExt, dskReadAddrExtImage;
+@@ -763,6 +846,10 @@ assign wc_ext_wr_ack  = slot3_ext_ack & ~ldr_ext_wr_req;
+ 
+ // OSD write-protect toggle (defaults to protected/status[6]=0), ANDed per
+ // drive with that drive's own latched img_readonly - see floppy_loader.v.
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire        ldr_int_readonly, ldr_ext_readonly;
++`endif
+ wire wp_int = ~status[6] | ldr_int_readonly;
+ wire wp_ext = ~status[6] | ldr_ext_readonly;
+ 
+@@ -810,6 +897,35 @@ cpu_wait cpu_wait
+ 	.display     (                          ),
+ 	.hold        ( cpu_wait_hold            )
+ );
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire        fx68_reset_n;
++wire        tg68_reset_n;
++wire        fx68_rw;
++wire        tg68_rw;
++wire        fx68_as_n;
++wire        tg68_as_n;
++wire        fx68_uds_n;
++wire        tg68_uds_n;
++wire        fx68_lds_n;
++wire        tg68_lds_n;
++wire        fx68_E_falling;
++wire        tg68_E_falling;
++wire        fx68_E_rising;
++wire        tg68_E_rising;
++wire        fx68_vma_n;
++wire        tg68_vma_n;
++wire        fx68_fc0;
++wire        tg68_fc0;
++wire        fx68_fc1;
++wire        tg68_fc1;
++wire        fx68_fc2;
++wire        tg68_fc2;
++wire [23:1] fx68_a;
++wire [31:0] tg68_a;
++wire [15:0] fx68_dout;
++wire [15:0] tg68_dout;
++`endif
+ assign      _cpuReset_o   = is68000 ? fx68_reset_n : tg68_reset_n;
+ assign      _cpuRW        = is68000 ? fx68_rw : tg68_rw;
+ assign      _cpuAS        = is68000 ? fx68_as_n : tg68_as_n;
+@@ -821,9 +937,13 @@ assign      _cpuVMA       = is68000 ? fx68_vma_n : tg68_vma_n;
+ assign      cpuFC[0]      = is68000 ? fx68_fc0 : tg68_fc0;
+ assign      cpuFC[1]      = is68000 ? fx68_fc1 : tg68_fc1;
+ assign      cpuFC[2]      = is68000 ? fx68_fc2 : tg68_fc2;
++`ifdef MISTER_DE25
++assign      cpuAddr[0] = 1'b0; // undriven upstream, 0 there too; nothing uses it
++`endif
+ assign      cpuAddr[23:1] = is68000 ? fx68_a : tg68_a[23:1];
+ assign      cpuDataOut    = is68000 ? fx68_dout : tg68_dout;
+ 
++`ifndef MISTER_DE25
+ wire        fx68_rw;
+ wire        fx68_as_n;
+ wire        fx68_uds_n;
+@@ -837,6 +957,7 @@ wire        fx68_fc2;
+ wire [15:0] fx68_dout;
+ wire [23:1] fx68_a;
+ wire        fx68_reset_n;
++`endif
+ 
+ fx68k fx68k (
+ 	.clk        ( clk_sys ),
+@@ -874,6 +995,7 @@ fx68k fx68k (
+ 	.eab        ( fx68_a )
+ );
+ 
++`ifndef MISTER_DE25
+ wire        tg68_rw;
+ wire        tg68_as_n;
+ wire        tg68_uds_n;
+@@ -887,6 +1009,7 @@ wire        tg68_fc2;
+ wire [15:0] tg68_dout;
+ wire [31:0] tg68_a;
+ wire        tg68_reset_n;
++`endif
+ 
+ tg68k tg68k (
+ 	.clk        ( clk_sys      ),
+@@ -992,8 +1115,28 @@ addrController_top ac0
+ );
+ 
+ wire [1:0] diskEject;
++`ifndef MISTER_DE25
+ wire [1:0] diskMotor, diskAct;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire wr_int_ready, wr_ext_ready;
++wire [22:0] ldr_int_moof_period, ldr_ext_moof_period;
++wire        ldr_int_media_ds, ldr_ext_media_ds;
++wire        ldr_int_is_moof,  ldr_ext_is_moof;
++reg dsk_int_ds, dsk_ext_ds;  // 819,200-byte or 800K MOOF image inserted
++reg dsk_int_mfm, dsk_ext_mfm;
++wire dsk_int_loaded;
++wire dsk_ext_loaded;
++wire dsk_int_ins;
++wire dsk_ext_ins;
++wire dsk_int_hd;
++wire dsk_ext_hd;
++wire [22:0] int_moof_bytes;
++wire [22:0] ext_moof_bytes;
++wire [15:0] sdram_do;
++`endif
+ dataController_top #(.SCSI_DEVS(SCSI_DEVS), .SCSI_CD_DEV(SCSI_CD_DEV)) dc0
+ (
+ 	.clk32(clk_sys), 
+@@ -1158,18 +1301,26 @@ assign sd_buff_din[2] = wr_int_sd_buff_din;
+ assign sd_buff_din[3] = wr_ext_sd_buff_din;
+ 
+ // wr_*_busy: a queued or in-flight sd_wr, folded into LED_USER below
++`ifndef MISTER_DE25
+ wire wr_int_busy, wr_ext_busy;
+ wire wr_int_ready, wr_ext_ready;
+ wire [22:0] ldr_int_moof_period, ldr_ext_moof_period;
++`endif
+ 
+ wire        ldr_int_done, ldr_ext_done;
++`ifndef MISTER_DE25
+ wire        ldr_int_busy, ldr_ext_busy;
++`endif
+ wire [63:0] ldr_int_size, ldr_ext_size;
++`ifndef MISTER_DE25
+ wire        ldr_int_readonly, ldr_ext_readonly;
+ wire        ldr_int_media_ds, ldr_ext_media_ds;
+ wire        ldr_int_is_moof,  ldr_ext_is_moof;
++`endif
+ wire        ldr_int_moof_hd,  ldr_ext_moof_hd;
++`ifndef MISTER_DE25
+ wire        ldr_int_dc42, ldr_ext_dc42, ldr_int_tags, ldr_ext_tags;
++`endif
+ 
+ floppy_loader ldr_int
+ (
+@@ -1239,6 +1390,10 @@ floppy_loader ldr_ext
+ 	.busy(ldr_ext_busy)
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [15:0] sdram_out;
++`endif
+ floppy_sd_writer wr_int
+ (
+ 	.clk(clk_sys),
+@@ -1306,9 +1461,17 @@ floppy_sd_writer wr_ext
+ wire [15:0] slot3_wr_data = dskLoadSelExt ? slot3_ext_data : slot3_int_data;
+ wire  [1:0] slot3_wr_ds   = dskLoadSelExt ? slot3_ext_ds   : slot3_int_ds;
+ 
++`ifndef MISTER_DE25
+ reg disk_act;
++`endif
++`ifdef MISTER_DE25
++// an initial value inside an always block is applied on every clock by Quartus Prime Pro
++integer timeout = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
++`endif
+ 
+ 	if(timeout) begin
+ 		timeout <= timeout - 1;
+@@ -1323,9 +1486,13 @@ end
+ //////////////////////// DOWNLOADING ///////////////////////////
+ 
+ // include ROM download helper
++`ifndef MISTER_DE25
+ wire dio_download;
++`endif
+ wire [23:0] dio_addr = ioctl_addr[24:1];
++`ifndef MISTER_DE25
+ wire  [7:0] dio_index;
++`endif
+ 
+ // bootN.rom goes to slot N, Load ROM to the 1MB slot 4
+ wire        dio_load_rom = dio_index[5:0] == 6'd1;
+@@ -1344,8 +1511,13 @@ reg        custom_rom_r = 1'b0;
+ reg  [2:0] custom_model;
+ assign custom_rom = custom_rom_r;
+ 
++`ifdef MISTER_DE25
++reg        old_download = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg        old_download = 0;
++`endif
+ 	reg  [2:0] slot;
+ 	reg [23:0] last_word;
+ 	reg  [2:0] info;
+@@ -1382,20 +1554,38 @@ end
+ 
+ // good floppy image sizes are 819200 bytes and 409600 bytes; a MOOF image
+ // of either kind counts by its INFO disk type (the loader's media_ds)
++`ifndef MISTER_DE25
+ reg dsk_int_ds, dsk_ext_ds;  // 819,200-byte or 800K MOOF image inserted
++`endif
+ reg dsk_int_ss, dsk_ext_ss;  // 409,600-byte or 400K MOOF image inserted
+ 
+ // MFM media is available through the SE FDHD's SWIM.
++`ifndef MISTER_DE25
+ reg dsk_int_mfm, dsk_ext_mfm;
++`endif
++`ifdef MISTER_DE25
++assign dsk_int_loaded = dsk_int_ds || dsk_int_ss || (seFDHD && dsk_int_mfm);
++assign dsk_ext_loaded = dsk_ext_ds || dsk_ext_ss || (seFDHD && dsk_ext_mfm);
++`else
+ wire dsk_int_loaded = dsk_int_ds || dsk_int_ss || (seFDHD && dsk_int_mfm);
+ wire dsk_ext_loaded = dsk_ext_ds || dsk_ext_ss || (seFDHD && dsk_ext_mfm);
++`endif
+ reg [1:0] floppy_ejected;
++`ifdef MISTER_DE25
++assign dsk_int_ins = dsk_int_loaded && !floppy_ejected[0];
++assign dsk_ext_ins = dsk_ext_loaded && !floppy_ejected[1];
++assign dsk_int_hd = dsk_int_mfm && (ldr_int_moof_hd || ldr_int_size == 64'd1474560);
++assign dsk_ext_hd = dsk_ext_mfm && (ldr_ext_moof_hd || ldr_ext_size == 64'd1474560);
++assign int_moof_bytes = ldr_int_is_moof && dsk_int_loaded ? ldr_int_size[22:0] : 23'd0;
++assign ext_moof_bytes = ldr_ext_is_moof && dsk_ext_loaded ? ldr_ext_size[22:0] : 23'd0;
++`else
+ wire dsk_int_ins = dsk_int_loaded && !floppy_ejected[0];
+ wire dsk_ext_ins = dsk_ext_loaded && !floppy_ejected[1];
+ wire dsk_int_hd = dsk_int_mfm && (ldr_int_moof_hd || ldr_int_size == 64'd1474560);
+ wire dsk_ext_hd = dsk_ext_mfm && (ldr_ext_moof_hd || ldr_ext_size == 64'd1474560);
+ wire [22:0] int_moof_bytes = ldr_int_is_moof && dsk_int_loaded ? ldr_int_size[22:0] : 23'd0;
+ wire [22:0] ext_moof_bytes = ldr_ext_is_moof && dsk_ext_loaded ? ldr_ext_size[22:0] : 23'd0;
++`endif
+ 
+ // insertDisk goes true only once ldr_*_done fires (the whole image is in
+ // SDRAM) and drops on eject or remount. Keep the format metadata after
+@@ -1439,8 +1629,13 @@ reg [20:0] dio_a;
+ reg [15:0] dio_data;
+ reg        dio_write;
+ 
++`ifdef MISTER_DE25
++reg old_cyc = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg old_cyc = 0;
++`endif
+ 
+ 	if(ioctl_write) begin
+ 		dio_data <= {ioctl_data[7:0], ioctl_data[15:8]};
+@@ -1471,20 +1666,38 @@ wire [15:0] sdram_din  = download_cycle ? dio_data  : dskLoadWrEn ? slot3_wr_dat
+ wire  [1:0] sdram_ds   = download_cycle ? 2'b11     : dskLoadWrEn ? slot3_wr_ds    : { !_memoryUDS, !_memoryLDS };
+ wire        sdram_we   = download_cycle ? dio_write : dskLoadWrEn ? 1'b1           : !_ramWE;
+ wire        sdram_oe   = download_cycle ? 1'b0                  : (!_ramOE || !_romOE || dskReadAckInt || dskReadAckExt || dskLoadRdEn);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [15:0] extra_rom_data_demux;
++assign sdram_do = download_cycle ? 16'hffff : (dskReadAckInt || dskReadAckExt) ? extra_rom_data_demux : sdram_out;
++`else
+ wire [15:0] sdram_do   = download_cycle ? 16'hffff : (dskReadAckInt || dskReadAckExt) ? extra_rom_data_demux : sdram_out;
++`endif
+ 
+ // during rom/disk download ffff is returned so the screen is black during download
+ // "extra rom" is used to hold the disk image. It's expected to be byte wide and
+ // we thus need to properly demultiplex the word returned from sdram in that case
++`ifdef MISTER_DE25
++assign extra_rom_data_demux = memoryAddr[0]? {sdram_out[7:0],sdram_out[7:0]}:{sdram_out[15:8],sdram_out[15:8]};
++`else
+ wire [15:0] extra_rom_data_demux = memoryAddr[0]? {sdram_out[7:0],sdram_out[7:0]}:{sdram_out[15:8],sdram_out[15:8]};
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sdram_out;
++`endif
+ 
+ assign SDRAM_CKE = 1;
+ 
+ sdram sdram
+ (
+ 	// system interface
++`ifdef MISTER_DE25
++	.init           ( !pll_ok                  ),
++	.clk_sd         ( clk_sdram                ),
++	.ready          ( sdram_ready              ),
++`else
+ 	.init           ( !pll_locked              ),
++`endif
+ 	.clk_64         ( clk_mem                  ),
+ 	.clk_8          ( clk8                     ),
+ 
+@@ -1501,7 +1714,11 @@ sdram sdram
+ 	// cpu/chipset interface
+ 	// Region layout is rtl/sdram_map.vh; boot ROMs start at word $600000.
+ 	.din            ( sdram_din                ),
++`ifdef MISTER_DE25
++	.addr           ( sdram_addr[23:0]         ),
++`else
+ 	.addr           ( sdram_addr               ),
++`endif
+ 	.ds             ( sdram_ds                 ),
+ 	.we             ( sdram_we                 ),
+ 	.oe             ( sdram_oe                 ),

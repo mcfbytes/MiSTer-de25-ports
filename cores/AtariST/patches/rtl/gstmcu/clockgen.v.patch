@@ -1,0 +1,124 @@
+diff --git a/rtl/gstmcu/clockgen.v b/rtl/gstmcu/clockgen.v
+index 4dfe4b7bb2dfda80a4c90dbe90ef3ccfb5e0fffe..2e9dc3dd75be5607eef567af57db1b4a568cbc5d 100644
+--- a/rtl/gstmcu/clockgen.v
++++ b/rtl/gstmcu/clockgen.v
+@@ -26,21 +26,73 @@ module clockgen (
+ 	output latch
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg mhz16_s;
++`endif
+ assign clk          = mhz16_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg mhz8_sD, mhz8_s;
++`endif
+ assign mhz8         = mhz8_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg mhz4_s;
++`endif
+ assign mhz4         = mhz4_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time0_s;
++`endif
+ assign time0        = time0_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time1_s;
++`endif
+ assign time1        = time1_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time2_s;
++`endif
+ assign time2        = time2_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time3_s;
++`endif
+ assign time3        = time3_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time4_s;
++`endif
+ assign time4        = time4_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time5_s; // addrsel
++`endif
+ assign time5        = time5_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time6_s;
++`endif
+ assign time6        = time6_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg time7_s; // cycsel
++`endif
+ assign time7        = time7_s;
+ assign m2clock      = ~time6_s;
+ assign m2clock_en_p = ~time5_s &  time6_s;
+ assign m2clock_en_n =  time5_s & ~time6_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg l2_s, l3_s;
++`endif
+ assign clk4         = l2_s;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg latchb_s;
++`endif
+ assign latch        = ~latchb_s;
+ 
+ `ifdef VERILATOR
+@@ -80,19 +132,45 @@ end
+ // timing signals synchronous to clk32
+ // output waveforms are identical to the original
+ 
++`ifndef MISTER_DE25
+ reg mhz16_s;
++`endif
++`ifndef MISTER_DE25
+ reg mhz8_sD, mhz8_s;
++`endif
++`ifndef MISTER_DE25
+ reg l2_s, l3_s;
++`endif
++`ifndef MISTER_DE25
+ reg mhz4_s;
++`endif
++`ifndef MISTER_DE25
+ reg time0_s;
++`endif
++`ifndef MISTER_DE25
+ reg time1_s;
++`endif
++`ifndef MISTER_DE25
+ reg time2_s;
++`endif
++`ifndef MISTER_DE25
+ reg time3_s;
++`endif
++`ifndef MISTER_DE25
+ reg time4_s;
++`endif
++`ifndef MISTER_DE25
+ reg time5_s; // addrsel
++`endif
++`ifndef MISTER_DE25
+ reg time6_s;
++`endif
++`ifndef MISTER_DE25
+ reg time7_s; // cycsel
++`endif
++`ifndef MISTER_DE25
+ reg latchb_s;
++`endif
+ 
+ always @(posedge clk32, negedge porb) begin
+ 	if (!porb) begin

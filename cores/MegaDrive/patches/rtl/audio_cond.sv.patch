@@ -1,0 +1,25 @@
+diff --git a/rtl/audio_cond.sv b/rtl/audio_cond.sv
+index a9a86dd20bc15d96e1070ac7f989205994cff80a..131a9dd60deae66f7d56e8d0f21eda7b6b54b719 100644
+--- a/rtl/audio_cond.sv
++++ b/rtl/audio_cond.sv
+@@ -108,6 +108,10 @@ CEGen fltce
+ wire [15:0] psg_amp = PSG + PSG[15:1];
+ 
+ // 8KHz 2tap
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [15:0] psg;
++`endif
+ IIR_filter
+ #(
+ 	.use_params(1),
+@@ -132,7 +136,9 @@ psg_iir
+ 	.output_l(psg)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] psg;
++`endif
+ 
+ reg [15:0] pre_lpf_l,pre_lpf_r;
+ always @(posedge clk) begin

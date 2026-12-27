@@ -1,0 +1,100 @@
+diff --git a/rtl/cassetteoverlay/overlay.v b/rtl/cassetteoverlay/overlay.v
+index c299542cd9c7f79ffed97ef4a4f699b13f963880..3b48182974c9536387fca326f1ef6f60bd5dba83 100644
+--- a/rtl/cassetteoverlay/overlay.v
++++ b/rtl/cassetteoverlay/overlay.v
+@@ -27,6 +27,11 @@ module overlay #(
+ 
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a net it meets too early no driver (Warning 16788).
++wire [7:0] o_r_a, o_g_a, o_b_a;
++wire [7:0] meter_red, meter_green, meter_blue;
++`endif
+ 
+ wire [9:0] new_h = hcnt - 10'd150;
+ wire [9:0] new_v = vcnt - 10'd100;
+@@ -49,11 +54,17 @@ wire in_box = new_h > 'd8*'d5 && new_h < 'd8*('d24+'d3) && new_v > 'd8*1 && new_
+ // Mix the colors, we use the RGB constant, but we darken the background by shifting it right
+ //
+ assign o_r = o_r_a | meter_red;
++`ifndef MISTER_DE25
+ wire [7:0] o_r_a;
++`endif
+ assign o_g = o_g_a | meter_green;
++`ifndef MISTER_DE25
+ wire [7:0] o_g_a;
++`endif
+ assign o_b = o_b_a | meter_blue;
++`ifndef MISTER_DE25
+ wire [7:0] o_b_a;
++`endif
+ assign o_r_a= ~ena | ~in_box ? i_r : (charmap_a ) ? RGB[23:16] : i_r >> 2;
+ assign o_g_a= ~ena | ~in_box ? i_g : (charmap_a ) ? RGB[15:8]  : i_g >> 2;
+ assign o_b_a= ~ena | ~in_box ? i_b : (charmap_a ) ? RGB[7:0]   : i_b >> 2;
+@@ -176,10 +187,12 @@ end
+ //
+ //  some code to draw a waveform
+ //
++`ifndef MISTER_DE25
+ reg [255:0] seq;
+ wire [7:0] meter_red;
+ wire [7:0] meter_green;
+ wire [7:0] meter_blue;
++`endif
+ //assign color = ena & vcnt > 480-db[7:1] ? 8'h80 : 0;
+ //255,127, - 84
+ //
+@@ -197,6 +210,7 @@ assign meter_red = meter_blue;
+ assign meter_blue = ena & in_box &  new_h > 'd195 & new_h < 'd204 & new_v > 'd88 - tape_data[7:2] & new_v < 'd80  ? 8'hFF: 8'h00;
+ 
+ //wire [6:0] idx = hcnt[10:4] - 7'd11;
++`ifndef MISTER_DE25   // nothing reads `db`, and i_pix is an enable, not a clock
+ wire [6:0] idx = new_h[8:2] ;
+ wire [7:0] db = seq >> { idx, 2'b0 };
+ 
+@@ -205,6 +219,7 @@ begin
+ 	if (vcnt==0)
+   		seq <= { seq[247:0], tape_data};
+ end
++`endif
+ 
+ //
+ // The charmap code takes the VRAM, CHAR ROM, and current hcnt/vcnt and outputs 
+@@ -224,6 +239,29 @@ charmap casval
+ );
+ 
+ // Char ROM - 0x9000 - 0x97FF (0x0800 / 2048 bytes)
++`ifdef MISTER_DE25
++// the font: 2 KB, read only
++coco_hexram_a5 #(.FILE("de25/rtl/coco_font.hex")) chrom
++(
++	.clock(i_clk),
++	.wren(1'b0),
++	.wraddress(11'd0),
++	.data(8'd0),
++	.rdaddress(chrom_addr[10:0]),
++	.q(chrom_data_out)
++);
++
++// the picture of the cassette and its changing characters: 2 KB
++coco_hexram_a5 #(.FILE("de25/rtl/coco_cassette.hex")) chram
++(
++	.clock(i_clk),
++	.wren(wr_ena),
++	.wraddress(wr_addr[10:0]),
++	.data(wr_data),
++	.rdaddress(chram_addr[10:0]),
++	.q(chmap_data_out)
++);
++`else
+ cas_dpram #(.widthad_a(11),.width_a(8), .init_file("font.hex")) chrom
+ (
+ 	.clock_a(i_clk),
+@@ -254,5 +292,6 @@ cas_dpram #(.widthad_a(11),.width_a(8), .init_file("background.hex")) chram
+ 	.data_b(),
+ 	.q_b(chmap_data_out)
+ );
++`endif
+ 
+ endmodule

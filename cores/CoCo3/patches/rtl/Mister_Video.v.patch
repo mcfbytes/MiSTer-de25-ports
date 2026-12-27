@@ -1,0 +1,43 @@
+diff --git a/rtl/Mister_Video.v b/rtl/Mister_Video.v
+index 9b5a5d75a9442d49fb1b4f23bd4e546da8740114..162af669af4924ce870432be5019861d7d3ccad5 100644
+--- a/rtl/Mister_Video.v
++++ b/rtl/Mister_Video.v
+@@ -81,6 +81,9 @@ module COCO3VIDEO(
+ MASTER_CLK,
+ PIX_CLK,
+ RESET_N,
++`ifdef MISTER_DE25
++PIX_CE,
++`endif
+ 
+ // Video Out
+ COLOR,
+@@ -133,6 +136,9 @@ LINE
+ input               MASTER_CLK;
+ output              PIX_CLK;
+ reg                 PIX_CLK;
++`ifdef MISTER_DE25
++output              PIX_CE;     // the rising edge of MASTER_CLK on which PIX_CLK rises
++`endif
+ input               RESET_N;
+ 
+ output		[10:0]   PIXEL_COUNT;
+@@ -1813,10 +1819,18 @@ HBlanking has to be 1 for border
+ HBORDER   has to be 1 for main display
+ HBlanking has to be 0 for main display
+ ******************************************************************************/
++`ifdef MISTER_DE25
++reg	[1:0]	div = 2'd0;
++assign PIX_CE = (div == 2'd1);
++always @ (posedge MASTER_CLK)
++begin
++	PIX_CLK <= 1'b0;
++`else
+ always @ (posedge MASTER_CLK)
+ begin
+ 	reg	[1:0]	div;
+ 	PIX_CLK <= 1'b0;
++`endif
+ 	div <= div + 1'b1;
+ 	if ((div == 2'd1) || (div == 2'd2))
+ 		PIX_CLK <= 1'b1;

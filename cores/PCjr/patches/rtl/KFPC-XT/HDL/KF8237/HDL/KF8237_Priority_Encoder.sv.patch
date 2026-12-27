@@ -1,0 +1,26 @@
+diff --git a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv
+index 98d2a96898903a0702337836b0b20813d0e28133..272fe4b1540124588ec7d9c6a605b1dddcc0f6b1 100644
+--- a/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv
++++ b/rtl/KFPC-XT/HDL/KF8237/HDL/KF8237_Priority_Encoder.sv
+@@ -4,7 +4,9 @@
+ //
+ // Written by Kitune-san
+ //
++`ifndef MISTER_DE25    // de25/files_de25.qip lists the package once
+ `include "KF8237_Common_Package.svh"
++`endif
+ 
+ module KF8237_Priority_Encoder (
+     input   logic           clock,
+@@ -38,7 +40,11 @@ module KF8237_Priority_Encoder (
+     import KF8237_Common_Package::rotate_left;
+     import KF8237_Common_Package::resolv_priority;
+ 
++`ifdef MISTER_DE25
++    wire    [1:0]   bit_select[4] = '{ 2'b00, 2'b01, 2'b10, 2'b11 };    // a table: a net, not a register nothing writes
++`else
+     logic   [1:0]   bit_select[4] = '{ 2'b00, 2'b01, 2'b10, 2'b11 };
++`endif
+     logic           controller_disable;
+     logic           rotating_priority;
+     logic           dreq_sense_active_low;

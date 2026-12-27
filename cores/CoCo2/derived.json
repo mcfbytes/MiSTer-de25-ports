@@ -1,0 +1,18 @@
+{
+ "de25/rtl/coco_font.hex": {
+  "from": "rtl/cassetteoverlay/font.hex",
+  "form": "rows",
+  "row": 16,
+  "bits": 8,
+  "size": 2048,
+  "case": "x"
+ },
+ "de25/rtl/coco_cassette.hex": {
+  "from": "rtl/cassetteoverlay/background.hex",
+  "form": "rows",
+  "row": 16,
+  "bits": 8,
+  "size": 2048,
+  "case": "x"
+ }
+}

@@ -1,0 +1,25 @@
+diff --git a/rtl/pcw_starter.sv b/rtl/pcw_starter.sv
+index 64dd3f77c6a4bc327fc10478adc3c0b8a69fa0e2..2f2d93747813ebecab3afc84dac3c82f194fe562 100644
+--- a/rtl/pcw_starter.sv
++++ b/rtl/pcw_starter.sv
+@@ -15,14 +15,20 @@ module pcw_starter(
+ 
+     localparam BOOT_ROM_END = 16'd275;	// Length of boot rom
+     // Rom containing boot rom code to transfer to address 0
++`ifdef MISTER_DE25
++    reg [15:0] loader_addr;
++    wire [7:0] loader_data;
++`endif
+     boot_loader boot_loader(
+         .address(loader_addr),
+         .data(loader_data),
+         .model(model)
+     );
+ 
++`ifndef MISTER_DE25
+     reg [15:0] loader_addr;
+     reg [7:0] loader_data;
++`endif
+     logic enabled;
+     logic reset_ne;
+ 

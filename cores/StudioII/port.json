@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/StudioII_MiSTer",
+  "commit": "767d914c027ea83201ae9ac7aec03b9aec0fac6c"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "b6c1e14077ad10b55a5ad6c7d0c30f5e4df7bfd2"
+}

@@ -1,0 +1,1454 @@
+diff --git a/neogeo.sv b/neogeo.sv
+index c237adcbb65af438f427450208779a2d444961c3..883dae70e57112eae373d937f4424c7704fddb41 100644
+--- a/neogeo.sv
++++ b/neogeo.sv
+@@ -47,13 +47,33 @@ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
+ assign AUDIO_S   = 1;		// Signed
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [63:0] status;
++`endif
+ assign AUDIO_MIX = status[6:5];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [16:0] snd_mix_l;
++`endif
+ assign AUDIO_L = snd_mix_l[16:1];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [16:0] snd_mix_r;
++`endif
+ assign AUDIO_R = snd_mix_r[16:1];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg bk_pending = 0;
++`endif
+ assign LED_USER  = status[0] | bk_pending;
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg osd_btn = 0;
++`endif
+ assign BUTTONS   = osd_btn;
+ assign VGA_SCALER= 0;
+ assign VGA_DISABLE = 0;
+@@ -66,6 +86,11 @@ wire       vcrop_en = status[34];
+ wire [3:0] vcopt    = status[38:35];
+ reg        en216p;
+ reg  [4:0] voff;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire        forced_scandoubler;
++wire [2:0] scale;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= ((HDMI_WIDTH == 1920) && (HDMI_HEIGHT == 1080) && !forced_scandoubler && !scale);
+ 	voff <= (vcopt < 6) ? {vcopt,1'b0} : ({vcopt,1'b0} - 5'd24);
+@@ -117,7 +142,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"NEOGEO;", `SYS_LW_CAPS ";",
++`else
+ 	"NEOGEO;;",
++`endif
+ 	"-;",
+ 	"FS1,*,Load ROM set;",
+ 	"S1,CUECHD,Load CD Image;",
+@@ -182,6 +211,32 @@ wire CLK_48M, CLK_96M;
+ assign CLK_VIDEO = CLK_48M;
+ wire clk_sys = CLK_48M;
+ 
++`ifdef MISTER_DE25
++wire       CLK_RAM;                        // CLK_96M at the SDRAM clock's phase
++wire       clk_quiesce, sdram_parked, ddram_idle;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire SYSTEM_MVS;
++`endif
++pll pll
++(
++	.refclk(PLL_UPCLK),
++	.permit_cal(PLL_UPLOCKED),
++	.refclk_mvs(PLL_REFCLK),
++	.rst_mvs(PLL_REFRST),
++	.clk_fab(CLK_50M),
++	.rst(1'b0),
++	.mvs(SYSTEM_MVS),
++	.parked(sdram_parked),
++	.ddr_idle(ddram_idle),
++	.quiesce(clk_quiesce),
++	.outclk_0(CLK_96M),
++	.outclk_1(CLK_48M),
++	.outclk_2(CLK_RAM),
++	.locked(locked),
++	.status()
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -192,6 +247,7 @@ pll pll
+ 	.reconfig_from_pll(reconfig_from_pll),
+ 	.locked(locked)
+ );
++`endif
+ 
+ reg CLK_EN_24M_N, CLK_EN_24M_P;
+ always @(posedge CLK_48M) begin
+@@ -199,6 +255,7 @@ always @(posedge CLK_48M) begin
+ 	CLK_EN_24M_P <= CLK_EN_24M_N;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [63:0] reconfig_to_pll;
+ wire [63:0] reconfig_from_pll;
+ wire        cfg_waitrequest;
+@@ -255,14 +312,26 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
+ 
+ reg [14:0] TRASH_ADDR;
+ reg SYSTEM_TYPE, SYSTEM_CD_TYPE;
+ 
+ reg nRESET_CORE;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire  [1:0] buttons;
++wire        ioctl_wr;
++wire        ioctl_download;
++reg  bk_loading = 0;
++`endif
+ always @(posedge CLK_48M) begin
+ 	reg rst_n;
++`ifdef MISTER_DE25
++	reg got_rom_write;
++`else
+ 	reg got_rom_write = 0;
++`endif
+ 
+ 	if (RESET) got_rom_write <= 0;
+ 	if (ioctl_download & ioctl_wr) got_rom_write <= 1;
+@@ -278,10 +347,17 @@ always @(posedge CLK_48M) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg osd_btn = 0;
++`endif
+ always @(posedge CLK_48M) begin
++`ifdef MISTER_DE25
++	reg [25:0] timeout;
++	reg        last_rst;
++`else
+ 	integer timeout = 0;
+ 	reg     last_rst = 0;
++`endif
+ 
+ 	if (RESET) last_rst <= 0;
+ 	if (status[0]) last_rst <= 1;
+@@ -315,27 +391,56 @@ wire [15:0] joystick_1;
+ wire [15:0] joystick_2;
+ wire [15:0] joystick_3;
+ wire  [8:0] spinner_0, spinner_1;
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
++`endif
+ wire [10:0] ps2_key;
+ wire [24:0] ps2_mouse;
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ 
+ wire [64:0] rtc;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
++`endif
+ wire [26:0] ioctl_addr;
+ wire [15:0] ioctl_dout;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_idx;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cd_en;
++`endif
++`ifdef MISTER_DE25
++assign SYSTEM_MVS = SYSTEM_TYPE & ~cd_en;
++`else
+ wire SYSTEM_MVS = SYSTEM_TYPE & ~cd_en;
++`endif
+ wire SYSTEM_CDx = cd_en;
+ wire SYSTEM_CDZ = SYSTEM_CDx & SYSTEM_CD_TYPE;
+ 
+ wire [15:0] sdram_sz;
+ wire [21:0] gamma_bus;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [1:0] quiesce_s = 0;
++wire dl_wait;
++reg dbg_menu = 0;
++wire bk_autosave;
++wire [35:0] EXT_BUS;
++wire ddr_loading;
++reg ddram_wait = 0;
++wire memcp_wait;
++`endif
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -363,7 +468,11 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ 	.ioctl_dout(ioctl_dout),
+ 	.ioctl_download(ioctl_download),
+ 	.ioctl_index(ioctl_idx),
++`ifdef MISTER_DE25
++	.ioctl_wait((ddr_loading & ddram_wait) | memcp_wait | dl_wait | quiesce_s[1]),
++`else
+ 	.ioctl_wait((ddr_loading & ddram_wait) | memcp_wait),
++`endif
+ 
+ 	.sd_lba(sd_lba),
+ 	.sd_rd(sd_rd),
+@@ -381,14 +490,36 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ 	.EXT_BUS(EXT_BUS)
+ );
+ 
++`ifdef MISTER_DE25
++// also held: a direct SDRAM download until its word is taken, and everything while the clocks change over
++always @(posedge clk_sys) quiesce_s <= {quiesce_s[0], clk_quiesce};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg ioctl_en;
++reg        ioctl_wr_r;
++wire SDRAM_WR;
++`endif
++`ifdef MISTER_DE25
++assign dl_wait = ioctl_download & ioctl_en & (ioctl_wr_r | SDRAM_WR);
++`else
++wire dl_wait = ioctl_download & ioctl_en & (ioctl_wr_r | SDRAM_WR);
++`endif
++`endif
+ reg [7:0] ioctl_index;
+ always @(posedge clk_sys) ioctl_index <= ioctl_idx;
+ 
++`ifndef MISTER_DE25
+ reg dbg_menu = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_stb;
++`ifdef MISTER_DE25
++	reg enter;
++	reg esc;
++`else
+ 	reg enter = 0;
+ 	reg esc = 0;
++`endif
+ 	
+ 	old_stb <= ps2_key[10];
+ 	if(old_stb ^ ps2_key[10]) begin
+@@ -487,7 +618,11 @@ wire [10:0] FIXMAP_ADDR;
+ wire CWE, BWE, BOE;
+ 
+ wire [14:0] SLOW_VRAM_ADDR;
++`ifdef MISTER_DE25
++wire [15:0] SLOW_VRAM_DATA_IN;
++`else
+ reg [15:0] SLOW_VRAM_DATA_IN;
++`endif
+ wire [15:0] SLOW_VRAM_DATA_OUT;
+ 
+ wire [10:0] FAST_VRAM_ADDR;
+@@ -540,12 +675,28 @@ wire [1:0] cart_chip  = cfg[25:24]; // legacy option: 0 - none, 1 - PRO-CT0, 2 -
+ wire [1:0] cmc_chip   = cfg[27:26]; // type 1/2
+ wire       rom_wait   = cfg[28];    // ROMWAIT from cart. 0 - Full speed, 1 - 1 wait cycle
+ wire [1:0] p_wait     = cfg[30:29]; // PWAIT from cart. 0 - Full speed, 1 - 1 wait cycle, 2 - 2 cycles
++`ifdef MISTER_DE25
++assign cd_en = cfg[31];
++`else
+ wire       cd_en      = cfg[31];    // Neo CD
++`endif
+ 
+ // Memory card and backup ram image save/load
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg bk_rd, bk_wr;
++`endif
+ assign sd_rd[0]       = bk_rd;
+ assign sd_wr[0]       = bk_wr;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [31:0] bk_lba;
++`endif
+ assign sd_lba[0]      = bk_lba;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [15:0] bk_dout;
++`endif
+ assign sd_buff_din[0] = bk_dout;
+ wire   bk_ack         = sd_ack[0];
+ 
+@@ -555,19 +706,40 @@ assign sd_buff_din[1] = 0;
+ assign sd_lba[1]      = 0;
+ 
+ wire downloading = status[0];
++`ifndef MISTER_DE25
+ reg bk_rd, bk_wr;
++`endif
+ reg bk_ena = 0;
++`ifndef MISTER_DE25
+ reg bk_pending = 0;
++`endif
++`ifndef MISTER_DE25
+ reg [31:0] bk_lba;
++`endif
+ 
++`ifdef MISTER_DE25
++assign bk_autosave = status[24];
++`else
+ wire bk_autosave = status[24];
++`endif
+ // Memory write flag for backup memory & memory card
+ // (~nBWL | ~nBWU) : [AES] Unibios (set to MVS) softdip settings, [MVS] cab settings, dates, timer, high scores, saves, & bookkeeeping
+ // CARD_WE         : [AES/MVS] game saves and high scores
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg sram_slot_we;
++`endif
+ wire bk_change = sram_slot_we | CARD_WE;
+ wire memcard_change;
+ 
++`ifndef MISTER_DE25
+ reg sram_slot_we;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire nBWL;
++wire nBWU;
++`endif
+ always @(posedge clk_sys) begin
+ 	sram_slot_we <= 0;
+ 	if(~nBWL | ~nBWU) begin
+@@ -575,8 +747,16 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  bk_state   = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_downloading;
++`else
+ 	reg old_downloading = 0;
++`endif
+ 
+ 	old_downloading <= downloading;
+ 	if(~old_downloading & downloading) bk_ena <= 0;
+@@ -591,12 +771,21 @@ end
+ 
+ wire bk_load    = status[21];
+ wire bk_save    = status[12] | (bk_autosave & OSD_STATUS);
++`ifndef MISTER_DE25
+ reg  bk_loading = 0;
++`endif
++`ifndef MISTER_DE25
+ reg  bk_state   = 0;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_downloading;
++	reg old_load, old_save, old_ack;
++`else
+ 	reg old_downloading = 0;
+ 	reg old_load = 0, old_save = 0, old_ack;
++`endif
+ 
+ 	old_downloading <= downloading;
+ 
+@@ -636,7 +825,11 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++logic [1:0] CD_REGION;
++`else
+ wire [1:0] CD_REGION;
++`endif
+ always @(status[11:10])
+ begin
+ 	// CD Region code remap:
+@@ -670,6 +863,10 @@ wire [15:0] DMA_DATA_OUT;
+ wire [23:0] DMA_ADDR_IN;
+ wire [23:0] DMA_ADDR_OUT;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [7:0] ADPCMA_DOUT;
++`endif
+ wire [15:0] DMA_DATA_IN = CD_TR_RD_PCM ? { 8'h00, ADPCMA_DOUT } : PROM_DATA;
+ 
+ wire DMA_SDRAM_BUSY;
+@@ -677,11 +874,16 @@ wire PROM_DATA_READY;
+ 
+ wire [15:0] CD_AUDIO_L, CD_AUDIO_R;
+ 
++`ifdef MISTER_DE25
++reg cd_out48_last = 1;
++`endif
+ //CD communication
+ reg [48:0] cd_in;
+ wire [48:0] cd_out;
+ 
++`ifndef MISTER_DE25
+ wire [35:0] EXT_BUS;
++`endif
+ 
+ wire CD_DATA_WR_READY, CDDA_WR_READY;
+ 
+@@ -703,10 +905,19 @@ wire CDD_COMMAND_SEND;
+ reg CDD_STATUS_LATCH;
+ wire [1:0] cd_speed = status[30:29];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg old_download, old_reset, old_CD_TR_WR_PCM;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg cd_out48_last = 1;
+ 	reg cdd_send_old = 0;
++`endif
+ 
++`ifdef MISTER_DE25
++	reg cdd_send_old;
++`endif
+ 	CDD_STATUS_LATCH <= 0;
+ 	if (cd_out[48] != cd_out48_last)  begin
+ 		cd_out48_last <= cd_out[48];
+@@ -727,6 +938,11 @@ always @(posedge clk_sys) begin
+ end
+ 
+ //extend ioctl_wr for 16 cycles
++`ifdef MISTER_DE25
++// one clock: the OCRAM player's strobes are as close as 5 clocks, and a stretched one would join the next
++reg  ioctl_wr_x;
++always @(posedge clk_sys) ioctl_wr_x <= ioctl_wr;
++`else
+ reg  ioctl_wr_x;
+ always @(posedge clk_sys) begin
+ 	reg [3:0] cnt = 0;
+@@ -742,6 +958,7 @@ always @(posedge clk_sys) begin
+ 		ioctl_wr_x <= 0;
+ 	end
+ end
++`endif
+ 
+ localparam CD_MCLK = 48335658;
+ 
+@@ -761,10 +978,20 @@ wire CD_DATA_WR = ioctl_wr_x & CD_DATA_DOWNLOAD;
+ wire CDDA_DOWNLOAD = ioctl_download & (ioctl_index[5:0] == 6'h04);
+ wire CDDA_WR = ioctl_wr_x & CDDA_DOWNLOAD;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire nDTACK_ADJ;
++wire IACK;
++wire [15:0] DOUT_CD, DOUT_PVC, DOUT_SMA, DOUT_G0, DOUT_LSPC;
++reg ADPCMA_RD_DTACK, ADPCMA_RD_WAIT;
++`endif
+ cd_sys #(.MCLK(CD_MCLK)) cdsystem(
+ 	.nRESET(nRESET),
+ 	.clk_sys(CLK_48M), .CLK_68KCLK_EN(CLK_EN_68K_P),
+ 	.M68K_ADDR(M68K_ADDR), .M68K_DATA(M68K_DATA), .A22Z(A22Z), .A23Z(A23Z),
++`ifdef MISTER_DE25
++	.M68K_DOUT(DOUT_CD),
++`endif
+ 	.nLDS(nLDS), .nUDS(nUDS), .M68K_RW(M68K_RW), .nAS(nAS), .nDTACK(nDTACK_ADJ),
+ 	.nBR(nBR), .nBG(nBG), .nBGACK(nBGACK),
+ 	.SYSTEM_CDx(SYSTEM_CDx),
+@@ -820,10 +1047,16 @@ wire [15:0] sdram_dout;
+ wire [15:0] sdram_din;
+ 
+ // ioctl_download is used to load the system ROM on CD systems, we need it !
++`ifndef MISTER_DE25
+ reg ioctl_en;
++`endif
+ always_ff @(posedge clk_sys) begin
+ 	ioctl_en <= SYSTEM_CDx ? (ioctl_index == INDEX_SPROM) :
++`ifdef MISTER_DE25
++					(ioctl_index != INDEX_LOROM && ioctl_index != INDEX_MEMCP && (ioctl_index < INDEX_VROMS || ioctl_index >= INDEX_CROMS));
++`else
+ 					(ioctl_index != INDEX_LOROM && ioctl_index != INDEX_M1ROM && ioctl_index != INDEX_MEMCP && (ioctl_index < INDEX_VROMS || ioctl_index >= INDEX_CROMS));
++`endif
+ end
+ 
+ wire [26:0] CROM_LOAD_ADDR = ({ioctl_addr[25:0], 1'b0} + {ioctl_index[7:1]-INDEX_CROMS[7:1], 18'h00000, ioctl_index[0], 1'b0});
+@@ -836,19 +1069,42 @@ localparam P1ROM_A_OFFSET = 27'h0200000; // P1+:        $0200000~...
+ localparam P1ROM_B_OFFSET = 27'h0280000; // P1:         $0280000~$02FFFFF (secondary 512KB)
+ localparam P2ROM_OFFSET   = 27'h0300000; // P2+:        $0300000~...
+ 
++`ifdef MISTER_DE25
++localparam M1ROM_OFFSET   = 27'h0100000; // M1 (cartridges): $0100000~$017FFFF, the CD systems' work RAM
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [6:0] CROM_START;
++`endif
+ wire [26:0] ioctl_addr_offset =
+ 	(ioctl_index == INDEX_SPROM)   ?	{SPROM_OFFSET[26:19]  , ioctl_addr[18:0]} : // System ROM: $0000000~$007FFFF
+ 	(ioctl_index == INDEX_SFIXROM) ? {SFIXROM_OFFSET[26:17], ioctl_addr[16:0]} : // SFIX:       $0020000~$003FFFF (in sys ROM)
+ 	(ioctl_index == INDEX_S1ROM)   ?	{S1ROM_OFFSET[26:19]  , ioctl_addr[18:0]} : // S1:         $0080000~$00FFFFF
++`ifdef MISTER_DE25
++	(ioctl_index == INDEX_M1ROM)   ? {M1ROM_OFFSET[26:19]  , ioctl_addr[18:0]} :
++`endif
+ 	(ioctl_index == INDEX_P1ROM_A) ?  P1ROM_A_OFFSET       + ioctl_addr        : // P1+:        $0200000~...
+ 	(ioctl_index == INDEX_P1ROM_B) ? {P1ROM_B_OFFSET[26:19], ioctl_addr[18:0]} : // P1:         $0280000~$02FFFFF (secondary 512KB)
+ 	(ioctl_index == INDEX_P2ROM)   ?  P2ROM_OFFSET         + ioctl_addr        : // P2+:        $0300000~...
+ 	(ioctl_index == INDEX_CROM0)   ? {CROM_START, 20'd0}   + ioctl_addr        : // C:          end of P, consolidated CROM
+ 	(ioctl_index >= INDEX_CROMS)   ? {CROM_START, 20'd0}   + CROM_LOAD_ADDR    : // C*:         end of P
++`ifdef MISTER_DE25
++	27'h0180000; // undefined case: the half of the work RAM area above M1, free on cartridges
++`else
+ 	27'h0100000; // undefined case, use work RAM address to make sure no ROM gets overwritten
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [6:0] CROM_START;
++`endif
+ reg [26:0] P2ROM_MASK, CROM_MASK, V1ROM_MASK, V2ROM_MASK, MROM_MASK;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg         cp_op;
++reg   [7:0] cp_idx;
++reg  [26:0] cp_size;
++reg  [26:0] cp_end;
++`endif
+ always_ff @(posedge clk_sys) begin
+ 	reg old_rst;
+ 	reg old_download;
+@@ -918,7 +1174,9 @@ always_ff @(posedge clk_sys) begin
+ end
+ 
+ reg [26:0] ioctl_addr_r;
++`ifndef MISTER_DE25
+ reg        ioctl_wr_r;
++`endif
+ always @(posedge clk_sys) begin
+ 	ioctl_addr_r <= ioctl_addr_offset;
+ 	ioctl_wr_r <= ioctl_wr;
+@@ -930,12 +1188,28 @@ always @(posedge CLK_96M) begin
+ 	ioctl_wr_rd1 <= ioctl_wr_rd;
+ end
+ 
++`ifndef MISTER_DE25
+ wire SDRAM_WR;
++`endif
+ wire SDRAM_RD;
+ wire SDRAM_RFSH;
+ wire [1:0] SDRAM_BS;
++`ifdef MISTER_DE25
++wire        SDRAM_ONE;
++wire        z_gate, z_req, z_ack;
++wire [18:1] z_addr;
++wire [63:0] z_data;
++`endif
+ wire sdr2_en;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [23:0] P2ROM_ADDR;
++wire nSYSTEM_G;
++wire FIX_EN;
++wire SPR_EN;
++reg RFSH;
++`endif
+ sdram_mux SDRAM_MUX(
+ 	.CLK(CLK_96M),
+ 	.nRESET(nRESET),
+@@ -990,6 +1264,10 @@ sdram_mux SDRAM_MUX(
+ 	.DL_WR(~ioctl_wr_rd1 & ioctl_wr_rd),
+ 
+ 	.REFRESH_EN(RFSH),
++`ifdef MISTER_DE25
++	.SDRAM_ONE(SDRAM_ONE),
++	.Z_GATE(z_gate), .Z_REQ(z_req), .Z_ADDR(z_addr), .Z_ACK(z_ack), .Z_DATA(z_data),
++`endif
+ 
+ 	.SDRAM_ADDR(sdram_addr),
+ 	.SDRAM_DOUT(sdram_dout),
+@@ -1001,13 +1279,65 @@ sdram_mux SDRAM_MUX(
+ 	.SDRAM_READY(sdram_ready)
+ );
+ 
++`ifdef MISTER_DE25
++wire [1:0] sdr_pri_128_64 = 2'b11;           // the board's soldered 128 MB
++`else
+ reg  [1:0] sdr_pri_128_64;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [26:0] sdr_cpaddr;
++`endif
+ wire sdr_pri_cpsel = (~sdr_cpaddr[26] | sdr_pri_128_64[1]) & (~sdr_cpaddr[25] | sdr_pri_128_64[0]);
++`ifndef MISTER_DE25
+ always @(posedge CLK_96M) if (~nRESET) sdr_pri_128_64 <= {~sdram_sz[14] & &sdram_sz[1:0], ~sdram_sz[14] & sdram_sz[1]};
++`endif
+ 
+ wire sdram1_ready, sdram2_ready;
+ wire [15:0] sdram1_dout, sdram2_dout;
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [15:0] sdr_cpdin;
++wire        sdr1_cprd, sdr2_cprd;
++wire        sdr1_cpbusy, sdr2_cpbusy;
++reg         sdr_cpreq;
++sdram ram1(
++	.SDRAM_CLK(SDRAM_CLK),
++	.SDRAM_CKE(SDRAM_CKE),
++	.SDRAM_A(SDRAM_A),
++	.SDRAM_BA(SDRAM_BA),
++	.SDRAM_DQ(SDRAM_DQ),
++	.SDRAM_DQML(SDRAM_DQML),
++	.SDRAM_DQMH(SDRAM_DQMH),
++	.SDRAM_nCS(SDRAM_nCS),
++	.SDRAM_nCAS(SDRAM_nCAS),
++	.SDRAM_nRAS(SDRAM_nRAS),
++	.SDRAM_nWE(SDRAM_nWE),
++
++	.init(~locked),	// Init SDRAM as soon as the PLL is locked
++	.clk(CLK_96M),
++	.clk_ram(CLK_RAM),
++	.addr(sdram_addr[26:1]),
++	.dout(sdram1_dout),
++	.din(sdram_din),
++	.bs(SDRAM_BS),
++	.wr(SDRAM_WR),
++	.rd(SDRAM_RD),
++	.one(SDRAM_ONE),
++	.refresh(SDRAM_RFSH),
++	.ready(sdram1_ready),
++
++	.cpaddr(sdr_cpaddr[26:1]),
++	.cpdin(sdr_cpdin),
++	.cprd(sdr1_cprd),
++	.cpreq(sdr_cpreq),
++	.cpbusy(sdr1_cpbusy),
++
++	.quiesce(clk_quiesce),
++	.parked(sdram_parked)
++);
++`else
+ sdram ram1(
+ 	.SDRAM_CLK(SDRAM_CLK),
+ 	.SDRAM_CKE(SDRAM_CKE),
+@@ -1041,6 +1371,7 @@ sdram ram1(
+ 	.cpreq(sdr_cpreq),
+ 	.cpbusy(sdr1_cpbusy)
+ );
++`endif
+ 
+ `ifdef MISTER_DUAL_SDRAM
+ sdram ram2(
+@@ -1128,10 +1459,21 @@ wire [1:0] IPL_OUT = ~SYSTEM_CDx ? { IPL1,IPL0 } : CD_IPL;
+ 
+ // Because of the SDRAM latency, nDTACK is handled differently for ROM zones
+ // If the address is in a ROM zone, PROM_DATA_READY is used to extend the normal nDTACK output by NEO-C1
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg ddram_dtack;
++`endif
++`ifdef MISTER_DE25
++assign nDTACK_ADJ = ~&{nSROMOE, nROMOE, nPORTOE, ~CD_EXT_RD, ~CD_TR_RD_FIX, ~CD_TR_RD_SPR} ? ~PROM_DATA_READY | nDTACK
++                    : (CD_TR_WR_PCM) ? ~ddram_dtack | nDTACK
++                    : (CD_TR_RD_PCM) ? ~ADPCMA_RD_DTACK | nDTACK
++                    : nDTACK;
++`else
+ wire nDTACK_ADJ = ~&{nSROMOE, nROMOE, nPORTOE, ~CD_EXT_RD, ~CD_TR_RD_FIX, ~CD_TR_RD_SPR} ? ~PROM_DATA_READY | nDTACK
+                     : (CD_TR_WR_PCM) ? ~ddram_dtack | nDTACK
+                     : (CD_TR_RD_PCM) ? ~ADPCMA_RD_DTACK | nDTACK
+                     : nDTACK;
++`endif
+ 
+ cpu_68k M68KCPU(
+ 	.CLK(CLK_48M),
+@@ -1148,7 +1490,11 @@ cpu_68k M68KCPU(
+ 	.SYSTEM_CDx(SYSTEM_CDx)
+ );
+ 
++`ifdef MISTER_DE25
++assign IACK = &{FC2, FC1, FC0};
++`else
+ wire IACK = &{FC2, FC1, FC0};
++`endif
+ 
+ // FX68K doesn't like byte masking with Z's, replace with 0's:
+ assign M68K_DATA_BYTE_MASK = (~|{nLDS, nUDS}) ? M68K_DATA :
+@@ -1156,16 +1502,34 @@ assign M68K_DATA_BYTE_MASK = (~|{nLDS, nUDS}) ? M68K_DATA :
+ 										(~nUDS) ? {M68K_DATA[15:8], 8'h00} :
+ 										16'h0000;
+ 
++`ifdef MISTER_DE25
++// One OR of every driver, each 0 when it does not drive, so an undriven bus reads 0 (de25/NOTES.md, "The 68000 data bus")
++wire [15:8] DOUT_C1;
++wire  [7:0] DOUT_F0;
++wire [15:0] DOUT_TOP;
++assign M68K_DATA = (M68K_RW ? 16'd0 : FX68K_DATAOUT) | DOUT_TOP | DOUT_CD | DOUT_PVC | DOUT_SMA | DOUT_G0 | DOUT_LSPC |
++                   {DOUT_C1, DOUT_F0};
++`else
+ assign M68K_DATA = M68K_RW ? 16'bzzzzzzzz_zzzzzzzz : FX68K_DATAOUT;
++`endif
+ assign FX68K_DATAIN = M68K_RW ? M68K_DATA_BYTE_MASK : 16'h0000;
+ 
++`ifdef MISTER_DE25
++// 0 while the CD's fix RAM is mapped for upload, as every other driver that is off (de25/NOTES.md, "The 68000 data bus")
++assign FIXD = CD_USE_FIX ? 8'd0 : S2H1 ? SROM_DATA[15:8] : SROM_DATA[7:0];
++`else
+ assign FIXD = CD_USE_FIX ? 8'bzzzz_zzzz : S2H1 ? SROM_DATA[15:8] : SROM_DATA[7:0];
++`endif
+ 
+ // Disable ROM read in PORT zone if the game uses a special chip
++`ifndef MISTER_DE25
+ assign M68K_DATA = (nROMOE & nSROMOE & ~CD_TR_RD_SPR & |{nPORTOE, cart_chip, cart_pchip, xram, CD_TR_RD_FIX}) ? 16'bzzzzzzzzzzzzzzzz : PROM_DATA;
++`endif
+ 
+ // Output correct FIX byte
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0] = ~CD_TR_RD_FIX ? 8'bzzzz_zzzz : (M68K_ADDR[4] ? PROM_DATA[15:8] : PROM_DATA[7:0]);
++`endif
+ 
+ // Neo CD 68k work RAM is in SDRAM so we can use this for Z80 RAM instead.
+ assign WRAM_ADDR = SYSTEM_CDx ? SDA[15:1] : M68K_ADDR[15:1];
+@@ -1201,12 +1565,19 @@ dpram #(15) WRAMU(
+ );
+ 
+ wire [23:0] P2ROM_ADDR_PVC, P2ROM_ADDR_SMA;
++`ifdef MISTER_DE25
++assign P2ROM_ADDR = cart_pchip ? (P2ROM_ADDR_PVC | P2ROM_ADDR_SMA) : {P_BANK, M68K_ADDR[19:1], 1'b0};
++`else
+ wire [23:0] P2ROM_ADDR = cart_pchip ? (P2ROM_ADDR_PVC | P2ROM_ADDR_SMA) : {P_BANK, M68K_ADDR[19:1], 1'b0};
++`endif
+ 
+ neo_pvc neo_pvc
+ (
+ 	.nRESET(nRESET),
+ 	.CLK_48M(CLK_48M),
++`ifdef MISTER_DE25
++	.M68K_DOUT(DOUT_PVC),
++`endif
+ 
+ 	.ENABLE(cart_pchip == 2),
+ 
+@@ -1224,6 +1595,9 @@ neo_sma neo_sma
+ (
+ 	.nRESET(nRESET),
+ 	.CLK_48M(CLK_48M),
++`ifdef MISTER_DE25
++	.M68K_DOUT(DOUT_SMA),
++`endif
+ 
+ 	.TYPE(cart_pchip),
+ 
+@@ -1241,6 +1615,11 @@ wire XRAM_CS = ~nPORTADRS && !M68K_ADDR[19:13] && xram;
+ wire [15:0] XRAM_OUT;
+ wire [15:0] xram_buff_dout;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire memcard_wr;
++wire [11:0] memcard_addr;
++`endif
+ dpram #(12) XRAML(
+ 	.clock_a(CLK_48M),
+ 	.address_a(M68K_ADDR[12:1]),
+@@ -1269,24 +1648,50 @@ dpram #(12) XRAMU(
+ 	.q_b(xram_buff_dout[15:8])
+ );
+ 
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0]  = (XRAM_CS & ~nPORTOEL) ? XRAM_OUT[7:0]  : 8'bZ;
+ assign M68K_DATA[15:8] = (XRAM_CS & ~nPORTOEU) ? XRAM_OUT[15:8] : 8'bZ;
++`endif
+ 
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0] = (~nPORTOEL && M68K_ADDR[19] && !M68K_ADDR[18:1] && xram) ? {~joystick_0[8],1'b1,~joystick_0[9],~joystick_0[11],2'b11, ~joystick_1[10],~joystick_0[10]} : 8'bZ;
++`endif
+ 
+ // Work RAM or CD extended RAM read
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0]  = nWRL ? 8'bzzzzzzzz : SYSTEM_CDx ? PROM_DATA[7:0]  : WRAML_OUT;
+ assign M68K_DATA[15:8] = nWRU ? 8'bzzzzzzzz : SYSTEM_CDx ? PROM_DATA[15:8] : WRAMU_OUT;
++`endif
+ 
+ wire save_wr    =  sd_buff_wr & bk_ack;
+ wire sram_wr    = ~bk_lba[7] & save_wr; // 000000~00FFFF
++`ifdef MISTER_DE25
++assign memcard_wr = bk_lba[7] & save_wr;
++`else
+ wire memcard_wr =  bk_lba[7] & save_wr; // 010000-011FFF
++`endif
+ wire [14:0] sram_addr    = {bk_lba[6:0], sd_buff_addr}; //64KB
++`ifdef MISTER_DE25
++assign memcard_addr = {bk_lba[3:0], sd_buff_addr};
++`else
+ wire [11:0] memcard_addr = {bk_lba[3:0], sd_buff_addr}; //8KB
++`endif
+ 
+ // Backup RAM
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire nSRAMWEN_G;
++`endif
++`ifdef MISTER_DE25
++assign nBWL = nSRAMWEL | nSRAMWEN_G;
++`else
+ wire nBWL = nSRAMWEL | nSRAMWEN_G;
++`endif
++`ifdef MISTER_DE25
++assign nBWU = nSRAMWEU | nSRAMWEN_G;
++`else
+ wire nBWU = nSRAMWEU | nSRAMWEN_G;
++`endif
+ 
+ wire [15:0] sram_buff_dout;
+ backup BACKUP
+@@ -1304,8 +1709,10 @@ backup BACKUP
+ );
+ 
+ // Backup RAM is only for MVS
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0] = (nSRAMOEL | ~SYSTEM_MVS) ? 8'bzzzzzzzz : SRAM_OUT[7:0];
+ assign M68K_DATA[15:8] = (nSRAMOEU | ~SYSTEM_MVS) ? 8'bzzzzzzzz : SRAM_OUT[15:8];
++`endif
+ 
+ // Memory card
+ assign {nCD1, nCD2} = {2{status[4] & ~SYSTEM_CDx}};	// Always plugged in CD systems
+@@ -1326,10 +1733,18 @@ memcard MEMCARD(
+ );
+ 
+ // Feed save file writer with backup RAM data or memory card data
++`ifdef MISTER_DE25
++assign bk_dout = ~bk_lba[7] ? sram_buff_dout : xram ? xram_buff_dout : memcard_buff_dout;
++`else
+ wire [15:0] bk_dout = ~bk_lba[7] ? sram_buff_dout : xram ? xram_buff_dout : memcard_buff_dout;
++`endif
+ 
+ assign CROM_ADDR = {C_LATCH_EXT, C_LATCH, 3'b000} & CROM_MASK;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [18:11] MA;
++`endif
+ zmc ZMC(
+ 	.CLK(CLK_48M),
+ 	.nRESET(nRESET),
+@@ -1376,9 +1791,11 @@ zmc2_dot ZMC2DOT(
+ 	.GAD(GAD_SEC), .GBD(GBD_SEC)
+ );	
+ 
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0] = ((cart_chip == 1) & ~nPORTOEL) ?
+ 								{GBD_SEC[1], GBD_SEC[0], GBD_SEC[3], GBD_SEC[2],
+ 								GAD_SEC[1], GAD_SEC[0], GAD_SEC[3], GAD_SEC[2]} : 8'bzzzzzzzz;
++`endif
+ 
+ neo_273 NEO273(
+ 	.CLK(CLK_48M),
+@@ -1413,7 +1830,9 @@ com COM(
+ 	.M68K_DIN(COM_DOUT)
+ );
+ 
++`ifndef MISTER_DE25
+ assign M68K_DATA = (cart_chip == 2) ? COM_DOUT : 16'bzzzzzzzz_zzzzzzzz;
++`endif
+ 
+ syslatch SL(
+ 	.nRESET(nRESET),
+@@ -1424,8 +1843,16 @@ syslatch SL(
+ 	.SHADOW(SHADOW), .nVEC(nVEC), .nCARDWEN(nCARDWEN),	.CARDWENB(CARDWENB), .nREGEN(nREGEN), .nSYSTEM(nSYSTEM), .nSRAMWEN(nSRAMWEN), .PALBNK(PALBNK)
+ );
+ 
++`ifdef MISTER_DE25
++assign nSRAMWEN_G = SYSTEM_MVS ? nSRAMWEN : 1'b1;
++`else
+ wire nSRAMWEN_G = SYSTEM_MVS ? nSRAMWEN : 1'b1;	// nSRAMWEN is only for MVS
++`endif
++`ifdef MISTER_DE25
++assign nSYSTEM_G = SYSTEM_MVS ? nSYSTEM : 1'b1;
++`else
+ wire nSYSTEM_G = SYSTEM_MVS ? nSYSTEM : 1'b1;	// nSYSTEM is only for MVS
++`endif
+ 
+ neo_e0 E0(
+ 	.M68K_ADDR(M68K_ADDR[23:1]),
+@@ -1438,6 +1865,9 @@ neo_e0 E0(
+ 
+ neo_f0 F0(
+ 	.CLK(CLK_48M),
++`ifdef MISTER_DE25
++	.M68K_DOUT(DOUT_F0),
++`endif
+ 	.nRESET(nRESET),
+ 	.nDIPRD0(nDIPRD0), .nDIPRD1(nDIPRD1),
+ 	.nBITW0(nBITW0), .nBITWD0(nBITWD0),
+@@ -1461,8 +1891,13 @@ uPD4990 RTC(
+ 	.TP(RTC_TP)
+ );
+ 
++`ifdef MISTER_DE25
++neo_g0 G0(
++	.M68K_DATA(DOUT_G0),
++`else
+ neo_g0 G0(
+ 	.M68K_DATA(M68K_DATA),
++`endif
+ 	.G0(nCRDC), .G1(nPAL), .DIR(M68K_RW), .WE(nPAL_WE),
+ 	.CDD({8'hFF, CDD}), .PC(PAL_RAM_DATA)
+ );
+@@ -1477,10 +1912,21 @@ wire [11:0] joy_0 = status[43] ? joy_0a : status[44] ? joy_0b : joystick_0;
+ wire [11:0] joy_1 = status[43] ? joy_1a : status[44] ? joy_1b : joystick_1;
+ 
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg       use_sp = 0;
++reg [6:0] sp0 = 0, sp1 = 0;
++wire use_mouse;
++wire [7:0] ms_pos;
++wire [7:0] ms_btn;
++`endif
+ neo_c1 C1(
+ 	.CLK(CLK_48M),
+ 	.M68K_ADDR(M68K_ADDR[21:17]),
+ 	.M68K_DATA(M68K_DATA[15:8]), .A22Z(A22Z), .A23Z(A23Z),
++`ifdef MISTER_DE25
++	.M68K_DOUT(DOUT_C1),
++`endif
+ 	.nLDS(nLDS), .nUDS(nUDS), .RW(M68K_RW), .nAS(nAS),
+ 	.nROMOEL(nROMOEL), .nROMOEU(nROMOEU),
+ 	.nPORTOEL(nPORTOEL), .nPORTOEU(nPORTOEU), .nPORTWEL(nPORTWEL), .nPORTWEU(nPORTWEU),
+@@ -1507,11 +1953,19 @@ neo_c1 C1(
+ 	.SYSTEM_TYPE({SYSTEM_CDx, SYSTEM_MVS})
+ );
+ 
++`ifndef MISTER_DE25
+ reg       use_sp = 0;
++`endif
++`ifndef MISTER_DE25
+ reg [6:0] sp0 = 0, sp1 = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_sp0, old_sp1, old_ms;
++`ifdef MISTER_DE25
++	reg latch_done, ms_filtered;
++`else
+ 	reg latch_done = 0, ms_filtered = 0;
++`endif
+ 
+ 	old_sp0 <= spinner_0[8];
+ 	if(latch_done && (old_sp0 ^ spinner_0[8])) sp0 <= sp0 - spinner_0[6:0];
+@@ -1537,12 +1991,24 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign use_mouse = &status[42:41];
++`else
+ wire       use_mouse = &status[42:41];
++`endif
+ 
+ reg        ms_xy;
+ reg  [7:0] ms_x, ms_y;
++`ifdef MISTER_DE25
++assign ms_pos = ms_xy ? ms_y : ms_x;
++`else
+ wire [7:0] ms_pos = ms_xy ? ms_y : ms_x;
++`endif
++`ifdef MISTER_DE25
++assign ms_btn = {2'b00, ps2_mouse[1:0], 4'b0000};
++`else
+ wire [7:0] ms_btn = {2'b00, ps2_mouse[1:0], 4'b0000};
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg old_ms;
+@@ -1571,15 +2037,27 @@ dpram #(16) LO(
+ 	.data_a(ioctl_dout[7:0]),
+ 	.wren_a(ioctl_download & (ioctl_index == INDEX_LOROM) & ioctl_wr),
+ 	.clock_b(CLK_48M),
++`ifdef MISTER_DE25
++	.address_b(PBUS[15:0]),
++	.data_b(8'd0),
++	.wren_b(1'b0),
++	.q_b(LO_ROM_DATA)
++`else
+ 	.address_b(PBUS[15:0]),
+ 	.q_b(LO_ROM_DATA)
++`endif
+ );
+ 
+ // VCS is normally used as the LO ROM's nOE but the NeoGeo relies on the fact that the LO ROM
+ // will still have its output active for a short moment (~50ns) after nOE goes high
+ // nPBUS_OUT_EN is used internally by LSPC2 but it's broken out here to use the additional
+ // half mclk cycle it provides compared to VCS. This makes sure LO_ROM_DATA is valid when latched.
++`ifdef MISTER_DE25
++wire [23:16] PBUS_HI;
++assign PBUS[23:16] = nPBUS_OUT_EN ? LO_ROM_DATA : PBUS_HI;
++`else
+ assign PBUS[23:16] = nPBUS_OUT_EN ? LO_ROM_DATA : 8'bzzzzzzzz;
++`endif
+ 
+ spram #(11,16) UFV(
+ 	.clock(CLK_48M),
+@@ -1597,7 +2075,9 @@ spram #(15,16) USV(
+ 	.q(SLOW_VRAM_DATA_IN)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [18:11] MA;
++`endif
+ wire [7:0] Z80_RAM_DATA;
+ 
+ // 2KB Z80 work RAM (Cart)
+@@ -1606,6 +2086,11 @@ spram #(11) Z80RAM(.clock(CLK_48M), .address(SDA[10:0]), .data(SDD_OUT), .wren(~
+ // 64KB Z80 work RAM (CD)
+ assign CD_Z80_RAM_OUT = SDA[0] ? WRAMU_OUT : WRAML_OUT;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [7:0] M1_ROM_DATA;
++wire [7:0] YM2610_DOUT;
++`endif
+ assign SDD_IN = (~nSDZ80R)             ? SDD_RD_C1 :
+ 					 (~nSDMRD & SYSTEM_CDx) ? CD_Z80_RAM_OUT :
+ 					 (~nSDMRD & ~nSDROM)    ? M1_ROM_DATA :
+@@ -1616,6 +2101,23 @@ assign SDD_IN = (~nSDZ80R)             ? SDD_RD_C1 :
+ wire Z80_nRESET = SYSTEM_CDx ? nRESET & CD_nRESET_Z80 : nRESET;
+ wire CD_HAS_Z80_BUS = (CD_USE_Z80 & ~(nBUSAK & CD_nRESET_Z80));
+ 
++`ifdef MISTER_DE25
++wire       Z80_nWAIT, Z80_T1;
++m1_rom M1ROM(
++	.clk(CLK_96M),
++	.clk_sys(CLK_48M),
++	.nRESET(nRESET),
++	.enable(~SYSTEM_CDx),
++	.z80_cen(CLK_EN_4M_P),
++	.nMREQ(nMREQ), .t1(Z80_T1), .nSDROM(nSDROM),
++	.rom_rd(~(nSDMRD | nSDROM | SYSTEM_CDx)),
++	.addr({MA & MROM_MASK[18:11], SDA[10:0]}),
++	.dout(M1_ROM_DATA),
++	.nWAIT(Z80_nWAIT),
++	.cen_68k(CLK_EN_68K_P),
++	.z_gate(z_gate), .z_req(z_req), .z_addr(z_addr), .z_ack(z_ack), .z_data(z_data)
++);
++`else
+ wire [7:0] M1_ROM_DATA;
+ reg z80rd_req;
+ wire z80rd_ack;
+@@ -1635,12 +2137,16 @@ always @(posedge DDRAM_CLK) begin
+ end
+ 
+ wire Z80_nWAIT = (z80rd_req == z80rd_ack);
++`endif
+ 
+ cpu_z80 Z80CPU(
+ 	.CLK(CLK_48M),
+ 	.CLK4P_EN(CLK_EN_4M_P),
+ 	.CLK4N_EN(CLK_EN_4M_N),
+ 	.nRESET(Z80_nRESET),
++`ifdef MISTER_DE25
++	.T1(Z80_T1),
++`endif
+ 	.SDA(Z80_SDA), .SDD_IN(SDD_IN), .SDD_OUT(Z80_SDD_OUT),
+ 	.nIORQ(nIORQ),	.nMREQ(Z80_nMREQ), .nRD(Z80_nSDRD), .nWR(Z80_nSDWR),
+ 	.nBUSRQ(~CD_USE_Z80), .nBUSAK(nBUSAK),
+@@ -1651,21 +2157,39 @@ assign { SDA, SDD_OUT } = ~CD_HAS_Z80_BUS ? { Z80_SDA, Z80_SDD_OUT } : DMA_RUNNI
+ assign { nSDRD, nSDWR } = ~CD_HAS_Z80_BUS ? { Z80_nSDRD, Z80_nSDWR } : { ~CD_TR_RD_Z80, ~CD_TR_WR_Z80 };
+ assign { nMREQ }        = ~CD_HAS_Z80_BUS ? { Z80_nMREQ            } : {~(CD_TR_RD_Z80 | CD_TR_WR_Z80)};
+ 
++`ifndef MISTER_DE25
+ assign M68K_DATA[7:0]   = ~(CD_HAS_Z80_BUS & CD_TR_RD_Z80) ? 8'bzzzz_zzzz : SDD_IN;
++`endif
+ 
+ wire [19:0] ADPCMA_ADDR;
+ wire  [4:0] ADPCMA_BANK;
+ wire [23:0] ADPCMB_ADDR;
+ 
+ reg adpcm_wr, adpcm_rd;
++`ifndef MISTER_DE25
+ reg old_download, old_reset, old_CD_TR_WR_PCM;
++`endif
+ wire adpcm_wrack, adpcm_rdack;
+ 
++`ifdef MISTER_DE25
++assign ddr_loading = ioctl_download & (ioctl_index >= INDEX_VROMS) & (ioctl_index < INDEX_CROMS);
++`else
+ wire ddr_loading = ioctl_download & (((ioctl_index >= INDEX_VROMS) & (ioctl_index < INDEX_CROMS)) | (ioctl_index == INDEX_M1ROM));
++`endif
++`ifndef MISTER_DE25
+ reg ddram_wait = 0;
++`endif
++`ifndef MISTER_DE25
+ reg ddram_dtack;
++`endif
+ 
+ // Copied from Genesis_MiSTer/Genesis.sv
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [27:0] ddr_waddr;
++reg [15:0] ddr_wr_din;
++reg ddr_we_byte;
++`endif
+ always @(posedge clk_sys)
+ begin
+ 	
+@@ -1715,8 +2239,14 @@ reg [10:0] ADPCMB_ACK_COUNTER;
+ wire ADPCMA_DATA_READY = ~((ADPCMA_READ_REQ ^ ADPCMA_READ_ACK) & (ADPCMA_ACK_COUNTER == 8'd0));
+ wire ADPCMB_DATA_READY = ~((ADPCMB_READ_REQ ^ ADPCMB_READ_ACK) & (ADPCMB_ACK_COUNTER == 11'd0));
+ 
++`ifdef MISTER_DE25
++wire [5:0] ADPCMA_CH;		// one-hot, steady from one ADPCM-A request to the next
++reg  [2:0] ADPCMA_CH_LATCH;
++`endif
+ reg OLD_CD_TR_RD_PCM;
++`ifndef MISTER_DE25
+ reg ADPCMA_RD_DTACK, ADPCMA_RD_WAIT;
++`endif
+ always @(posedge DDRAM_CLK) begin
+ 	reg [1:0] ADPCMA_OE_SR;
+ 	reg [1:0] ADPCMB_OE_SR;
+@@ -1727,6 +2257,9 @@ always @(posedge DDRAM_CLK) begin
+ 	if (ADPCMA_OE_SR == 2'b10 & ~CD_USE_PCM) begin
+ 		ADPCMA_READ_REQ <= ~ADPCMA_READ_REQ;
+ 		ADPCMA_ADDR_LATCH <= {ADPCMA_BANK, ADPCMA_ADDR} & V1ROM_MASK[24:0];
++`ifdef MISTER_DE25
++		ADPCMA_CH_LATCH <= {ADPCMA_CH[4] | ADPCMA_CH[5], ADPCMA_CH[2] | ADPCMA_CH[3], ADPCMA_CH[1] | ADPCMA_CH[3] | ADPCMA_CH[5]};
++`endif
+ 		// Data is needed on one previous 8MHz clk before next 666KHz clock->(96MHz/666KHz = 144)-12-4=128
+ 		ADPCMA_ACK_COUNTER <= 8'd128;
+ 	end
+@@ -1758,18 +2291,57 @@ always @(posedge DDRAM_CLK) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++
++// every driver of M68K_DATA in this file but the 68000, in the order of the DE10's tri-state assigns
++wire        DRV_PROM = ~(nROMOE & nSROMOE & ~CD_TR_RD_SPR & |{nPORTOE, cart_chip, cart_pchip, xram, CD_TR_RD_FIX});
++wire        DRV_SYNC = ~nPORTOEL && M68K_ADDR[19] && !M68K_ADDR[18:1] && xram;
++wire [15:0] WRAM_RD  = SYSTEM_CDx ? PROM_DATA : {WRAMU_OUT, WRAML_OUT};
++assign DOUT_TOP[7:0] =
++	({8{DRV_PROM}}                        & PROM_DATA[7:0]) |
++	({8{CD_TR_RD_FIX}}                    & (M68K_ADDR[4] ? PROM_DATA[15:8] : PROM_DATA[7:0])) |
++	({8{XRAM_CS & ~nPORTOEL}}             & XRAM_OUT[7:0]) |
++	({8{DRV_SYNC}}                        & {~joystick_0[8],1'b1,~joystick_0[9],~joystick_0[11],2'b11,~joystick_1[10],~joystick_0[10]}) |
++	({8{~nWRL}}                           & WRAM_RD[7:0]) |
++	({8{~nSRAMOEL & SYSTEM_MVS}}          & SRAM_OUT[7:0]) |
++	({8{(cart_chip == 1) & ~nPORTOEL}}    & {GBD_SEC[1:0], GBD_SEC[3:2], GAD_SEC[1:0], GAD_SEC[3:2]}) |
++	({8{cart_chip == 2}}                  & COM_DOUT[7:0]) |
++	({8{CD_HAS_Z80_BUS & CD_TR_RD_Z80}}   & SDD_IN) |
++	({8{CD_TR_RD_PCM}}                    & ADPCMA_DOUT);
++assign DOUT_TOP[15:8] =
++	({8{DRV_PROM}}                        & PROM_DATA[15:8]) |
++	({8{XRAM_CS & ~nPORTOEU}}             & XRAM_OUT[15:8]) |
++	({8{~nWRU}}                           & WRAM_RD[15:8]) |
++	({8{~nSRAMOEU & SYSTEM_MVS}}          & SRAM_OUT[15:8]) |
++	({8{cart_chip == 2}}                  & COM_DOUT[15:8]);
++`else
+ assign M68K_DATA[7:0] = ~CD_TR_RD_PCM ? 8'bzzzz_zzzz : ADPCMA_DOUT;
+ 
+ wire [7:0] ADPCMA_DOUT;
++`endif
+ wire [7:0] ADPCMA_DATA = (CD_USE_PCM || !V1ROM_MASK) ? 8'h80 : ADPCMA_DOUT;
+ 
+ wire [7:0] ADPCMB_DOUT;
+ wire [7:0] ADPCMB_DATA = (!ADPCMB_MASK) ? 8'h80 : ADPCMB_DOUT;
+ 
++`ifndef MISTER_DE25
+ reg [27:0] ddr_waddr;
++`endif
++`ifndef MISTER_DE25
+ reg [15:0] ddr_wr_din;
++`endif
++`ifndef MISTER_DE25
+ reg ddr_we_byte;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [26:0] ddr_cpaddr;
++wire [63:0] ddr_cpdout;
++wire        ddr_cpwr;
++wire        ddr_cpbusy;
++reg         ddr_cpreq;
++`endif
+ ddram DDRAM(
+ 	.*,
+ 	
+@@ -1785,36 +2357,78 @@ ddram DDRAM(
+ 	.dout(ADPCMA_DOUT),
+ 	.rd_req(ADPCMA_READ_REQ),
+ 	.rd_ack(ADPCMA_READ_ACK),
++`ifdef MISTER_DE25
++	.rdch(ADPCMA_CH_LATCH),
++`endif
+ 
+ 	.rdaddr2(ADPCMB_ADDR_LATCH),
+ 	.dout2(ADPCMB_DOUT),
+ 	.rd_req2(ADPCMB_READ_REQ),
+ 	.rd_ack2(ADPCMB_READ_ACK),
+ 
++`ifdef MISTER_DE25
++	// M1 is copied from where Main puts it, 0x3200_0000, everything else from the staging area at 0x3800_0000
++	.cpaddr({1'b0, cp_idx == INDEX_M1ROM ? 27'h2000000 : 27'h0} | {cp_idx != INDEX_M1ROM, ddr_cpaddr}),
++	.quiesce(clk_quiesce),
++	.idle(ddram_idle),
++`else
+ 	.rdaddr3({7'b10_0000_0,MA & MROM_MASK[18:11],SDA[10:0]}),
+ 	.dout3(M1_ROM_DATA),
+ 	.rd_req3(z80rd_req),
+ 	.rd_ack3(z80rd_ack),
+ 
+ 	.cpaddr({1'b1, ddr_cpaddr}),
++`endif
+ 	.cpdout(ddr_cpdout),
+ 	.cpwr(ddr_cpwr),
+ 	.cpreq(ddr_cpreq),
+ 	.cpbusy(ddr_cpbusy)
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [26:0] cur_off;
++`endif
++`ifdef MISTER_DE25
++assign ddr_cpaddr = cur_off;
++`else
+ wire [26:0] ddr_cpaddr = cur_off;
++`endif
++`ifndef MISTER_DE25
+ wire [63:0] ddr_cpdout;
++`endif
++`ifndef MISTER_DE25
+ wire        ddr_cpwr;
++`endif
++`ifndef MISTER_DE25
+ wire        ddr_cpbusy;
++`endif
++`ifndef MISTER_DE25
+ reg         ddr_cpreq;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg  [26:0] cp_addr;
++`endif
++`ifdef MISTER_DE25
++assign sdr_cpaddr = cp_addr + cur_off;
++`else
+ wire [26:0] sdr_cpaddr = cp_addr + cur_off;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sdr_cpdin;
++`endif
++`ifndef MISTER_DE25
+ wire        sdr1_cprd, sdr2_cprd;
++`endif
+ wire        sdr_cprd = sdr1_cprd | sdr2_cprd;
++`ifndef MISTER_DE25
+ wire        sdr1_cpbusy, sdr2_cpbusy;
++`endif
+ wire        sdr_cpbusy = sdr1_cpbusy | sdr2_cpbusy;
++`ifndef MISTER_DE25
+ reg         sdr_cpreq;
++`endif
+ 
+ cpram cpram
+ (
+@@ -1828,19 +2442,34 @@ cpram cpram
+ 	.q(sdr_cpdin)
+ );
+ 
++`ifndef MISTER_DE25
+ reg         cp_op;
++`endif
++`ifndef MISTER_DE25
+ reg   [7:0] cp_idx;
++`endif
++`ifndef MISTER_DE25
+ reg  [26:0] cp_size;
++`endif
++`ifndef MISTER_DE25
+ reg  [26:0] cp_addr;
++`endif
+ reg  [26:0] cp_last;
++`ifndef MISTER_DE25
+ reg  [26:0] cur_off;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [26:0] cp_end;
++`endif
+ 
+ wire [26:0] cp_offset =
+ 	(cp_idx == INDEX_SPROM)   ? SPROM_OFFSET       :
+ 	(cp_idx == INDEX_SFIXROM) ? SFIXROM_OFFSET     :
+ 	(cp_idx == INDEX_S1ROM)   ? S1ROM_OFFSET       :
++`ifdef MISTER_DE25
++	(cp_idx == INDEX_M1ROM)   ? M1ROM_OFFSET       :
++`endif
+ 	(cp_idx == INDEX_P1ROM_A) ? P1ROM_A_OFFSET     :
+ 	(cp_idx == INDEX_P1ROM_B) ? P1ROM_B_OFFSET     :
+ 	(cp_idx == INDEX_P2ROM)   ? P2ROM_OFFSET       :
+@@ -1850,7 +2479,11 @@ wire [26:0] cp_offset =
+ 
+ reg memcp_req = 0;
+ reg memcp_ack = 0;
++`ifdef MISTER_DE25
++assign memcp_wait = (memcp_req != memcp_ack);
++`else
+ wire memcp_wait = (memcp_req != memcp_ack);
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if(ioctl_download && ioctl_index == INDEX_MEMCP) begin
+@@ -1863,7 +2496,12 @@ always @(posedge clk_sys) begin
+ 						cp_addr     <= cp_offset;
+ 						cp_end      <= cp_offset + {ioctl_dout[10:0], cp_size[15:0]};
+ 					end
++`ifdef MISTER_DE25
++				// Main sends no copy flag with a cartridge's M1, only its size
++				6: if((ioctl_dout || (cp_idx == INDEX_M1ROM && ~SYSTEM_CDx)) && cp_op) memcp_req <= ~memcp_req;
++`else
+ 				6: if(ioctl_dout && cp_op) memcp_req <= ~memcp_req;
++`endif
+ 			endcase
+ 
+ 			if(~cp_op) begin
+@@ -1906,7 +2544,9 @@ always @(posedge CLK_96M) begin
+ 	if(~memcp_wait) memcp_state <= 0;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] YM2610_DOUT;
++`endif
+ 
+ reg adpcm_en;
+ reg [7:0] adpcma_d, adpcmb_d;
+@@ -1919,6 +2559,21 @@ always @(posedge CLK_48M) begin
+ 	adpcmb_d <= ADPCMB_DATA;
+ end
+ 
++`ifdef MISTER_DE25
++`ifdef MISTER_LW_WORDS
++// a bench build only (NeoGeo_DE25.qsf): how often and for how many CLK_48M late ADPCM data stopped the YM2610
++reg [31:0] stop_cnt = 0, stop_clk = 0;
++reg        adpcm_en_d = 1;
++always @(posedge CLK_48M) begin
++	adpcm_en_d <= adpcm_en;
++	if (adpcm_en_d & ~adpcm_en) stop_cnt <= stop_cnt + 1'd1;
++	if (~adpcm_en) stop_clk <= stop_clk + 1'd1;
++	if (~nRESET) {stop_cnt, stop_clk} <= 0;
++end
++assign LW_WORDS_ROLE = {32'h0000_DB02, 32'h0000_DB01};
++assign LW_WORDS_RD   = {stop_clk, stop_cnt};
++`endif
++`endif
+ jt10 YM2610(
+ 	.rst(~Z80_nRESET),
+ 	.clk(CLK_48M), .cen((CLK_EN_4M_P | CLK_EN_4M_N) & adpcm_en),
+@@ -1927,18 +2582,37 @@ jt10 YM2610(
+ 	.cs_n(n2610CS), .wr_n(n2610WR),
+ 	.irq_n(Z80_nINT),
+ 	.adpcma_addr(ADPCMA_ADDR), .adpcma_bank(ADPCMA_BANK), .adpcma_roe_n(nSDROE), .adpcma_data(adpcma_d),
++`ifdef MISTER_DE25
++	.adpcma_ch(ADPCMA_CH),
++`endif
+ 	.adpcmb_addr(ADPCMB_ADDR), .adpcmb_roe_n(nSDPOE), .adpcmb_data(SYSTEM_CDx ? 8'h08 : adpcmb_d),	// CD has no ADPCM-B
+ 	.snd_right(snd_right), .snd_left(snd_left), .snd_enable(~{4{dbg_menu}} | ~status[28:25]), .ch_enable(~status[62:57])
+ );
+ 
++`ifdef MISTER_DE25
++assign snd_mix_l = $signed(snd_left) + $signed(CD_AUDIO_L);
++`else
+ wire [16:0] snd_mix_l = $signed(snd_left) + $signed(CD_AUDIO_L);
++`endif
++`ifdef MISTER_DE25
++assign snd_mix_r = $signed(snd_right) + $signed(CD_AUDIO_R);
++`else
+ wire [16:0] snd_mix_r = $signed(snd_right) + $signed(CD_AUDIO_R);
++`endif
+ 
+  
+ // For Neo CD only
+ wire VIDEO_EN = SYSTEM_CDx ? CD_VIDEO_EN : 1'b1;
++`ifdef MISTER_DE25
++assign FIX_EN = SYSTEM_CDx ? CD_FIX_EN : 1'b1;
++`else
+ wire FIX_EN = SYSTEM_CDx ? CD_FIX_EN : 1'b1;
++`endif
++`ifdef MISTER_DE25
++assign SPR_EN = SYSTEM_CDx ? CD_SPR_EN : 1'b1;
++`else
+ wire SPR_EN = SYSTEM_CDx ? CD_SPR_EN : 1'b1;
++`endif
+ wire DOTA_GATED = SPR_EN & DOTA;
+ wire DOTB_GATED = SPR_EN & DOTB;
+ wire HSync; //,VSync;
+@@ -1952,11 +2626,18 @@ lspc2_a2_sync	LSPC(
+ 	.LSPC_8M(), .LSPC_4M(),
+ 	.LSPC_EN_4M_P(CLK_EN_4M_P), .LSPC_EN_4M_N(CLK_EN_4M_N),
+ 	.M68K_ADDR(M68K_ADDR[3:1]), .M68K_DATA(M68K_DATA),
++`ifdef MISTER_DE25
++	.M68K_DOUT(DOUT_LSPC),
++`endif
+ 	.IPL0(IPL0), .IPL1(IPL1),
+ 	.CD_VBLANK_IRQ_EN(CD_VBLANK_IRQ_EN | ~SYSTEM_CDx),
+ 	.CD_TIMER_IRQ_EN(CD_TIMER_IRQ_EN | ~SYSTEM_CDx),
+ 	.LSPOE(nLSPOE), .LSPWE(nLSPWE),
++`ifdef MISTER_DE25
++	.PBUS_OUT(PBUS[15:0]), .PBUS_IO(PBUS[23:16]), .PBUS_HI(PBUS_HI),
++`else
+ 	.PBUS_OUT(PBUS[15:0]), .PBUS_IO(PBUS[23:16]),
++`endif
+ 	.nPBUS_OUT_EN(nPBUS_OUT_EN),
+ 	.DOTA(DOTA_GATED), .DOTB(DOTB_GATED),
+ 	.CA4(CA4), .S2H1(S2H1), .S1H1(S1H1),
+@@ -2033,7 +2714,9 @@ end
+ 
+ //Re-create VSync as original one is barely equals to VBlank
+ reg VSync;
++`ifndef MISTER_DE25
+ reg RFSH;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	reg       old_hs;
+ 	reg       old_vbl;
+@@ -2063,7 +2746,11 @@ end
+ assign VGA_SL = scale ? scale[1:0] - 1'd1 : 2'd0;
+ assign VGA_F1 = 0;
+ 
++`ifdef MISTER_DE25
++assign scale = status[20:18];
++`else
+ wire [2:0] scale = status[20:18];
++`endif
+ 
+ wire [6:0] R6 = {1'b0, PAL_RAM_REG[11:8], PAL_RAM_REG[14], PAL_RAM_REG[11]} - PAL_RAM_REG[15];
+ wire [6:0] G6 = {1'b0, PAL_RAM_REG[7:4],  PAL_RAM_REG[13], PAL_RAM_REG[7] } - PAL_RAM_REG[15];

@@ -1,0 +1,21 @@
+diff --git a/Readme.md b/Readme.md
+index 41e67c4dffe402dc2d539ef0e4afacac51abfdc2..1f59f01730fbe2a70370fd3e65e617caf85b7ec9 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -20,6 +20,16 @@ For full functionality, the core also relies on an **extension module configurat
+ 
+ The third configuration file is a **CRC32-based ROM database** (the *DB MAPPERS*), which maps known ROM checksums to their correct mapper types. This allows the core to automatically select the appropriate ROM mapper for each loaded image.
+ 
++## DE25-Nano
++Status: **ported, not built, not run on a board.** The project is `MSX_DE25`; the DE10-Nano build and its text are unchanged.
++
++- Every machine, cartridge type, sound chip and disk controller of the DE10-Nano build is there, at the same speed. Packs, ROMs and disk images are the same files.
++- Not on this board: the user port (MT32-pi, MIDI adapter), an SD card on the SPI pins, analog video.
++- Waiting for the framework: MIDI through the Linux side, and tape input from the ADC. `.CAS` files are not affected.
++- Open: whether the core fits the chip is an estimate so far; the core elaborates and its simulations pass; the first Quartus Prime Pro build and the SDRAM clock phase on a board are still to be done.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Supported MSX Models
+ **[Supported MSX models](ComputersModel.md)** – 256 machine definitions from 37 manufacturers:
+ 

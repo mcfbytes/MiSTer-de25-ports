@@ -1,0 +1,24 @@
+diff --git a/README.md b/README.md
+index 92e0ec8d0e1ded97b09f2cb6485377afed420a55..a1cd381a0634f989fc3b932bea940e93c23031c8 100644
+--- a/README.md
++++ b/README.md
+@@ -34,6 +34,19 @@ itself a port from DE2: http://www1.cs.columbia.edu/~sedwards/apple2fpga/
+ * Saturn 128k RAM expansion in slot 5 (get the utility disks from here: http://apple2online.com/?page_id=3447 , under "Saturn RAMSoft")
+ * Applied Engineering Phasor (12-voice stereo) / Mockingboard / Echo+ sound card, selectable in slot 4 or slot 5 (dual R6522 VIAs, four AY-3-8913 PSGs, dual SSI-263AP speech sockets at `$Cn40`/`$Cn20` with `$Cn60` dual-write broadcast, and Votrax SC-01A speech compatibility)
+ 
++## DE25-Nano
++
++Status: **ported, built, starts on a board.** It elaborates, and the changed parts match upstream's text in simulation. The project is `Apple-II_DE25`; the core's own sources (`Apple-II.sv`, `rtl/`) read unchanged in the DE10-Nano build.
++`sys/` is the framework's and newer than upstream's, so a DE10-Nano build of this branch also gets its changes to the scaler, the YC output, the I/O board's mode bit and the analog audio pins.
++
++- Everything the DE10-Nano build offers, at the same clock rates, except what the board or the framework does not offer: analog video, direct video, S/PDIF and ALSA.
++- Waiting for the framework, with the core side in place: the Super Serial Card's link to the outside (the card itself is there).
++- Tape loading reads this board's ADC, at up to 3.4 V (`docs/DE25-ADC.md` has the wiring).
++- Floppy disks need a Main that converts images to WOZ for this core, as the DE10-Nano build does.
++- Open: the first Quartus Prime Pro build, and whether the core fits. **Until writes are proven on a board, use copies of your disk images.**
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Keyboard shortcuts
+ 
+ * Win/Cmd Key - Closed Apple

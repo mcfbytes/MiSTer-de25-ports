@@ -1,0 +1,622 @@
+diff --git a/rtl/cartridge.sv b/rtl/cartridge.sv
+index dc45439a5df0e41a7a631f4d5ee589e032d1f7f3..ce17835326312ec0a50a8615643cc67b22d233e1 100644
+--- a/rtl/cartridge.sv
++++ b/rtl/cartridge.sv
+@@ -23,6 +23,11 @@ module cartridge
+ 	input             clk_ram,
+ 	input             reset,
+ 	input             reset_sdram,
++`ifdef MISTER_DE25
++	input             clk_ph,      // the SDRAM chip's clock
++	input             quiesce,     // the region switch: the SDRAM controller parks
++	output            parked,
++`endif
+ 
+ 	output            SDRAM_CLK,
+ 	output            SDRAM_CKE,
+@@ -76,6 +81,22 @@ module cartridge
+ 	output     [23:0] md_addr
+ );
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg        cart_wr_addr0;
++reg        rom_wr = 0;
++wire       rom_wrack;
++reg [26:0] cart_wr_addr;
++reg  [24:1] rom_addr;
++reg         rom_req;
++wire        rom_ack;
++wire [15:0] rom_data;
++reg         rom_rd;
++wire [20:1] rom2_a;
++wire [15:0] rom2_data;
++wire        rom2_req;
++wire        rom2_ack;
++`endif
+ sdram sdram
+ (
+ 	.*,
+@@ -107,12 +128,16 @@ sdram sdram
+ 	.ack2(rom2_ack)
+ );
+ 
++`ifndef MISTER_DE25
+ reg        cart_wr_addr0;
+ reg        rom_wr = 0;
+ wire       rom_wrack;
++`endif
+ reg [24:1] rom_mask;
+ reg [25:1] rom_sz;
++`ifndef MISTER_DE25
+ reg [26:0] cart_wr_addr;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg old_dl, old_reset;
+@@ -152,22 +177,65 @@ end
+ 
+ //--------------------- all carts --------------------------------------
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg         dtack_ext;
++wire svp_cs;
++`endif
+ assign cart_dtack   = svp_cs | dtack_ext;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg data_en;
++`endif
+ assign cart_data_en = cart_oe & (cart_cs | svp_cs | data_en);
+ 
++`ifndef MISTER_DE25
+ reg data_en;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire pier_eeprom_cs;
++wire cart_cs_ext;
++wire sf_cs;
++reg         chk_cs;
++wire ms_ram_cs;
++wire ms_rom_cs;
++wire fm_det_cs;
++`endif
+ always @(posedge clk_ram) data_en <= ms_rom_cs | ms_ram_cs | fm_det_cs | pier_eeprom_cs | cart_cs_ext | sf_cs | chk_cs;
+ 
+ wire rom_data_req = cart_cs | ms_rom_cs | cart_cs_ext;
+ wire sdram_rd     = cart_oe;
+ 
++`ifndef MISTER_DE25
+ reg  [24:1] rom_addr;
+ reg         rom_req;
+ wire        rom_ack;
+ wire [15:0] rom_data;
+ reg         rom_rd;
+ reg         dtack_ext;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire  [7:0] sram_q;
++wire [24:1] md_cart_addr;
++wire [15:0] svp_data;
++wire md_sram_cs;
++wire md_eeprom_cs;
++logic [15:0] md_eeprom_data;
++wire pier_prot_cs;
++reg [15:0] pier_prot_data;
++wire [15:0] pier_eeprom_data;
++wire rom_we;
++wire jcart_cs;
++wire [15:0] sf_data;
++reg  [15:0] chk_data;
++wire [7:0] ms_boot_data;
++wire ms_boot_cs;
++logic [21:0] ms_cart_addr;
++reg [7:0] fm_det_data;
++`endif
+ always @(posedge clk_ram) begin
+ 	reg rd_old, we_old;
+ 	
+@@ -202,11 +270,37 @@ always @(posedge clk_ram) begin
+ 	if(chk_cs)         cart_data <= chk_data;
+ end
+ 
++`ifdef MISTER_DE25
++// driven in an always block: variables (Quartus Prime Pro)
++logic [16:0] sram_addr;
++logic  [7:0] sram_di;
++logic        sram_wren;
++`else
+ wire [16:0] sram_addr;
+ wire  [7:0] sram_di;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] sram_q;
++`endif
++`ifndef MISTER_DE25
+ wire        sram_wren;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [14:0] eeprom_ram_a;
++wire  [7:0] eeprom_ram_d;
++wire        eeprom_ram_we;
++wire  [7:0] m95_di, m95_q;
++wire [11:0] m95_addr;
++wire        m95_rnw;
++wire sf_sram_wr;
++wire [15:0] ms_addr;
++wire ms_ram_p;
++reg       sram00_quirk, fmbusy_quirk, noram_quirk, pier_quirk, svp_quirk, schan_quirk;
++reg [3:0] eeprom_quirk;
++reg [2:0] sf_quirk;
++`endif
+ always_comb begin
+ 	if(cart_ms) begin
+ 		sram_addr = {ms_ram_p & ~ms_addr[14], ms_addr[13:0]};
+@@ -238,11 +332,25 @@ end
+ reg [16:1] ram_rst_a;
+ always @(posedge clk) ram_rst_a <= ram_rst_a + 1'd1;
+ 
++`ifdef MISTER_DE25
++logic [15:0] sram2_addr;
++logic [15:0] sram2_di;
++logic        sram2_wren;
++`else
+ wire [15:0] sram2_addr;
+ wire [15:0] sram2_di;
++`endif
+ wire [15:0] sram2_q;
++`ifndef MISTER_DE25
+ wire        sram2_wren;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [15:0] svp_dram_a;
++wire [15:0] svp_dram_do;
++wire        svp_dram_we;
++`endif
+ always_comb begin
+ 	if(cart_dl) begin
+ 		sram2_addr = ram_rst_a;
+@@ -261,6 +369,24 @@ always_comb begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++wire [15:0] sram_q2;
++assign sram_q = sram_q2[7:0];
++md_a5_lanes #(.AW(16), .WIDE_A(0)) ram
++(
++	.clk(clk),
++	.addr_a(sram_addr),
++	.d_a({2{sram_di}}),
++	.be_a(2'b11),
++	.we_a(sram_wren),
++	.q_a(sram_q2),
++
++	.addr_b(sram2_addr),
++	.d_b(sram2_di),
++	.we_b(sram2_wren),
++	.q_b(sram2_q)
++);
++`else
+ dpram_dif #(17,8,16,16) ram
+ (
+ 	.clock(clk),
+@@ -274,6 +400,7 @@ dpram_dif #(17,8,16,16) ram
+ 	.wren_b(sram2_wren),
+ 	.q_b(sram2_q)
+ );
++`endif
+ 
+ assign save_do     = sram2_q;
+ assign save_change = sram_wren;
+@@ -286,6 +413,10 @@ reg [5:0] md_bank[8] = '{0,1,2,3,4,5,6,7};
+ reg       md_bank_sram = 0;
+ reg       md_bank_use = 0;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg         ep_si, m95_so, ep_sck, ep_hold, ep_cs;
++`endif
+ always @(posedge clk) begin
+ 	if(reset) begin
+ 		md_bank <= '{0,1,2,3,4,5,6,7};
+@@ -306,27 +437,55 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [23:1] realtec_addr;
++reg       realtec_quirk;
++wire svp_dma;
++wire [23:1] sf_rom_addr;
++assign md_cart_addr = realtec_quirk ? realtec_addr       :
++                           sf_quirk      ? sf_rom_addr        :
++                           md_bank_use   ? {md_bank[cart_addr[21:19]], cart_addr[18:1]} :
++                                           cart_addr - svp_dma;
++`else
+ wire [24:1] md_cart_addr = realtec_quirk ? realtec_addr       :
+                            sf_quirk      ? sf_rom_addr        :
+                            md_bank_use   ? {md_bank[cart_addr[21:19]], cart_addr[18:1]} :
+                                            cart_addr - svp_dma;
++`endif
+ 
+ 
+ // SVP
++`ifdef MISTER_DE25
++assign svp_dma = svp_quirk & cart_dma;
++`else
+ wire        svp_dma = svp_quirk & cart_dma;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire        svp_dtack_n;
++assign svp_cs = svp_quirk & ~svp_dtack_n;
++`else
+ wire        svp_cs  = svp_quirk & ~svp_dtack_n;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [20:1] rom2_a;
+ wire [15:0] rom2_data;
+ wire        rom2_req;
+ wire        rom2_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] svp_data;
+ wire        svp_dtack_n;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] svp_dram_a;
+ wire [15:0] svp_dram_do;
+ wire        svp_dram_we;
++`endif
+ 
+ reg svp_ce;
+ always @(posedge clk) svp_ce <= ~reset & ~svp_ce;
+@@ -358,12 +517,28 @@ SVP svp
+ );
+ 
+ // SRAM
++`ifdef MISTER_DE25
++assign md_sram_cs = ~cart_ms && (cart_addr[23:21] == 1) && (md_bank_sram || (cart_addr >= rom_sz && ~&cart_addr[20:19])) && ~noram_quirk;
++`else
+ wire md_sram_cs = ~cart_ms && (cart_addr[23:21] == 1) && (md_bank_sram || (cart_addr >= rom_sz && ~&cart_addr[20:19])) && ~noram_quirk;
++`endif
+ 
+ // EEPROM
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg         eeprom_bank;
++assign md_eeprom_cs = (eeprom_quirk[3:2] == 2'b01) ? (cart_addr[23:19] == 5'b00111) : (eeprom_quirk[2:0] && ((eeprom_bank & ~cart_addr[20]) || !eeprom_quirk[3]) && cart_addr[23:21] == 3'b001);
++`else
+ wire        md_eeprom_cs   = (eeprom_quirk[3:2] == 2'b01) ? (cart_addr[23:19] == 5'b00111) : (eeprom_quirk[2:0] && ((eeprom_bank & ~cart_addr[20]) || !eeprom_quirk[3]) && cart_addr[23:21] == 3'b001);
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] md_eeprom_data;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire eeprom_sda;
++`endif
+ always_comb begin
+ 	md_eeprom_data = 0;
+ 	casex(eeprom_quirk)
+@@ -379,11 +554,15 @@ end
+ reg         eeprom_sdai;
+ wire        eeprom_sdao;
+ reg         eeprom_scl;
++`ifndef MISTER_DE25
+ wire [14:0] eeprom_ram_a;
+ wire  [7:0] eeprom_ram_d;
+ wire        eeprom_ram_we;
++`endif
+ wire  [7:0] eeprom_ram_q;
++`ifndef MISTER_DE25
+ reg         eeprom_bank;
++`endif
+ always @(posedge clk) begin
+ 	if(reset || !eeprom_quirk) begin
+ 		eeprom_bank <= 0;
+@@ -403,7 +582,11 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign eeprom_sda = {eeprom_sdao & eeprom_sdai};
++`else
+ wire eeprom_sda = {eeprom_sdao & eeprom_sdai};
++`endif
+ 
+ //                                        C01     C01     C02     C16      C65       C08      C04
+ wire [12:0] eeprom_mask[8] = '{13'h00, 13'h7f, 13'h7f, 13'hff, 13'h7ff, 13'h1fff, 13'h3ff, 13'h1ff};
+@@ -429,10 +612,12 @@ EPPROM_24CXX e24cxx
+ 
+ 
+ // PIER EEPROM
++`ifndef MISTER_DE25
+ reg         ep_si, m95_so, ep_sck, ep_hold, ep_cs;
+ wire  [7:0] m95_di, m95_q;
+ wire [11:0] m95_addr;
+ wire        m95_rnw;
++`endif
+ 
+ STM95XXX pier_eeprom
+ (
+@@ -450,8 +635,14 @@ STM95XXX pier_eeprom
+ 	.ram_RnW(m95_rnw)
+ );
+ 
++`ifdef MISTER_DE25
++assign pier_prot_cs = pier_quirk && (cart_addr == 'hAF3 || cart_addr == 'hAF4);
++`else
+ wire pier_prot_cs = pier_quirk && (cart_addr == 'hAF3 || cart_addr == 'hAF4);
++`endif
++`ifndef MISTER_DE25
+ reg [15:0] pier_prot_data;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg [3:0] pier_count;
+@@ -470,20 +661,37 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign pier_eeprom_cs = pier_quirk && cart_time && cart_addr[3:1] == 'h5;
++assign pier_eeprom_data = {15'h7FFF, m95_so};
++`else
+ wire pier_eeprom_cs = pier_quirk && cart_time && cart_addr[3:1] == 'h5;
+ wire [15:0] pier_eeprom_data = {15'h7FFF, m95_so};
++`endif
+ 
+ // Sega Channel, 4MB RAM used as ROM
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg rom_prot;
++assign rom_we = (cart_lwr || cart_uwr) && !cart_addr[23:22] && ~rom_prot;
++`else
+ wire rom_we = (cart_lwr || cart_uwr) && !cart_addr[23:22] && ~rom_prot;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg rom_prot;
++`endif
+ always @(posedge clk) begin
+ 	if(reset) rom_prot <= 1;
+ 	else if(schan_quirk && cart_lwr && cart_time && cart_addr[7:1] == 7'b1111000) rom_prot <= cart_data_wr[0];
+ end
+ 
+ //JCART multitap
++`ifdef MISTER_DE25
++assign jcart_cs = ~cart_ms && jcart_en && (cart_addr == 'h1C7FFF || cart_addr == 'h1FFFFF) && cart_addr >= rom_sz;
++`else
+ wire   jcart_cs = ~cart_ms && jcart_en && (cart_addr == 'h1C7FFF || cart_addr == 'h1FFFFF) && cart_addr >= rom_sz;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if(reset) jcart_th <= 1;
+@@ -491,7 +699,11 @@ always @(posedge clk) begin
+ end
+ 
+ // MK3U Trilogy 10MB version (13MB isn't compatible with real HW!)
++`ifdef MISTER_DE25
++assign cart_cs_ext = ~cart_ms && (cart_addr[23:22] && cart_addr[23:20]<'hA) && (cart_addr < rom_sz);
++`else
+ wire cart_cs_ext = ~cart_ms && (cart_addr[23:22] && cart_addr[23:20]<'hA) && (cart_addr < rom_sz);
++`endif
+ 
+ // Realtec
+ reg [21:17] realtec_bank;
+@@ -523,11 +735,27 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign realtec_addr = realtec_boot ? {11'b00000111111,cart_addr[12:1]} : {2'b00,(cart_addr[21:17] & realtec_mask) + realtec_bank,cart_addr[16:1]};
++`else
+ wire [23:1] realtec_addr = realtec_boot ? {11'b00000111111,cart_addr[12:1]} : {2'b00,(cart_addr[21:17] & realtec_mask) + realtec_bank,cart_addr[16:1]};
++`endif
+ 
+ //SF-001,SF-002,SF-004 mappers
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire sf_sram_en;
++assign sf_cs = sf_quirk && (sf_sram_en | cart_time);
++`else
+ wire        sf_cs     = sf_quirk && (sf_sram_en | cart_time);
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [15:0] sf004_do;
++assign sf_data = cart_time ? (sf_quirk[1:0] == 2'd3 ? sf004_do : 16'h0000) : {8'hff,sram_q};
++`else
+ wire [15:0] sf_data   = cart_time ? (sf_quirk[1:0] == 2'd3 ? sf004_do : 16'h0000) : {8'hff,sram_q};
++`endif
+ 
+ reg   [7:0] sf001_bank_reg;
+ reg   [7:0] sf002_bank_reg;
+@@ -573,22 +801,48 @@ wire        sf002_sram_en = (cart_addr[23:18] == 6'b001111);
+ 						
+ wire [23:1] sf004_rom_a   = (cart_addr[23:16] < 8'h14 && sf004_bank_reg[6]) ? {3'b000,sf004_first_page + cart_addr[20:18],cart_addr[17:1]} : {3'b000,sf004_first_page,cart_addr[17:1]};
+ wire        sf004_sram_en = (cart_addr[23:20] == 2 && sf004_sram_reg);
++`ifdef MISTER_DE25
++assign sf004_do = {8'hff,1'b0,sf004_first_page,4'b0000};
++`else
+ wire [15:0] sf004_do      = {8'hff,1'b0,sf004_first_page,4'b0000};
++`endif
+ 
++`ifdef MISTER_DE25
++assign sf_sram_en = sf_quirk[1:0] == 1 ? sf001_sram_en :
++                            sf_quirk[1:0] == 2 ? sf002_sram_en : 
++                                                 sf004_sram_en;
++`else
+ wire        sf_sram_en    = sf_quirk[1:0] == 1 ? sf001_sram_en :
+                             sf_quirk[1:0] == 2 ? sf002_sram_en : 
+                                                  sf004_sram_en;
++`endif
+ 
++`ifdef MISTER_DE25
++assign sf_rom_addr = sf_quirk[1:0] == 1 ? sf001_rom_a : 
++                            sf_quirk[1:0] == 2 ? sf002_rom_a : 
++                                                 sf004_rom_a;
++`else
+ wire [23:1] sf_rom_addr   = sf_quirk[1:0] == 1 ? sf001_rom_a : 
+                             sf_quirk[1:0] == 2 ? sf002_rom_a : 
+                                                  sf004_rom_a;
++`endif
+ 
++`ifdef MISTER_DE25
++assign sf_sram_wr = sf_sram_en & cart_lwr;
++`else
+ wire        sf_sram_wr    = sf_sram_en & cart_lwr;
++`endif
+ 
+ //Simple check
++`ifndef MISTER_DE25
+ reg         chk_cs;
+ reg  [15:0] chk_data;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++reg [3:0] chk_quirk;
++`endif
+ always @(posedge clk) begin
+ 	chk_cs <= 0;
+ 	case(chk_quirk)
+@@ -615,17 +869,27 @@ end
+ 
+ //---------------------- MS cart ---------------------------------------
+ 
++`ifdef MISTER_DE25
++assign ms_addr = cart_addr[16:1];
++`else
+ wire [15:0] ms_addr = cart_addr[16:1];
++`endif
+ wire        mreq_n  = cart_addr[18];
+ wire        iorq_n  = cart_addr[19];
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ms_boot_data;
++`endif
++`ifdef MISTER_DE25
++md_a5_mboot boot_rom(.clk(clk), .addr(ms_addr[13:0]), .q(ms_boot_data));
++`else
+ spram #(14,8,"rtl/mboot.mif") boot_rom
+ (
+ 	.clock(clk),
+ 	.address(ms_addr[13:0]),
+ 	.q(ms_boot_data)
+ );
++`endif
+ 
+ reg boot_en;
+ always @(posedge clk) begin
+@@ -633,10 +897,22 @@ always @(posedge clk) begin
+ 	else if(cart_lwr && ~iorq_n && !ms_addr[7:6] && !ms_addr[0]) boot_en <= 0;
+ end
+ 
++`ifdef MISTER_DE25
++assign ms_boot_cs = !ms_addr[15:14] && boot_en && cart_ms;
++`else
+ wire ms_boot_cs = !ms_addr[15:14] && boot_en && cart_ms;
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [1:0] ms_ram_e;
++reg        ms_ram_c;
++assign ms_ram_cs = cart_ms && ~mreq_n && ms_addr[15] && (ms_ram_e[ms_addr[14]] || ((ms_addr[14:13]==1) && ms_ram_c));
++assign ms_rom_cs = cart_ms && ~mreq_n && ~&ms_addr[15:14];
++`else
+ wire ms_ram_cs = cart_ms && ~mreq_n && ms_addr[15] && (ms_ram_e[ms_addr[14]] || ((ms_addr[14:13]==1) && ms_ram_c));
+ wire ms_rom_cs = cart_ms && ~mreq_n && ~&ms_addr[15:14];
++`endif
+ 
+ reg mapper_codies;
+ reg mapper_msx;
+@@ -652,9 +928,16 @@ end
+ 
+ reg  [7:0] ms_bank[4];
+ reg  [7:0] ms_cfg;
++`ifdef MISTER_DE25
++assign ms_ram_e = ms_cfg[4:3];
++assign ms_ram_p = ms_cfg[2];
++`else
+ wire [1:0] ms_ram_e = ms_cfg[4:3];
+ wire       ms_ram_p = ms_cfg[2];
++`endif
++`ifndef MISTER_DE25
+ reg        ms_ram_c;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg lock_mapper_B, mapper_codies_lock;
+@@ -713,7 +996,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [21:0] ms_cart_addr;
++`endif
+ always_comb begin
+ 	ms_cart_addr = ms_addr;
+ 	
+@@ -768,9 +1053,15 @@ opll fm
+ 	.mixout(fm_audio)
+ );
+ 
++`ifdef MISTER_DE25
++assign fm_det_cs = cart_ms && fm_en && ~iorq_n && ms_addr[7:0] == 8'hF2;
++`else
+ wire fm_det_cs = cart_ms && fm_en && ~iorq_n && ms_addr[7:0] == 8'hF2;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [7:0] fm_det_data;
++`endif
+ always @(posedge clk) begin
+ 	if(fm_reset) fm_det_data <= 8'hFF;
+ 	else if(cart_lwr & fm_det_cs) fm_det_data[2:0] <= cart_data_wr[2:0];
+@@ -778,18 +1069,28 @@ end
+ 
+ //---------------------- Cart detect ---------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg       sram00_quirk, fmbusy_quirk, noram_quirk, pier_quirk, svp_quirk, schan_quirk;
+ reg [3:0] eeprom_quirk;
+ reg       realtec_quirk;
+ reg [2:0] sf_quirk;
+ reg [3:0] chk_quirk;
+-
++`endif
++
++`ifdef MISTER_DE25
++reg [15:0] crc = 0;
++reg [15:0] crc_real = 0;
++reg [31:0] realtec_id = 0;
++reg [31:0] sp = 0;
++`endif
+ always @(posedge clk) begin
+ 	reg [87:0] cart_id;
++`ifndef MISTER_DE25
+ 	reg [15:0] crc = 0;
+ 	reg [15:0] crc_real = 0;
+ 	reg [31:0] realtec_id = 0;
+ 	reg [31:0] sp = 0;
++`endif
+ 	reg old_dl;
+ 	old_dl <= cart_dl;
+ 

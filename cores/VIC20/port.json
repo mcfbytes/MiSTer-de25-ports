@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/VIC20_MiSTer",
+  "commit": "4386b362bf2ee31f5de432dc01f3302aa7fd502e"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "839fe145a75d20422c5d56f30283f124df5d3c65"
+}

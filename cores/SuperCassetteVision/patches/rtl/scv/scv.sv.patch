@@ -1,0 +1,67 @@
+diff --git a/rtl/scv/scv.sv b/rtl/scv/scv.sv
+index bdc634b3ddb33d982d28d691b89c2cd7a46b7e81..e23a74a3d0b120aed624a1794c34eb5e6435d536 100644
+--- a/rtl/scv/scv.sv
++++ b/rtl/scv/scv.sv
+@@ -68,7 +68,9 @@ wire        vbl;
+ wire        de, hs, vs;
+ wire [23:0] rgb;
+ 
++`ifndef MISTER_DE25
+ wire        apu_ncs;
++`endif
+ wire        apu_ack;
+ wire [7:0]  apu_pb_o;
+ 
+@@ -157,6 +159,29 @@ epochtv1 vdc
+    .RGB(rgb)
+    );
+ 
++`ifdef MISTER_DE25
++// One port is used, so one port is built (de25/NOTES.md, "Block RAM").
++scv_a5_vram #(.AW(11), .DW(8)) vrama
++  (
++   .clk(CLK),
++   .en(~nvcs[0]),
++   .we(~nvwe),
++   .a(va),
++   .d(vd_o),
++   .q(vrama_do)
++   );
++
++scv_a5_vram #(.AW(11), .DW(8)) vramb
++  (
++   .clk(CLK),
++   .en(~nvcs[1]),
++   .we(~nvwe),
++   .a(va),
++   .d(vd_o),
++   .q(vramb_do)
++   );
++
++`else
+ dpram #(.DWIDTH(8), .AWIDTH(11)) vrama
+   (
+    .CLK(CLK),
+@@ -195,6 +220,8 @@ dpram #(.DWIDTH(8), .AWIDTH(11)) vramb
+    .DO2()
+    );
+ 
++`endif
++
+ assign vd_i = (~nvcs[0]) ? vrama_do : (~nvcs[1]) ? vramb_do : 8'hxx;
+ assign apu_ack = apu_pb_o[0];
+ 
+@@ -314,7 +341,12 @@ end
+ assign c4cntn = c4cnt + CPU4_MUL;
+ assign acntn = acnt + AUD_MUL;
+ 
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   c4cnt <= cpu4_ce ? (c4cntn - CPU4_DIV) : c4cntn;
+   acnt <= AUD_CE ? (acntn - AUD_DIV) : acntn;
+ 

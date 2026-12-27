@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/skw01.sv b/rtl/msx/msx_slots/mappers/skw01.sv
+index cc819bb24e87e234deb76bbcc4792ecff31d4e3d..09fec1bad8356258d795017d28aad5bb1472b0e2 100644
+--- a/rtl/msx/msx_slots/mappers/skw01.sv
++++ b/rtl/msx/msx_slots/mappers/skw01.sv
+@@ -22,6 +22,9 @@
+ //   7FC8-7FC9  data address, low / high byte; read FFh
+ //   7FCA-7FCB  data: address bit 15 = 0 data ROM, 1 SRAM (2 KB, writable)
+ //   7FCC       printer status: FFh (no printer)
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_skw01 (
+     cpu_bus_if.device_mp     cpu_bus,
+     input  MSX::block_info_t block_info,

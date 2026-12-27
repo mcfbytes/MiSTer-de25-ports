@@ -1,0 +1,40 @@
+diff --git a/rtl/KFPC-XT/HDL/splash_f12_pause.sv b/rtl/KFPC-XT/HDL/splash_f12_pause.sv
+index 9e85f21cd730a849ef1136a1675eb272811ce24e..0fc3d9fbf682455b1acaf81a911fc1f49b3a2389 100644
+--- a/rtl/KFPC-XT/HDL/splash_f12_pause.sv
++++ b/rtl/KFPC-XT/HDL/splash_f12_pause.sv
+@@ -11,11 +11,19 @@
+ 
+ module splash_f12_pause (
+     input  logic        clock,          // splash timebase
++`ifdef MISTER_DE25
++    input  logic       clock_en,      // clock is 28.636 MHz here, one enable in two
++`endif
+     input  logic        splash_active,  // the timed splash owns the screen
+     // {toggle, pressed, extended, code} from hps_io, in another clock domain.
+     input  logic [10:0] ps2_key,
++`ifdef MISTER_DE25
++    output logic        paused = 1'b0
++);
++`else
+     output logic        paused
+ );
++`endif
+ 
+     localparam [7:0] PS2_SET2_F12 = 8'h07;
+ 
+@@ -30,9 +38,15 @@ module splash_f12_pause (
+     wire f12_break = key_event & ~key_sync_1[9] & ~key_sync_1[8] &
+                      (key_sync_1[7:0] == PS2_SET2_F12);
+ 
++`ifndef MISTER_DE25
+     initial paused = 1'b0;
++`endif
+ 
++`ifdef MISTER_DE25
++    always_ff @(posedge clock) if (clock_en) begin
++`else
+     always_ff @(posedge clock) begin
++`endif
+         toggle_sync <= {toggle_sync[1:0], ps2_key[10]};
+         key_sync_0  <= ps2_key[9:0];
+         key_sync_1  <= key_sync_0;

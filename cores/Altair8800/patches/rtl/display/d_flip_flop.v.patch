@@ -1,0 +1,39 @@
+diff --git a/rtl/display/d_flip_flop.v b/rtl/display/d_flip_flop.v
+index 8cf13b3683b113b2fc1df5ee5803b847f575869f..aa127484b592f67cdcd7e91df1d54c87bd36618b 100644
+--- a/rtl/display/d_flip_flop.v
++++ b/rtl/display/d_flip_flop.v
+@@ -1,4 +1,13 @@
+ // D flip-flop
++`ifdef MISTER_DE25
++// the parameter above its first use; a shift register's stages take each other's old value
++module d_flip_flop #(parameter DATA_WIDTH = 1) (
++  input clk,
++  input reset,
++  input [DATA_WIDTH-1:0] d,
++  output reg [DATA_WIDTH-1:0] q);
++
++`else
+ module d_flip_flop (
+   input clk, 
+   input reset,
+@@ -8,12 +17,19 @@ module d_flip_flop (
+   parameter DATA_WIDTH = 1;
+   
+ 
++`endif
+   always @(posedge clk or posedge reset)
+   begin
+     if (reset) begin
++`ifdef MISTER_DE25
++      q <= 0;
++    end else begin
++      q <= d;
++`else
+       q = 0;
+     end else begin
+       q = d;
++`endif
+     end
+   end
+ endmodule
+\ No newline at end of file

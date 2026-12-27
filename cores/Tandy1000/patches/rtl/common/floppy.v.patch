@@ -1,0 +1,776 @@
+diff --git a/rtl/common/floppy.v b/rtl/common/floppy.v
+index 2d8d08a7b1e7798a9f717d0790d78b15ec5f2036..36e07a68b9478ec25fa7fdec4e217e96788b4f5c 100644
+--- a/rtl/common/floppy.v
++++ b/rtl/common/floppy.v
+@@ -76,7 +76,26 @@ always @(posedge clk) clk_rate <= clock_rate;
+ 
+ //------------------------------------------------------------------------------ media management
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++(* ramstyle = "logic" *) reg [7:0] cylinder[2];
++(* ramstyle = "logic" *) reg [7:0] sector[2];
++(* ramstyle = "logic" *) reg [7:0] eot[2];
++wire [1:0] selected_drive;
++reg [15:0] sd_sector;
++reg  [7:0] fifo_readdata;
++`endif
+ assign mgmt_readdata = (!mgmt_address) ? {selected_drive[0], sd_sector[14:0]} : (&mgmt_address) ? fifo_readdata : 16'd1;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cmd_read_normal_in_progress;
++wire cmd_write_normal_in_progress;
++wire cmd_format_in_progress;
++localparam [3:0] S_SD_READ_WAIT_FOR_DATA        = 5;
++localparam [3:0] S_SD_WRITE_WAIT_FOR_EMPTY_FIFO = 11;
++localparam [3:0] S_SD_FORMAT_WAIT_FOR_FILL      = 13;
++reg [3:0] state;
++`endif
+ assign request = (state == S_SD_READ_WAIT_FOR_DATA || state == S_SD_WRITE_WAIT_FOR_EMPTY_FIFO || state == S_SD_FORMAT_WAIT_FOR_FILL) ?
+ 					{cmd_write_normal_in_progress | cmd_format_in_progress, cmd_read_normal_in_progress} : 2'b00;
+ 
+@@ -107,9 +126,26 @@ wire fifo_write = mgmt_write && &mgmt_address;
+ 
+ //------------------------------------------------------------------------------ io read
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg execute_ndma;
++`endif
+ wire ndma_read  = io_read  && io_address == 3'd5 && execute_ndma && cmd_read_normal_in_progress;
+ wire ndma_write = io_write && io_address == 3'd5 && execute_ndma && (cmd_write_normal_in_progress || cmd_format_in_progress);
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg motor_enable[2];
++reg dma_irq_enable;
++reg enable;
++reg datareg_ready;
++reg transfer_to_cpu;
++reg busy;
++reg change[2];
++reg [3:0] in_seek_mode;
++reg [79:0] reply;
++wire [7:0] fifo_q;
++`endif
+ wire [7:0] io_readdata_prepare =
+     (io_address == 3'd2) ? { 2'b0, motor_enable[1], motor_enable[0], dma_irq_enable, enable, selected_drive } : //digital output register
+     (io_address == 3'd4) ? { datareg_ready, transfer_to_cpu, execute_ndma, busy, in_seek_mode } :  //main status reg
+@@ -129,6 +165,27 @@ wire sw_reset =
+ reg selected_drive_r;
+ always @(posedge clk) selected_drive_r <= selected_drive[0];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [71:0] command;
++wire cmd_recalibrate_start;
++wire cmd_seek_start;
++wire cmd_read_id_start;
++wire cmd_format_track_start;
++wire cmd_read_write_start;
++`endif
++`ifdef MISTER_DE25
++assign selected_drive = {1'b0, rst_n &
++(
++	(io_write && io_address == 3'h2) ? io_writedata[0]  :
++	(cmd_recalibrate_start)          ? io_writedata[0]  :
++	(cmd_seek_start)                 ? command[0]       :
++	(cmd_read_id_start)              ? io_writedata[0]  :
++	(cmd_format_track_start)         ? command[24]      :
++	(cmd_read_write_start)           ? command[48]      :
++	                                   selected_drive_r
++)};
++`else
+ wire [1:0] selected_drive = {1'b0, rst_n &
+ (
+ 	(io_write && io_address == 3'h2) ? io_writedata[0]  :
+@@ -139,8 +196,11 @@ wire [1:0] selected_drive = {1'b0, rst_n &
+ 	(cmd_read_write_start)           ? command[48]      :
+ 	                                   selected_drive_r
+ )};
++`endif
+ 
++`ifndef MISTER_DE25
+ reg motor_enable[2];
++`endif
+ reg old_motor_enable[2];
+ always @(posedge clk) begin
+ 	if(~rst_n)                              motor_enable[0] <= 1'b0;
+@@ -154,13 +214,17 @@ always @(posedge clk) begin
+ 	                                        old_motor_enable[1] <= motor_enable[1];
+ end
+ 
++`ifndef MISTER_DE25
+ reg dma_irq_enable;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                              dma_irq_enable <= 1'b1;
+ 	else if(io_write && io_address == 3'h2) dma_irq_enable <= io_writedata[3];
+ end
+ 
++`ifndef MISTER_DE25
+ reg enable;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                              enable <= 1'b1;
+ 	else if(io_write && io_address == 3'h2) enable <= io_writedata[2];
+@@ -173,7 +237,22 @@ always @(posedge clk) begin
+ 	else if(io_write && io_address == 3'h7) data_rate <= io_writedata[1:0];
+ end
+ 
++`ifndef MISTER_DE25
+ reg datareg_ready;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire enter_result_phase;
++wire cmd_read_write_ok_at_start;
++wire cmd_read_id_ok_at_start;
++wire cmd_format_ok_at_start;
++reg [2:0] format_data_count;
++localparam [3:0] S_WAIT_FOR_EMPTY_READ_FIFO     = 6;
++localparam [3:0] S_WAIT_FOR_FULL_WRITE_FIFO     = 10;
++localparam [3:0] S_WAIT_FOR_FORMAT_INPUT        = 12;
++wire       fifo_empty;
++wire fifo_full;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                                       datareg_ready <= 1'b1;
+ 
+@@ -193,7 +272,13 @@ always @(posedge clk) begin
+ 	else if(enter_result_phase)                                                 datareg_ready <= 1'b1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg execute_ndma;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg ndma;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                  execute_ndma <= 1'b0;
+ 	else if(cmd_read_write_ok_at_start && ndma) execute_ndma <= 1'b1;
+@@ -223,7 +308,14 @@ always @(posedge clk) begin
+ 	else if(state == S_WAIT_FOR_FORMAT_INPUT && format_data_count < 3'd4 && &ndma_irq_to) ndma_irq <= 1'b1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg transfer_to_cpu;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire command_first;
++reg [3:0] reply_left;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                        transfer_to_cpu <= 1'b0;
+ 	else if(command_first && ~enter_result_phase)                transfer_to_cpu <= 1'b0;
+@@ -232,7 +324,15 @@ always @(posedge clk) begin
+ 	else if(io_read && io_address == 3'd5 && reply_left == 4'd1) transfer_to_cpu <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg busy;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cmd_specify_start;
++wire cmd_perpendicular_mode_start;
++wire cmd_configure_mode_start;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                        busy <= 1'b0;
+ 	else if(command_first)                                       busy <= 1'b1;
+@@ -245,7 +345,13 @@ always @(posedge clk) begin
+ 	else if(io_read && io_address == 3'd5 && reply_left == 4'd1) busy <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg change[2];
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire reset_changeline;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                                          change[0] <= 1'b1;
+ 	else if(~media_present[0])                                          change[0] <= 1'b1;
+@@ -258,7 +364,9 @@ always @(posedge clk) begin
+ 	else if(reset_changeline &&  selected_drive[0] && media_present[1]) change[1] <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [3:0] in_seek_mode;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)          in_seek_mode <= 4'b0000;
+ 	else if(cmd_recalibrate_start) in_seek_mode <= 4'b0001 << io_writedata[0];
+@@ -267,10 +375,21 @@ end
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [3:0] command_left;
++localparam [3:0] S_IDLE                         = 0;
++`endif
++`ifdef MISTER_DE25
++assign command_first = io_write && io_address == 3'h5 && state == S_IDLE && !command_left && ~busy;
++`else
+ wire command_first = io_write && io_address == 3'h5 && state == S_IDLE && !command_left && ~busy;
++`endif
+ wire command_next  = io_write && io_address == 3'h5 && state == S_IDLE &&  command_left;
+ 
++`ifndef MISTER_DE25
+ reg [71:0] command;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)             command <= 72'd0;
+ 	else if(command_first) command <= io_writedata;
+@@ -296,7 +415,9 @@ always @(posedge clk) begin
+ 	else if(command_first && command_at_first) command_size <= command_at_first;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [3:0] command_left;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                 command_left <= 4'd0;
+ 	else if(command_first && command_at_first) command_left <= command_at_first;
+@@ -319,17 +440,45 @@ wire cmd_version_start                = command_first && io_writedata[4:0] == 5'
+ wire cmd_unlock_start                 = command_first && io_writedata      == 8'h14; //enters result phase
+ wire cmd_lock_start                   = command_first && io_writedata      == 8'h94; //enters result phase
+ 
++`ifdef MISTER_DE25
++assign cmd_specify_start = command_size == 4'd2 && command_next && command_left == 4'd1 && command[12:8]  == 5'h03;
++`else
+ wire cmd_specify_start      = command_size == 4'd2 && command_next && command_left == 4'd1 && command[12:8]  == 5'h03; //immediate finish
++`endif
+ wire cmd_get_status_start   = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h04; //enters result phase
++`ifdef MISTER_DE25
++assign cmd_recalibrate_start = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h07;
++`else
+ wire cmd_recalibrate_start  = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h07; //interrupt after delay
++`endif
++`ifdef MISTER_DE25
++assign cmd_seek_start = command_size == 4'd2 && command_next && command_left == 4'd1 && command[12:8]  == 5'h0F;
++`else
+ wire cmd_seek_start         = command_size == 4'd2 && command_next && command_left == 4'd1 && command[12:8]  == 5'h0F; //interrupt after delay
++`endif
++`ifdef MISTER_DE25
++assign cmd_read_id_start = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h0A;
++`else
+ wire cmd_read_id_start      = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h0A; //enters result phase
++`endif
++`ifdef MISTER_DE25
++assign cmd_format_track_start = command_size == 4'd5 && command_next && command_left == 4'd1 && command[36:32] == 5'h0D;
++`else
+ wire cmd_format_track_start = command_size == 4'd5 && command_next && command_left == 4'd1 && command[36:32] == 5'h0D; //enters result pahse
++`endif
+ wire cmd_write_normal_start = command_size == 4'd8 && command_next && command_left == 4'd1 && command[60:56] == 5'h05; //enters result phase
+ wire cmd_read_normal_start  = command_size == 4'd8 && command_next && command_left == 4'd1 && command[60:56] == 5'h06; //enters result phase
+ 
++`ifdef MISTER_DE25
++assign cmd_perpendicular_mode_start = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h12;
++`else
+ wire cmd_perpendicular_mode_start = command_size == 4'd1 && command_next && command_left == 4'd1 && command[4:0]   == 5'h12; //immediate finish
++`endif
++`ifdef MISTER_DE25
++assign cmd_configure_mode_start = command_size == 4'd3 && command_next && command_left == 4'd1 && command[20:16] == 5'h13;
++`else
+ wire cmd_configure_mode_start     = command_size == 4'd3 && command_next && command_left == 4'd1 && command[20:16] == 5'h13; //immediate finish
++`endif
+ 
+ wire cmd_invalid_start = command_first &&
+ 	io_writedata[4:0] != 5'h03 &&
+@@ -347,14 +496,51 @@ wire cmd_invalid_start = command_first &&
+ 	io_writedata[4:0] != 5'h13 &&
+ 	io_writedata[4:0] != 5'h14;
+ 
++`ifdef MISTER_DE25
++assign cmd_read_write_start = cmd_read_normal_start || cmd_write_normal_start;
++`else
+ wire cmd_read_write_start = cmd_read_normal_start || cmd_write_normal_start;
++`endif
+ 
++`ifdef MISTER_DE25
++assign cmd_read_normal_in_progress = pending_command[4:0] == 5'h06;
++`else
+ wire cmd_read_normal_in_progress  = pending_command[4:0] == 5'h06;
++`endif
++`ifdef MISTER_DE25
++assign cmd_write_normal_in_progress = pending_command[4:0] == 5'h05;
++`else
+ wire cmd_write_normal_in_progress = pending_command[4:0] == 5'h05;
++`endif
++`ifdef MISTER_DE25
++assign cmd_format_in_progress = pending_command[4:0] == 5'h0D;
++`else
+ wire cmd_format_in_progress       = pending_command[4:0] == 5'h0D;
++`endif
+ wire cmd_recalibrate_in_progress  = pending_command[4:0] == 5'h07;
+ wire cmd_read_id_in_progress      = pending_command[4:0] == 5'h0A;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cmd_read_write_incorrect_head_at_start;
++wire cmd_read_write_incorrect_sector_at_start;
++wire cmd_write_and_writeprotected_at_start;
++wire cmd_read_write_finish;
++wire cmd_read_id_finished;
++wire cmd_format_writeprotected_at_start;
++wire cmd_format_in_input_finish;
++wire cmd_format_finish;
++localparam [3:0] S_CHECK_TC                     = 8;
++`endif
++`ifdef MISTER_DE25
++assign enter_result_phase = cmd_invalid_start || cmd_sense_interrupt_status_start || cmd_dump_registers_start || cmd_version_start || cmd_unlock_start || cmd_lock_start ||
++	(cmd_read_write_start && (cmd_read_write_incorrect_head_at_start || cmd_read_write_incorrect_sector_at_start || cmd_write_and_writeprotected_at_start)) ||
++	(state == S_CHECK_TC && (cmd_read_write_finish || cmd_format_finish)) ||
++	(cmd_format_track_start && cmd_format_writeprotected_at_start) ||
++	(state == S_WAIT_FOR_FORMAT_INPUT && cmd_format_in_input_finish) ||
++	cmd_get_status_start ||
++	cmd_read_id_finished;
++`else
+ wire enter_result_phase =
+ 	cmd_invalid_start || cmd_sense_interrupt_status_start || cmd_dump_registers_start || cmd_version_start || cmd_unlock_start || cmd_lock_start ||
+ 	(cmd_read_write_start && (cmd_read_write_incorrect_head_at_start || cmd_read_write_incorrect_sector_at_start || cmd_write_and_writeprotected_at_start)) ||
+@@ -363,7 +549,12 @@ wire enter_result_phase =
+ 	(state == S_WAIT_FOR_FORMAT_INPUT && cmd_format_in_input_finish) ||
+ 	cmd_get_status_start ||
+ 	cmd_read_id_finished;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire delay_last_cycle;
++`endif
+ wire raise_interrupt = dma_irq_enable && (
+ 	(cmd_read_write_start && (cmd_read_write_incorrect_head_at_start || cmd_read_write_incorrect_sector_at_start)) ||
+ 	(cmd_write_normal_start && cmd_write_and_writeprotected_at_start) ||
+@@ -374,12 +565,25 @@ wire raise_interrupt = dma_irq_enable && (
+ 	cmd_read_id_finished
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++localparam [3:0] S_UPDATE_SECTOR                = 7;
++wire increment_cylinder;
++`endif
++`ifdef MISTER_DE25
++assign reset_changeline = (cmd_read_write_ok_at_start) ||
++	(state == S_UPDATE_SECTOR && increment_cylinder) ||
++	(cmd_recalibrate_start && cylinder[selected_drive[0]] != 8'd0) ||
++	(cmd_seek_start && cylinder[selected_drive[0]] != io_writedata) ||
++	(old_motor_enable[selected_drive[0]] & ~motor_enable[selected_drive[0]]);
++`else
+ wire reset_changeline =
+ 	(cmd_read_write_ok_at_start) ||
+ 	(state == S_UPDATE_SECTOR && increment_cylinder) ||
+ 	(cmd_recalibrate_start && cylinder[selected_drive[0]] != 8'd0) ||
+ 	(cmd_seek_start && cylinder[selected_drive[0]] != io_writedata) ||
+ 	(old_motor_enable[selected_drive[0]] & ~motor_enable[selected_drive[0]]); // on-off-on trick to clear the change status in win98
++`endif
+ 
+ 
+ //------------------------------------------------------------------------------ cmd: read / write
+@@ -390,12 +594,28 @@ wire cmd_read_write_hang_at_start =
+ 	command[23:16] != 8'h02 ||           //invalid sector size
+ 	command[47:40] >= media_cylinders[selected_drive[0]];   //invalid cylinder
+ 
++`ifdef MISTER_DE25
++assign cmd_read_write_incorrect_head_at_start = motor_enable[selected_drive[0]] && (command[50] != command[32] || (command[32] && media_heads[selected_drive[0]] == 2'd1));
++`else
+ wire cmd_read_write_incorrect_head_at_start   = motor_enable[selected_drive[0]] && (command[50] != command[32] || (command[32] && media_heads[selected_drive[0]] == 2'd1));
++`endif
++`ifdef MISTER_DE25
++assign cmd_read_write_incorrect_sector_at_start = ~cmd_read_write_hang_at_start && (command[31:24] > media_sectors_per_track[selected_drive[0]] || command[31:24] > command[15:8]);
++`else
+ wire cmd_read_write_incorrect_sector_at_start = ~cmd_read_write_hang_at_start && (command[31:24] > media_sectors_per_track[selected_drive[0]] || command[31:24] > command[15:8]);
++`endif
++`ifdef MISTER_DE25
++assign cmd_write_and_writeprotected_at_start = ~cmd_read_write_hang_at_start && ~cmd_read_write_incorrect_sector_at_start && cmd_write_normal_start && media_writeprotected[selected_drive[0]];
++`else
+ wire cmd_write_and_writeprotected_at_start    = ~cmd_read_write_hang_at_start && ~cmd_read_write_incorrect_sector_at_start && cmd_write_normal_start && media_writeprotected[selected_drive[0]];
++`endif
+     
++`ifdef MISTER_DE25
++assign cmd_read_write_ok_at_start = cmd_read_write_start && ~cmd_read_write_hang_at_start && ~cmd_read_write_incorrect_head_at_start && ~cmd_read_write_incorrect_sector_at_start && ~cmd_write_and_writeprotected_at_start;
++`else
+ wire cmd_read_write_ok_at_start = 
+ 	cmd_read_write_start && ~cmd_read_write_hang_at_start && ~cmd_read_write_incorrect_head_at_start && ~cmd_read_write_incorrect_sector_at_start && ~cmd_write_and_writeprotected_at_start;
++`endif
+     
+ reg cmd_read_write_multitrack;
+ always @(posedge clk) begin
+@@ -403,11 +623,27 @@ always @(posedge clk) begin
+     else if(cmd_read_write_ok_at_start) cmd_read_write_multitrack <= command[63];
+ end
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg cmd_read_write_was_ndma_terminal;
++reg dma_has_terminated;
++`endif
++`ifdef MISTER_DE25
++assign cmd_read_write_finish = (cmd_read_normal_in_progress || cmd_write_normal_in_progress) &&
++	((~execute_ndma && dma_has_terminated) || (execute_ndma && cmd_read_write_was_ndma_terminal));
++`else
+ wire cmd_read_write_finish =
+ 	(cmd_read_normal_in_progress || cmd_write_normal_in_progress) &&
+ 	((~execute_ndma && dma_has_terminated) || (execute_ndma && cmd_read_write_was_ndma_terminal));
++`endif
+ 
++`ifndef MISTER_DE25
+ reg cmd_read_write_was_ndma_terminal;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg head[2];
++`endif
+ always @(posedge clk) begin
+     if(~rst_n)                                                                                 cmd_read_write_was_ndma_terminal <= 1'd0;
+     else if(state == S_UPDATE_SECTOR && sector[selected_drive[0]] == eot[selected_drive[0]] && 
+@@ -421,8 +657,21 @@ wire cmd_read_id_hang_at_start =
+     ~motor_enable[selected_drive[0]] || //motor off
+     ~media_present[selected_drive[0]];  //no media
+ 
++`ifdef MISTER_DE25
++assign cmd_read_id_ok_at_start = cmd_read_id_start && ~cmd_read_id_hang_at_start;
++`else
+ wire cmd_read_id_ok_at_start = cmd_read_id_start && ~cmd_read_id_hang_at_start;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++localparam [3:0] S_WAIT                         = 9;
++reg [15:0] command_wait_counter;
++`endif
++`ifdef MISTER_DE25
++assign cmd_read_id_finished = state == S_WAIT && !command_wait_counter && cmd_read_id_in_progress;
++`else
+ wire cmd_read_id_finished = state == S_WAIT && !command_wait_counter && cmd_read_id_in_progress;
++`endif
+ 
+ //------------------------------------------------------------------------------ cmd: specify
+     
+@@ -444,7 +693,9 @@ always @(posedge clk) begin
+     else if(cmd_specify_start) specify_hlt <= io_writedata[7:1];
+ end
+ 
++`ifndef MISTER_DE25
+ reg ndma;
++`endif
+ always @(posedge clk) begin
+     if(~rst_n)                 ndma <= 1'b0;
+     else if(cmd_specify_start) ndma <= io_writedata[0];
+@@ -491,6 +742,11 @@ always @(posedge clk) pending_interrupt_last <= pending_interrupt;
+ //------------------------------------------------------------------------------ cmd: recalibrate / seek
+ 
+ reg [7:0] delay_steps;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [3:0] delay_srt;
++reg [27:0] delay_rate;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                        delay_steps <= 8'd0;
+ 	else if(cmd_recalibrate_start)                    delay_steps <= (cylinder[selected_drive[0]] == 8'd0)? 8'd0 : cylinder[selected_drive[0]] - 8'd1;
+@@ -498,7 +754,9 @@ always @(posedge clk) begin
+ 	else if(!delay_rate && !delay_srt && delay_steps) delay_steps <= delay_steps - 8'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [3:0] delay_srt;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                          delay_srt <= 4'd0;
+ 	else if(cmd_recalibrate_start)      delay_srt <= specify_srt;
+@@ -516,7 +774,9 @@ always @(posedge clk) begin
+ 	else if(delay_srt || delay_steps) delay_adder_r <= delay_adder;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [27:0] delay_rate;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                        delay_rate <= 0;
+ 	else if(cmd_recalibrate_start)    delay_rate <= delay_adder;
+@@ -527,7 +787,11 @@ always @(posedge clk) begin
+ 	else if(delay_srt || delay_steps) delay_rate <= delay_adder;
+ end
+ 
++`ifdef MISTER_DE25
++assign delay_last_cycle = !delay_steps && !delay_srt && delay_rate == 16'd1;
++`else
+ wire delay_last_cycle = !delay_steps && !delay_srt && delay_rate == 16'd1;
++`endif
+ 
+ reg [7:0] status_reg0_temp;
+ always @(posedge clk) begin
+@@ -565,15 +829,34 @@ end
+ 
+ //------------------------------------------------------------------------------ cmd: format
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire cmd_format_hang_on_start;
++`endif
++`ifdef MISTER_DE25
++assign cmd_format_writeprotected_at_start = ~cmd_format_hang_on_start && cmd_format_track_start && media_writeprotected[selected_drive[0]];
++`else
+ wire cmd_format_writeprotected_at_start = ~cmd_format_hang_on_start && cmd_format_track_start && media_writeprotected[selected_drive[0]];
++`endif
+     
++`ifdef MISTER_DE25
++assign cmd_format_hang_on_start = ~motor_enable[selected_drive[0]] ||                          
++	~media_present[selected_drive[0]] ||                         
++	command[23:16] != 8'h02 ||                                   
++	command[15:8] != media_sectors_per_track[selected_drive[0]];
++`else
+ wire cmd_format_hang_on_start =
+ 	~motor_enable[selected_drive[0]] ||                          //motor off
+ 	~media_present[selected_drive[0]] ||                         //no media
+ 	command[23:16] != 8'h02 ||                                   //invalid sector size
+ 	command[15:8] != media_sectors_per_track[selected_drive[0]]; //invalid secotr count
++`endif
+ 
++`ifdef MISTER_DE25
++assign cmd_format_ok_at_start = cmd_format_track_start && ~cmd_format_writeprotected_at_start && ~cmd_format_hang_on_start;
++`else
+ wire cmd_format_ok_at_start = cmd_format_track_start && ~cmd_format_writeprotected_at_start && ~cmd_format_hang_on_start;
++`endif
+ 
+ reg [31:0] format_data;
+ always @(posedge clk) begin
+@@ -582,7 +865,9 @@ always @(posedge clk) begin
+ 	else if(dma_ack && format_data_count < 3'd4)    format_data <= { format_data[23:0], dma_readdata };
+ end
+ 
++`ifndef MISTER_DE25
+ reg [2:0] format_data_count;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                                   format_data_count <= 3'd0;
+ 	else if(state != S_WAIT_FOR_FORMAT_INPUT)                    format_data_count <= 3'd0;
+@@ -596,22 +881,39 @@ always @(posedge clk) begin
+ end
+ 
+ reg [7:0] format_sector_count;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [8:0] format_counter;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                                                  format_sector_count <= 8'd0;
+ 	else if(cmd_format_ok_at_start)                                             format_sector_count <= command[15:8];
+ 	else if(state == S_SD_FORMAT_WAIT_FOR_FILL && &format_counter && fifo_read) format_sector_count <= format_sector_count - 8'd1;
+ end
+ 
++`ifdef MISTER_DE25
++assign cmd_format_in_input_finish = ~execute_ndma && dma_has_terminated;
++`else
+ wire cmd_format_in_input_finish = ~execute_ndma && dma_has_terminated;
++`endif
+ 
++`ifdef MISTER_DE25
++assign cmd_format_finish = cmd_format_in_progress && (
++	cmd_format_in_input_finish ||
++	(execute_ndma && !format_sector_count)
++);
++`else
+ wire cmd_format_finish = cmd_format_in_progress && (
+ 	cmd_format_in_input_finish ||
+ 	(execute_ndma && !format_sector_count)
+ );
++`endif
+ 
+ //------------------------------------------------------------------------------ reply
+ 
++`ifndef MISTER_DE25
+ reg [3:0] reply_left;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                                        reply_left <= 4'd0;
+ 	else if(cmd_invalid_start)                                                   reply_left <= 4'd1;
+@@ -630,7 +932,9 @@ always @(posedge clk) begin
+ 	else if(io_read && io_address == 3'h5 && reply_left)                         reply_left <= reply_left - 3'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [79:0] reply;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                                     reply <= 80'd0;
+ 	else if(cmd_invalid_start)                                                reply <= { reply[79:8], 8'h80 };
+@@ -658,7 +962,9 @@ end
+ 
+ //------------------------------------------------------------------------------ state
+ 
++`ifndef MISTER_DE25
+ localparam [3:0] S_IDLE                         = 0;
++`endif
+ 
+ localparam [3:0] S_PREPARE_COUNT                = 1;
+ localparam [3:0] S_COUNT_LOGICAL                = 2;
+@@ -666,20 +972,44 @@ localparam [3:0] S_COUNT_LOGICAL                = 2;
+ localparam [3:0] S_PREPARE                      = 3;
+ 
+ localparam [3:0] S_SD_CONTROL                   = 4;
++`ifndef MISTER_DE25
+ localparam [3:0] S_SD_READ_WAIT_FOR_DATA        = 5;
++`endif
++`ifndef MISTER_DE25
+ localparam [3:0] S_WAIT_FOR_EMPTY_READ_FIFO     = 6;
++`endif
+ 
++`ifndef MISTER_DE25
+ localparam [3:0] S_UPDATE_SECTOR                = 7;
++`endif
++`ifndef MISTER_DE25
+ localparam [3:0] S_CHECK_TC                     = 8;
++`endif
++`ifndef MISTER_DE25
+ localparam [3:0] S_WAIT                         = 9;
++`endif
+ 
++`ifndef MISTER_DE25
+ localparam [3:0] S_WAIT_FOR_FULL_WRITE_FIFO     = 10;
++`endif
++`ifndef MISTER_DE25
+ localparam [3:0] S_SD_WRITE_WAIT_FOR_EMPTY_FIFO = 11;
++`endif
+ 
++`ifndef MISTER_DE25
+ localparam [3:0] S_WAIT_FOR_FORMAT_INPUT        = 12;
++`endif
++`ifndef MISTER_DE25
+ localparam [3:0] S_SD_FORMAT_WAIT_FOR_FILL      = 13;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [3:0] state;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [7:0] mult_b; //cylinder
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                                                    state <= S_IDLE;
+ 
+@@ -728,7 +1058,9 @@ always @(posedge clk) begin
+ 	else if(state == S_CHECK_TC)                                                  state <= S_PREPARE_COUNT;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] command_wait_counter;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                                       command_wait_counter <= 0;
+ 	else if(state != S_WAIT)                         command_wait_counter <= 4000; // was calculated floppy_wait_cycles but was buggy, so use fixed wait time
+@@ -744,7 +1076,9 @@ always @(posedge clk) begin
+ 	else if(state == S_COUNT_LOGICAL) mult_a <= { mult_a[14:0], 1'b0 };
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] mult_b; //cylinder
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                        mult_b <= 8'd0;
+ 	else if(state == S_PREPARE_COUNT) mult_b <= cylinder[selected_drive[0]];
+@@ -761,9 +1095,15 @@ end
+ //------------------------------------------------------------------------------ location
+ 
+ wire increment_only_sector = sector[selected_drive[0]] < eot[selected_drive[0]] && sector[selected_drive[0]] < media_sectors_per_track[selected_drive[0]];
++`ifdef MISTER_DE25
++assign increment_cylinder = ~increment_only_sector && (~cmd_read_write_multitrack || head[selected_drive[0]] == 1'b1);
++`else
+ wire increment_cylinder    = ~increment_only_sector && (~cmd_read_write_multitrack || head[selected_drive[0]] == 1'b1);
++`endif
+ 
++`ifndef MISTER_DE25
+ (* ramstyle = "logic" *) reg [7:0] cylinder[2];
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                                                                                begin cylinder[0] <= 8'd0; cylinder[1] <= 8'd0; end
+ 	else if(cmd_read_write_start && (cmd_read_write_incorrect_sector_at_start || cmd_write_and_writeprotected_at_start)) cylinder[selected_drive[0]] <= command[47:40];
+@@ -774,7 +1114,9 @@ always @(posedge clk) begin
+ 	else if(state == S_WAIT_FOR_FORMAT_INPUT && format_data_count == 3'd4)                                               cylinder[selected_drive[0]] <= format_data[31:24];
+ end
+ 
++`ifndef MISTER_DE25
+ reg head[2];
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                                                                                begin head[0] <= 1'd0; head[1] <= 1'd0; end
+ 	else if(cmd_read_write_start && (cmd_read_write_incorrect_sector_at_start || cmd_write_and_writeprotected_at_start)) head[selected_drive[0]] <= command[32];
+@@ -787,7 +1129,9 @@ always @(posedge clk) begin
+ 	else if(state == S_UPDATE_SECTOR && ~increment_only_sector && cmd_read_write_multitrack)                             head[selected_drive[0]] <= ~head[selected_drive[0]];
+ end
+ 
++`ifndef MISTER_DE25
+ (* ramstyle = "logic" *) reg [7:0] sector[2];
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                                                                                                begin sector[0] <= 8'd1; sector[1] <= 8'd1; end
+ 	else if(cmd_read_write_start && (cmd_read_write_incorrect_sector_at_start || cmd_write_and_writeprotected_at_start)) sector[selected_drive[0]] <= command[31:24];
+@@ -797,7 +1141,9 @@ always @(posedge clk) begin
+ 	else if(state == S_WAIT_FOR_FORMAT_INPUT && format_data_count == 3'd4)                                               sector[selected_drive[0]] <= format_data[15:8];
+ end
+ 
++`ifndef MISTER_DE25
+ (* ramstyle = "logic" *) reg [7:0] eot[2];
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n | sw_reset)                begin eot[0] <= 8'd0; eot[1] <= 8'd0; end
+ 	else if(cmd_read_write_ok_at_start)  eot[selected_drive[0]] <= (command[15:8] == 8'd0)? media_sectors_per_track[selected_drive[0]] : command[15:8];
+@@ -805,13 +1151,17 @@ end
+ 
+ //------------------------------------------------------------------------------ sd
+ 
++`ifndef MISTER_DE25
+ reg [8:0] format_counter;
++`endif
+ always @(posedge clk) begin
+ 	if(state == S_IDLE) format_counter <= 9'd0;
+ 	else if(fifo_read)  format_counter <= format_counter + 9'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] sd_sector;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                  sd_sector <= 16'd0;
+ 	else if(state == S_PREPARE) sd_sector <= (logical_sector >= media_sector_count[selected_drive[0]])? media_sector_count[selected_drive[0]] - 1'd1 : logical_sector;
+@@ -827,7 +1177,9 @@ assign dma_req = ~execute_ndma   && ~dma_has_terminated && dma_irq_enable && ~dm
+ 	(cmd_format_in_progress       && format_data_count < 3'd4 && state == S_WAIT_FOR_FORMAT_INPUT)
+ );
+ 
++`ifndef MISTER_DE25
+ reg dma_has_terminated;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)               dma_has_terminated <= 1'd0;
+ 	else if(state == S_IDLE) dma_has_terminated <= 1'd0;
+@@ -837,11 +1189,21 @@ end
+ //------------------------------------------------------------------------------ fifo
+ 
+ wire [9:0] fifo_count;
++`ifndef MISTER_DE25
+ wire       fifo_empty;
++`endif
++`ifdef MISTER_DE25
++assign fifo_full = fifo_count[9];
++`else
+ wire       fifo_full = fifo_count[9];
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] fifo_q;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] fifo_readdata;
++`endif
+ always @(posedge clk) begin
+ 	if(~rst_n)                      fifo_readdata <= 8'b0;
+ 	else if(cmd_format_in_progress) fifo_readdata <= format_filler_byte;

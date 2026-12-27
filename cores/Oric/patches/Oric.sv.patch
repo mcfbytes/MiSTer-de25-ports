@@ -1,0 +1,521 @@
+diff --git a/Oric.sv b/Oric.sv
+index 2ee2a5b6bd010ec8382e815d57d26c76fb88f4b1..d67455f9855a713d39efcf1b6f0901474254b22e 100644
+--- a/Oric.sv
++++ b/Oric.sv
+@@ -24,10 +24,101 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared above their first use: Quartus Prime Pro makes an undriven 1-bit net of a name it has not seen yet (16788).
++wire         clk_sys;
++wire   [1:0] buttons;
++wire [127:0] status;
++wire         ioctl_download;
++reg    [3:0] img_wp;
++wire         led_disk;
++wire         fdd_busy;
++wire   [1:0] rom_sel;
++reg          fdd_ready = 0;
++reg          bios_loaded = 1'b0;
++wire  [13:0] bios_addr;
++wire   [7:0] bios_din;
++wire         cload_patch_active;
++wire   [7:0] cload_patch_data;
++wire         cas_relay;
++reg          tape_loaded = 1'b0;
++reg          sna_loaded = 1'b0;
++wire         tape_adc, tape_adc_act;
++wire        tap_active;
++wire [15:0] tap_ram_addr;
++wire  [7:0] tap_ram_data;
++wire        tap_ram_we;
++wire [17:0] tap_cache_addr;
++wire        c000_we;
++wire  [7:0] c000_data;
++wire        named_cload_we;
++wire        tap_sync_request;
++reg         led_user_pokeable = 1'b0;
++wire [15:0] snap_ram_addr;
++wire  [7:0] snap_ram_data;
++wire        snap_ram_we;
++wire [63:0] cpu_regs_set;
++wire        cpu_regs_set_we;
++wire        via_snap_we;
++wire  [3:0] via_snap_addr;
++wire  [7:0] via_snap_data;
++wire        via_snap_t1c_we;
++wire [15:0] via_snap_t1c_data;
++wire        via_snap_t2c_we;
++wire [15:0] via_snap_t2c_data;
++wire        via_snap_t_active_we;
++wire        via_snap_t1_active;
++wire        via_snap_t2_active;
++wire        via_snap_ifr_we;
++wire  [6:0] via_snap_ifr_data;
++wire        ay_snap_we;
++wire  [3:0] ay_snap_addr;
++wire  [7:0] ay_snap_data;
++wire        ay_snap_creg_we;
++wire  [3:0] ay_snap_creg;
++wire        ula_snap_mode_we;
++wire  [2:0] ula_snap_mode;
++wire         ss_save_key, ss_load_key;
++wire   [1:0] ss_slot;
++wire         ss_save_halt, ss_save_halted;
++wire  [63:0] cpu_regs_q;
++wire [136:0] via_snap_q;
++wire   [3:0] ay_snap_rd_addr;
++wire   [7:0] ay_snap_rd_q;
++wire   [3:0] ay_snap_creg_q;
++wire   [3:0] ay_snap_env_q;
++wire   [2:0] ula_snap_mode_q;
++wire         ss_save_active;
++wire  [15:0] ss_save_ram_addr;
++wire         ss_load_active;
++wire  [17:0] ss_fc_addr;
++wire   [7:0] ss_fc_data;
++wire         ss_fc_we;
++wire  [17:0] ss_snap_end_set;
++wire         ss_snap_end_we;
++wire         ss_loader_start;
++wire  [27:1] ss_ddr_addr;
++wire  [63:0] ss_ddr_din, ss_ddr_dout;
++wire         ss_ddr_req, ss_ddr_rnw, ss_ddr_ready;
++wire   [7:0] ss_ddr_be;
++wire   [7:0] ss_info;
++wire         ss_info_req;
++wire         ss_ula_mode_we;
++wire   [2:0] ss_ula_mode;
++
++`endif
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = '1;
++// The SDRAM is not used: clock stopped, no command. The shell inverts SDRAM_nCS for the second chip, so it must have a level.
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_CLK, SDRAM_CKE, SDRAM_A, SDRAM_BA} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ // DDRAM is used as the MiSTer Main savestate buffer (see snap_ss below)
+ assign DDRAM_CLK = clk_sys;
+ 
+@@ -60,7 +151,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Oric;", `SYS_LW_CAPS "SS3E000000:200000;",
++`else
+ 	"Oric;SS3E000000:200000;",
++`endif
+ 	"FS1,TAP,Load TAP file;",
+ 	"FS4,SNA,Load Snapshot;",
+ 	"h0T[53],Rewind Tape;",
+@@ -86,7 +181,13 @@ localparam CONF_STR = {
+ 	"P1FC2,ROM,Load Alternative Bios;",
+ 	"P1-;",
+ 	"P1O[51:50],Tape Audio,Mute,Low,High;",
++`ifdef MISTER_DE25
++`ifdef ORIC_TAPE_ADC
+ 	"P1O[52],Tape Input,File,ADC;",
++`endif
++`else
++	"P1O[52],Tape Input,File,ADC;",
++`endif
+ 	"P1O[59:58],Tape Load,Fast,Ultra,Off;",
+ 	"P1O[57],Autoload TAP,On,Off;",
+ 	"P1O[60],Named CLOAD Rewind,On,Off;",
+@@ -118,7 +219,15 @@ localparam CONF_STR = {
+ };
+ 
+ wire [1:0] tapeVolume  = status[51:50];
++`ifdef MISTER_DE25
++`ifdef ORIC_TAPE_ADC
++wire       tapeUseADC = status[52];
++`else
++wire       tapeUseADC = 1'b0;  // the file: the framework does not read this board's ADC yet (de25/NOTES.md, "Tape input")
++`endif
++`else
+ wire       tapeUseADC = status[52];
++`endif
+ wire       tapeRewind = status[53];
+ wire [1:0] joystick_adapter = status[55:54];
+ wire       tap_autorun_en   = ~status[57];  // menu shows On (default) / Off
+@@ -131,8 +240,25 @@ wire       named_cload_rewind_en = ~status[60]; // menu shows On (default) / Off
+ ///////////////////////////////////////////////////
+ 
+ wire locked;
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ 
++`ifdef MISTER_DE25
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_sys),
++	.outclk_1(CLK_VIDEO),
++	.locked(locked)
++);
++
++// The lock and the shell's RESET take effect at once and end in step with clk_sys (de25/NOTES.md, "Resets").
++wire unlocked, reset_sys;
++de25_rst_sync lock_sync(.clk(clk_sys), .src(~locked), .q(unlocked));
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET | ~locked), .q(reset_sys));
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -142,11 +268,16 @@ pll pll
+ 	.outclk_2(),
+ 	.locked(locked)
+ );
++`endif
+ 
+ reg        reset = 0;
+ reg [16:0] clr_addr = 0;
+ wire       tap_autorun_reset_req;
++`ifdef MISTER_DE25
++wire       manual_reset_req = reset_sys | status[0] | buttons[1];
++`else
+ wire       manual_reset_req = RESET | status[0] | buttons[1];
++`endif
+ always @(posedge clk_sys) begin
+ 
+ 	if(~&clr_addr) clr_addr <= clr_addr + 1'd1;
+@@ -159,6 +290,7 @@ always @(posedge clk_sys) begin
+ 	
+ end
+ 
++`ifndef MISTER_DE25
+ wire tape_clk;
+ always @(posedge clk_sys) begin
+ 	if (reset)
+@@ -166,6 +298,7 @@ always @(posedge clk_sys) begin
+ 	else
+     	tape_clk <= ~tape_clk;	
+ end
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
+@@ -173,9 +306,13 @@ wire  [10:0] ps2_key;
+ 
+ wire  [15:0] joystick_0;
+ wire  [15:0] joystick_1;
++`ifndef MISTER_DE25
+ wire   [1:0] buttons;
++`endif
+ wire         forced_scandoubler;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire         freeze_sync;
+ 
+ wire  [31:0] sd_lba[4];
+@@ -194,15 +331,19 @@ wire         img_readonly;
+ wire         ioctl_wr;
+ wire  [24:0] ioctl_addr;
+ wire   [7:0] ioctl_dout;
++`ifndef MISTER_DE25
+ wire         ioctl_download;
++`endif
+ wire   [7:0] ioctl_index;
+ wire         load_tape = ioctl_index==1;
+ wire         load_sna  = ioctl_index==4;
+ reg          ioctl_downlD;
+ 
++`ifndef MISTER_DE25
+ wire         status_set;
+ wire  [31:0] status_out;
+ 
++`endif
+ wire  [21:0] gamma_bus;
+ wire         pravetz_layout;
+ wire  [15:0] status_mask = {9'd0, pravetz_layout, img_wp, bios_loaded, tape_loaded & ~tapeUseADC & ~cas_relay};
+@@ -249,7 +390,9 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(4)) hps_io
+ ///////////////////////////////////////////////////
+ 
+ reg    [3:0] img_mountedD;
++`ifndef MISTER_DE25
+ reg    [3:0] img_wp;
++`endif
+ 
+ always @(posedge clk_sys)
+ begin
+@@ -327,12 +470,27 @@ wire        snap_active;
+ wire [FILE_CACHE_ADDR_WIDTH-1:0] snap_cache_addr;
+ 
+ wire [15:0] ram_ad;
++`ifdef MISTER_DE25
++reg  [15:0] spram_addr;
++`else
+ wire [15:0] spram_addr;
++`endif
+ wire  [7:0] ram_d;
++`ifdef MISTER_DE25
++reg   [7:0] spram_d;
++`else
+ wire  [7:0] spram_d;
++`endif
+ wire        ram_we;
++`ifdef MISTER_DE25
++reg         spram_we;
++reg         spram_we_q;
++wire  [7:0] spram_q;
++wire  [7:0] ram_q;
++`else
+ wire        spram_we;
+ reg   [7:0] ram_q;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if(reset) begin
+@@ -369,11 +527,23 @@ spram #(.address_width(16)) ram (
+   .address(spram_addr),
+   .data(spram_d),
+   .wren(spram_we),
++`ifdef MISTER_DE25
++  .q(spram_q)
++`else
+   .q(ram_q)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// After a write the RAM's output is undefined, and the ULA reads on while a loader writes: give it a blank, not an attribute.
++always @(posedge clk_sys) spram_we_q <= spram_we;
++assign ram_q = spram_we_q ? 8'h40 : spram_q;
++
++`endif
++`ifndef MISTER_DE25
+ wire        led_disk;
+ reg         fdd_busy;
++`endif
+ 
+ oricatmos oricatmos
+ (
+@@ -405,15 +575,29 @@ oricatmos oricatmos
+ 	.ram_oe           (),
+ 	.ram_we           (ram_we),
+ 	.joystick_adapter (joystick_adapter),
++`ifdef MISTER_DE25
++	.joystick_0       (joystick_0[7:0]),
++	.joystick_1       (joystick_1[7:0]),
++`else
+ 	.joystick_0       (joystick_0),
+ 	.joystick_1       (joystick_1),
++`endif
+ 	.fd_led           (led_disk),
+ 	.fdd_ready        (fdd_ready),
+ 	.fdd_busy         (fdd_busy),
++`ifdef MISTER_DE25
++	.fdd_reset        (1'b0),
++	.fdd_layout       (1'b0),
++`else
+ 	.fdd_reset        (0),
+ 	.fdd_layout       (0),
++`endif
+ 	.phi2             (),
++`ifdef MISTER_DE25
++	.pll_locked       (~unlocked),
++`else
+ 	.pll_locked       (locked),
++`endif
+ 	.disk_enable      ((!status[6:5]) ? ~fdd_ready : status[5]),
+ 	.rom              (rom_sel),
+ 	.bios_addr        (bios_addr),
+@@ -437,7 +621,11 @@ oricatmos oricatmos
+ 	.sd_din_fd2       (sd_buff_din[2]),
+ 	.sd_din_fd3       (sd_buff_din[3]),
+ 	.sd_dout_strobe   (sd_buff_wr),
++`ifdef MISTER_DE25
++	.sd_din_strobe    (1'b0),
++`else
+ 	.sd_din_strobe    (0),
++`endif
+ 	.cpu_halt         (snap_active | tap_active | tap_byte_active),
+ 	.cpu_regs_set     (cpu_regs_set),
+ 	.cpu_regs_set_we  (cpu_regs_set_we),
+@@ -485,14 +673,20 @@ oricatmos oricatmos
+ 
+ reg [1:0] rom = 0;
+ always @(posedge clk_sys) if(reset) rom <= status[4:3];
++`ifdef MISTER_DE25
++assign rom_sel =
++`else
+ wire [1:0] rom_sel =
++`endif
+ 	(rom == 2'd0) ? 2'd2 :
+ 	(rom == 2'd1) ? 2'd0 :
+ 	(rom == 2'd2) ? 2'd1 :
+ 	(bios_loaded ? 2'd3 : 2'd0);
+ assign pravetz_layout = (rom_sel == 2'd2);
+ 
++`ifndef MISTER_DE25
+ reg fdd_ready = 0;
++`endif
+ always @(posedge clk_sys) if(img_mounted) fdd_ready <= |img_size;
+ 
+ ///////////////////////////////////////////////////
+@@ -534,15 +728,21 @@ video_mixer #(.LINE_LENGTH(250), .HALF_DEPTH(1), .GAMMA(1)) video_mixer
+ 
+ ///////////////////////////////////////////////////
+ wire        load_alt_bios = ioctl_index==2;
++`ifndef MISTER_DE25
+ reg         bios_loaded = 1'b0;
+ 
+ wire [15:0] bios_addr;
+ wire [7:0]  bios_din;
++`endif
+ 
+ spram #(.address_width(14)) altbios (
+   .clock(clk_sys),
+ 
++`ifdef MISTER_DE25
++  .address((load_alt_bios && ioctl_download) ? ioctl_addr[13:0] : bios_addr),
++`else
+   .address((load_alt_bios && ioctl_download) ? ioctl_addr: bios_addr),
++`endif
+   .data(ioctl_dout),
+   .wren(ioctl_wr && load_alt_bios),
+   .q(bios_din)
+@@ -551,8 +751,10 @@ spram #(.address_width(14)) altbios (
+ // Tape live ROM patches. Ultra mode patches CLOAD into the instant
+ // segment loader. Fast mode patches ROM cassette sync/byte routines
+ // into the byte streamer. Off mode leaves the ROM untouched.
++`ifndef MISTER_DE25
+ wire        cload_patch_active;
+ wire  [7:0] cload_patch_data;
++`endif
+ cload_patch_rom cload_patch_rom (
+ 	.ultra_enable(tape_mode_ultra),
+ 	.fast_enable (tape_mode_fast),
+@@ -577,10 +779,14 @@ assign AUDIO_R = (stereo == 2'b00) ? {1'b0,psg_out+tapeAudio,1'b0} : (stereo ==
+ 
+ 
+ wire casdout;
++`ifndef MISTER_DE25
+ wire cas_relay;
++`endif
+ 
+ reg  [FILE_CACHE_ADDR_WIDTH-1:0] tape_end;
++`ifndef MISTER_DE25
+ reg         tape_loaded = 1'b0;
++`endif
+ reg  [FILE_CACHE_ADDR_WIDTH-1:0] snap_end;
+ 
+ wire [FILE_CACHE_ADDR_WIDTH-1:0] tape_addr;
+@@ -656,11 +862,13 @@ cassette cassette (
+ // left to the ROM ($E651) so HIRES programs that use that area as
+ // their own data aren't disturbed. Lets multi-segment .tap files
+ // load in stages so inter-segment BASIC code runs between calls.
++`ifndef MISTER_DE25
+ wire        tap_active;
+ wire [15:0] tap_ram_addr;
+ wire  [7:0] tap_ram_data;
+ wire        tap_ram_we;
+ wire [FILE_CACHE_ADDR_WIDTH-1:0] tap_cache_addr;
++`endif
+ tap_segment_loader tap_seg (
+ 	.clk_sys        (clk_sys),
+ 	.reset          (reset),
+@@ -703,11 +911,13 @@ tap_byte_streamer tap_byte_streamer (
+ // written). led_user_pokeable latches the bit: data==1 sets,
+ // data==0 clears, anything else holds. Driven into the MiSTer USER
+ // LED below (OR'd with the existing activity sources).
++`ifndef MISTER_DE25
+ wire        c000_we;
+ wire  [7:0] c000_data;
+ wire        named_cload_we;
+ wire        tap_sync_request;
+ reg         led_user_pokeable = 1'b0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if (reset) led_user_pokeable <= 1'b0;
+ 	else if (c000_we) begin
+@@ -720,6 +930,7 @@ end
+ // Block format and field-level mapping in docs/sna_support.md.
+ // The shared filecache spram is owned by this top level; snap_loader
+ // reads it while applying RAM/CPU/AY/VIA restore outputs.
++`ifndef MISTER_DE25
+ wire [15:0] snap_ram_addr;
+ wire  [7:0] snap_ram_data;
+ wire        snap_ram_we;
+@@ -744,6 +955,7 @@ wire        ay_snap_creg_we;
+ wire  [3:0] ay_snap_creg;
+ wire        ula_snap_mode_we;
+ wire  [2:0] ula_snap_mode;
++`endif
+ 
+ snap_loader snap_loader (
+ 	.clk_sys         (clk_sys),
+@@ -788,11 +1000,14 @@ snap_loader snap_loader (
+ // savestates/Oric/<game>_<slot>.ss). SAVE halts the CPU at an
+ // instruction boundary and streams an Oricutron-format snapshot into
+ // DDR; LOAD copies the slot into the filecache and reruns snap_loader.
++`ifndef MISTER_DE25
+ reg          sna_loaded = 1'b0;
++`endif
+ wire         allow_ss = (tape_loaded | sna_loaded | fdd_ready)
+                       & ~ioctl_download & ~reset
+                       & ~snap_active & ~tap_active & ~tap_byte_active;
+ 
++`ifndef MISTER_DE25
+ wire         ss_save_key, ss_load_key;
+ wire   [1:0] ss_slot;
+ wire         ss_save_halt, ss_save_halted;
+@@ -820,6 +1035,7 @@ wire   [7:0] ss_info;
+ wire         ss_info_req;
+ wire         ss_ula_mode_we;
+ wire   [2:0] ss_ula_mode;
++`endif
+ 
+ savestate_hotkeys savestate_hotkeys (
+ 	.clk     (clk_sys),
+@@ -892,6 +1108,31 @@ ddram ddram (
+ );
+ 
+ ///////////////////////////////////////////////////
++`ifdef MISTER_DE25
++`ifdef ORIC_TAPE_ADC
++// the reader runs on CLK_50M: two flops each into clk_sys
++wire      adc_dout, adc_act;
++reg [1:0] adc_dout_s, adc_act_s;
++always @(posedge clk_sys) begin
++	adc_dout_s <= {adc_dout_s[0], adc_dout};
++	adc_act_s  <= {adc_act_s[0], adc_act};
++end
++assign tape_adc     = adc_dout_s[1];
++assign tape_adc_act = adc_act_s[1];
++ltc2308_tape ltc2308_tape
++(
++	.reset(1'b0),
++	.clk(CLK_50M),
++	.ADC_BUS(ADC_BUS),
++	.dout(adc_dout),
++	.active(adc_act)
++);
++`else
++assign ADC_BUS      = 'Z;
++assign tape_adc     = 1'b0;
++assign tape_adc_act = 1'b0;
++`endif
++`else
+ wire tape_adc, tape_adc_act;
+ ltc2308_tape ltc2308_tape
+ (
+@@ -900,6 +1141,7 @@ ltc2308_tape ltc2308_tape
+ 	.dout(tape_adc),
+ 	.active(tape_adc_act)
+ );
++`endif
+ 
+ assign tape_in = tapeUseADC ? tape_adc : casdout;
+ 

@@ -1,0 +1,25 @@
+diff --git a/rtl/lightgun.sv b/rtl/lightgun.sv
+index 2814da6cb9cb8d1c615f5f49d9c7534de5b972d5..81e5b151b77e554a404a6ecb85fdb039c05b6ee3 100644
+--- a/rtl/lightgun.sv
++++ b/rtl/lightgun.sv
+@@ -28,6 +28,10 @@ module lightgun
+ 	output logic TRIGGER
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg offscreen = 0, draw = 0;
++`endif
+ assign TARGET  = ~offscreen & draw;
+ 
+ reg  [9:0] lg_x, x;
+@@ -39,7 +43,9 @@ wire [9:0] new_y = {lg_y[8],lg_y} - {{2{MOUSE[5]}},MOUSE[23:16]};
+ wire [8:0] j_x = {~JOY_X[7], JOY_X[6:0]};
+ wire [8:0] j_y = {~JOY_Y[7], JOY_Y[6:0]};
+ 
++`ifndef MISTER_DE25
+ reg offscreen = 0, draw = 0;
++`endif
+ always @(posedge CLK) begin
+ 	reg old_pix, old_hde, old_vde, old_ms;
+ 	reg [9:0] hcnt;

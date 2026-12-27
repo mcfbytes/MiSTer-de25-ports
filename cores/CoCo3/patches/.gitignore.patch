@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index bf525565bbd7ee1c0e474ea3892be46babb059ab..730df1cc256efd804e1675dd1fd0eaaf2dd6faa5 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -11,3 +11,13 @@ greybox_tmp/cbx_args.txt
+ */greybox_tmp/cbx_args.txt
+ changes.txt
+ rtl/config_inc.sv
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

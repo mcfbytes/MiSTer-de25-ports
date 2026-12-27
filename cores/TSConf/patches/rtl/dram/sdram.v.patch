@@ -1,0 +1,209 @@
+diff --git a/rtl/dram/sdram.v b/rtl/dram/sdram.v
+index 7a48ed64919b629891d860c0bd2c51852f6422c4..e79ec7d966a4055e4828dc75cb8a5c04853b27ae 100644
+--- a/rtl/dram/sdram.v
++++ b/rtl/dram/sdram.v
+@@ -33,6 +33,11 @@
+ module sdram
+ (
+     input             clk,
++`ifdef MISTER_DE25
++    input             clk_ph,       // clk at SDRAM_CLK's phase (the core's pll, de25/core_mhz)
++    input             init,         // 1: start again (the PLL is not locked); any clock
++    output reg        ready = 0,    // the chip is started: a request before that is lost
++`endif
+     input             cyc,
+ 
+     // Memory port 1
+@@ -55,7 +60,11 @@ module sdram
+     output reg        port2_ack = 0,
+ 
+     // SDRAM Pin
++`ifdef MISTER_DE25
++    inout      [15:0] SDRAM_DQ,
++`else
+     inout  reg [15:0] SDRAM_DQ,
++`endif
+     output reg [12:0] SDRAM_A = 0,
+     output reg  [1:0] SDRAM_BA = 0,
+     output            SDRAM_DQML,
+@@ -68,7 +77,11 @@ module sdram
+     output            SDRAM_CLK
+ );
+ 
++`ifdef MISTER_DE25
++reg [2:0] sdr_cmd = 3'b111;    // NOP: at 000 the chip's first clock is a LOAD MODE
++`else
+ reg [2:0] sdr_cmd;
++`endif
+ 
+ localparam SdrCmd_xx = 3'b111; // no operation
+ localparam SdrCmd_ac = 3'b011; // activate
+@@ -86,16 +99,57 @@ reg  [1:0] dqm1, dqm2;
+ reg        rq1, rq2;
+ reg        rd1, rd2 = 0;
+ 
++`ifdef MISTER_DE25
++// Start-up from `init` falling: 200 us of NOP, PRECHARGE ALL, 8 AUTO REFRESH 7 clocks apart, LOAD MODE with BA = 0
++// (de25/NOTES.md, "SDRAM"). The data pins' registers load in every clock, with no enable.
++reg  [1:0] init_s    = 2'b11;
++reg [14:0] init_wait = 15'd16800;
++reg  [2:0] init_ref  = 0;
++reg [15:0] dq_o;
++reg        dq_oe     = 1'b0;
++assign SDRAM_DQ = dq_oe ? dq_o : 16'hZZZZ;
++always @(posedge clk) begin
++    init_s <= {init_s[0], init};
++    dq_o   <= (state == 31) ? port2_di : port1_di;
++    dq_oe  <= (state == 27 && rq1 && !rd1) || (state == 31 && rq2 && !rd2);
++end
++`endif
++
+ always @(posedge clk) begin
+     sdr_cmd <= SdrCmd_xx;
+     data <= SDRAM_DQ;
++`ifndef MISTER_DE25
+     SDRAM_DQ <= {16{1'bZ}};
++`endif
+     state <= state + 1'd1;
+     port2_ack <= 1'b0;
+ 
+     case (state)
+ 
+     // Init
++`ifdef MISTER_DE25
++    0:	begin
++        if (init_wait != 0) begin
++            init_wait <= init_wait - 1'd1;
++            state <= 0;
++        end
++        else begin
++            sdr_cmd <= SdrCmd_pr;		// PRECHARGE: A10 = 1 closes all four banks
++            SDRAM_A[10] <= 1'b1;
++            SDRAM_BA <= 0;
++        end
++    end
++
++    // REFRESH: the first, then seven more
++    3: sdr_cmd <= SdrCmd_re;
++    10: begin
++        sdr_cmd <= SdrCmd_re;
++        if (init_ref != 6) begin
++            init_ref <= init_ref + 1'd1;
++            state <= 4;
++        end
++    end
++`else
+     0:	begin
+         sdr_cmd <= SdrCmd_pr;		// PRECHARGE
+     end
+@@ -104,16 +158,23 @@ always @(posedge clk) begin
+     3,10: begin
+         sdr_cmd <= SdrCmd_re;
+     end
++`endif
+ 
+     // LOAD MODE REGISTER
+     17: begin
+         sdr_cmd <= SdrCmd_ms;
++`ifdef MISTER_DE25
++        SDRAM_BA <= 0;                  // the other banks have the chip's extended registers
++`endif
+         SDRAM_A <= {3'b000, 1'b1, 2'b00, 3'b010, 1'b0, 3'b000};
+     end
+ 
+     // Idle
+     24: begin
+         state <= state;
++`ifdef MISTER_DE25
++        ready <= 1'b1;
++`endif
+         Ar1 <= port1_a;
+         Ar2 <= port2_a;
+         dqm1 <= port1_rnw ? 2'b00 : ~port1_bsel;
+@@ -142,14 +203,20 @@ always @(posedge clk) begin
+ 
+     // Single read/write (port1) - with auto precharge
+     27: begin
++`ifdef MISTER_DE25
++        SDRAM_A <= {dqm1, 2'b10, col};  // A9 is a column bit of this board's chip: it must be the same in every state
++`else
+         SDRAM_A <= {dqm1, 2'b1x, col};
++`endif
+         if (rq1) begin
+             if (rd1) begin
+                 sdr_cmd <= SdrCmd_rd;
+             end
+             else begin
+                 sdr_cmd <= SdrCmd_wr;
++`ifndef MISTER_DE25
+                 SDRAM_DQ <= port1_di;
++`endif
+             end
+         end
+     end
+@@ -169,21 +236,31 @@ always @(posedge clk) begin
+             if (port1_curr_cpu) port1_do_cpu <= data;
+         end
+ 
++`ifdef MISTER_DE25
++        SDRAM_A <= {dqm2, 2'b10, col};
++`else
+         SDRAM_A <= {dqm2, 2'b1x, col};
++`endif
+         if (rq2) begin
+             if (rd2) begin
+                 sdr_cmd <= SdrCmd_rd;
+             end
+             else begin
+                 sdr_cmd <= SdrCmd_wr;
++`ifndef MISTER_DE25
+                 SDRAM_DQ <= port2_di;
++`endif
+                 port2_ack <= 1'b1;
+             end
+         end
+ 
++`ifdef MISTER_DE25
++        // no second refresh: it is 6 clocks, 71.4 ns, from state 25's and from the next command, and this chip needs 80 ns
++`else
+         if (!rq1 && !rq2) begin
+             sdr_cmd <= SdrCmd_re;
+         end
++`endif
+ 
+         state <= 20;
+     end
+@@ -197,6 +274,16 @@ always @(posedge clk) begin
+     end
+ 
+     endcase
++`ifdef MISTER_DE25
++
++    if (init_s[1]) begin
++        state <= 0;
++        init_wait <= 15'd16800;
++        init_ref <= 0;
++        ready <= 1'b0;
++        sdr_cmd <= SdrCmd_xx;
++    end
++`endif
+ end
+ 
+ assign SDRAM_CKE  = 1;
+@@ -207,6 +294,9 @@ assign SDRAM_nWE  = sdr_cmd[0];
+ assign SDRAM_DQML = SDRAM_A[11];
+ assign SDRAM_DQMH = SDRAM_A[12];
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(clk_ph), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+     .extend_oe_disable("OFF"),
+@@ -231,5 +321,6 @@ sdramclk_ddr
+     .sclr(1'b0),
+     .sset(1'b0)
+ );
++`endif
+ 
+ endmodule

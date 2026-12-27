@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/pc88_src.py lets pass: text in the finding|the reason. A line nothing matches fails.
+gamma_fast.HBlank, an input|upstream leaves it open, and HBlank_out too: the core has only a display enable
+gamma_fast.VBlank, an input|the same
+T80_ALU.vhd: signal carry|the four are outputs of the procedure AddSub, which this reader does not follow
+T80_ALU.vhd: signal halfcarry_v|the same
+T80_ALU.vhd: signal q_v|the same
+fdemu: nothing drives the output ready|diskemu_mister.vhd leaves it open

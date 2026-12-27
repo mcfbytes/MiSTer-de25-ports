@@ -1,0 +1,19 @@
+diff --git a/ReadMe.md b/ReadMe.md
+index e40424b8f1836188f36b27a121ea388f52afd965..4e784c01d9a6ff7bbc4a77c3341af65d3f36e6e1 100644
+--- a/ReadMe.md
++++ b/ReadMe.md
+@@ -152,5 +152,14 @@ Enabling this should not interfere with normal operation of games, but will only
+  * Tadaima Yuusha Boshuuchuu
+  * Vasteel 2
+ 
++## DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported, not built, not run on a board.** The core's own DE10-Nano sources are unchanged. The shared `sys/` folder is newer than in the last release (the list is in `de25/NOTES.md`, "The DE10-Nano build of this branch"); no DE10-Nano build of this branch has been made.
++
++ * Quartus Prime Pro 26.3 project: `TurboGrafx16_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, risks and the board test plan: `de25/NOTES.md`.
++ * ROM, CD RAM and Arcade Card RAM are in the board's SDRAM. There is no DDR3 mode, so the "ROM Storage" option is not in the menu.
++ * The board has no user port and no analog video output, so there is no SNAC, VGA, S-Video or composite. All other features and options are kept.
++ * Same clocks as on the DE10-Nano, from one fixed PLL.
++ * Checks that need no Quartus: `tb/de25/tgfx_*.sh`.
++
+ ## Download precompiled binaries
+ Go to [releases](https://github.com/MiSTer-devel/TurboGrafx16_MiSTer/tree/master/releases) folder. 

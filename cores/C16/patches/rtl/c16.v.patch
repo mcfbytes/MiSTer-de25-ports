@@ -1,0 +1,65 @@
+diff --git a/rtl/c16.v b/rtl/c16.v
+index 84eea201db365b3c43b0dc2b0106a7437300ee71..a74183ac489f7096eb76f6f47f2548375051f7c9 100644
+--- a/rtl/c16.v
++++ b/rtl/c16.v
+@@ -108,8 +108,10 @@ reg [15:0] c16_addrlatch;
+ wire keyboardio;
+ reg sreset=1'b0;
+ reg [23:0] resetcounter=24'b0;
++`ifndef MISTER_DE25
+ wire irq1;
+ wire keyreset;
++`endif
+ 
+ // wire joysticks 
+ wire [4:0] joy0_sel = (!c16_data[2])?{!JOY0[4],!JOY0[0],!JOY0[1],!JOY0[2],!JOY0[3]}:5'h1f;
+@@ -120,6 +122,12 @@ assign kbus[6] = kbus_kbd[6] & joy0_sel[4];
+ assign kbus[7] = kbus_kbd[7] & joy1_sel[4];
+ 
+ wire irq_n;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire signed [15:0] ted_digi;
++wire        openbus_sel;
++wire  [7:0] openbus_data;
++`endif
+ 
+ // 8501 CPU
+ mos8501 cpu
+@@ -207,6 +215,12 @@ sid_top sid
+ 	.fc_offset_r(sid_fc_off_r),
+ 
+ 	.ld_clk(CLK28),
++`ifdef MISTER_DE25
++	.pot_x_l(8'd0),
++	.pot_y_l(8'd0),
++	.pot_x_r(8'd0),
++	.pot_y_r(8'd0),
++`endif
+ 	.ld_data(sid_ld_data),
+ 	.ld_addr(sid_ld_addr),
+ 	.ld_wr(sid_ld_wr)
+@@ -237,7 +251,9 @@ assign audio_r = aro;
+ 
+ // -----------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ wire signed [15:0] ted_digi;
++`endif
+ // TED 8360 instance
+ ted mos8360
+ (
+@@ -328,8 +344,13 @@ always @(posedge CLK28) begin
+ end
+ 
+ // open bus reads for unmapped I/O space ($FDE0-$FDFF)
++`ifdef MISTER_DE25
++assign openbus_sel  = cpu_addr[15:5] == {8'hFD, 3'b111};
++assign openbus_data = openbus_sel ? c16_datalatch : 8'hff;
++`else
+ wire       openbus_sel = cpu_addr[15:5] == {8'hFD, 3'b111};
+ wire [7:0] openbus_data = openbus_sel ? c16_datalatch : 8'hff;
++`endif
+ 
+ assign ADDR=c16_addr;
+ assign DOUT=cpu_data;

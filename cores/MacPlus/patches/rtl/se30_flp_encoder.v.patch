@@ -1,0 +1,95 @@
+diff --git a/rtl/se30_flp_encoder.v b/rtl/se30_flp_encoder.v
+index a2053577e7cf95efc1745aebdc90d2a157b99d89..169c7d6522bfd435af4d8ee398cb028675f43b69 100644
+--- a/rtl/se30_flp_encoder.v
++++ b/rtl/se30_flp_encoder.v
+@@ -82,6 +82,9 @@ module se30_flp_encoder #(
+ ) (
+   input             clk,
+   input             reset_n,
++`ifdef MISTER_DE25
++  input             c16_en,            // the clock before the drive uses trk_bit has it low
++`endif
+ 
+   input             disk_in,           // a whole image is in SDRAM
+   input             img_ds,            // 1 = double-sided (1600 blocks), 0 = 800
+@@ -97,7 +100,11 @@ module se30_flp_encoder #(
+   input      [17:0] trk_addr,          // the drive's port
+   input             trk_side,
+   output     [17:0] moof_cells,         // selected side's bit count, zero for a blank track
++`ifdef MISTER_DE25
++  output            trk_bit,
++`else
+   output reg        trk_bit,
++`endif
+   input             trk_we,            // the drive records trk_wbit there
+   input             trk_wbit,
+   input             arc_done,
+@@ -112,7 +119,11 @@ module se30_flp_encoder #(
+ 
+   input             hold,              // the decoder is busy: no rebuild
+   input      [18:0] dec_addr,          // the decoder's read: side 1 at SIDE1 + cell
++`ifdef MISTER_DE25
++  output            dec_bit,           // a clock later, while the encoder is idle
++`else
+   output reg        dec_bit,           // a clock later, while the encoder is idle
++`endif
+   output            enc_idle,
+ 
+   output reg        mem_req,           // the disk port
+@@ -200,7 +211,9 @@ module se30_flp_encoder #(
+   wire  [9:0] mlast = img_hd ? 10'd681 : 10'd653;  // a sector's last byte: gap 3 of 108 or 80
+ 
+   // ------------------------------------------------------------ buffers
++`ifndef MISTER_DE25
+   reg        tbuf [0:524287];                    // room for two 18-bit MOOF track lengths
++`endif
+   reg [15:0] sbuf [0:261];                       // a sector: 6 tag words, 256 data words
+   reg  [7:0] cbuf [0:702];                       // its 703 data-field codes
+ 
+@@ -212,10 +225,12 @@ module se30_flp_encoder #(
+   wire moof_side;
+   wire [18:0] pa = moof_bytes != 0 ? {moof_side, trk_addr} :
+                    trk_side ? SIDE1 + {1'b0, trk_addr} : {1'b0, trk_addr};
++`ifndef MISTER_DE25
+   always @(posedge clk) begin
+     if (trk_we) tbuf[pa] <= trk_wbit;
+     else        trk_bit <= tbuf[pa];
+   end
++`endif
+ 
+   // ------------------------------------------------------------ the build
+   localparam S_IDLE = 4'd0, S_SIDE = 4'd1, S_FILL = 4'd2, S_LEAD = 4'd3, S_FETCH = 4'd4,
+@@ -317,9 +332,20 @@ module se30_flp_encoder #(
+   wire        save_busy;
+   wire [18:0] pb = tb_we ? tb_a : save_busy ? save_addr : dec_addr;
+   reg         save_bypass, save_wbit;
++`ifdef MISTER_DE25
++  // tbuf, both ports, a byte a word: an M20K has no two-port mode one bit wide
++  wire        trk_pend;
++  flp_cellbuf tbuf (
++    .clk(clk), .reset_n(reset_n), .c16_en(c16_en),
++    .a_addr(pa), .a_we(trk_we), .a_wbit(trk_wbit), .a_bit(trk_bit), .a_pend(trk_pend),
++    .b_addr(pb), .b_we(tb_we), .b_wbit(tb_d), .b_idle(st == S_IDLE), .b_bit(dec_bit), .overflow()
++  );
++  always @(posedge clk) begin
++`else
+   always @(posedge clk) begin
+     if (tb_we) tbuf[pb] <= tb_d;
+     else       dec_bit <= tbuf[pb];
++`endif
+     // The drive can change a block while it is being saved. The dirty bit
+     // schedules another pass, and this bypass covers a same-cell collision.
+     save_bypass <= trk_we && pa == pb;
+@@ -479,7 +505,12 @@ module se30_flp_encoder #(
+             trk_valid <= 0; c <= cyl; bside <= 0; st <= S_SIDE;
+           end
+ 
++`ifdef MISTER_DE25
++        // the drive's last cells reach the RAM before the build starts to write
++        S_SIDE: if (!trk_pend) begin             // a side begins
++`else
+         S_SIDE: begin                            // a side begins
++`endif
+           wptr <= 0; slot <= 0; lcnt <= lead; lm <= lead_m;
+           j <= 0; bk <= 0; ph <= 0; pd <= 0; mm <= 0; cur <= 8'h4E; mk <= 0;
+           if (moof_bytes != 0) st <= S_MAP;

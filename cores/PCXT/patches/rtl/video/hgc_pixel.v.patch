@@ -1,0 +1,14 @@
+diff --git a/rtl/video/hgc_pixel.v b/rtl/video/hgc_pixel.v
+index b31b2680f1b9a536277b66db101fa972bd68aec7..ad65cd4d1c3304d2b0bb747343a1babb653ff805 100644
+--- a/rtl/video/hgc_pixel.v
++++ b/rtl/video/hgc_pixel.v
+@@ -6,7 +6,9 @@
+ // http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative
+ // Commons, PO Box 1866, Mountain View, CA 94042, USA.
+ //
++`ifndef MISTER_DE25   // Quartus Prime Pro refuses ports without a net type under it (Error 17440)
+ `default_nettype none
++`endif
+ module hgc_pixel(
+     input clk,
+     input[4:0] clk_seq,

@@ -1,0 +1,29 @@
+diff --git a/rtl/qimi.v b/rtl/qimi.v
+index b98ee64b93f04782d2fa07b5455f0674c7373f4c..5a22b6fd0f7bba15c1fb288fbfbba8e8ed4800e1 100644
+--- a/rtl/qimi.v
++++ b/rtl/qimi.v
+@@ -35,6 +35,12 @@ module qimi
+ 	
+ 	input [24:0] ps2_mouse
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [1:0] b;
++reg [9:0] x_pos;
++reg [9:0] y_pos;
++`endif
+ 
+ // generate irq ack whenever cpu accesses 1bf9c
+ reg irq_ack;
+@@ -57,9 +63,11 @@ assign cpu_data =
+ 	8'h00;
+ 	
+ // registers keeping state of current mouse state
++`ifndef MISTER_DE25
+ reg [1:0] b;
+ reg [9:0] x_pos; 
+ reg [9:0] y_pos;
++`endif
+ 
+ // counter to limit irq rate to 2khz
+ reg [11:0] irq_holdoff;

@@ -1,0 +1,38 @@
+diff --git a/Readme.md b/Readme.md
+index dc5e9f6f6bd983e91bf7e8367819ca1dc3719315..0a91b3dafdd44128637b3b437987f4d5fc3cadc1 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -1,13 +1,20 @@
+-# Watara Supervision for MiSTer
+-Based upon initial work by Pierco, rewritten by Jamie Blanks.
+-
+-An implementation of the unfortunate GameBoy clone, the Watara SuperVision. No boot ROMs are required and there is no additional setup.
+-
+-This core is compatible with gameboy palettes which can be found with the GameBoy core.
+-
+-The full game library is supported, including the rare "Journey to the West".
+-
+-The USER_IO port for this core outputs the link port pins, but I know of nothing that uses them.
+-
+-## Special Thanks
+-A special thank you to Osman Celimli for his very thorough reverse engineering notes and personal help in getting this core accurate.
++# Watara Supervision for MiSTer
++Based upon initial work by Pierco, rewritten by Jamie Blanks.
++
++An implementation of the unfortunate GameBoy clone, the Watara SuperVision. No boot ROMs are required and there is no additional setup.
++
++This core is compatible with gameboy palettes which can be found with the GameBoy core.
++
++The full game library is supported, including the rare "Journey to the West".
++
++The USER_IO port for this core outputs the link port pins, but I know of nothing that uses them.
++
++## DE25-Nano
++This branch is for the Terasic DE25-Nano (Agilex 5): revision `SuperVision_DE25`, a project for Quartus Prime Pro 26.3 (`de25/README.md`).
++
++Status: ported, not built, not run on a board. It elaborates and its simulations pass. Every feature is kept except the link port's pins and analog video, which that board does not have. The decisions, the clock table, the checks and the board test plan are in `de25/NOTES.md`.
++
++Do not build `Supervision.qsf` (the DE10-Nano) from this branch: `sys/` here is the DE25 framework's, and it connects ports that this core's DE10-Nano port list lacks. Build DE10-Nano images from upstream's tree.
++
++## Special Thanks
++A special thank you to Osman Celimli for his very thorough reverse engineering notes and personal help in getting this core accurate.

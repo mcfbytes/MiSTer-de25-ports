@@ -1,0 +1,31 @@
+diff --git a/rtl/amber/a23_cache.v b/rtl/amber/a23_cache.v
+index 170707dddc1c8dc5c59fc23334e108acf2807757..7d2d59861d392fc3abc88fb083728b1179384b28 100644
+--- a/rtl/amber/a23_cache.v
++++ b/rtl/amber/a23_cache.v
+@@ -66,8 +66,14 @@ parameter CACHE_WORDS_PER_LINE = 4,
+ parameter WAYS              = `A23_CACHE_WAYS ,
+ 
+ // derived configuration parameters
++`ifdef MISTER_DE25
++// log2 is declared below this list (a23_functions.v); $clog2 gives the same for powers of two
++parameter CACHE_ADDR_WIDTH  = $clog2 ( CACHE_LINES ),                      // = 8
++parameter WORD_SEL_WIDTH    = $clog2 ( CACHE_WORDS_PER_LINE ),             // = 2
++`else
+ parameter CACHE_ADDR_WIDTH  = log2 ( CACHE_LINES ),                        // = 8
+ parameter WORD_SEL_WIDTH    = log2 ( CACHE_WORDS_PER_LINE ),               // = 2
++`endif
+ parameter TAG_ADDR_WIDTH    = 32 - CACHE_ADDR_WIDTH - WORD_SEL_WIDTH - 2,  // = 20
+ parameter TAG_WIDTH         = TAG_ADDR_WIDTH + 1,                          // = 21, including Valid flag
+ parameter CACHE_LINE_WIDTH  = CACHE_WORDS_PER_LINE * 32,                   // = 128
+@@ -231,7 +237,11 @@ always @ ( posedge i_clk )
+     else    
+         case ( c_state )
+             CS_INIT :
++`ifdef MISTER_DE25
++                if ( init_count < CACHE_LINES )
++`else
+                 if ( init_count < CACHE_LINES [CACHE_ADDR_WIDTH:0] )
++`endif
+                     begin
+                     init_count  <= init_count + 1'd1;
+                     source_sel  <= 1'd1 << C_INIT;

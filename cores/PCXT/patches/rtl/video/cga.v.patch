@@ -1,0 +1,14 @@
+diff --git a/rtl/video/cga.v b/rtl/video/cga.v
+index ce8793a965f5800705ca23b75247df313b2cbdae..be8d7cff9452f648f1f390e983a34930fc687821 100644
+--- a/rtl/video/cga.v
++++ b/rtl/video/cga.v
+@@ -427,6 +427,9 @@ module cga(
+         .CLOCK(clk),
+ 		  .CLKEN(crtc_clk), 
+ 		  // .nCLKEN(),
++`ifdef MISTER_DE25
++		  .nCLKEN(1'b0),
++`endif
+         .nRESET(~video_reset_local),
+ 		  .CRTC_TYPE(1'b1),
+ 		  

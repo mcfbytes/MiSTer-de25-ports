@@ -1,0 +1,19 @@
+diff --git a/Readme.md b/Readme.md
+index 248b31ccb82574206e695e9e3091e36b2667af22..8e11e74542db60cb05cdebd06701942623e77ccb 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -36,6 +36,14 @@ Put the 4 BIOS files below in /media/fat/games/Studio-II/. CHIP-8 games will wor
+ | Studio III NTSC | boot2.rom | studio3_ntsc.bin | 4 KB | 849A484AA4B2784ECE5C35C39D9D51A8 |
+ | Visicom | boot3.rom | visicom.rom | 2 KB | AEEC6FE3934481E20EB7DB6D5FF56A54 |
+ 
++## DE25-Nano
++
++The core has been ported to the Terasic DE25-Nano (Agilex 5). Status: ported, checked by elaboration and simulation, not built, not run on a board.
++
++All machines and options are kept, at the DE10-Nano's exact clocks. The core needs no SDRAM or DDR memory of its own. The board has no analog or direct video output.
++
++The build is described in [de25/README.md](de25/README.md), the port, its open checks and the test plan in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Use
+ 
+ * Select Machine (Studio II, Studio III PAL, Studio III NTSC, Visicom) first, then Apply and Reset to actually switch

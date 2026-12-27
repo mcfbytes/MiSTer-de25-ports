@@ -1,0 +1,39 @@
+diff --git a/rtl/periph/keyboard.v b/rtl/periph/keyboard.v
+index 250138e426cc4a29a840277accb14c2e658a4092..a891f2833ee6e2cfbddc22a6fd852b9bea9bdd7b 100644
+--- a/rtl/periph/keyboard.v
++++ b/rtl/periph/keyboard.v
+@@ -255,6 +255,26 @@ end
+ reg fifo_rdreq;
+ wire [9:0] fifo_q;
+ wire fifo_empty;
++`ifdef MISTER_DE25
++// The scfifo below: 64 words, no show-ahead, so the word goes to a register at the read (de25/NOTES.md, "FIFOs").
++wire [9:0] fifo_head;
++reg  [9:0] fifo_q_r = 0;
++assign fifo_q = fifo_q_r;
++always @(posedge clk) if (fifo_rdreq && !fifo_empty) fifo_q_r <= fifo_head;
++snes_fifo_a5 #(.WIDTH(10), .WIDTHU(6)) fifo_scancodes
++(
++  .clock(clk),
++  .aclr(1'b0),
++  .data({~press, code}),
++  .wrreq(strobe),
++  .rdreq(fifo_rdreq),
++  .sclr(scancode_clr),
++  .q(fifo_head),
++  .empty(fifo_empty),
++  .full(),
++  .usedw()
++);
++`else
+ scfifo
+ #(
+   .lpm_width(10),
+@@ -275,6 +295,7 @@ fifo_scancodes
+   .q(fifo_q),
+   .empty(fifo_empty)
+ );
++`endif
+ 
+ reg [1:0] step = 0;
+ always @(posedge clk) begin

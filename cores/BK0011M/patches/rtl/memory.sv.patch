@@ -1,0 +1,202 @@
+diff --git a/rtl/memory.sv b/rtl/memory.sv
+index eab71cae3e4fa10f504b77b77bdee9b923871e59..b6614ac4f93214463ac556caf1edd44fb8067cb3 100644
+--- a/rtl/memory.sv
++++ b/rtl/memory.sv
+@@ -30,7 +30,9 @@ module memory
+ 	output        SDRAM_nWE,
+ 	output        SDRAM_nRAS,
+ 	output        SDRAM_nCAS,
++`ifndef MISTER_DE25
+ 	output        SDRAM_CLK,
++`endif
+ 	output        SDRAM_CKE,
+ 
+ 	input         init,
+@@ -74,6 +76,26 @@ module memory
+ 	input         mem_copy_rd
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro); SDRAM_CLK is made in BK0011M.sv
++wire [24:0] ram_addr;
++wire  [1:0] ram_wtbt;
++wire [15:0] ram_din;
++wire        ram_we;
++wire        ram_rd;
++wire        scr0_we;
++wire        scr1_we;
++wire        ram_stb;
++wire  [7:0] cold_addr;
++wire        ext_rom;
++reg   [7:0] start_a16m   = 8'hE9;
++reg   [7:0] start_smk512 = 8'hED;
++wire        vp037_ack;
++wire        ext_ack;
++reg         RASEL = 1'b0;
++wire        TRPLY;
++
++`endif
+ // the screen copy is written one clock later, off the bus timing path
+ reg [13:0] vram_wa;
+ reg  [1:0] vram_be;
+@@ -198,11 +220,19 @@ always @(posedge clk_sys) mem_copy_dout <= ram_dout;
+ `define SMK_HLT10_MODE 4
+ `define SMK_HLT11_MODE 0
+ 
++`ifdef MISTER_DE25
++logic [24:0] smk512_page[4]; // set in an always block: no nets
++logic [24:0] smk512_7;
++logic        smk512_0ro;
++
++logic [24:0] smk512_base;
++`else
+ wire [24:0] smk512_page[4];
+ wire [24:0] smk512_7;
+ wire        smk512_0ro;
+ 
+ wire [24:0] smk512_base;
++`endif
+ always @(ext_mode, bk0010) begin
+ 	smk512_base   = `RAM_EXT + {ext_mode[11:8], 15'd0};
+ 	
+@@ -312,11 +342,19 @@ end
+ `define A16M_OZUZZ_MODE 4
+ `define A16M_HLT11_MODE 0
+ 
++`ifdef MISTER_DE25
++logic [24:0] a16m_page[4];
++logic        a16m_0ro;
++logic        a16m_7en;
++logic        a16m_7wr;
++logic [24:0] a16m_empty;
++`else
+ wire [24:0] a16m_page[4];
+ wire        a16m_0ro;
+ wire        a16m_7en;
+ wire        a16m_7wr;
+ wire [24:0] a16m_empty;
++`endif
+ 
+ always @(ext_mode, bk0010) begin
+ 	//Bit3 is used only in BASIC mode.
+@@ -429,11 +467,17 @@ assign start_addr = (ext_rom && cold_start && mode_start) ? cold_addr  :
+                                                   bk0010  ? 8'b10000000: // Standard BK0010
+                                                             8'b11000000; // Standard BK0011M
+ 
++`ifdef MISTER_DE25
++assign    cold_addr = a16m ? start_a16m : start_smk512;
++assign    ext_rom   = disk_rom && cold_addr && !bk0010_stub && extension;
++
++`else
+ wire [7:0] cold_addr = a16m ? start_a16m : start_smk512;
+ wire       ext_rom   = disk_rom && cold_addr && !bk0010_stub && extension;
+ 
+ reg [7:0] start_a16m   = 8'hE9;
+ reg [7:0] start_smk512 = 8'hED;
++`endif
+ reg [4:0] page_avail = 5'b10011;
+ always @(posedge clk_sys) begin
+ 	reg old_we;
+@@ -512,25 +556,42 @@ wire [24:0] map10s[8] = '{`RAM_P00, `RAM_P00+25'H2000, `RAM_P05, `RAM_P05+25'H20
+ wire [24:0] map10     = ((addr[15] && disk_rom && map10d && !bk0010_stub) ? map10d : map10s[addr[15:13]]) | addr[12:0];
+ 
+ wire [24:0] vaddr = bk0010 ? map10 : map11;
++`ifdef MISTER_DE25
++assign      ram_addr = (mc && !mc_virt) ? mc_addr : vaddr;
++`else
+ wire [24:0] ram_addr = (mc && !mc_virt) ? mc_addr : vaddr;
++`endif
+ wire        ro = (vaddr >= `ROM_START) || (ext_rom && (addr[15:12] == 4'b1000) && (a16m ? a16m_0ro : smk512_0ro));
+ wire        copy_we = mc_we && (!mc_virt || !ro);
+ 
+ wire [15:0] top_addr = ((ext_rom && !ext_mode[2]) || (disk_rom && !ext_rom)) ? 16'o177000 : 16'o177600;
+ 
++`ifdef MISTER_DE25
++assign      ram_wtbt = mc ? 2'b11        : bus_wtbt;
++assign      ram_din  = mc ? mc_din : bus_din;
++assign      ram_we   = mc ? copy_we      : bus_we & ram_stb;
++assign      ram_rd   = mc ? mc_rd  : ~bus_we & ram_stb;
++assign      scr0_we  = (ram_addr[24:14] == (`RAM_P05>>14));
++assign      scr1_we  = (ram_addr[24:14] == (`RAM_P06>>14));
++`else
+ wire  [1:0] ram_wtbt = mc ? 2'b11        : bus_wtbt;
+ wire [15:0] ram_din  = mc ? mc_din : bus_din;
+ wire        ram_we   = mc ? copy_we      : bus_we & ram_stb;
+ wire        ram_rd   = mc ? mc_rd  : ~bus_we & ram_stb;
+ wire        scr0_we  = (ram_addr[24:14] == (`RAM_P05>>14));
+ wire        scr1_we  = (ram_addr[24:14] == (`RAM_P06>>14));
++`endif
+ 
+ ///////////////////////////////////////////
+ 
+ wire is_ram  = ~ro & (bus_addr < 16'o177000);
+ wire is_rom  = ~is_ram & (bus_addr < top_addr) & (ram_addr < `NOMEM);
+ wire valid   =  is_ram | (is_rom & ~bus_we);
++`ifdef MISTER_DE25
++assign ram_stb =  bus_sync & valid & bus_stb;
++`else
+ wire ram_stb =  bus_sync & valid & bus_stb;
++`endif
+ 
+ wire [15:0] stub[4] = '{16'o10637, 16'o177670, 16'o207, 16'o0};
+ assign bus_dout = (bus_sync & valid) ? ((bk0010_stub & (bus_addr[15:13] == 3'b101)) ? stub[bus_addr[2:1]] : ram_dout) : 16'd0;
+@@ -539,11 +600,22 @@ assign bus_ack  = vp037_ack | ext_ack;
+ wire legacy_ram = (ram_addr < `RAM_EXT) & !turbo;
+ 
+ // VP1-037 contention
++`ifdef MISTER_DE25
++assign vp037_ack = TRPLY & ~RASEL;
++`else
+ wire vp037_ack = TRPLY & ~RASEL;
++`endif
+ 
+ wire dio = legacy_ram & valid & bus_stb;
++`ifdef MISTER_DE25
++// upstream's latch as a register and its bypass: set, hold and clear depend on clk_sys signals alone (de25/NOTES.md)
++reg trply_q = 1'b0;
++always @(posedge clk_sys) trply_q <= TRPLY;
++assign TRPLY = RASEL | (dio & trply_q);
++`else
+ reg RASEL, TRPLY;
+ always_latch if(RASEL) TRPLY = 1'b1; else if(~dio) TRPLY = 1'b0;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg [2:0] PC;
+@@ -560,7 +632,11 @@ always @(posedge clk_sys) begin
+ end
+ 
+ // ROM or Ext RAM or in-turbo ack
++`ifdef MISTER_DE25
++assign ext_ack = ram_stb & !legacy_ram;
++`else
+ wire ext_ack = ram_stb & !legacy_ram;
++`endif
+ 
+ endmodule
+ 
+@@ -577,7 +653,11 @@ module vram
+ 	output reg [15:0] q
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) logic [1:0][7:0] ram[0:(1<<14)-1];
++`else
+ logic [1:0][7:0] ram[0:(1<<14)-1];
++`endif
+ 
+ // port A
+ always@(posedge wrclock)
+@@ -594,6 +674,7 @@ always@(posedge rdclock) q <= ram[rdaddr];
+ endmodule
+ 
+ 
++`ifndef MISTER_DE25 // de25/rtl/bios_a5.sv
+ module bios
+ (
+ 	input	        clock,
+@@ -652,3 +733,4 @@ defparam
+ 
+ 
+ endmodule
++`endif

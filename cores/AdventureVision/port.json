@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/AdventureVision_MiSTer",
+  "commit": "aaae2791a633dc87b86f350f8137c9b81c00d80d"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "755084920dad5efb34ecde758e810b2cf67c3603"
+}

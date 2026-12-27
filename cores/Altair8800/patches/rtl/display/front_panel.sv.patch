@@ -1,0 +1,154 @@
+diff --git a/rtl/display/front_panel.sv b/rtl/display/front_panel.sv
+index f2dbf4962c5a472622298019e9ae3e24fa4f293e..deffd63d537da526305153b7fe9af8896fcef3e8 100644
+--- a/rtl/display/front_panel.sv
++++ b/rtl/display/front_panel.sv
+@@ -4,13 +4,22 @@ module front_panel (
+   input  reset,
+   input  clk,
+   input  [0:35] leds_status_in,
++`ifdef MISTER_DE25
++  output logic [1:0] switches_status[0:24],
++`else
+   output [1:0] switches_status[0:24],
++`endif
+   input  [10:0] ps2_key,
+   output [7:0] vga_r,
+   output [7:0] vga_g,
+   output [7:0] vga_b ,
++`ifdef MISTER_DE25
++  output logic vga_hs,
++  output logic vga_vs,
++`else
+   output vga_hs,
+   output vga_vs,
++`endif
+   output vga_blank, 
+   output vga_h_blank, 
+   output vga_v_blank
+@@ -43,20 +52,45 @@ module front_panel (
+ 	localparam SPRITES_PALETTE_D_WIDTH = 12;
+ 	localparam SPRITES_PALETTE_MEMFILE ="./graphics/sprites_palette.mif";
+ 
++`ifdef MISTER_DE25
++	// Assigned in the always blocks below, so variables; the counters are declared above their first use.
++	logic [SPRITES_IMAGE_A_WIDTH-1:0] sprites_address;
++	reg  [10:0] cnt_h, cnt_v;
++	wire [10:0] h_cntr, v_cntr;
++`else
+ 	wire [SPRITES_IMAGE_A_WIDTH-1:0] sprites_address;
++`endif
+ 	wire [SPRITES_IMAGE_D_WIDTH-1:0] sprites_dataout;
+ 	wire [11:0] sprite_pixel_color;
+ 
++`ifdef MISTER_DE25
++	logic [BACKGROUND_IMAGE_A_WIDTH-1:0] background_address;
++`else
+ 	wire [BACKGROUND_IMAGE_A_WIDTH-1:0] background_address;
++`endif
+ 	wire [BACKGROUND_IMAGE_D_WIDTH-1:0] background_dataout;
+ 	wire [11:0] background_pixel_color;
+ 
+ 	reg [11:0]  pixel_color;
++`ifdef MISTER_DE25
++	logic [10:0] current_x;
++	logic [9:0]  current_y;
++`else
+ 	wire [10:0] current_x;  // current pixel x position: 11-bit value: 0-2048
+ 	wire [9:0]  current_y;  // current pixel y position: 10-bit value: 0-1024
++`endif
+ 	
+ 	reg [0:35] leds_status;
+ 	
++`ifdef MISTER_DE25
++	// upstream's register is clocked by vga_v_blank; this one takes the LEDs one clock after that edge
++	reg vb_d;
++	always @(posedge clk) begin
++		vb_d <= vga_v_blank;
++		if (reset) leds_status <= 0;
++		else if (vga_v_blank & ~vb_d) leds_status <= leds_status_in;
++	end
++`else
+ 	d_flip_flop #(.DATA_WIDTH(36)) DFF_LED 
+ 		(
+ 		  .clk(vga_v_blank), 
+@@ -64,6 +98,7 @@ module front_panel (
+         .d(leds_status_in), 
+ 		  .q(leds_status)
+ 		);
++`endif
+ 
+ 	sram_image 
+ 	#(
+@@ -134,8 +169,13 @@ module front_panel (
+ 	reg [9:0]  switches_y[0:SWITCHES_COUNT-1];  //25 switches
+ 
+ 
++`ifdef MISTER_DE25
++	logic [10:0] current_sprite_x;
++	logic [9:0] current_sprite_y;
++`else
+ 	wire [10:0] current_sprite_x = 0;
+ 	wire [9:0] current_sprite_y = 0;
++`endif
+ 	//wire [5:0] sprite_index = 0;
+ 
+ 	integer index_led;
+@@ -143,14 +183,27 @@ module front_panel (
+ 	integer led_count;
+ 	integer switch_count;
+ 
++`ifdef MISTER_DE25
++	logic useSpriteColor;
++`else
+ 	wire useSpriteColor;
++`endif
+ 	wire useSpriteColorDelayed;
+ 	wire cursorSelectedDelayed;
++`ifdef MISTER_DE25
++	logic cursorSelected;
++`else
+ 	wire cursorSelected;
++`endif
+ 	
+ 	wire [4:0] cursor_index;
++`ifdef MISTER_DE25
++	logic [5:0] sprite_index;
++	logic [5:0] sw_sprite_index[0:24];
++`else
+ 	wire [5:0] sprite_index;
+ 	wire [5:0] sw_sprite_index[0:24];
++`endif
+ 	wire [1:0] cursor_action;
+ 	  
+ 	cursor 
+@@ -357,8 +410,10 @@ module front_panel (
+ 
+ 	////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ 	reg [10:0] cnt_h;
+ 	reg [10:0] cnt_v;
++`endif
+ 	always @(posedge clk or posedge reset) begin
+ 
+ 	 if (reset)
+@@ -385,13 +440,19 @@ module front_panel (
+ 		end	 
+ 	end
+ 
++`ifndef MISTER_DE25
+ 	reg [10:0] h_cntr;
+ 	reg [10:0] v_cntr;
++`endif
+ 	reg h_active;
+ 	reg v_active;
+ 	reg h_ndly_active;
+ 	reg v_ndly_active;
++`ifdef MISTER_DE25
++	wire request;
++`else
+ 	reg request;
++`endif
+ 
+ 	assign	vga_blank = h_active & v_active;
+ 	assign	vga_v_blank = ~v_active;

@@ -1,0 +1,78 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index e4c185ecef744477389ca6787efbd480309c851d..f3f9ce97d91dbf90fb3a6300a6aa9dfec5151000 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -101,7 +101,9 @@ module sdram
+ 
+ assign SDRAM_nCS = 1'b0;
+ assign SDRAM_CKE = 1'b1;
++`ifndef MISTER_DE25
+ assign {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = cmd;
++`endif
+ assign {SDRAM_DQMH, SDRAM_DQML} = SDRAM_A[12:11];
+ 
+ // Driven only for the one cycle a WRITE command is on the bus. Written as an
+@@ -138,6 +140,9 @@ localparam CMD_LOAD_MODE    = 3'b000;
+ localparam REFRESH_PERIOD = 11'd333;
+ 
+ reg  [2:0] cmd = CMD_NOP;
++`ifdef MISTER_DE25
++assign {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = cmd; // here, below the declaration (Quartus Prime Pro)
++`endif
+ reg  [2:0] state = STATE_IDLE;
+ 
+ // The access being serviced.
+@@ -177,8 +182,10 @@ assign ch1_dout = sel_hi[1] ? last_d[1][15:8] : last_d[1][7:0];
+ // it rather than pulsing it means a read queued behind a write cannot be
+ // answered early, whatever order the two arrive in. A read that hits the cached
+ // word queues nothing, so ready never drops and the CPU is not stalled at all.
++`ifndef MISTER_DE25
+ assign ch0_ready = ~(rq[0] | wq[0] | busy[0] | booting);
+ assign ch1_ready = ~(rq[1] | wq[1] | busy[1] | booting);
++`endif
+ 
+ // Power up: the part wants 100 us of NOPs, then all banks precharged, two
+ // refreshes and the mode register. One slot is 164 ns, so counting slots gives
+@@ -187,13 +194,22 @@ assign ch1_ready = ~(rq[1] | wq[1] | busy[1] | booting);
+ // long after power on, so this is belt and braces.
+ reg [10:0] boot_slot = 11'h7FF;
+ wire       booting   = (boot_slot != 0);
++`ifdef MISTER_DE25
++assign ch0_ready = ~(rq[0] | wq[0] | busy[0] | booting);
++assign ch1_ready = ~(rq[1] | wq[1] | busy[1] | booting);
++`endif
+ reg  [2:0] boot_cmd;
+ 
+ always @(*) begin
+    case (boot_slot)
+       11'd20:  boot_cmd = CMD_PRECHARGE;
++`ifdef MISTER_DE25
++      // the board's 1.8 V part wants eight, 80 ns apart; a slot is 164 ns
++      11'd17, 11'd16, 11'd15, 11'd14, 11'd13, 11'd12, 11'd11, 11'd10: boot_cmd = CMD_AUTO_REFRESH;
++`else
+       11'd15:  boot_cmd = CMD_AUTO_REFRESH;
+       11'd10:  boot_cmd = CMD_AUTO_REFRESH;
++`endif
+       11'd5:   boot_cmd = CMD_LOAD_MODE;
+       default: boot_cmd = CMD_NOP;
+    endcase
+@@ -356,6 +372,9 @@ end
+ always @(posedge clk) begin
+    dq_oe   <= 1'b0;
+    sdram_q <= SDRAM_DQ;
++`ifdef MISTER_DE25
++   dq_out  <= {wdata, wdata}; // every clock: a clock enable would keep the registers out of the pads. wdata is there by START
++`endif
+ 
+    cmd     <= CMD_NOP;
+    SDRAM_A <= 13'd0;
+@@ -381,7 +400,9 @@ always @(posedge clk) begin
+          SDRAM_A <= {dqm, 2'b10, a[22:14]};
+          // The byte goes on both halves and DQM picks the one that lands.
+          if (we) begin
++`ifndef MISTER_DE25
+             dq_out <= {wdata, wdata};
++`endif
+             dq_oe  <= 1'b1;
+          end
+       end

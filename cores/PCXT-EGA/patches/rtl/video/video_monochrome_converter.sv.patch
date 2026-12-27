@@ -1,0 +1,28 @@
+diff --git a/rtl/video/video_monochrome_converter.sv b/rtl/video/video_monochrome_converter.sv
+index 877d1161aa6cc9bf7fc181950904cd77b05b7e06..22ba54cb00c1d24d51b6eb8cb626cc6ae72bf844 100644
+--- a/rtl/video/video_monochrome_converter.sv
++++ b/rtl/video/video_monochrome_converter.sv
+@@ -44,9 +44,11 @@ module video_monochrome_converter
+   wire [7:0] mono;
+   wire [7:0] shifted_mono;
+ 
++`ifndef MISTER_DE25
+   assign mono_sum = red_weight[r] + green_weight[g] + blue_weight[b];
+   assign mono = mono_sum[7:0];
+   assign shifted_mono = mono_sum[8:1];
++`endif
+     
+   reg [7:0] red_weight[0:255] = '{ // 0.2126*R 
+ 	 8'h0, 8'h0, 8'h0, 8'h0, 8'h0, 8'h1, 8'h1, 8'h1, 8'h1, 8'h1, 8'h2, 8'h2, 8'h2, 8'h2, 8'h2, 8'h3, 8'h3, 8'h3, 8'h3, 8'h4, 8'h4, 8'h4, 8'h4, 
+@@ -95,6 +97,11 @@ module video_monochrome_converter
+ 	8'h11, 8'h12, 8'h12, 8'h12, 8'h12, 8'h12, 8'h12
+   };
+   
++`ifdef MISTER_DE25
++  assign mono_sum = red_weight[r] + green_weight[g] + blue_weight[b];
++  assign mono = mono_sum[7:0];
++  assign shifted_mono = mono_sum[8:1];
++`endif
+   reg ce_pix_d;
+   wire ce_pix_rise = ce_pix & ~ce_pix_d;
+ 

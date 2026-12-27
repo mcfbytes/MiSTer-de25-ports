@@ -1,0 +1,26 @@
+diff --git a/Readme.md b/Readme.md
+index 8a14dfb590933c27c68e597b7ea957f6141932a5..d2e5657e8a7549f7b824b54a277c23c01781ea15 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -281,6 +281,21 @@ The FM-8 also had an optional bubble-memory cassette; that is not emulated.
+   interrupt ticks at 621 Hz here against 640 Hz on the real chip — the same
+   2.3 % the PSG is flat by, and nothing more
+ 
++## DE25-Nano
++
++This branch also has a port for the Terasic DE25-Nano (project `FM-7_DE25`). **Status: ported, not built, not run on a board.**
++The DE10-Nano project and the core's own sources give the same text as before;
++`sys/` is a newer MiSTer framework, and no DE10-Nano image has been built from this branch.
++
++* All three machines, both drives, tape, ROM sets, sound and pads are kept, and the clock is the same 48 MHz
++* The registers that upstream clocks with signals made in logic now stand on the system clock. A bench that compares
++  the result with the original, clock for clock, finds them equal on random programs for all three machines
++* Mounting a disk image is slower than on the DE10-Nano: about 1 s for a 2D disk and 5 s for a 1.6 MB container (computed)
++* It needs Main v0.7.8 or later; an older one can leave the kanji ROM out
++
++Clocks, memories, checks made, checks still owed and the board test plan are in [de25/NOTES.md](de25/NOTES.md);
++building for the board is in [docs/DE25.md](docs/DE25.md).
++
+ ## Thanks
+ 
+ Based on [pcornier](https://github.com/pcornier)'s original FM-7 core.

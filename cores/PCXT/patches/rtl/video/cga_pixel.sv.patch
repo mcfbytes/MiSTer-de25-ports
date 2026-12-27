@@ -1,0 +1,16 @@
+diff --git a/rtl/video/cga_pixel.sv b/rtl/video/cga_pixel.sv
+index 5cae82da06b87d9ab6da4941e8924540a5943fba..874fe2a1f4a43ea6684cf86a6e7f63fd6a162afb 100644
+--- a/rtl/video/cga_pixel.sv
++++ b/rtl/video/cga_pixel.sv
+@@ -55,7 +55,11 @@ module cga_pixel(
+     reg[1:0] pix_bits;
+     reg[1:0] pix_bits_old;
+     reg[3:0] tandy_bits;
++`ifdef MISTER_DE25
++	 wire overscan;
++`else
+ 	 reg overscan;
++`endif
+ 	 
+     reg[3:0] pcjr_mode06_bits_left = 4'd0;
+     reg[15:0] pcjr_mode06_shift = 16'd0;

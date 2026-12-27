@@ -1,0 +1,119 @@
+diff --git a/rtl/peripheral/SOUND/scc_wave.sv b/rtl/peripheral/SOUND/scc_wave.sv
+index d00a24bc9c10e2a3853db27dc8b7a7a3a4764f5d..7f18f5af734e8b28280a817ab66d080bd188d9ac 100644
+--- a/rtl/peripheral/SOUND/scc_wave.sv
++++ b/rtl/peripheral/SOUND/scc_wave.sv
+@@ -184,16 +184,46 @@ always @(posedge clk) begin
+ end
+ 
+ // wave memory control
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire ram_ce;
++wire [7:0] wave_dbi, ram_dbi;
++`endif
+ assign     dbi             = ram_ce ? ram_dbi : 8'hFF;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire wave5_rd;
++wire [7:0] ram_adr;
++`endif
++`ifdef MISTER_DE25
++assign ram_ce = req & (wave5_rd | ram_adr < (mode ? 8'hA0 : 8'h80));
++`else
+ wire       ram_ce          = req & (wave5_rd | ram_adr < (mode ? 8'hA0 : 8'h80));
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire [2:0] ram_wave;
++`endif
+ wire       ram_we          = ram_ce & ~ff_req_dl & wrt & ~wprot[ram_wave];
+ wire [2:0] ff_ch_num_max   = ff_ch_num > 3'd4 ? 3'd4 : ff_ch_num;
+ wire [7:0] w_wave_adr = {ff_ch_num_max, ff_ptr[ff_ch_num_max]};
+ // Wave 5 is always its own data, channel 5 plays it. Outside the SCC+ mode a wave 4 write is
+ // copied to it on the next clock (openMSX SCC::writeWave), the SCC+ in SCC mode reads it at A0-BF.
++`ifdef MISTER_DE25
++assign wave5_rd = ~wrt & sccPlusChip & ~sccPlusMode & adr[7:5] == 3'b101;
++`else
+ wire       wave5_rd        = ~wrt & sccPlusChip & ~sccPlusMode & adr[7:5] == 3'b101;
++`endif
++`ifdef MISTER_DE25
++assign ram_adr = wave5_rd ? {3'b100,adr[4:0]} : adr;
++`else
+ wire [7:0] ram_adr         = wave5_rd ? {3'b100,adr[4:0]} : adr;
++`endif
++`ifdef MISTER_DE25
++assign ram_wave = wave5_rd ? 3'd4 : adr[7:5] > 3'd4 ? 3'd4 : adr[7:5];
++`else
+ wire [2:0] ram_wave        = wave5_rd ? 3'd4 : adr[7:5] > 3'd4 ? 3'd4 : adr[7:5];       // wave of the access
++`endif
+ wire [4:0] ram_shift       = ~wrt & rotate[ram_wave] ? rot_shift[ram_wave] : 5'd0;
+ wire [7:0] ram_adr_rot     = {ram_adr[7:5], ram_adr[4:0] + ram_shift};
+ 
+@@ -243,6 +273,10 @@ wire       w_sel_ok         = ff_ch_num_dl_sel <= 3'd4;
+ wire [2:0] w_sel            = w_sel_ok ? ff_ch_num_dl_sel : 3'd0;
+ wire       w_ch_bit         = w_sel_ok & reg_ch_sel[w_sel];
+ wire [3:0] w_ch_vol         = reg_vol[w_sel];
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire signed [11:0] w_mul;
++`endif
+ wire signed [11:0] w_out    = ~w_ch_bit ? 12'sd0 : ff_lat2 ? w_mul : out_mul[w_sel];
+ 
+ always @(posedge clk) begin
+@@ -307,7 +341,9 @@ always @(posedge clk) begin
+    old_reset <= reset;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] wave_dbi, ram_dbi;
++`endif
+ wave_ram wavemem
+ (
+    .adr_a(clear_wave ? clear_cnt : copy_wr ? copy_adr : ram_adr_rot),
+@@ -319,7 +355,9 @@ wave_ram wavemem
+    .q_b(wave_dbi)
+ );
+ 
++`ifndef MISTER_DE25
+ wire signed [11:0] w_mul;
++`endif
+ scc_wave_mul u_mul
+ (
+    .a(ff_wave_dat),
+@@ -339,6 +377,28 @@ module wave_ram
+    output [7:0] q_b
+ );
+ 
++`ifdef MISTER_DE25
++// one LUT RAM for each reader (else 2048 registers and two 256:1 selectors); the bypass gives a byte written on the last
++// clock whatever the RAM shows then, so both outputs are the DE10 text's on every clock
++(* ramstyle = "MLAB, no_rw_check" *) logic [7:0] mem_a[256];
++(* ramstyle = "MLAB, no_rw_check" *) logic [7:0] mem_b[256];
++logic [7:0] iadr_b, last_adr, last_dat;
++logic       last_we = 1'b0;
++
++always @(posedge clk) begin
++   if (we_a) mem_a[adr_a] <= data_a;
++   if (we_a) mem_b[adr_a] <= data_a;
++   iadr_b   <= adr_b;
++   last_we  <= we_a;
++   last_adr <= adr_a;
++   last_dat <= data_a;
++end
++
++wire [7:0] ram_a = mem_a[adr_a];
++wire [7:0] ram_b = mem_b[iadr_b];
++assign q_a = last_we && last_adr == adr_a  ? last_dat : ram_a;
++assign q_b = last_we && last_adr == iadr_b ? last_dat : ram_b;
++`else
+ logic [7:0] blkram[256];
+ logic [7:0] iadr_a, iadr_b;
+ 
+@@ -351,6 +411,7 @@ end
+ 
+ assign q_b = blkram[iadr_b];
+ assign q_a = blkram[adr_a];
++`endif
+ endmodule
+ 
+ module scc_wave_mul

@@ -1,0 +1,14 @@
+diff --git a/rtl/sn76489/jt89_noise.v b/rtl/sn76489/jt89_noise.v
+index 3120c6654af8f244cc9de0fbb37eb804d6d52ba3..e400cd56e656bb4378801d0e472ad86cd266a7be 100644
+--- a/rtl/sn76489/jt89_noise.v
++++ b/rtl/sn76489/jt89_noise.v
+@@ -35,7 +35,9 @@ module jt89_noise(
+ 
+ reg [15:0] shift;
+ reg [10:0] cnt;
++`ifndef MISTER_DE25
+ reg        update;
++`endif
+ 
+ jt89_vol u_vol(
+     .rst    ( rst       ),

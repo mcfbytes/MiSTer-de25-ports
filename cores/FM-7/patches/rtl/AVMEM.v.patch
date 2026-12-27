@@ -1,0 +1,37 @@
+diff --git a/rtl/AVMEM.v b/rtl/AVMEM.v
+index bf39d519c3eeaaa1f94c3087c67ac8b16db7c172..d5d14725db4189bb1ee27182dba01f88bf46471c 100644
+--- a/rtl/AVMEM.v
++++ b/rtl/AVMEM.v
+@@ -445,17 +445,32 @@ dpram #(8,16) av_ram_hi(                                  // $20000-$2FFFF
+ // machine at reset. Keeping the two mode images separate makes the OSD's DOS
+ // boot selection deterministic while preserving the AV rule that this is RAM
+ // after $FD93 bit 0 is enabled.
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] boot_basic [0:511];
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] boot_dos   [0:511];
++`else
+ reg [7:0] boot_basic [0:479];
+ reg [7:0] boot_dos   [0:479];
++`endif
+ initial begin
+   $readmemh("./roms/fm77av_boot_basic.rom.mem", boot_basic);
+   $readmemh("./roms/fm77av_boot_dos.rom.mem",   boot_dos);
+ end
+ 
+ wire [8:0] boot_offset = MADDRBUS[8:0];
++`ifdef MISTER_DE25
++// Read on the clock, as ram_q is: M20K has no asynchronous read. The address stands for 8 clocks or more.
++reg [7:0] boot_basic_q, boot_dos_q;
++always @(posedge CLKSYS) begin
++  boot_basic_q <= boot_basic[boot_offset];
++  boot_dos_q   <= boot_dos[boot_offset];
++end
++wire [7:0] boot_q = (boot_offset < 9'd480) ? (bootrom_sel[1] ? boot_dos_q : boot_basic_q) : 8'hff;
++`else
+ wire [7:0] boot_q = (boot_offset < 9'd480) ?
+                     (bootrom_sel[1] ? boot_dos[boot_offset] :
+                                       boot_basic[boot_offset]) : 8'hff;
++`endif
+ 
+ always @(posedge CLKSYS) begin
+   if (~RESETBn) begin

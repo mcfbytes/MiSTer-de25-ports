@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Archie_MiSTer",
+  "commit": "f12623a9f2dbb080fdf5f0302ad715b375633c92"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "71afb6e6f29900aad71bb25979aabcba4bcdef8e"
+}

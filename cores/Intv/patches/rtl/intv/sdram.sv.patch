@@ -1,0 +1,83 @@
+diff --git a/rtl/intv/sdram.sv b/rtl/intv/sdram.sv
+index 971b52b308cff30f2c78276ceb2754b0292fa165..f6dab8cef95f3ab016c88b8960d0c9b887b12dda 100644
+--- a/rtl/intv/sdram.sv
++++ b/rtl/intv/sdram.sv
+@@ -74,7 +74,11 @@ localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only sin
+ localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_LENGTH};
+ 
+ localparam sdram_startup_cycles= 14'd12100;// 100us, plus a little more, @ 100MHz
++`ifdef MISTER_DE25
++localparam cycles_per_refresh  = 14'd160;  // forced at twice this: 7.5 us at 43 MHz, 6.7 us at 48 MHz (limit 7.81)
++`else
+ localparam cycles_per_refresh  = 14'd780;  // (64000*100)/8192-1 Calc'd as (64ms @ 100MHz)/8192 rose
++`endif
+ localparam startup_refresh_max = 14'b11111111111111;
+ 
+ // SDRAM commands
+@@ -93,7 +97,15 @@ reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
+ reg [24:0] save_addr;
+ 
+ reg [15:0] data;
++`ifdef MISTER_DE25
++// the pins' registers take no clock enable here: dq_in runs freely, fresh says it holds the word asked for
++reg [15:0] dq_in;
++reg        fresh = 0;
++wire [15:0] word = fresh ? dq_in : data;
++assign dout = save_addr[0] ? {word[7:0], word[15:8]} : {word[15:8], word[7:0]};
++`else
+ assign dout = save_addr[0] ? {data[7:0], data[15:8]} : {data[15:8], data[7:0]};
++`endif
+ 
+ typedef enum
+ {
+@@ -127,7 +139,15 @@ always @(posedge clk) begin
+ 
+ 	data_ready_delay <= {1'b0, data_ready_delay[CAS_LATENCY:1]};
+ 
++`ifdef MISTER_DE25
++	dq_in <= SDRAM_DQ;
++	fresh <= data_ready_delay[0];
++	if(data_ready_delay[0]) ready <= 1'b1;
++	if(fresh) data <= dq_in;
++	SDRAM_Q <= new_wtbt ? new_data : {new_data[7:0], new_data[7:0]};
++`else
+ 	if(data_ready_delay[0]) {ready, data}  <= {1'b1, SDRAM_DQ};
++`endif
+ 
+ 	case(state)
+ 		STATE_STARTUP: begin
+@@ -198,11 +218,17 @@ always @(posedge clk) begin
+ 			SDRAM_A     <= {save_we & (new_wtbt ? ~new_wtbt[1] : ~save_addr[0]), save_we & (new_wtbt ? ~new_wtbt[0] :  save_addr[0]), 2'b10, save_addr[22:14]};
+ 			if(save_we) begin
+ 				command  <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 				SDRAM_Q  <= new_wtbt ? new_data : {new_data[7:0], new_data[7:0]};
++`endif
+ 				SDRAM_QE <= 1;
+ 
+ 				ready    <= 1;
++`ifdef MISTER_DE25
++				state    <= STATE_IDLE_3;   // one clock more from a write to a refresh
++`else
+ 				state    <= STATE_IDLE_2;
++`endif
+ 			end
+ 			else begin
+ 				command  <= CMD_READ;
+@@ -230,6 +256,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign SDRAM_CLK = 1'b0;   // left open: the PLL drives the pin (intv.sv)
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -254,5 +283,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

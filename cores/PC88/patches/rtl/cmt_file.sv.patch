@@ -1,0 +1,44 @@
+diff --git a/rtl/cmt_file.sv b/rtl/cmt_file.sv
+index e47b65ef7a0e4a03ed7e8c908998c1f1e2824ec2..fc7b9b078d8685328ed215b2cef6d887b4d80eb6 100644
+--- a/rtl/cmt_file.sv
++++ b/rtl/cmt_file.sv
+@@ -58,7 +58,9 @@ module cmt_file (
+ localparam S_IDLE = 3'd0, S_REQ = 3'd1, S_WAIT = 3'd2, S_SERVE = 3'd3, S_EOF = 3'd4;
+ 
+ reg [2:0]  state = S_IDLE;
++`ifndef MISTER_DE25
+ reg [7:0]  blkbuf [0:511];   // "buf" is a SystemVerilog keyword
++`endif
+ reg [8:0]  rptr = 0;
+ reg [31:0] size_blocks = 0;
+ reg [31:0] blk = 0;
+@@ -69,10 +71,29 @@ reg [63:0] mnt_size = 0;
+ // set by a reset with an image in: the image starts again from block 0
+ reg        rewind = 0;
+ 
++`ifdef MISTER_DE25
++// dout is blkbuf[rptr], read at the address rptr is about to take: this device's block RAM has no unregistered read
++reg  [8:0] rptr_next;
++always @* begin
++	rptr_next = rptr;
++	if (!rst_n)                                                  rptr_next = 0;
++	else if (mounted)            begin if (state != S_WAIT)      rptr_next = 0; end
++	else if (rewind)                                             rptr_next = rptr;
++	else if (state == S_WAIT)    begin if (!sd_rd && !sd_ack)    rptr_next = 0; end
++	else if (state == S_SERVE && dout_valid && dout_ack &&
++	         ({1'b0, rptr} + 10'd1) < ((blk + 32'd1 == size_blocks) ? last_len : 10'd512)) rptr_next = rptr + 1'd1;
++end
++pc88_ram1w1r #(.AW(9), .DW(8)) blkram
++(
++	.clock(clk), .wraddress(sd_buff_addr), .data(sd_buff_dout), .wren(sd_buff_wr && state == S_WAIT),
++	.rdaddress(rptr_next), .q(dout)
++);
++`else
+ assign dout = blkbuf[rptr];
+ 
+ // Block data is taken while this side's read is open; the write pulses can lag sd_ack.
+ always @(posedge clk) if (sd_buff_wr && state == S_WAIT) blkbuf[sd_buff_addr] <= sd_buff_dout;
++`endif
+ 
+ always @(posedge clk) begin
+ 	mnt_apply <= 1'b0;              // one clock, only where a mount is applied below

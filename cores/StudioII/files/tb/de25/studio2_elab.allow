@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/studio2_elab.sh lets pass: file|tag or tool|text in the message or name|reason. An entry nothing matches fails.
+# hps_io's inputs this core leaves open, as upstream does on the DE10: an open input is 0 in Quartus
+Studio-II.sv|PINMISSING|missing pin: 'joystick_0_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_1_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_2_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_3_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_4_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_5_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_0_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_1_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_2_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_3_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_4_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'joystick_5_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ps2_kbd_clk_in'|the core has no PS/2 port; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ps2_kbd_data_in'|the core has no PS/2 port; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ps2_kbd_led_status'|the core has no PS/2 port; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ps2_kbd_led_use'|the core has no PS/2 port; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ps2_mouse_clk_in'|the core has no PS/2 port; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ps2_mouse_data_in'|the core has no PS/2 port; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'video_rotated'|the core never turns its picture or changes its mode; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'new_vmode'|the core never turns its picture or changes its mode; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+Studio-II.sv|PINMISSING|missing pin: 'sd_lba'|the core mounts no image; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'sd_blk_cnt'|the core mounts no image; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'sd_rd'|the core mounts no image; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'sd_wr'|the core mounts no image; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'sd_buff_din'|the core mounts no image; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ioctl_upload_req'|the core uploads nothing; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ioctl_upload_index'|the core uploads nothing; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ioctl_din'|the core uploads nothing; hps_io reads 0
+Studio-II.sv|PINMISSING|missing pin: 'ioctl_wait'|a download byte is taken in the clock it arrives; hps_io reads 0
+Studio-II.sv|WIDTHEXPAND|VARREF 'ioctl_addr'|the 27-bit offset is cut to 25, upstream's; the largest file is 4 KB
+rtl/cdp1802.v|CASEOVERLAP|example pattern 0xc4|long skip above long branch in a casez: the first match wins, as upstream wrote it
+# the locals of one always block, read only on the paths that set them; the yosys step shows that no latch is left
+rtl/numstick.sv|LATCH|draw_overlay.box_x_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.box_y_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.box_h_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.local_x_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.local_y_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.grid_local_x_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.grid_local_y_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.cell_local_x_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.cell_local_y_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.glyph_row_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.glyph_col_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.row_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.col_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.cell_x_i|set before every read; no latch in the netlist
+rtl/numstick.sv|LATCH|draw_overlay.cell_y_i|set before every read; no latch in the netlist
+# framework text (152b982) that names a net or parameter above its declaration: the same files as in NES, which runs on this board
+sys/hps_io.sv|slang|VD|framework text; NES's build has it too
+sys/hps_io.sv|slang|AW|framework text; NES's build has it too
+sys/hps_io.sv|slang|DW|framework text; NES's build has it too
+sys/hps_io.sv|slang|fp_dout|framework text; NES's build has it too
+sys/hps_io.sv|slang|byte_cnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|gamma_en|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_int|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_hcnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_vcnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_htime|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_vtime|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_pix|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_vtime_hdmi|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_ccnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_pixrep|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_de_h|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_de_v|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_fclks|framework text; NES's build has it too
+sys/video_mixer.sv|slang|DWIDTH|framework text; NES's build has it too
+sys/gamma_corr.sv|slang|gamma|framework text; NES's build has it too
+sys/gamma_corr.sv|slang|gamma_index|framework text; NES's build has it too
+sys/scandoubler.v|slang|DWIDTH|framework text; NES's build has it too
+sys/scandoubler.v|slang|hbo|framework text; NES's build has it too
+sys/hq2x.sv|slang|DWIDTH|framework text; NES's build has it too
+sys/hq2x.sv|slang|nextpatt|framework text; NES's build has it too
+sys/hq2x.sv|slang|AWIDTH|framework text; NES's build has it too

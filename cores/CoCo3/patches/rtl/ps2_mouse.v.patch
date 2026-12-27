@@ -1,0 +1,19 @@
+diff --git a/rtl/ps2_mouse.v b/rtl/ps2_mouse.v
+index b02a22c44e873c05fcb975f5e058b847e7b2bbba..c374f6f6e8d565291d84d148014651353da8cbcc 100644
+--- a/rtl/ps2_mouse.v
++++ b/rtl/ps2_mouse.v
+@@ -29,8 +29,14 @@ reg  [9:0] xacc;
+ reg  [9:0] yacc;
+ reg [11:0] clkdiv;
+ 
++`ifdef MISTER_DE25
++// Declared before their first use here and in the blocks like this one: Quartus Prime Pro needs that (Warning 16788).
++reg  old_stb = 0;
++`endif
+ wire strobe = (old_stb != ps2_mouse[24]);
++`ifndef MISTER_DE25
+ reg  old_stb = 0;
++`endif
+ always @(posedge clk) old_stb <= ps2_mouse[24];
+ 
+ /* Capture button state */

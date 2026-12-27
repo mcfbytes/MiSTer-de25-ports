@@ -1,0 +1,263 @@
+diff --git a/PET2001.sv b/PET2001.sv
+index 51a54673d1b55a097deecbbfa98e448cbb63c953..efa6608390b8b7b9eaac8a9fd50a5b60c39fc789 100644
+--- a/PET2001.sv
++++ b/PET2001.sv
+@@ -20,16 +20,61 @@
+ //  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ //============================================================================
+ 
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// nets this file uses above their declaration (de25/NOTES.md, "Quartus Prime Pro")
++wire [31:0] status;
++wire  [1:0] buttons;
++wire        ioctl_download;
++wire  [7:0] ioctl_index;
++wire        ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_dout;
++reg         ioctl_wait = 0;
++wire        ram_ready;
++reg  [15:0] dl_addr;
++reg   [7:0] dl_data;
++reg         dl_wr;
++wire        tape_audio;
++wire        tape_rd;
++wire [24:0] tape_addr;
++wire  [7:0] tape_data;
++wire        tape_active;
++wire        tape_write;
++wire        tape_led;
++st_ieee_bus ieee_bus_te;
++st_ieee_bus ieee_bus_dc;
++wire  [1:0] drive_led;
++wire  [7:0] keyin;
++wire  [3:0] keyrow;
++// initial values that upstream gives inside always blocks
++integer     initRESET = 10000000;
++reg   [2:0] div = 0;
++reg   [6:0] cpu_div = 0;
++reg   [6:0] cpu_rate = 55;
++reg         old_download = 0;
++reg   [3:0] state = 0;
++
++`endif
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// the board's SDRAM is not used: clock enable low, no command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH} = '0;
++assign {SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign LED_USER  = tape_led | |drive_led | ioctl_download;
+ assign LED_DISK  = 0;
+@@ -59,7 +104,11 @@ localparam NDRIVES=2;
+ `include "build_id.v" 
+ localparam CONF_STR = 
+ {
++`ifdef MISTER_DE25
++	"PET2001;", `SYS_LW_CAPS ";",
++`else
+ 	"PET2001;;",
++`endif
+ 	"HAO[20],Drive #8 Type,8250,4040;",
+ 	"H0H2S0,D80D82, Mount #8.0;",
+ 	"H0H2S1,D80D82, Mount #8.1;",
+@@ -111,7 +160,9 @@ pll pll
+ 
+ reg reset = 1;
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer   initRESET = 10000000;
++`endif
+ 	reg [3:0] reset_cnt;
+ 
+ 	if ((!(RESET || status[0] || buttons[1] || (ioctl_download && ioctl_index==2)) && reset_cnt==4'd14) && !initRESET)
+@@ -129,9 +180,11 @@ reg  ce_1m;
+ wire [6:0] cpu_rates[4] = '{55, 27, 13, 6};
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg  [2:0] div = 0;
+ 	reg  [6:0] cpu_div = 0;
+ 	reg  [6:0] cpu_rate = 55;
++`endif
+ 
+ 	div <= div + 1'd1;
+ 	ce_7mp  <= !div[2] & !div[1:0];
+@@ -150,7 +203,9 @@ end
+ // RAM
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire ram_ready;
++`endif
+ assign DDRAM_CLK = clk_sys;
+ 
+ ddram ram
+@@ -165,6 +220,9 @@ ddram ram
+ 	.we( ioctl_download && ioctl_wr && (ioctl_index == 1)),
+ 	.rd(!ioctl_download && tape_rd),
+ 
++`ifdef MISTER_DE25
++	.dout64(),   // de25/rtl/ddram_a5.sv has it
++`endif
+ 	.ready(ram_ready)
+ );
+ 
+@@ -184,6 +242,7 @@ end
+ 
+ localparam NDU = NDRIVES*2;
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
+ wire  [1:0] buttons;
+ 
+@@ -193,6 +252,7 @@ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+ reg         ioctl_wait = 0;
++`endif
+ wire [10:0] ps2_key;
+ wire        forced_scandoubler;
+ 
+@@ -220,7 +280,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(NDU), .BLKSZ(1)) hps_io
+ 		/* 3 */ status[21], // drive #9 type
+ 		/* 2 */ status[20], // drive #8 type
+ 		/* 1 */ status[19], // drive #9 enabled
++`ifdef MISTER_DE25
++		/* 0 */ status[17]  // drive #8 enabled
++`else
+ 		/* 0 */ status[17], // drive #8 enabled
++`endif
+ 	}),
+ 	.forced_scandoubler(forced_scandoubler),
+ 
+@@ -263,15 +327,30 @@ wire irq;
+ 
+ T65 cpu
+ (
++`ifdef MISTER_DE25
++    .Mode(2'b00),
++    .BCD_en(1'b1),
++`else
+     .Mode(0),
++`endif
+     .Res_n(~reset),
+     .Enable(ce_1m),
+     .Clk(clk_sys),
++`ifdef MISTER_DE25
++    .Rdy(1'b1),
++    .Abort_n(1'b1),
++`else
+     .Rdy(1),
+     .Abort_n(1),
++`endif
+     .IRQ_n(~irq),
++`ifdef MISTER_DE25
++    .NMI_n(1'b1),
++    .SO_n(1'b1),
++`else
+     .NMI_n(1),
+     .SO_n(1),
++`endif
+     .R_W_n(rnw),
+     .A(addr),
+     .DI(cpu_data_in),
+@@ -322,13 +401,17 @@ pet2001hw hw
+ // Loading
+ ////////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg  [15:0] dl_addr;
+ reg   [7:0] dl_data;
+ reg         dl_wr;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg        old_download = 0;
+ 	reg  [3:0] state = 0;
++`endif
+ 	reg [15:0] addr;
+ 
+ 	dl_wr <= 0;
+@@ -406,29 +489,41 @@ assign AUDIO_R = AUDIO_L;
+ assign AUDIO_S = 0;
+ assign AUDIO_MIX = 0;
+ 
++`ifndef MISTER_DE25
+ wire        tape_audio;
+ wire        tape_rd;
+ wire [24:0] tape_addr;
+ wire  [7:0] tape_data;
++`endif
+ wire        tape_pause = 0;
++`ifndef MISTER_DE25
+ wire        tape_active;
+ wire        tape_write;
++`endif
+ 
+ tape tape(.*, .clk(clk_sys), .ioctl_download(ioctl_download && (ioctl_index==1)));
+ 
+ reg [18:0] act_cnt;
++`ifdef MISTER_DE25
++assign     tape_led = act_cnt[18] ? act_cnt[17:10] <= act_cnt[7:0] : act_cnt[17:10] > act_cnt[7:0];
++`else
+ wire       tape_led = act_cnt[18] ? act_cnt[17:10] <= act_cnt[7:0] : act_cnt[17:10] > act_cnt[7:0];
++`endif
+ always @(posedge clk_sys) if((|status[8:7] ? ce_1m : ce_7mp) && (tape_active || act_cnt[18] || act_cnt[17:0])) act_cnt <= act_cnt + 1'd1; 
+ 
+ //////////////////////////////////////////////////////////////////////
+ // IEEE Drives
+ //////////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ st_ieee_bus ieee_bus_te;
+ st_ieee_bus ieee_bus_dc;
++`endif
+ 
+ wire drive_reset = reset | status[15];
++`ifndef MISTER_DE25
+ wire [1:0] drive_led;
++`endif
+ 
+ reg [3:0] drive_mounted = 0;
+ always @(posedge clk_sys) begin 
+@@ -438,7 +533,12 @@ always @(posedge clk_sys) begin
+ 	if(img_mounted[3]) drive_mounted[3] <= |img_size;
+ end
+ 
++`ifdef MISTER_DE25
++// the drives stand still while a track loads (de25/NOTES.md, "Disk drives")
++ieee_drive #(.DRIVES(NDRIVES), .PAUSE_CTL(1)) ieee_drive
++`else
+ ieee_drive #(.DRIVES(NDRIVES)) ieee_drive
++`endif
+ (
+ 	.*,
+ 	.CLK(CLK),
+@@ -464,8 +564,10 @@ ieee_drive #(.DRIVES(NDRIVES)) ieee_drive
+ //////////////////////////////////////////////////////////////////////
+ // PS/2 to PET keyboard interface
+ //////////////////////////////////////////////////////////////////////
++`ifndef MISTER_DE25
+ wire [7:0] 	keyin;
+ wire [3:0] 	keyrow;	 
++`endif
+ wire        shift_lock;
+ 
+ keyboard keyboard(.*, .clk(clk_sys), .Fn(), .mod());

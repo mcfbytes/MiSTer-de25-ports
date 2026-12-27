@@ -1,0 +1,516 @@
+diff --git a/Gameboy.sv b/Gameboy.sv
+index 9da40ea537106bf84e0fc0407039c35fbe90e93a..977eac7ee138c3dcd6cc339899041bdbc1044601 100644
+--- a/Gameboy.sv
++++ b/Gameboy.sv
+@@ -28,6 +28,81 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it meets first (16788)
++wire [63:0] status;
++wire ioctl_download;
++wire fastboot_available;
++wire cart_ready;
++wire [1:0] tint;
++wire sav_supported;
++wire using_real_cgb_bios;
++wire boot_gba_available;
++reg using_custom_dmg_bootrom = 0;
++reg using_custom_cgb_bootrom = 0;
++reg [17:0] checksum_cgb;
++wire dn_write;
++wire cram_rd, cram_wr, cram_bram_wr, is_cram_addr;
++wire [16:0] cram_addr;
++wire [15:0] Savestate_CRAM_Q;
++wire cart_has_save, bram_save;
++wire reset;
++wire speed;
++reg megaduck = 0;
++reg isGBC = 0;
++wire [1:0] joy_p54;
++wire [3:0] joy_do_sgb;
++wire [14:0] sgb_lcd_data;
++wire [15:0] sgb_border_pix;
++wire sgb_lcd_clkena, sgb_lcd_on, sgb_lcd_vsync, sgb_lcd_freeze;
++wire [1:0] sgb_lcd_mode;
++wire sgb_pal_en;
++wire [1:0] sgb_en;
++wire sgb_border_en;
++wire [2:0] sl;
++wire ce_cpu, ce_cpu_n, ce_cpu2x;
++wire sleep_savestate, savestate_ovr;
++reg fast_forward;
++wire [63:0] SaveStateBus_Din;
++wire [9:0] SaveStateBus_Adr;
++wire SaveStateBus_wren;
++wire SaveStateBus_rst;
++wire [63:0] SaveStateBus_Dout;
++wire savestate_load;
++wire [19:0] Savestate_CRAMAddr;
++wire Savestate_CRAMRdEn;
++wire Savestate_CRAMRWrEn;
++wire [15:0] Savestate_CRAMWriteData;
++wire [15:0] Savestate_CRAMReadData;
++wire [63:0] ss_dout, ss_din;
++wire [27:2] ss_addr;
++wire [7:0] ss_be;
++wire ss_rnw, ss_req, ss_ack;
++wire [1:0] ss_slot;
++wire [7:0] ss_info;
++wire ss_save, ss_load, ss_info_req;
++wire statusUpdate;
++reg [128:0] gg_code;
++wire gg_available;
++wire code_download;
++wire sc_int_clock_out;
++wire ser_data_in;
++wire ser_data_out;
++wire ser_clk_in;
++wire ser_clk_out;
++reg sav_pending = 0;
++reg bk_loading = 0;
++reg bk_state = 0;
++wire [15:0] bk_addr;
++wire bk_wr;
++wire bk_rtc_wr;
++wire [15:0] bk_data;
++wire [15:0] bk_q;
++wire save_busy;
++reg save_rd, save_wr;
++reg save_wait;
++reg [15:0] save_addr;
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign VGA_F1 = 0;
+@@ -56,7 +131,11 @@ assign AUDIO_MIX = status[8:7];
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"GAMEBOY;", `SYS_LW_CAPS "SS3E000000:40000;",
++`else
+ 	"GAMEBOY;SS3E000000:40000;",
++`endif
+ 	"FS1,GBCGB BIN,Load ROM;",
+ 	"OEF,System,Auto,Gameboy,Gameboy Color,MegaDuck;",
+ 	"D7o79,Mapper,Auto,WisdomTree,Mani161,MBC1,MBC3;",
+@@ -93,7 +172,9 @@ localparam CONF_STR = {
+ 	"P1O34,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"P1OLM,Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+ 	"P1OIK,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
++`ifndef MISTER_DE25
+ 	"P1o2,Analog width,Narrow,Wide;",
++`endif
+ 	"P1-;",
+ 	"P1O78,Stereo mix,none,25%,50%,100%;",
+ 	"P1O[43],Audio mode,Accurate,No Pops;",
+@@ -109,7 +190,9 @@ localparam CONF_STR = {
+ 
+ 	"P3,Misc.;",
+ 	"P3-;",
++`ifndef MISTER_DE25
+ 	"P3O6,Link Port,Disabled,Enabled;",
++`endif
+ 	"P3O[45],WorkBoy Keyboard,Off,On;",
+ 	"P3O[46],iG Keyboard/Mouse,Off,On;",
+ 	"d7P3O[47],MegaDuck Laptop,Off,On;",
+@@ -149,6 +232,21 @@ wire pll_locked;
+ 
+ assign CLK_VIDEO = clk_ram;
+ 
++`ifdef MISTER_DE25
++// de25/core_up: 67.108861 and 33.554430 MHz (-0.05 ppm), and clk_ram at the SDRAM_CLK phase
++wire clk_ram_ph;
++pll pll
++(
++	.refclk(PLL_UPCLK),
++	.permit_cal(PLL_UPLOCKED),
++	.clk_fab(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_ram),
++	.outclk_1(clk_sys),
++	.outclk_2(clk_ram_ph),
++	.locked(pll_locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -157,16 +255,21 @@ pll pll
+ 	.outclk_1(clk_sys),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+ wire [21:0] gamma_bus;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_dout;
+@@ -283,14 +386,26 @@ wire boot_download = cgb_boot_download | dmg_boot_download | sgb_boot_download;
+ ///////////////////////////// Bootrom added features ///////////////////////////
+ 
+ // Fastboot is available for MiSTer-built bootroms (except SGB)
++`ifdef MISTER_DE25
++assign fastboot_available = !((isGBC && using_custom_cgb_bootrom &&  checksum_cgb != `MISTER_CGB0_CHECKSUM) || (!isGBC && using_custom_dmg_bootrom));
++`else
+ wire fastboot_available = !((isGBC && using_custom_cgb_bootrom &&  checksum_cgb != `MISTER_CGB0_CHECKSUM) || (!isGBC && using_custom_dmg_bootrom));
++`endif
+ // GBA mode is available for MiSTer-built CGB bootroms and the original CGB bootrom.
+ // We verify that a loaded bootrom enables GBA mode by calculating a simple checksum.
++`ifdef MISTER_DE25
++assign boot_gba_available = (!using_custom_cgb_bootrom || using_real_cgb_bios || checksum_cgb == `MISTER_CGB0_CHECKSUM);
++`else
+ wire boot_gba_available = (!using_custom_cgb_bootrom || using_real_cgb_bios || checksum_cgb == `MISTER_CGB0_CHECKSUM);
++`endif
++`ifdef MISTER_DE25
++assign using_real_cgb_bios = (checksum_cgb == `ORIGINAL_CGB_CHECKSUM);
++`else
+ wire using_real_cgb_bios = (checksum_cgb == `ORIGINAL_CGB_CHECKSUM);
+ 
+ reg using_custom_dmg_bootrom = 0;
+ reg using_custom_cgb_bootrom = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if (cgb_boot_download)
+ 		using_custom_cgb_bootrom <= 1;
+@@ -303,7 +418,9 @@ always @(posedge clk_sys)
+     boot_download_r <= boot_download;
+ 
+ // Calculate checksum for incoming cgb bootrom downloads
++`ifndef MISTER_DE25
+ reg [17:0] checksum_cgb;
++`endif
+ always @(posedge clk_sys) begin
+     // Reset checksum on new boot download
+     if (cgb_boot_download && !boot_download_r)
+@@ -333,6 +450,20 @@ wire sdram_busy;
+ 
+ wire [15:0] save_dout;
+ 
++`ifdef MISTER_DE25
++// the PLL's lock is asynchronous: two flops before the SDRAM controller's init
++reg [1:0] sdram_init_sr = 2'b11;
++always @(posedge clk_ram) sdram_init_sr <= {sdram_init_sr[0], ~pll_locked};
++
++// the save file's SDRAM accesses keep out of the CPU's way
++wire save_ok;
++gb_a5_save_gate save_gate(.clk(clk_sys), .cpu_rd(sdram_oe), .save_ok(save_ok));
++
++// speedcontrol changes it on the falling edge: from here every access starts on the same clk_ram edge (de25/NOTES.md, "Constraints")
++reg sdram_refresh = 0;
++always @(posedge clk_sys) sdram_refresh <= sdram_pause_refresh;
++`endif
++
+ assign Savestate_CRAMReadData = bram_save ? Savestate_CRAM_Q : sdram_do;
+ 
+ sdram sdram
+@@ -351,7 +482,13 @@ sdram sdram
+ 
+ 	// system interface
+ 	.clk        ( clk_ram           ),
++`ifdef MISTER_DE25
++	.clk_ph     ( clk_ram_ph        ),
++	.ch1_ok     ( save_ok           ),
++	.init       ( sdram_init_sr[1]  ),
++`else
+ 	.init       (0), //~clock_locked),
++`endif
+ 
+ 	// ROM + Cart RAM
+ 	.ch0_addr   ( sdram_addr  ),
+@@ -378,18 +515,30 @@ sdram sdram
+ 	.ch2_dout   (   ),
+ 	.ch2_busy   (   ),
+ 
++`ifdef MISTER_DE25
++	.refresh    ( sdram_refresh )
++`else
+ 	.refresh    ( sdram_pause_refresh )
++`endif
+ );
+ 
++`ifndef MISTER_DE25
+ wire dn_write;
++`endif
++`ifndef MISTER_DE25
+ wire cart_ready;
++`endif
++`ifndef MISTER_DE25
+ wire cram_rd, cram_wr, cram_bram_wr, is_cram_addr;
+ wire [16:0] cram_addr;
+ wire [15:0] Savestate_CRAM_Q;
++`endif
+ 
+ wire [7:0] ram_mask_file, cart_ram_size;
+ wire isGBC_game, isSGB_game;
++`ifndef MISTER_DE25
+ wire cart_has_save, bram_save;
++`endif
+ wire [31:0] RTC_timestampOut;
+ wire [47:0] RTC_savedtimeOut;
+ wire RTC_inuse;
+@@ -509,11 +658,15 @@ wire DMA_on;
+ 
+ assign AUDIO_S = 1;
+ 
++`ifdef MISTER_DE25
++assign reset = (RESET | status[0] | buttons[1] | cart_download | boot_download | bk_loading);
++`else
+ wire reset = (RESET | status[0] | buttons[1] | cart_download | boot_download | bk_loading);
+ wire speed;
+ reg megaduck = 0;
+ 
+ reg isGBC = 0;
++`endif
+ always @(posedge clk_sys) if(reset) begin
+ 	if (cart_download)
+ 		megaduck <= sys_megaduck;
+@@ -646,7 +799,11 @@ wire video_hs, video_vs;
+ wire HBlank, VBlank;
+ wire ce_pix;
+ wire [8:0] h_cnt, v_cnt;
++`ifdef MISTER_DE25
++assign tint = status[2:1];
++`else
+ wire [1:0] tint = status[2:1];
++`endif
+ wire h_end;
+ 
+ lcd lcd
+@@ -669,7 +826,11 @@ lcd lcd
+ 	.double_buffer( status[5]),
+ 	.frame_blend( status[16] ),
+ 	.originalcolors( gbc_raw_colors ),
++`ifdef MISTER_DE25
++	.analog_wide ( 1'b0       ), // no analog video on this board
++`else
+ 	.analog_wide ( status[34] ),
++`endif
+ 
+ 	// Palettes
+ 	.pal1   (palette[127:104]),
+@@ -701,6 +862,10 @@ lcd lcd
+ 	.h_end  ( h_end      )
+ );
+ 
++`ifdef MISTER_DE25
++assign sgb_en = status[24:23];
++assign sgb_border_en = sgb_en[1];
++`else
+ wire [1:0] joy_p54;
+ wire [3:0] joy_do_sgb;
+ wire [14:0] sgb_lcd_data;
+@@ -710,6 +875,7 @@ wire [1:0] sgb_lcd_mode;
+ wire sgb_pal_en;
+ wire [1:0] sgb_en = status[24:23];
+ wire sgb_border_en = sgb_en[1];
++`endif
+ 
+ sgb sgb (
+ 	.reset       ( reset       ),
+@@ -764,11 +930,17 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ assign VGA_F1 = 0;
++`endif
+ assign VGA_SL = sl[1:0];
+ 
+ wire [2:0] scale = status[20:18];
++`ifdef MISTER_DE25
++assign sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`endif
+ wire       scandoubler = (scale || forced_scandoubler);
+ 
+ video_mixer #(.LINE_LENGTH(200), .GAMMA(1)) video_mixer
+@@ -795,12 +967,16 @@ video_freak video_freak
+ //////////////////////////////// CE ////////////////////////////////////
+ 
+ 
++`ifndef MISTER_DE25
+ wire ce_cpu, ce_cpu_n, ce_cpu2x;
++`endif
+ wire cart_act = cart_wr | cart_rd;
+ 
+ wire fastforward = joystick_0[8] && !ioctl_download && !OSD_STATUS;
+ 
++`ifndef MISTER_DE25
+ wire sleep_savestate, savestate_ovr;
++`endif
+ 
+ reg paused;
+ always_ff @(posedge clk_sys) begin
+@@ -813,6 +989,9 @@ speedcontrol speedcontrol
+ 	.pause       (paused),
+ 	.speedup     (fast_forward),
+ 	.cart_act    (cart_act),
++`ifdef MISTER_DE25
++	.slow_wr     (speed & cart_wr & is_cram_addr), // double speed: a cartridge RAM write (de25/NOTES.md, "SDRAM")
++`endif
+ 	.save_act    (bk_state),
+ 	.DMA_on      (DMA_on),
+ 	.ce          (ce_cpu),
+@@ -824,7 +1003,9 @@ speedcontrol speedcontrol
+ 
+ ///////////////////////////// Fast Forward Latch /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg fast_forward;
++`endif
+ reg ff_latch;
+ 
+ always @(posedge clk_sys) begin : ffwd
+@@ -856,6 +1037,7 @@ end
+ 
+ ///////////////////////////// savestates /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] SaveStateBus_Din; 
+ wire [9:0]  SaveStateBus_Adr; 
+ wire        SaveStateBus_wren;
+@@ -873,6 +1055,7 @@ wire [63:0] ss_dout, ss_din;
+ wire [27:2] ss_addr;
+ wire  [7:0] ss_be;
+ wire        ss_rnw, ss_req, ss_ack;
++`endif
+ 
+ assign DDRAM_CLK = clk_sys;
+ ddram ddram
+@@ -889,10 +1072,12 @@ ddram ddram
+ );
+ 
+ // saving with keyboard/OSD/gamepad
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
+ wire [7:0] ss_info;
+ wire ss_save, ss_load, ss_info_req;
+ wire statusUpdate;
++`endif
+ 
+ savestate_ui savestate_ui
+ (
+@@ -920,9 +1105,13 @@ defparam savestate_ui.INFO_TIMEOUT_BITS = 27;
+ 
+ ///////////////////////////// CHEATS //////////////////////////////////
+ // Code loading for WIDE IO (16 bit)
++`ifdef MISTER_DE25
++assign code_download = &filetype;
++`else
+ reg [128:0] gg_code;
+ wire        gg_available;
+ wire        code_download = &filetype;
++`endif
+ 
+ // Code layout:
+ // {clock bit, code flags,     32'b address, 32'b compare, 32'b replace}
+@@ -958,15 +1147,21 @@ assign USER_OUT[4] = 1'b1;
+ assign USER_OUT[5] = 1'b1;
+ assign USER_OUT[6] = 1'b1;
+ 
++`ifndef MISTER_DE25
+ wire sc_int_clock_out;
+ wire ser_data_in;
+ wire ser_data_out;
+ wire ser_clk_in;
+ wire ser_clk_out;
++`endif
+ wire workboy_ena = status[45];
+ wire ig_kb_ena   = status[46];
+ wire duck_laptop_ena = status[47] & megaduck;
++`ifdef MISTER_DE25
++wire serial_ena  = 1'b0; // no user port on this board
++`else
+ wire serial_ena  = status[6] & ~workboy_ena & ~ig_kb_ena & ~duck_laptop_ena;
++`endif
+ wire workboy_data_out;
+ wire ig_kb_data_out;
+ wire duck_laptop_data_out;
+@@ -1029,8 +1224,14 @@ wire downloading = cart_download;
+ reg  bk_ena          = 0;
+ reg  new_load        = 0;
+ reg  old_downloading = 0;
++`ifndef MISTER_DE25
+ reg  sav_pending     = 0;
++`endif
++`ifdef MISTER_DE25
++assign sav_supported = cart_has_save && bk_ena;
++`else
+ wire sav_supported   = cart_has_save && bk_ena;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	old_downloading <= downloading;
+@@ -1052,12 +1253,20 @@ end
+ 
+ wire bk_load    = status[9] | new_load;
+ wire bk_save    = status[10] | (sav_pending & OSD_STATUS & status[13]);
++`ifndef MISTER_DE25
+ reg  bk_loading = 0;
+ reg  bk_state   = 0;
++`else
++reg  old_load = 0, old_save = 0;
++`endif
+ 
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_ack;
++`else
+ 	reg old_load = 0, old_save = 0, old_ack;
++`endif
+ 
+ 	old_load <= bk_load;
+ 	old_save <= bk_save;
+@@ -1098,12 +1307,22 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign bk_addr = {sd_lba[7:0],sd_buff_addr};
++`else
+ wire [15:0] bk_addr = {sd_lba[7:0],sd_buff_addr};
++`endif
+ wire bk_addr_end = (sd_lba[7:0] > ram_mask_file);
++`ifdef MISTER_DE25
++assign bk_wr = bk_addr_end ? 1'b0 : sd_buff_wr & sd_ack; // only restore data amount of saveram, don't save on RTC data
++assign bk_rtc_wr = bk_addr_end & sd_buff_wr & sd_ack;
++assign bk_data = sd_buff_dout;
++`else
+ wire bk_wr = bk_addr_end ? 1'b0 : sd_buff_wr & sd_ack; // only restore data amount of saveram, don't save on RTC data
+ wire bk_rtc_wr = bk_addr_end & sd_buff_wr & sd_ack;
+ wire [15:0] bk_data = sd_buff_dout;
+ wire [15:0] bk_q;
++`endif
+ assign sd_buff_din = (sd_lba[7:0] <= ram_mask_file) ? ( bram_save ? bk_q : save_dout ) :  // normal saveram data or RTC data
+ 					 (sd_buff_addr == 8'd0) ? RTC_timestampOut[15:0]  :
+ 					 (sd_buff_addr == 8'd1) ? RTC_timestampOut[31:16] :
+@@ -1113,10 +1332,12 @@ assign sd_buff_din = (sd_lba[7:0] <= ram_mask_file) ? ( bram_save ? bk_q : save_
+ 					 16'hFFFF;
+ 
+ 
++`ifndef MISTER_DE25
+ wire save_busy;
+ reg save_rd, save_wr;
+ reg save_wait;
+ reg [15:0] save_addr;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 

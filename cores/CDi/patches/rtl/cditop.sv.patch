@@ -1,0 +1,108 @@
+diff --git a/rtl/cditop.sv b/rtl/cditop.sv
+index 93d66790031eaf2982abcb25ccfdfc81b94eea58..6a676a0fbcc0bb341af42dc1e35660d54da9b124 100644
+--- a/rtl/cditop.sv
++++ b/rtl/cditop.sv
+@@ -74,8 +74,13 @@ module cditop (
+     input  cd_img_mounted,
+     output tray_is_closed,
+ 
++`ifdef MISTER_DE25
++    output bit signed [15:0] audio_left,
++    output bit signed [15:0] audio_right,
++`else
+     output signed [15:0] audio_left,
+     output signed [15:0] audio_right,
++`endif
+ 
+     output fail_not_enough_words,
+     output fail_too_much_data,
+@@ -128,7 +133,11 @@ module cditop (
+     // Written by "CD-i Fan" for "CD-i Emulator"
+     wire rom_playcdi_cs = ((addr_byte >= 24'hf00000) && (addr_byte <= 24'hf00068)) && as;
+     bit [15:0] rom_playcdi[64];
++`ifdef MISTER_DE25
++    initial $readmemh("mem/playcdi.mem", rom_playcdi);  // from the project directory
++`else
+     initial $readmemh("../mem/playcdi.mem", rom_playcdi);
++`endif
+     bit rom_playcdi_bus_ack;
+     bit [15:0] rom_playcdi_dout;
+ 
+@@ -142,6 +151,18 @@ module cditop (
+     bit last_reset_by_slave = 0;
+     wire playcdi_rom_activated = cd_img_mounted && config_auto_play && !audio_cd_in_tray && !last_reset_by_slave;
+ 
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    wire cdic_dma_ack;
++    wire cdic_dma_req;
++    wire mpeg_ram_enabled;
++    rgb888_s mcd212_video_out;
++    wire resetsys;
++    mcd212_hires_raster_position mcd212_scan_pos;
++    wire u3090mg_video_en;
++    rgb888_s u3090mg_vidout;
++`endif
++
+     always_ff @(posedge clk30) begin
+         if (resetsys) last_reset_by_slave <= 1;
+         if (external_reset) last_reset_by_slave <= 0;
+@@ -264,12 +285,16 @@ module cditop (
+ 
+     // DMA signals from CPU
+     wire vmpeg_dma_ack;
++`ifndef MISTER_DE25
+     wire cdic_dma_ack;
++`endif
+     wire dma_dtc;
+     wire dma_done_out;
+ 
+     // DMA signals to CPU
++`ifndef MISTER_DE25
+     wire cdic_dma_req;
++`endif
+     wire vmpeg_dma_req;
+     wire vmpeg_dma_rdy;
+     wire cdic_dma_rdy;
+@@ -350,13 +375,17 @@ module cditop (
+     // For the SLAVE we must use autovectoring
+     wire av = iack2;
+ 
++`ifndef MISTER_DE25
+     wire mpeg_ram_enabled;
++`endif
+ 
+     wire vmpeg_intreq;
+     wire vmpeg_intack;
+ 
+     rgb888_s fmv_video_out;
++`ifndef MISTER_DE25
+     rgb888_s mcd212_video_out;
++`endif
+     linear_volume_s mpeg_dsp_volume;
+ 
+     /*verilator tracing_off*/
+@@ -528,7 +557,11 @@ module cditop (
+         rom_playcdi_bus_ack <= !reset && rom_playcdi_cs && !rom_playcdi_bus_ack;
+     end
+ 
++`ifdef MISTER_DE25
++    assign resetsys = ddrc[2] ? portc_out[2] : 1'b0;
++`else
+     wire resetsys  /*verilator public_flat_rd*/ = ddrc[2] ? portc_out[2] : 1'b0;
++`endif
+     wire disdat_from_uc = ddrc[3] ? portc_out[3] : 1'b1;
+     wire disdat_to_ic;
+ 
+@@ -631,9 +664,11 @@ module cditop (
+ 
+     end
+ 
++`ifndef MISTER_DE25
+     mcd212_hires_raster_position mcd212_scan_pos;
+     wire u3090mg_video_en;
+     rgb888_s u3090mg_vidout;
++`endif
+ 
+     u3090mg u3090mg (
+         .clk(clk30),

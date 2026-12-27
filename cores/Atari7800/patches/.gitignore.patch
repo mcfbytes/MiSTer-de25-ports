@@ -1,0 +1,23 @@
+diff --git a/.gitignore b/.gitignore
+index 0d5f41e54ef2e9ee081ec3c4ceeeb18ea994e21a..df12608ed1f770fef098f8755b3af6367d23cd49 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -48,3 +48,18 @@ c5_pin_model_dump.txt
+ 
+ # SingleStepTests vector cache - ~930 MB, hashes tracked in SST_MANIFEST.txt
+ .agents/cache/
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/ip/*.ip
++/de25/ip/*/
++/de25/ip/inputs.sha256
++/de25/ip_core/*/
++/de25/tools/__pycache__/
++/tb/out/

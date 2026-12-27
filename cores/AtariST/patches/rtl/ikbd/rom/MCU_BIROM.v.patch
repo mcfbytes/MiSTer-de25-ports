@@ -1,0 +1,26 @@
+diff --git a/rtl/ikbd/rom/MCU_BIROM.v b/rtl/ikbd/rom/MCU_BIROM.v
+index 98ff1da9456fd55f7eaf87efbb682ed113388a07..8692f075d4d96a7e1bec961af8d479eecd2db52d 100644
+--- a/rtl/ikbd/rom/MCU_BIROM.v
++++ b/rtl/ikbd/rom/MCU_BIROM.v
+@@ -3,6 +3,9 @@
+ module MCU_BIROM
+   (
+    input 	CLK,
++`ifdef MISTER_DE25
++   input 	EN,
++`endif
+    input [11:0] AD,
+    output reg [7:0] DO
+    );
+@@ -17,7 +20,11 @@ module MCU_BIROM
+    end
+    
+    always @(posedge CLK) begin
++`ifdef MISTER_DE25
++      if (EN) DO <= rom[AD];
++`else
+       DO <= rom[AD];
++`endif
+    end
+    
+ endmodule // MCU_BIROM

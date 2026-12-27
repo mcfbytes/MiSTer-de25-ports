@@ -1,0 +1,45 @@
+diff --git a/rtl/gstmcu/shifter_video.v b/rtl/gstmcu/shifter_video.v
+index 8d2a42b5b60039bd2bb470e7d7f0c6b09eaba9ba..fb6a98be7127a0a8aed19db6ae8fb221bb1c0def 100644
+--- a/rtl/gstmcu/shifter_video.v
++++ b/rtl/gstmcu/shifter_video.v
+@@ -40,6 +40,13 @@ always @(*) begin : shiftarray1
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire shftCin3;
++wire shftCin2;
++wire shftCin1;
++wire shftCin0;
++`endif
+ always @(negedge clk32) begin : shiftarray2
+ 	if (pixClkEn) begin
+ 		shcout3 <= Reload ? shdout_next3 : {shcout3[14:0], shftCin3};
+@@ -59,10 +66,26 @@ wire shftCout3 = shcout3[15];
+ wire shftCout2 = shcout2[15];
+ wire shftCout1 = shcout1[15];
+ wire shftCout0 = shcout0[15];
++`ifdef MISTER_DE25
++assign shftCin3 = ~monocolor & rez[1];
++`else
+ wire shftCin3  = ~monocolor & rez[1];
++`endif
++`ifdef MISTER_DE25
++assign shftCin2 = shftCout3 & rez[1] & notlow;
++`else
+ wire shftCin2  = shftCout3 & rez[1] & notlow;
++`endif
++`ifdef MISTER_DE25
++assign shftCin1 = (shftCout3 & ~rez[1] & notlow) | (shftCout2 & rez[1] & notlow);
++`else
+ wire shftCin1  = (shftCout3 & ~rez[1] & notlow) | (shftCout2 & rez[1] & notlow);
++`endif
++`ifdef MISTER_DE25
++assign shftCin0 = (shftCout2 & ~rez[1] & notlow) | (shftCout1 & rez[1] & notlow);
++`else
+ wire shftCin0  = (shftCout2 & ~rez[1] & notlow) | (shftCout1 & rez[1] & notlow);
++`endif
+ assign color_index = { shftCout3, shftCout2, shftCout1, shftCout0 };
+ 
+ // reload control

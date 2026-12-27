@@ -1,0 +1,37 @@
+diff --git a/rtl/linedoubler.v b/rtl/linedoubler.v
+index b63e0514e13fa669be51f38df4c4b1663940014e..089143432bd3d22a660622521443df6ebe26fd93 100644
+--- a/rtl/linedoubler.v
++++ b/rtl/linedoubler.v
+@@ -110,6 +110,10 @@ end
+ reg  [HCNT_WIDTH-1:0] sd_hcnt;
+ 
+ // timing generation runs 32 MHz (twice the input signal analysis speed)
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++wire [COLOR_DEPTH*3+2-1:0] sd_out;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg hsD;
+ 
+@@ -135,7 +139,9 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [COLOR_DEPTH*3+2-1:0] sd_out;
++`endif
+ line_buf #(HCNT_WIDTH+1, COLOR_DEPTH*3+2) line_buf
+ (
+ 	.clock(clk_sys),
+@@ -158,7 +164,11 @@ module line_buf #(parameter AWIDTH, parameter DWIDTH)
+ 	output reg [DWIDTH-1:0] q
+ );
+ 
++`ifdef MISTER_DE25
++reg [DWIDTH-1:0] ram[0:2**AWIDTH-1]; // not one entry more: that costs a second row of blocks
++`else
+ reg [DWIDTH-1:0] ram[0:2**AWIDTH];
++`endif
+ 
+ always@(posedge clock) begin
+ 	if(wren) ram[wraddress] <= data;

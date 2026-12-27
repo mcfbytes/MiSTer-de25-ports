@@ -1,0 +1,66 @@
+diff --git a/rtl/playcity/playcity.v b/rtl/playcity/playcity.v
+index ee20c46871110b3882cc7f4b31cfd5b8d6a8f9e5..ef0684b0d385029265fd6413fdfe8f8b5e75039e 100644
+--- a/rtl/playcity/playcity.v
++++ b/rtl/playcity/playcity.v
+@@ -28,6 +28,11 @@ module playcity
+    output  [7:0] audio_l,
+    output  [7:0] audio_r
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [7:0] chl_a, chl_b, chl_c;
++wire [7:0] chr_a, chr_b, chr_c;
++`endif
+ 
+ // F8FF
+ wire soft_reset = (ena && ~iorq_n && m1_n && addr[15:0] == 16'hF8FF);
+@@ -79,15 +84,24 @@ end
+ wire [9:0] al = {2'b00, chl_a} + {2'b00, chl_b} + {2'b00, chl_c};
+ assign audio_l = al[9:2] + al[9:4];
+ 
++`ifndef MISTER_DE25
+ wire [7:0] chl_a, chl_b, chl_c;
++`endif
+ YM2149 psg_left
+ (
+ 	.RESET(~reset_n),
+ 
+ 	.CLK(clock),
+ 	.CE(ay_ce),
++`ifdef MISTER_DE25
++	.SEL(1'b1),
++	.MODE(1'b0),
++	.IOA_in(8'd0),
++	.IOB_in(8'd0),
++`else
+ 	.SEL(1),
+ 	.MODE(0),
++`endif
+ 
+ 	.BC(addr[8]),
+ 	.BDIR(ay_sel & addr[2]),
+@@ -105,15 +119,24 @@ YM2149 psg_left
+ wire [9:0] ar = {2'b00, chr_a} + {2'b00, chr_b} + {2'b00, chr_c};
+ assign audio_r = ar[9:2] + ar[9:4];
+ 
++`ifndef MISTER_DE25
+ wire [7:0] chr_a, chr_b, chr_c;
++`endif
+ YM2149 psg_right
+ (
+ 	.RESET(~reset_n),
+ 
+ 	.CLK(clock),
+ 	.CE(ay_ce),
++`ifdef MISTER_DE25
++	.SEL(1'b1),
++	.MODE(1'b0),
++	.IOA_in(8'd0),
++	.IOB_in(8'd0),
++`else
+ 	.SEL(1),
+ 	.MODE(0),
++`endif
+ 
+ 	.BC(addr[8]),
+ 	.BDIR(ay_sel & addr[3]),

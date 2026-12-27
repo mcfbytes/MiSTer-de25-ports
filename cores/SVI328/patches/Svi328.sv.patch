@@ -1,0 +1,334 @@
+diff --git a/Svi328.sv b/Svi328.sv
+index ac77bc57aece5bc47c736af756b5590d3b3d3474..a3010a63bd67a23e337e41379b11e97a3dd490b6 100644
+--- a/Svi328.sv
++++ b/Svi328.sv
+@@ -46,6 +46,35 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use: Quartus Prime Pro gives a net it meets too early no driver (Warning 16788).
++wire         ioctl_download;
++wire         pending;
++reg          info_req = 0;
++wire         svi_audio_in;
++wire         fdc_led;
++wire  [17:0] ram_a;
++wire         isRam;
++wire   [7:0] ay_port_b;
++wire         CAS_dout;
++wire   [2:0] CAS_status;
++wire         play;
++wire         tape_in;
++reg          tape_loaded = 0;
++wire         cpu_iorq_n, cpu_m1_n;
++wire   [7:0] fdc_dout, m806_dout;
++wire         fdc_dout_en, m806_dout_en, m806_wait, m806_ramdis;
++wire   [1:0] sl;
++wire         m806_video, m806_hs, m806_vs, m806_de;
++wire [23:0] ov_rgb;
++
++// Tape input from the ADC (de25/NOTES.md, "Tape input"): without SVI_TAPE_ADC its menu bit reads 0.
++wire [127:0] hps_status;
++`ifndef SVI_TAPE_ADC
++`define SVI_NO_ADC
++assign ADC_BUS = 'Z;       // else ltc2308_tape's, its only driver
++`endif
++`endif
+ 
+ //assign ADC_BUS = 'Z;
+ assign USER_OUT = '1;
+@@ -63,6 +92,13 @@ assign HDMI_BOB_DEINT = 0;
+ 
+ 
+ wire [127:0] status;
++`ifdef MISTER_DE25
++`ifdef SVI_NO_ADC
++assign status = {hps_status[127:16], 1'b0, hps_status[14:0]};
++`else
++assign status = hps_status;
++`endif
++`endif
+ 
+ // megaROM and tape save (declared here: used above their sections)
+ wire        mega_on;
+@@ -84,7 +120,11 @@ reg  [127:0] cfg = 0;    // settings latched at reset (below)
+ // "v,1": 2026-11-16 SV-801/SV-806 default On (value lists now On,Off) and
+ // Display's 0 became Auto, so older .CFG files are dropped (osd-standard rule 11).
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"SVI328;", `SYS_LW_CAPS ";",
++`else
+ 	"SVI328;;",
++`endif
+ 	"-;",
+ 	"F1,BINROM,Cartridge;",
+ 	"H1F2,CAS,Tape;",
+@@ -109,7 +149,9 @@ parameter CONF_STR = {
+ 	"P1O[23],SV-801 disk,On,Off;",
+ 	"P1O[24],SV-806 80-column,On,Off;",
+ 	"P1-;",
++`ifndef SVI_NO_ADC
+ 	"P1O[15],Tape input,File,ADC;",
++`endif
+ 	"H1P1O[16],Tape speed,4x,Normal;",
+ 	"h1P1-;",
+ 	"P1-;",
+@@ -146,6 +188,18 @@ parameter CONF_STR = {
+ wire clk_sys;
+ wire pll_locked;
+ 
++`ifdef MISTER_DE25
++// one fixed IOPLL (de25/core_mhz): 42.954545 MHz, and the same clock at SDRAM_CLK's phase
++wire clk_sdram;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_sys),
++	.outclk_1(clk_sdram),
++	.locked(pll_locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -153,6 +207,7 @@ pll pll
+ 	.outclk_0(clk_sys),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ reg ce_10m7 = 0;
+ reg ce_5m37 = 0;
+@@ -198,7 +253,9 @@ wire  [1:0] buttons;
+ 
+ wire [31:0] joy0, joy1;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wr;
+ wire        sdram_rdy;
+@@ -234,7 +291,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
+ 	.HPS_BUS(HPS_BUS),
+ 
+ 	.buttons(buttons),
++`ifdef MISTER_DE25
++	.status(hps_status),
++`else
+ 	.status(status),
++`endif
+ 	.forced_scandoubler(forced_scandoubler),
+ 	.gamma_bus(gamma_bus),
+ 
+@@ -271,7 +332,14 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(3)) hps_io
+ 
+ /////////////////  RESET  /////////////////////////
+ 
++`ifdef MISTER_DE25
++// RESET is on the link's clock: it takes effect at once and ends in step with clk_sys.
++wire reset_sys;
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET), .q(reset_sys));
++wire reset = reset_sys | status[0] | buttons[1] | (ioctl_download && ioctl_isROM) | status[18];
++`else
+ wire reset = RESET | status[0] | buttons[1] | (ioctl_download && ioctl_isROM) | status[18];
++`endif
+ 
+ // Settings the machine runs with, taken from the OSD at every reset (osd-standard
+ // rule 1). "Changes pending" while one of them differs from the OSD.
+@@ -284,7 +352,11 @@ wire m806_on = ~cfg[24] & m806_rom;
+ 
+ assign LED_DISK = {1'b0, svi_audio_in | (fdc_on & fdc_led)};
+ 
++`ifdef MISTER_DE25
++assign pending = {status[24:20], status[6]} != {cfg[24:20], cfg[6]};
++`else
+ wire pending = {status[24:20], status[6]} != {cfg[24:20], cfg[6]};
++`endif
+ 
+ // Eject cartridge (status[18]): the cartridge leaves the machine at once,
+ // and the machine resets as when a cartridge is pulled out with the power on.
+@@ -293,7 +365,9 @@ always @(posedge clk_sys) eject_r <= status[18];
+ wire cart_eject = status[18] & ~eject_r;
+ 
+ // Tape mount: "Tape ready (rewound)" (tape-standard rule 5).
++`ifndef MISTER_DE25
+ reg  info_req = 0;
++`endif
+ reg  cas_dl_end_r = 0;
+ always @(posedge clk_sys) begin
+ 	cas_dl_end_r <= ioctl_download && ioctl_isCAS;
+@@ -397,8 +471,12 @@ spram #(18) ram
+ );
+ 
+ 
++`ifdef MISTER_DE25
++wire open_bus;
++`else
+ wire [17:0] ram_a;
+ wire isRam, open_bus;
++`endif
+ wire isCart = ram_a[17:16] == 2'b01;   // the cartridge bank (11 / 12)
+ 
+ // Cartridge: loaded through index 1 at 10000-1FFFF; cart_last is the offset of
+@@ -441,7 +519,11 @@ assign AUDIO_MIX = 0;
+ 
+ assign CLK_VIDEO = clk_sys;
+ 
++`ifdef MISTER_DE25
++wire [7:0] R,G,B;
++`else
+ wire [7:0] R,G,B,ay_port_b;
++`endif
+ wire hblank, vblank;
+ wire hsync, vsync;
+ 
+@@ -449,7 +531,11 @@ wire [31:0] joya = status[3] ? joy1 : joy0;
+ wire [31:0] joyb = status[3] ? joy0 : joy1;
+ 
+ 
++`ifdef MISTER_DE25
++assign svi_audio_in = status[15] ? tape_in : (CAS_status != 0 ? CAS_dout : 1'b0);
++`else
+ wire svi_audio_in = status[15] ? tape_in : (CAS_status != 0 ? CAS_dout : 1'b0);
++`endif
+ 
+ cv_console console
+ (
+@@ -519,7 +605,11 @@ assign VGA_SL = sl[1:0];
+ // Fx: 0 None, 1 HQ2x, 2-4 CRT 25/50/75% (VGA_SL 1-3).
+ wire [2:0] sfx = status[9:7];
+ wire [2:0] sl3 = sfx - 3'd1;
++`ifdef MISTER_DE25
++assign sl  = (sfx >= 3'd2 && sfx <= 3'd4) ? sl3[1:0] : 2'd0;
++`else
+ wire [1:0] sl  = (sfx >= 3'd2 && sfx <= 3'd4) ? sl3[1:0] : 2'd0;
++`endif
+ 
+ // Display (status[26:25], acts at once): the VDP, or the SV-806's own monochrome
+ // output (a second monitor on the real machine). Only with the card present.
+@@ -629,9 +719,11 @@ video_freak video_freak
+ 
+ /////////////////  Expansion cards  /////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire        cpu_iorq_n, cpu_m1_n;
+ wire  [7:0] fdc_dout, m806_dout;
+ wire        fdc_dout_en, m806_dout_en, m806_wait, m806_ramdis;
++`endif
+ 
+ // SV-801 disk controller (OSD Machine > SV-801 disk, taken at reset).
+ sv801 sv801
+@@ -665,10 +757,14 @@ sv801 sv801
+ 
+ 	.led(fdc_led)
+ );
++`ifndef MISTER_DE25
+ wire fdc_led;
++`endif
+ 
+ // SV-806 80-column card (OSD Machine > SV-806 80-column, taken at reset).
++`ifndef MISTER_DE25
+ wire m806_video, m806_hs, m806_vs, m806_de;
++`endif
+ sv806 sv806
+ (
+ 	.clk(clk_sys),
+@@ -702,25 +798,38 @@ sv806 sv806
+ 
+ /////////////////  Tape In   /////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire tape_in;
++`endif
+ wire tape_adc, tape_adc_act;
+ 
+ assign tape_in = tape_adc_act & tape_adc;
+ 
++`ifdef SVI_NO_ADC
++assign {tape_adc, tape_adc_act} = 2'b00;   // a silent tape
++`else
+ ltc2308_tape #(.ADC_RATE(120000), .CLK_RATE(42954545)) tape
+ (
++`ifdef MISTER_DE25
++  .reset(1'b0),
++`endif
+   .clk(clk_sys),
+   .ADC_BUS(ADC_BUS),
+   .dout(tape_adc),
+   .active(tape_adc_act)
+ );
++`endif
+ 
+ 
+ ///////////// OSD CAS load //////////
+ 
++`ifdef MISTER_DE25
++wire rewind;
++`else
+ wire CAS_dout;
+ wire [2:0] CAS_status;
+ wire play, rewind;
++`endif
+ wire CAS_rd;
+ wire [24:0] CAS_addr;
+ wire [7:0] CAS_di;
+@@ -733,12 +842,22 @@ end
+ // Tape image in SDRAM (32 MB: no size limit in practice; the old 256 KB
+ // block RAM buffer wrapped bigger tapes). Written by the CAS download
+ // (ioctl_wait holds Main while the SDRAM is busy), read by the player.
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ assign SDRAM_CLK = ~clk_sys;
++`endif
+ // The cartridge is copied there too, at 1000000h, for the megaROM pages.
+ wire        sdr_rd;
+ wire [24:0] sdr_addr;
+ wire  [7:0] sdr_dout;
+ wire        sdram_dl = ioctl_download && (ioctl_isCAS || ioctl_isCART);
++`ifdef MISTER_DE25
++// A read already on its way keeps its address when a download starts (de25/NOTES.md, "Upstream").
++reg         sdr_rd_busy = 0;
++always @(posedge clk_sys) sdr_rd_busy <= sdr_rd | (sdr_rd_busy & ~sdram_rdy);
++wire        sdram_dl_a = sdram_dl & ~(sdr_rd | sdr_rd_busy);
++`endif
+ sdram sdram
+ (
+ 	.*,
+@@ -746,7 +865,11 @@ sdram sdram
+ 	.clk(clk_sys),
+ 
+ 	.wtbt(0),
++`ifdef MISTER_DE25
++	.addr(sdram_dl_a ? (ioctl_isCART ? {1'b1, 4'd0, ioctl_addr[19:0]} : ioctl_addr) : sdr_addr),
++`else
+ 	.addr(sdram_dl ? (ioctl_isCART ? {1'b1, 4'd0, ioctl_addr[19:0]} : ioctl_addr) : sdr_addr),
++`endif
+ 	.rd(sdr_rd),
+ 	.dout(sdr_dout),
+ 	.din(ioctl_dout),
+@@ -856,7 +979,11 @@ cassette CASReader(
+ 
+ /////////////////  Tape status bar and next-step hint  /////////////////
+ 
++`ifdef MISTER_DE25
++reg  cas_dl_r = 0;
++`else
+ reg  cas_dl_r = 0, tape_loaded = 0;
++`endif
+ wire cas_dl = ioctl_download && ioctl_isCAS;
+ always @(posedge clk_sys) begin
+ 	cas_dl_r <= cas_dl;
+@@ -868,7 +995,9 @@ wire   [4:0] tape_hint_len;
+ wire [175:0] tape_hint_text;
+ wire [223:0] tape_status_word;
+ wire         tape_status_req, tape_status_ack;
++`ifndef MISTER_DE25
+ wire  [23:0] ov_rgb;
++`endif
+ 
+ svi_tape_hint tape_hint
+ (

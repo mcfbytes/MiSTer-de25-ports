@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 884d774e1951a6dc30f8480506fa5bdec8f1ec96..959980a5f505cc39c014cfeabcb93f84bb541e9b 100644
+--- a/README.md
++++ b/README.md
+@@ -20,6 +20,16 @@ This core has been started as a port of [CoreAmstrad by Renaud Hélias](https://
+ * Tape output through speaker.
+ 
+ 
++## DE25-Nano
++Status: **ported and simulated, built, starts on a board.** The project is `Amstrad_DE25`; the DE10-Nano build's core text is unchanged.
++
++- The CPC 6128, 664 and 464 run from the same exact 64 MHz clock, with the disk, CDT, snapshot, Dandanator, Multiface 2 and PlayCity options of
++  the DE10-Nano build.
++- Not on this board, and hidden in its OSD: SNAC, as there is no user port. There is no analog video either.
++- Tape input uses the board's own ADC on header J5: read docs/DE25-ADC.md before connecting anything. Not tried on a board yet.
++
++The decisions, clocks, memories, estimates, risks, checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Installation
+ Place rbf into root and **boot.rom** into **Games/Amstrad** folder of SD card.
+ 

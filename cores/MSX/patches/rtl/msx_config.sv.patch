@@ -1,0 +1,44 @@
+diff --git a/rtl/msx_config.sv b/rtl/msx_config.sv
+index 42acda1a0fa10ae89f2731113925a7670061a775..d14bccf4aea80bbee1cadcc3a2938d91a39d7d09 100644
+--- a/rtl/msx_config.sv
++++ b/rtl/msx_config.sv
+@@ -17,6 +17,9 @@
+ 
+ // Generic cartridge slots are hidden for OCM (H3), which has its own slot options (MSX-old_MiSTer).
+ // An FDC cartridge only in slot A (MSX::N_FDC).
++`ifdef MISTER_DE25
++package MSX_CONF_STR;
++`endif
+ parameter CONF_STR_SLOT_A = {
+     "H3O[20:17],Slot1,ROM,FDC,SCC,SCC+,FM-PAC,MegaSCC+ 1MB, MegaFlashROM SCC+ SD,GameMaster2,Empty,MoonSound,MSX-MIDI;"
+ };
+@@ -27,7 +30,13 @@ parameter CONF_STR_OCM_SLOTS = {
+     "h3O[22],Slot1,Empty,MegaSCC+ 2MB;",
+     "h3O[24:23],Slot2,Empty,MegaSCC+ 2MB,MegaRAM ASCII-8K 1MB,MegaRAM ASCII-16K 2MB;"
+ };
++`ifdef MISTER_DE25
++endpackage
++`endif
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module user_config
+ (
+     input                     clk,
+@@ -80,7 +89,15 @@ wire [3:0] slot_B_select   = HPS_status[32:29];
+     end
+     
+ 
++`ifdef MISTER_DE25
++`ifdef MSX_DE25_ADC
+ assign msx_user_config.cas_audio_src         = cas_audio_src_t'(HPS_status[40]);
++`else
++assign msx_user_config.cas_audio_src         = CAS_AUDIO_FILE;    // no ADC input yet: a saved setting must not take it
++`endif
++`else
++assign msx_user_config.cas_audio_src         = cas_audio_src_t'(HPS_status[40]);
++`endif
+ assign msx_user_config.border                = HPS_status[41];
+ assign msx_user_config.tape_monitor          = ~HPS_status[42];   // 0 = On (default)
+ assign msx_user_config.joy_swap              = HPS_status[13];

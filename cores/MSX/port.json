@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/MSX_MiSTer",
+  "commit": "0aac8a51d36db9fb8ea3cf8cafa68131946982bb"
+ },
+ "framework": "1cbc50b71701adaf735043cf0811bc52bf6fa48a",
+ "removed": [],
+ "tree": "b861e1f79a675104325670bf50d3ffd0f7f7b7e8"
+}

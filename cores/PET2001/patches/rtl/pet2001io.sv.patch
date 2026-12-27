@@ -1,0 +1,14 @@
+diff --git a/rtl/pet2001io.sv b/rtl/pet2001io.sv
+index 94d4092a3bcfe91bc36bf2c107b85b41e70c5025..97408285104bccc6a2bc7b3db27b5752eb8bf5f4 100644
+--- a/rtl/pet2001io.sv
++++ b/rtl/pet2001io.sv
+@@ -46,6 +46,9 @@
+ //
+ //////////////////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+ module pet2001io
+ (
+ 	output reg [7:0] data_out, 	// CPU interface

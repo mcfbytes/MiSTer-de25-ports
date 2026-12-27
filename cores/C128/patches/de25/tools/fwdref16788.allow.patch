@@ -1,0 +1,12 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..8f1ab4c25ff5e8e94ac3a1989547e3d05ee8da61 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,7 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# The C128's own, expected and not yet seen in a report (de25/NOTES.md, "Constant bits"): it only steps by multiples of 8;
++# bit 3 as well where the FM input is known to be 0
++floppy.v spin_up_counter[2]
++floppy.v spin_up_counter[3]

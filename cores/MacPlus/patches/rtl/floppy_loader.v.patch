@@ -1,0 +1,24 @@
+diff --git a/rtl/floppy_loader.v b/rtl/floppy_loader.v
+index ed4a34936eb73d5550236d9ba68d72ae0af2cd5d..97f380c16364ad9cffb50de26e029c5f1b92f687 100644
+--- a/rtl/floppy_loader.v
++++ b/rtl/floppy_loader.v
+@@ -60,13 +60,19 @@ assign busy = (state != IDLE);
+ 
+ reg [15:0] buf_mem [0:255];
+ reg [15:0] buf_rd;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++reg  [7:0] word_idx;   // 0..255 within the current sector
++`endif
+ always @(posedge clk_sys) buf_rd <= buf_mem[word_idx];
+ // byte-swap as the ROM download path does; the read side expects it
+ wire capture = (state == SD_WAIT_ACK || state == SD_WAIT_DONE) && sd_buff_wr && sd_ack;
+ always @(posedge clk_sys)
+ 	if (capture) buf_mem[sd_buff_addr] <= {sd_buff_dout[7:0], sd_buff_dout[15:8]};
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] word_idx;   // 0..255 within the current sector
++`endif
+ reg [12:0] sector;     // sector index 0..8191
+ reg [13:0] nsect;      // total sectors, latched at mount
+ 

@@ -1,0 +1,108 @@
+diff --git a/rtl/UM6845R.v b/rtl/UM6845R.v
+index f89ccea306ac1bf58168dffbbfc0eeadc930a02f..4d458caeccb540440422b8711dcca420196a5f6d 100644
+--- a/rtl/UM6845R.v
++++ b/rtl/UM6845R.v
+@@ -45,6 +45,18 @@ module UM6845R
+ 	output    [13:0] MA,
+ 	output     [4:0] RA
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg [1:0] R8_skew;
++wire [4:0] interlace;
++reg  [4:0] line;
++wire frame_adj;
++reg  field;
++reg  [13:0] row_addr_r;
++reg vde, vde_r;
++wire [3:0] de;
++reg  [1:0] dde;
++`endif
+ 
+ /* verilator lint_off WIDTH */
+ 
+@@ -64,7 +76,9 @@ reg [6:0] R4_v_total;
+ reg [4:0] R5_v_total_adj;
+ reg [6:0] R6_v_displayed;
+ reg [6:0] R7_v_sync_pos;
++`ifndef MISTER_DE25
+ reg [1:0] R8_skew;
++`endif
+ reg [1:0] R8_interlace;
+ reg [4:0] R9_v_max_line;
+ reg [1:0] R10_cursor_mode;
+@@ -142,7 +156,11 @@ always @(posedge CLOCK) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign interlace = &R8_interlace[1:0];
++`else
+ wire [4:0] interlace = &R8_interlace[1:0];
++`endif
+ 
+ reg        in_adj;
+ 
+@@ -150,7 +168,9 @@ reg  [7:0] hcc;
+ wire       hcc_last  = (hcc == R0_h_total) && (CRTC_TYPE || R0_h_total); // always false if !R0_h_total on CRTC0
+ wire [7:0] hcc_next  = hcc_last ? 8'h00 : hcc + 1'd1;
+ 
++`ifndef MISTER_DE25
+ reg  [4:0] line;
++`endif
+ wire [4:0] line_max  = (in_adj ? (|R5_v_total_adj ? R5_v_total_adj-1'd1 : 5'd0) : R9_v_max_line) & ~interlace;
+ reg        line_last_r;
+ wire       line_last = (line == line_max) || !line_max;
+@@ -167,11 +187,17 @@ wire       row_new   = line_new & (CRTC_TYPE ? line_last : line_last_r);
+ reg        frame_adj_r;
+ wire       frame_adj_CRTC0 = (hcc == 2) ? frame_adj_r & |R5_v_total_adj : frame_adj_r;
+ wire       frame_adj_CRTC1 = row_last && ~in_adj && R5_v_total_adj;
++`ifdef MISTER_DE25
++assign frame_adj = CRTC_TYPE ? frame_adj_CRTC1 : frame_adj_CRTC0;
++`else
+ wire       frame_adj = CRTC_TYPE ? frame_adj_CRTC1 : frame_adj_CRTC0;
++`endif
+ wire       frame_new = row_new & row_frame_last;
+ 
+ // counters
++`ifndef MISTER_DE25
+ reg  field;
++`endif
+ always @(posedge CLOCK) begin
+ 	if(~nRESET) begin
+ 		hcc    <= 0;
+@@ -210,7 +236,9 @@ wire row_addr_save = hcc == R1_h_displayed && (CRTC_TYPE ? line_last : line_last
+ 
+ // address
+ reg  [13:0] row_addr;   // saved pointer
++`ifndef MISTER_DE25
+ reg  [13:0] row_addr_r; // current pointer
++`endif
+ always @(posedge CLOCK) begin
+ 	if(CLKEN) begin
+ 		if(row_addr_save) row_addr <= row_addr_r; // save current pointer
+@@ -260,7 +288,9 @@ always @(posedge CLOCK) begin
+ end
+ 
+ // vertical output
++`ifndef MISTER_DE25
+ reg vde, vde_r;
++`endif
+ reg VSYNC_r;
+ always @(posedge CLOCK) VSYNC <= VSYNC_r; // delay the same as HSYNC to not confuse the GA
+ always @(posedge CLOCK) begin
+@@ -323,8 +353,14 @@ always @(posedge CLOCK) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign de = {1'b0, dde[1:0], hde & vde & vde_r};
++`else
+ wire [3:0] de = {1'b0, dde[1:0], hde & vde & vde_r};
++`endif
++`ifndef MISTER_DE25
+ reg  [1:0] dde;
++`endif
+ always @(posedge CLOCK) if (CLKEN) dde <= {dde[0],de[0]};
+ 
+ // Cursor control

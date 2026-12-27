@@ -1,0 +1,31 @@
+# Findings of oric_top.sh that are no fault: TOOL ; regular expression, one file and one name ; reason
+slang ; ^sys/hps_io\.sv:\d+:.*'(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before its declaration ; framework text, which the released cores build with
+slang ; ^sys/(scandoubler\.v|hq2x\.sv|video_mixer\.sv):\d+:.*'[AD]WIDTH' used before its declaration ; framework text: a localparam of the module's own port list, which NES and SNES build with
+slang ; ^sys/(scandoubler\.v:\d+:.*'hbo'|hq2x\.sv:\d+:.*'nextpatt'|gamma_corr\.sv:\d+:.*'gamma(_index)?') used before its declaration ; framework text: registers, not nets; the NES and SNES synthesis reports have no 16746 or 16788 for them
+yosys ; conflicting drivers for (a5_tdp\$emu\.oricatmos\.inst_(microdisc\.fdc[1-4]\.genblk1\.sbuf|pravetz_fdc\.track_[ab]\.floppy_dpram)\.ram\.\\i|emu\.\\oricatmos\.inst_(microdisc\.fdc[1-4]\.genblk1\.sbuf|pravetz_fdc\.track_[ab]\.floppy_dpram)\.ram\.i) \[\d+\] ; ram_a5.sv: `i`, the loop variable that a5_tdp's two always blocks share, set before each use; no hardware
+yosys ; Wire emu\.\\hps_io\.(EXT_BUS|save_idle|joystick_\d_(rumble|ffb)|ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use)|sd_blk_cnt|status_(in|set)|new_vmode|video_rotated|ioctl_(upload_req|upload_index|din|wait))(\[\d+\])*( \[\d+\])? is used but has no driver ; the open inputs of hps_io listed below, seen again when flat; 0, as upstream
+yosys ; Wire emu\.\\video_mixer\.sd\.Hq2x\.mono is used but has no driver ; scandoubler.v leaves hq2x's `mono` open: framework text, read only with HALF_DEPTH
+verilator ; PINMISSING: Oric\.sv:.*pin: '(joystick_[0-5]_(rumble|ffb))' ; hps_io: the core has no rumble; reads 0, as upstream
+verilator ; PINMISSING: Oric\.sv:.*pin: '(ps2_(kbd|mouse)_(clk|data)_in|ps2_kbd_led_(status|use))' ; hps_io: PS/2 to the host, not used; reads 0, as upstream
+verilator ; PINMISSING: Oric\.sv:.*pin: '(status_(in|set)|new_vmode|video_rotated|sd_blk_cnt)' ; hps_io: no status or mode sent, and one block a request (0); reads 0, as upstream
+verilator ; PINMISSING: Oric\.sv:.*pin: 'ioctl_(upload_req|upload_index|din|wait)' ; hps_io: no upload, and a byte is taken every clock; reads 0, as upstream
+verilator ; PINMISSING: Oric\.sv:.*pin: 'EXT_BUS' ; hps_io: an inout for core modules on the bus, none here, as upstream
+verilator ; PINMISSING: Oric\.sv:.*pin: 'save_idle' ; hps_io: the LW save word, not set (MISTER_LW_SAVE_STAT); reads 0, "not known"
+verilator ; BLKSEQ: rtl/joystick\.sv: ; joystick.sv: its two outputs, assigned with `=` in one clocked block and read in no other Verilog block: the same registers
+verilator ; CASEINCOMPLETE: rtl/cassette\.v: ; cassette.v: `state` in a clocked block, three codes unused: the registers hold, as upstream
+verilator ; PINCONNECTEMPTY: Oric\.sv:.*'(VGA_DE|ram_oe|phi2)' ; three outputs the core does not use (video_freak drives VGA_DE from the scaler's side), as upstream
+verilator ; WIDTHTRUNC: rtl/snap_ss\.v:.*array\[14:0\] requires 4 bit index, not 17 bits ; c_ay[sec_off - 10] under 10 <= sec_off <= 24: 0 to 14
+verilator ; Oric\.sv:.*VARREF 'led_disk' generates 1 bits ; LED_DISK: bit 1 is 0, the shell's own disk light stays on, as upstream
+verilator ; Oric\.sv:.*Operator SUB expects 12 bits .*'ar' generates 2 ; ARX: ar - 1 from 0 up, widened with zeros
+verilator ; Oric\.sv:.*connection 'SCALE' expects 3 bits .* 2 bits ; video_freak: values 0 to 3, widened with zeros
+verilator ; Oric\.sv:.*connection 'joystick_[01]' expects 32 bits .* 16 bits ; the core reads 8 of a pad's 32 bits, as upstream
+verilator ; Oric\.sv:.*connection 'sd_buff_addr' expects 14 bits .* 9 bits ; blocks of 512 bytes, as upstream
+verilator ; Oric\.sv:.*connection 'img_size' expects 64 bits .* 32 bits ; images far below 4 GB, as upstream
+verilator ; Oric\.sv:.*connection 'ioctl_addr' expects 27 bits .* 25 bits ; files of 192 KB at most, as upstream
+verilator ; Oric\.sv:.*connection 'ioctl_index' expects 16 bits .* 8 bits ; Main's file number fits; the extension number is not used, as upstream
+verilator ; Oric\.sv:.*expects 16 bits .*REPLICATE generates 15 bits ; psg_ab, psg_ac, psg_bc: positive sums, bit 15 is 0, as upstream
+verilator ; Oric\.sv:.*Operator ADD expects 14 bits .*'tapeAudio' generates 11 ; the tape's level, added with zeros above
+verilator ; rtl/cassette\.v:.*expects 120 bits .*REPLICATE generates 119 ; currentFileName, which nothing reads
+verilator ; rtl/cassette\.v:.*Operator EQ expects 18 bits .*CONST '16'h0' ; bot_seg against 0
+verilator ; rtl/psg\.v:.*CONST '1'h[01]' generates 1 bits ; 0 or 1 into a wider register, widened with zeros
+verilator ; WIDTHEXPAND: rtl/wd1793\.sv:.*(SEL generates (11|9) bits|VARREF '(sd_block|byte_addr|wdreg_sector|dts|addr|edsk_track|edsk_sizecode|wd_size_code)' generates|REPLICATE generates (16|11|9) bits|CONST '9'h100') ; unsigned values widened with zeros in upstream's own lines

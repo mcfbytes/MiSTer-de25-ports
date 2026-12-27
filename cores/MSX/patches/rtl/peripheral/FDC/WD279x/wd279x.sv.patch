@@ -1,0 +1,243 @@
+diff --git a/rtl/peripheral/FDC/WD279x/wd279x.sv b/rtl/peripheral/FDC/WD279x/wd279x.sv
+index cd9a8db78027e709352ca0bdcb2c05ea5997251f..8f25152dfebda7a976d5d716653a2c759019b58a 100644
+--- a/rtl/peripheral/FDC/WD279x/wd279x.sv
++++ b/rtl/peripheral/FDC/WD279x/wd279x.sv
+@@ -57,13 +57,32 @@ module wd279x #(parameter WD279_57=1, parameter sysCLK)
+ 
+ 	assign busy = command_start | status[0];
+ 	assign BUSY = busy;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic       INTRQ_I;
++logic       INTRQ_II;
++logic       INTRQ_III, head_load_III, read_track_III, drq_set_III, data_write_III, sector_write_III;
++logic       INTRQ_IV;
++`endif
+ 	assign INTRQ = INTRQ_I | INTRQ_II | INTRQ_III | INTRQ_IV;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic [7:0] status_command_type_I;
++logic [7:0] status_command_type_II;
++logic [7:0] status_command_type_III;
++logic [7:0] status_command_type_IV;
++`endif
+ 	assign status = status_command_type_I | status_command_type_II | status_command_type_III | status_command_type_IV;
+ 
+ 	// Head load: a command loads the head (type I with h or V, type II and III); it stays loaded until
+ 	// 15 index pulses pass with no command (datasheet) or a type I command with h = 0 unloads it
+ 	logic       last_INDEXn;
+ 	logic [3:0] idle_index;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic       head_load_I, head_unload_I;
++logic       head_load_II;
++`endif
+ 	always_ff @(posedge clk) begin
+ 		last_INDEXn <= INDEXn;
+ 		if (~MRn) begin
+@@ -129,6 +148,11 @@ module wd279x #(parameter WD279_57=1, parameter sysCLK)
+ 	end
+ 
+ 	//Track register
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic [7:0] reg_track_out;
++logic       reg_track_write;
++`endif
+ 	always_ff @(posedge clk) begin
+ 		if (~MRn)	begin
+ 			reg_track <= 0;
+@@ -143,6 +167,12 @@ module wd279x #(parameter WD279_57=1, parameter sysCLK)
+ 	end
+ 
+ 	//Sector register
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic [7:0] reg_sector_out;
++logic       reg_sector_write;
++logic [7:0] data_out_III, sector_out_III;
++`endif
+ 	always_ff @(posedge clk) begin
+ 		if (~MRn)	begin
+ 			reg_sector <= 1;
+@@ -161,6 +191,15 @@ module wd279x #(parameter WD279_57=1, parameter sysCLK)
+ 	// Data register and DRQ: any CPU access of the data register clears DRQ, so does a new
+ 	// command (openMSX; a command ended by Lost Data or Force Interrupt leaves it set); a read
+ 	// command sets it with every byte from the disk, a write command when it can take the next byte
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic [7:0] reg_data_out_I;
++logic       reg_data_write_I;
++logic       enable_write_reg_data_II;
++logic       drq_set_II;
++logic  [7:0] fdd_data;
++logic        fdd_rx;
++`endif
+ 	always_ff @(posedge clk) begin
+ 		if (~MRn)	begin
+ 			reg_data <= 0;
+@@ -189,13 +228,34 @@ module wd279x #(parameter WD279_57=1, parameter sysCLK)
+ 		end
+ 	end
+ 
++`ifndef MISTER_DE25
+ logic [7:0] reg_track_out;
++`endif
++`ifndef MISTER_DE25
+ logic       reg_track_write;
++`endif
++`ifndef MISTER_DE25
+ logic [7:0] reg_data_out_I;
++`endif
++`ifndef MISTER_DE25
+ logic       reg_data_write_I;
++`endif
++`ifndef MISTER_DE25
+ logic [7:0] status_command_type_I;
++`endif
++`ifndef MISTER_DE25
+ logic       INTRQ_I;
++`endif
++`ifndef MISTER_DE25
+ logic       head_load_I, head_unload_I;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic       interrupt;
++logic  [7:0] IDAM_data[6];
++logic        IDAM_valid;
++logic msclk;
++`endif
+ wd279x_command_I command_I (
+ 	.clk(clk),
+ 	.msclk(msclk),
+@@ -225,15 +285,36 @@ wd279x_command_I command_I (
+ 	.INTRQ_ACK(INTRQ_ACK)
+ );
+ 
++`ifndef MISTER_DE25
+ logic [7:0] reg_sector_out;
++`endif
++`ifndef MISTER_DE25
+ logic       reg_sector_write;
++`endif
++`ifndef MISTER_DE25
+ logic [7:0] status_command_type_II;
++`endif
++`ifndef MISTER_DE25
+ logic       INTRQ_II;
++`endif
++`ifndef MISTER_DE25
+ logic       enable_write_reg_data_II;
++`endif
++`ifndef MISTER_DE25
+ logic       drq_set_II;
++`endif
++`ifndef MISTER_DE25
+ logic       head_load_II;
++`endif
+ logic       wg_II, tx_wr_II, tx_a1_II, tx_mark_II, tx_crc_II;
+ logic [7:0] tx_data_II;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic        DAM_valid;
++logic        DAM_deleted;
++logic        DAM_CRC_valid;
++logic tx_req, tx_idle, byte_tick;
++`endif
+ wd279x_command_II #(.WD279_57(WD279_57)) command_II (
+ 	.clk(clk),
+ 	.msclk(msclk),
+@@ -275,11 +356,22 @@ wd279x_command_II #(.WD279_57(WD279_57)) command_II (
+ 	.tx_data(tx_data_II)
+ );
+ 
++`ifndef MISTER_DE25
+ logic [7:0] status_command_type_III;
++`endif
++`ifndef MISTER_DE25
+ logic       INTRQ_III, head_load_III, read_track_III, drq_set_III, data_write_III, sector_write_III;
++`endif
++`ifndef MISTER_DE25
+ logic [7:0] data_out_III, sector_out_III;
++`endif
+ logic       wg_III, tx_wr_III, tx_a1_III, tx_c2_III, tx_mark_III, tx_crc_III;
+ logic [7:0] tx_data_III;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++logic        IDAM_done;
++logic        IDAM_crc_ok;
++`endif
+ wd279x_command_III command_III (
+ 	.clk(clk),
+ 	.msclk(msclk),
+@@ -319,9 +411,15 @@ wd279x_command_III command_III (
+ 	.byte_tick(byte_tick)
+ );
+ 
++`ifndef MISTER_DE25
+ logic       INTRQ_IV;
++`endif
++`ifndef MISTER_DE25
+ logic       interrupt;
++`endif
++`ifndef MISTER_DE25
+ logic [7:0] status_command_type_IV;
++`endif
+ wd279x_command_IV  command_IV (
+ 	.clk(clk),
+ 	.interrupt(interrupt),
+@@ -339,15 +437,33 @@ wd279x_command_IV  command_IV (
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ logic  [7:0] IDAM_data[6];
++`endif
++`ifndef MISTER_DE25
+ logic  [7:0] fdd_data;
++`endif
++`ifndef MISTER_DE25
+ logic        fdd_rx;
++`endif
++`ifndef MISTER_DE25
+ logic        IDAM_valid;
++`endif
++`ifndef MISTER_DE25
+ logic        IDAM_done;
++`endif
++`ifndef MISTER_DE25
+ logic        IDAM_crc_ok;
++`endif
++`ifndef MISTER_DE25
+ logic        DAM_valid;
++`endif
++`ifndef MISTER_DE25
+ logic        DAM_deleted;
++`endif
++`ifndef MISTER_DE25
+ logic        DAM_CRC_valid;
++`endif
+ 
+ wd279x_demodulator #(.sysCLK(sysCLK)) demodulator (
+ 	.clk(clk),
+@@ -369,7 +485,9 @@ wd279x_demodulator #(.sysCLK(sysCLK)) demodulator (
+ );
+ 
+ // One command writes at a time: type II (Write Sector) or type III (Write Track)
++`ifndef MISTER_DE25
+ logic tx_req, tx_idle, byte_tick;
++`endif
+ wd279x_modulator #(.sysCLK(sysCLK)) modulator (
+ 	.clk(clk),
+ 	.MRn(MRn),
+@@ -388,7 +506,9 @@ wd279x_modulator #(.sysCLK(sysCLK)) modulator (
+ 	.WD(WD)
+ );
+ 
++`ifndef MISTER_DE25
+ logic msclk;
++`endif
+ clockEnabler #(.clkFreq(sysCLK), .targetFreq(1000)) FDD_MS(
+ 	.clk(clk),
+ 	.en(msclk)

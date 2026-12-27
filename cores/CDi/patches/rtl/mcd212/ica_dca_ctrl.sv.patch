@@ -1,0 +1,50 @@
+diff --git a/rtl/mcd212/ica_dca_ctrl.sv b/rtl/mcd212/ica_dca_ctrl.sv
+index af36f42197d03d51ff752334387ade193a363838..3b004e5fd8ad1c36597f4254720c23836975f2cf 100644
+--- a/rtl/mcd212/ica_dca_ctrl.sv
++++ b/rtl/mcd212/ica_dca_ctrl.sv
+@@ -1,4 +1,7 @@
+ `include "bus.svh"
++`ifdef MISTER_DE25
++import cdi_types::*;    // de25/rtl/cdi_types.sv
++`endif
+ 
+ // ICA Image Control Area
+ // Configures during VBLANK
+@@ -73,6 +76,12 @@ module ica_dca_ctrl (
+ 
+     assign register_adr = instruction[30:24];
+     assign register_data = instruction[23:0];
++`ifdef MISTER_DE25
++    // Declared before their first use: Quartus Prime Pro makes a 1-bit net of a name it does not know yet
++    bit ica_ended;
++    bit execute_instruction;
++`endif
++
+     assign register_write = execute_instruction && instruction[31];
+ 
+     assign vsr = instruction[21:0];
+@@ -84,10 +93,14 @@ module ica_dca_ctrl (
+                 }, register_data, register_data));
+     end
+ 
++`ifndef MISTER_DE25
+     bit ica_ended;
++`endif
+     bit dca_active;
+ 
++`ifndef MISTER_DE25
+     bit execute_instruction;
++`endif
+     // A high level indicates a DCA access was not aligned on a 64 bit boundary
+     // We need to ignore the second instruction of the first and last burst to
+     // fix this. Also we need one additional burst
+@@ -147,7 +160,9 @@ module ica_dca_ctrl (
+                             dca_burst_cnt <= 7;
+                             dca_misaligned <= 0;
+                         end
++`ifndef MISTER_DE25
+                         $sformat(unit_name, "DCA%d", unit_index);
++`endif
+                         `dp(("DCA%d Start reading at %x", unit_index, dca_pointer));
+                         next_line_dca_pointer <= dca_pointer + 8 * 8;
+                     end

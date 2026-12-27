@@ -1,0 +1,63 @@
+diff --git a/rtl/pixie/cdp1864.v b/rtl/pixie/cdp1864.v
+index c3f52452a5b30c5b006d3cc42ba8ed25d2798bcb..08b124da940d0f9ec46f6cbcd7c136cb1f160ce3 100644
+--- a/rtl/pixie/cdp1864.v
++++ b/rtl/pixie/cdp1864.v
+@@ -20,7 +20,9 @@
+ //
+ //============================================================================
+ 
++`ifndef MISTER_DE25  // the ports name no net type (de25/NOTES.md)
+ `default_nettype none
++`endif
+ 
+ module cdp1864
+ (
+@@ -162,6 +164,9 @@ always @(posedge clk) begin
+         dma_early <= (DMA_ADAPT != 0) && (vcount > DISPLAY_START) && (vcount < DISPLAY_END) && (SC == 2'b00);
+ end
+ 
++`ifdef MISTER_DE25
++reg  [3:0] dma_cnt;            // before its first use
++`endif
+ assign DMAO = display_enabled && line_displayed &&
+               (hcount >= (dma_early ? DMA_START - 8 : DMA_START)) && (dma_cnt < 4'd7);
+ 
+@@ -169,7 +174,9 @@ reg  [7:0] linebuf [0:7];
+ reg  [2:0] colbuf  [0:7];
+ // CON follows colour-memory writes and is latched per DMA byte.
+ reg  [7:0] conbuf;
++`ifndef MISTER_DE25
+ reg  [3:0] dma_cnt;
++`endif
+ 
+ always @(posedge clk) begin
+     if (reset) begin
+@@ -221,6 +228,9 @@ always @(posedge clk) begin
+     else if (ce_pix) in_active_d <= in_active;
+ end
+ 
++`ifdef MISTER_DE25
++reg colour_on_seen, in_raster;  // before their first use
++`endif
+ // RCA Fig. 4: background fills the active raster outside the bitmap.
+ wire [2:0] border = (display_enabled && colour_on_seen) ? bg_colour : 3'b000;
+ assign video = in_raster
+@@ -235,14 +245,18 @@ assign bckgnd = in_raster && display_enabled && colour_on_seen &&
+                 !(in_active_d && shift_con && shift_reg[7]);
+ 
+ // CON latched once, for the border: the per-byte conbuf only covers the bitmap.
++`ifndef MISTER_DE25
+ reg colour_on_seen;
++`endif
+ always @(posedge clk) begin
+     if (reset)    colour_on_seen <= 1'b0;
+     else if (con) colour_on_seen <= 1'b1;
+ end
+ 
+ // Inside the visible raster (the delayed forms track the shifter's one-pixel lag).
++`ifndef MISTER_DE25
+ reg in_raster;
++`endif
+ always @(posedge clk) begin
+     if (reset)       in_raster <= 1'b0;
+     else if (ce_pix) in_raster <= (hcount >= H_ACTIVE_START) && (vcount >= VBLANK_END);

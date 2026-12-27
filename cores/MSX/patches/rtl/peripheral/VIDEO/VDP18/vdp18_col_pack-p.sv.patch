@@ -1,0 +1,28 @@
+diff --git a/rtl/peripheral/VIDEO/VDP18/vdp18_col_pack-p.sv b/rtl/peripheral/VIDEO/VDP18/vdp18_col_pack-p.sv
+index 3ca3f4e309e1caff9ee0e500965a0f5b06ac8754..7b52812fd3adfe961b8c6f17f977c5777f94900c 100644
+--- a/rtl/peripheral/VIDEO/VDP18/vdp18_col_pack-p.sv
++++ b/rtl/peripheral/VIDEO/VDP18/vdp18_col_pack-p.sv
+@@ -22,7 +22,11 @@ package vdp18_col_pack;
+   // Simple RGB Value Array
+   // Refer to http://junior.apk.net/~drushel/pub/coleco/twwmca/wk970202.html
+   // This is the MF & MdK variant. Note: only the upper three bits are used.
++`ifdef MISTER_DE25
++  localparam rgb_table_t compat_rgb_table_c = '{
++`else
+   const rgb_table_t compat_rgb_table_c = '{
++`endif
+     '{  0,   0,   0},                    // Transparent
+     '{  0,   0,   0},                    // Black
+     '{ 32, 192,  32},                    // Medium Green
+@@ -43,7 +47,11 @@ package vdp18_col_pack;
+ 
+   // Full RGB Value Array
+   // Refer to tms9928a.c of the MAME source distribution.
++`ifdef MISTER_DE25
++  localparam rgb_table_t full_rgb_table_c = '{
++`else
+   const rgb_table_t full_rgb_table_c = '{
++`endif
+     '{  0,   0,   0},                    // Transparent
+     '{  0,   0,   0},                    // Black
+     '{ 33, 200,  66},                    // Medium Green

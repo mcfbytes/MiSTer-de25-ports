@@ -1,0 +1,51 @@
+diff --git a/rtl/hps_ext.v b/rtl/hps_ext.v
+index 4be0432c891bfabd73359b0606dad992393e9e36..679e15f0bc75176318e5f1973f3289fdc2a42d27 100644
+--- a/rtl/hps_ext.v
++++ b/rtl/hps_ext.v
+@@ -38,26 +38,46 @@ module hps_ext
+ 	input       [5:0] ide_req
+ );
+ 
++`ifdef MISTER_DE25
++// declared above their first use (Quartus Prime Pro)
++reg [15:0] io_dout;
++reg        io_dout_en;
++wire       fp_enable = EXT_BUS[35];
++// at module scope: in an always block Pro applies an initial value in every clock
++reg        ide_cs = 0;
++reg        old_out_strobe = 0;
++reg        kbd_out_data_available = 0;
++assign EXT_BUS[15:0] = io_dout;
++`else
+ assign EXT_BUS[15:0] = io_dout;
++`endif
+ wire [15:0] io_din = EXT_BUS[31:16];
+ assign EXT_BUS[32] = io_dout_en;
+ wire io_strobe = EXT_BUS[33];
+ wire io_enable = EXT_BUS[34] | fp_enable;
++`ifndef MISTER_DE25
+ wire fp_enable = EXT_BUS[35];
++`endif
+ 
+ localparam EXT_CMD_MIN = 4;
+ localparam EXT_CMD_MAX = 5;
+ localparam EXT_CMD_MIN2= 'h61;
+ localparam EXT_CMD_MAX2= 'h63;
+ 
++`ifndef MISTER_DE25
+ reg [15:0] io_dout;
+ reg        io_dout_en;
++`endif
+ always@(posedge clk_sys) begin
+ 	reg [7:0] cmd;
++`ifndef MISTER_DE25
+ 	reg       ide_cs = 0;
++`endif
+ 	reg [3:0] byte_cnt;
++`ifndef MISTER_DE25
+ 	reg       old_out_strobe = 0;
+ 	reg       kbd_out_data_available = 0;
++`endif
+ 
+ 	{ide_rd, ide_wr} <= 0;
+ 	if((ide_rd | ide_wr) & ~&ide_addr[3:0]) ide_addr <= ide_addr + 1'd1;

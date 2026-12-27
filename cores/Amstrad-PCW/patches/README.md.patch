@@ -1,0 +1,21 @@
+diff --git a/README.md b/README.md
+index 0355b69d476affeecdd2b907de0b8cca33de6067..ac8aa7cd370f0fec3abd1cbaee624a20efdd4f9e 100644
+--- a/README.md
++++ b/README.md
+@@ -30,6 +30,16 @@ The PCW came with 256k or 512k and was expandable upto 2MB of memory.  The high
+ * Configurable colour mode
+  
+ 
++## DE25-Nano
++Status: **ported, built, no result on a board yet.** The project is `PCW_DE25`; the DE10-Nano build's core text is unchanged.
++
++* All models, memory sizes (256K to 2MB), clock speeds, colour modes, joysticks, mice and both disk drives are kept, from the same exact 64 MHz clock.
++* Disk loads are expected to be a little slower than on the DE10-Nano until the framework has a faster link for disks that are written. Data is not affected.
++* Two faults of the original text are corrected on this board: disk writes at 8 MHz, and negative sync adjustments.
++* There is no analog video on this board.
++
++The decisions, clocks, memories, estimates, risks, the checks that ran and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Using the core
+ 
+ Unlike many home comptuters of the mid 80's, the Amstrad PCW always included a disk drive and monitor and all PCW software is supplied in disk format only.  The emulator supports the standard DSK format images used by the two main PCW emulators, Joyce by John Elliot and CPM/Box by Habisoft.

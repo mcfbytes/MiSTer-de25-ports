@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/C16_MiSTer",
+  "commit": "0f48b996c286347ff4ecf96bcde66348d40f22a3"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "0d7c9e8088621a98057ddb19c33c740583ed8966"
+}

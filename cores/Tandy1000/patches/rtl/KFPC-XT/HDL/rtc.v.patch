@@ -1,0 +1,368 @@
+diff --git a/rtl/KFPC-XT/HDL/rtc.v b/rtl/KFPC-XT/HDL/rtc.v
+index de86add82a761045aecd8f721d160fb28c1cd41f..900a15349a1904611dad96a01ba75e45f48598d7 100644
+--- a/rtl/KFPC-XT/HDL/rtc.v
++++ b/rtl/KFPC-XT/HDL/rtc.v
+@@ -56,6 +56,17 @@ reg [27:0] clk_rate;
+ always @(posedge clk) clk_rate <= clock_rate;
+ 
+ reg ce_800hz;
++`ifdef MISTER_DE25
++    reg [27:0] sum_800hz = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++always @(posedge clk) begin
++	ce_800hz = 0;
++	sum_800hz = sum_800hz + 28'd800;
++	if(sum_800hz >= clk_rate) begin
++		sum_800hz = sum_800hz - clk_rate;
++		ce_800hz = 1;
++	end
++end
++`else
+ always @(posedge clk) begin
+ 	reg [27:0] sum = 0;
+ 
+@@ -66,8 +77,20 @@ always @(posedge clk) begin
+ 		ce_800hz = 1;
+ 	end
+ end
++`endif
+ 
+ reg ce_8192hz;
++`ifdef MISTER_DE25
++    reg [27:0] sum_8192hz = 28'd0;   // module scope: Pro applies a value set inside always on every clock
++always @(posedge clk) begin
++	ce_8192hz = 0;
++	sum_8192hz = sum_8192hz + 28'd8192;
++	if(sum_8192hz >= clk_rate) begin
++		sum_8192hz = sum_8192hz - clk_rate;
++		ce_8192hz = 1;
++	end
++end
++`else
+ always @(posedge clk) begin
+ 	reg [27:0] sum = 0;
+ 
+@@ -78,6 +101,7 @@ always @(posedge clk) begin
+ 		ce_8192hz = 1;
+ 	end
+ end
++`endif
+ 
+ //------------------------------------------------------------------------------
+ 
+@@ -87,6 +111,37 @@ wire io_read_valid = io_read && io_read_last == 1'b0;
+ 
+ //------------------------------------------------------------------------------ io read
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++localparam [2:0] SEC_UPDATE_IN_PROGRESS = 3'd1;
++localparam [2:0] SEC_SECOND_START       = 3'd2;
++reg [2:0] sec_state;
++reg update_interrupt;
++reg [7:0] rtc_second;
++reg [7:0] rtc_minute;
++reg [7:0] rtc_hour;
++reg [7:0] rtc_dayofweek;
++reg [7:0] rtc_dayofmonth;
++reg [7:0] rtc_month;
++reg [7:0] rtc_year;
++reg [7:0] rtc_century;
++reg [7:0] alarm_second;
++reg [7:0] alarm_minute;
++reg [7:0] alarm_hour;
++reg alarm_interrupt;
++reg crb_freeze;
++reg crb_int_periodic_ena;
++reg crb_int_alarm_ena;
++reg crb_int_update_ena;
++reg crb_binarymode;
++reg crb_24hour;
++reg crb_daylightsaving;
++reg [2:0] divider;
++reg [3:0] periodic_rate;
++reg periodic_interrupt;
++reg [6:0] ram_address;
++wire [7:0] ram_q;
++`endif
+ wire [7:0] io_readdata_next =
+     (io_address == 1'b0)   ? 8'hFF : 
+     (ram_address == 7'h00) ? rtc_second :
+@@ -130,13 +185,23 @@ end
+ //------------------------------------------------------------------------------ once per second state machine
+ 
+ localparam [2:0] SEC_UPDATE_START       = 3'd0;
++`ifndef MISTER_DE25
+ localparam [2:0] SEC_UPDATE_IN_PROGRESS = 3'd1;
++`endif
++`ifndef MISTER_DE25
+ localparam [2:0] SEC_SECOND_START       = 3'd2;
++`endif
+ localparam [2:0] SEC_SECOND_IN_PROGRESS = 3'd3;
+ localparam [2:0] SEC_STOPPED            = 3'd4;
+ 
++`ifndef MISTER_DE25
+ reg [2:0] sec_state;
++`endif
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [10:0] sec_timeout;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                                                sec_state <= SEC_UPDATE_START;
+     
+@@ -149,7 +214,9 @@ always @(posedge clk) begin
+     else if(sec_state == SEC_SECOND_IN_PROGRESS && sec_timeout == 1) sec_state <= SEC_UPDATE_START;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [10:0] sec_timeout;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                               sec_timeout <= 4;
+     else if(crb_freeze || divider[2:1] == 2'b11)    sec_timeout <= 4;
+@@ -157,7 +224,9 @@ always @(posedge clk) begin
+     else if(ce_800hz)                               sec_timeout <= sec_timeout - 1'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg update_interrupt;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                                                       update_interrupt <= 1'b0;
+     else if(io_read_valid && io_address == 1'b1 && ram_address == 7'h0C)    update_interrupt <= 1'b0;
+@@ -293,56 +362,72 @@ wire rtc_century_update= rtc_year_update   && max_year;
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_second;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h00)                             rtc_second <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h00)     rtc_second <= io_writedata;
+     else if(rtc_second_update)                                          rtc_second <= next_second; 
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_minute;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h02)                             rtc_minute <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h02)     rtc_minute <= io_writedata;
+     else if(rtc_minute_update)                                          rtc_minute <= next_minute;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_hour;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h04)                             rtc_hour <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h04)     rtc_hour <= io_writedata;
+     else if(rtc_hour_update)                                            rtc_hour <= next_hour;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_dayofweek;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h06)                             rtc_dayofweek <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h06)     rtc_dayofweek <= io_writedata;
+     else if(rtc_day_update)                                             rtc_dayofweek <= next_dayofweek;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_dayofmonth;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h07)                             rtc_dayofmonth <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h07)     rtc_dayofmonth <= io_writedata;
+     else if(rtc_day_update)                                             rtc_dayofmonth <= next_dayofmonth;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_month;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h08)                             rtc_month <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h08)     rtc_month <= io_writedata;
+     else if(rtc_month_update)                                           rtc_month <= next_month;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_year;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h09)                             rtc_year <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h09)     rtc_year <= io_writedata;
+     else if(rtc_year_update)                                            rtc_year <= next_year;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] rtc_century;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h32)                             rtc_century <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h32)     rtc_century <= io_writedata;
+@@ -352,19 +437,25 @@ end
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [7:0] alarm_second;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h01)                             alarm_second <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h01)     alarm_second <= io_writedata;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] alarm_minute;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h03)                             alarm_minute <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h03)     alarm_minute <= io_writedata;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] alarm_hour;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h05)                             alarm_hour <= mgmt_writedata[7:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h05)     alarm_hour <= io_writedata;
+@@ -375,7 +466,9 @@ wire alarm_interrupt_activate =
+     (alarm_minute[7:6] == 2'b11 || (rtc_minute_update && next_minute == alarm_minute) || (~(rtc_minute_update) && rtc_minute == alarm_minute)) &&
+     (alarm_hour[7:6] == 2'b11   || (rtc_hour_update && next_hour == alarm_hour)       || (~(rtc_hour_update)   && rtc_hour == alarm_hour));
+ 
++`ifndef MISTER_DE25
+ reg alarm_interrupt;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                                                   alarm_interrupt <= 1'b0;
+     else if(io_read_valid && io_address == 1'b1 && ram_address == 7'h0C)alarm_interrupt <= 1'b0;
+@@ -388,43 +481,57 @@ end
+ crb_freeze 1: no update, no alarm
+ */
+ 
++`ifndef MISTER_DE25
+ reg crb_freeze;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_freeze <= mgmt_writedata[7];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_freeze <= io_writedata[7];
+ end
+ 
++`ifndef MISTER_DE25
+ reg crb_int_periodic_ena;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_int_periodic_ena <= mgmt_writedata[6];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_int_periodic_ena <= io_writedata[6];
+ end
+ 
++`ifndef MISTER_DE25
+ reg crb_int_alarm_ena;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_int_alarm_ena <= mgmt_writedata[5];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_int_alarm_ena <= io_writedata[5];
+ end
+ 
++`ifndef MISTER_DE25
+ reg crb_int_update_ena;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_int_update_ena <= ~(mgmt_writedata[7]) & mgmt_writedata[4];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_int_update_ena <= ~(io_writedata[7]) & io_writedata[4];
+ end
+ 
++`ifndef MISTER_DE25
+ reg crb_binarymode;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_binarymode <= mgmt_writedata[2];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_binarymode <= io_writedata[2];
+ end
+ 
++`ifndef MISTER_DE25
+ reg crb_24hour;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_24hour <= mgmt_writedata[1];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_24hour <= io_writedata[1];
+ end
+ 
++`ifndef MISTER_DE25
+ reg crb_daylightsaving;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0B)                             crb_daylightsaving <= mgmt_writedata[0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0B)     crb_daylightsaving <= io_writedata[0]; 
+@@ -437,19 +544,27 @@ divider 00x : no periodic
+ divider 11x : no update, no alarm
+ */
+ 
++`ifndef MISTER_DE25
+ reg [2:0] divider;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0A)                             divider <= mgmt_writedata[6:4];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0A)     divider <= io_writedata[6:4];
+ end
+ 
++`ifndef MISTER_DE25
+ reg [3:0] periodic_rate;
++`endif
+ always @(posedge clk) begin
+     if(mgmt_write && mgmt_address == 8'h0A)                             periodic_rate <= mgmt_writedata[3:0];
+     else if(io_write && io_address == 1'b1 && ram_address == 7'h0A)     periodic_rate <= io_writedata[3:0];
+ end
+ 
+ wire periodic_enabled = divider[2:1] != 2'b00 && periodic_rate != 4'd0;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++reg [12:0] periodic_major;
++`endif
+ wire periodic_start   = periodic_enabled && (
+                             (ce_8192hz && periodic_major == 13'd0) ||
+                             (ce_8192hz && periodic_major == 13'd1));
+@@ -460,7 +575,9 @@ wire [12:0] periodic_major_initial = {
+     periodic_rate == 4'd7,  periodic_rate == 4'd6,  periodic_rate == 4'd5,  periodic_rate == 4'd4,
+     periodic_rate == 4'd3 };
+ 
++`ifndef MISTER_DE25
+ reg [12:0] periodic_major;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                                         periodic_major <= 13'd0;
+     else if(~periodic_enabled)                                periodic_major <= 13'd0;
+@@ -468,7 +585,9 @@ always @(posedge clk) begin
+     else if(periodic_enabled && periodic_major && ce_8192hz) periodic_major <= periodic_major - 13'd1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg periodic_interrupt;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                                                    periodic_interrupt <= 1'b0;
+     else if(io_read_valid && io_address == 1'b1 && ram_address == 7'h0C) periodic_interrupt <= 1'b0;
+@@ -477,7 +596,9 @@ end
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ reg [6:0] ram_address;
++`endif
+ always @(posedge clk) begin
+     if(rst_n == 1'b0)                       ram_address <= 7'd0;
+     else if(io_write && io_address == 1'b0) ram_address <= io_writedata[6:0];
+@@ -485,7 +606,9 @@ end
+ 
+ //------------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_q;
++`endif
+ 
+ simple_ram #(
+     .width      (8),

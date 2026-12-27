@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/ay_top.sh lets pass: file|tool tag|text in the message|reason. An entry nothing matches fails the check.
+# hps_io's inputs the core leaves open, as upstream does on the DE10: an open input is 0 in Quartus
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_0_rumble'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_1_rumble'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_2_rumble'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_3_rumble'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_4_rumble'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_5_rumble'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_0_ffb'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_1_ffb'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_2_ffb'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_3_ffb'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_4_ffb'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'joystick_5_ffb'|no rumble or force feedback in this core
+AY-3-8500.sv|PINMISSING|missing pin: 'ps2_kbd_clk_in'|keys come as ps2_key; the core has no PS/2 port
+AY-3-8500.sv|PINMISSING|missing pin: 'ps2_kbd_data_in'|keys come as ps2_key; the core has no PS/2 port
+AY-3-8500.sv|PINMISSING|missing pin: 'ps2_kbd_led_status'|keys come as ps2_key; the core has no PS/2 port
+AY-3-8500.sv|PINMISSING|missing pin: 'ps2_kbd_led_use'|keys come as ps2_key; the core has no PS/2 port
+AY-3-8500.sv|PINMISSING|missing pin: 'ps2_mouse_clk_in'|keys come as ps2_key; the core has no PS/2 port
+AY-3-8500.sv|PINMISSING|missing pin: 'ps2_mouse_data_in'|keys come as ps2_key; the core has no PS/2 port
+AY-3-8500.sv|PINMISSING|missing pin: 'video_rotated'|the picture is never turned and has one mode
+AY-3-8500.sv|PINMISSING|missing pin: 'new_vmode'|the picture is never turned and has one mode
+AY-3-8500.sv|PINMISSING|missing pin: 'status_in'|the core sends the host no status, no menu mask and no info text
+AY-3-8500.sv|PINMISSING|missing pin: 'status_set'|the core sends the host no status, no menu mask and no info text
+AY-3-8500.sv|PINMISSING|missing pin: 'status_menumask'|the core sends the host no status, no menu mask and no info text
+AY-3-8500.sv|PINMISSING|missing pin: 'info_req'|the core sends the host no status, no menu mask and no info text
+AY-3-8500.sv|PINMISSING|missing pin: 'info'|the core sends the host no status, no menu mask and no info text
+AY-3-8500.sv|PINMISSING|missing pin: 'sd_lba'|the core mounts no image
+AY-3-8500.sv|PINMISSING|missing pin: 'sd_blk_cnt'|the core mounts no image
+AY-3-8500.sv|PINMISSING|missing pin: 'sd_rd'|the core mounts no image
+AY-3-8500.sv|PINMISSING|missing pin: 'sd_wr'|the core mounts no image
+AY-3-8500.sv|PINMISSING|missing pin: 'sd_buff_din'|the core mounts no image
+AY-3-8500.sv|PINMISSING|missing pin: 'ioctl_upload_req'|the core loads and saves no file
+AY-3-8500.sv|PINMISSING|missing pin: 'ioctl_upload_index'|the core loads and saves no file
+AY-3-8500.sv|PINMISSING|missing pin: 'ioctl_din'|the core loads and saves no file
+AY-3-8500.sv|PINMISSING|missing pin: 'ioctl_wait'|the core loads and saves no file
+AY-3-8500.sv|PINMISSING|missing pin: 'save_idle'|the core has no save memory; hps_io reads 0, "unknown"
+AY-3-8500.sv|PINMISSING|missing pin: 'EXT_BUS'|no extension of the host bus
+AY-3-8500.sv|WIDTHTRUNC|Input port connection 'RGB_in' expects 12 bits|colorOut has 13 bits, upstream's; bit 12 is only ever given 0
+rtl/ay38500NTSC.v|WIDTHTRUNC|Bit extraction of var[5:0] requires 3 bit index, not 4|shift_reg0_spot is loaded with 5 and counts down to 0
+# outputs of hps_io into upstream's narrower nets: the bits cut off are read nowhere
+AY-3-8500.sv|WIDTHEXPAND|Output port connection 'status' expects 128 bits|status has 32 bits, upstream's; the menu ends at bit 23
+AY-3-8500.sv|WIDTHEXPAND|Output port connection 'ioctl_addr' expects 27 bits|the core loads no file; nothing reads ioctl_addr
+AY-3-8500.sv|WIDTHEXPAND|Output port connection 'joystick_0' expects 32 bits|the core reads bits 2, 3 and 4 only
+AY-3-8500.sv|WIDTHEXPAND|Output port connection 'joystick_1' expects 32 bits|the core reads bits 2, 3 and 4 only

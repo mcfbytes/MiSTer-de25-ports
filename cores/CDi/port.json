@@ -1,0 +1,11 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/CDi_MiSTer",
+  "commit": "5f4cc9efa64591e2410844391f9fa2ffba645ca5"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [
+  "tb/de25/sd_overlap_tb.sv"
+ ],
+ "tree": "42d87f4e5154a22077deddcbe6f6ec684dfa84d1"
+}

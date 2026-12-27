@@ -1,0 +1,74 @@
+diff --git a/rtl/adb.v b/rtl/adb.v
+index 2567b0e66020ce79911744c73c89846964bfa41e..ab2adf6bedfb29a81b33ad15da444cd8275718be 100644
+--- a/rtl/adb.v
++++ b/rtl/adb.v
+@@ -56,6 +56,12 @@ module adb(
+   output sys_reset_req,      // ADB command $10 (resetSys) warm reset request
+   input rom_select            // 0=ROM3, 1=ROM1
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire [7:0] adb_rom_data_3;
++wire [7:0] adb_rom_data_1;
++reg [63:0] cmd_data;
++`endif
+ 
+ // Version - determined at runtime by rom_select
+ // ROM3 (1MB Apple IIgs) = version 6, ROM1 (256K Apple IIgs) = version 5
+@@ -65,8 +71,10 @@ wire [7:0] VERSION = rom_select ? 8'd5 : 8'd6;
+ // Always use ROM3 ADB microcontroller ROM (superset of ROM1)
+ wire [11:0] adb_rom_addr;
+ wire [7:0] adb_rom_data= rom_select ? adb_rom_data_1 : adb_rom_data_3;
++`ifndef MISTER_DE25
+ wire [7:0] adb_rom_data_3;
+ wire [7:0] adb_rom_data_1;
++`endif
+ reg [11:0] adb_rom_addr_reg;
+ 
+ rom #(12, 8, "rtl/roms/adb_rom3.hex") adb_rom_inst (
+@@ -103,7 +111,9 @@ reg [31:0] data;
+ reg [7:0] cmd;
+ reg [3:0] cmd_len;
+ reg [15:0] cmd_timeout;  // Timeout counter for stuck commands
++`ifndef MISTER_DE25
+ reg [63:0] cmd_data;
++`endif
+ reg [3:0] initial_cmd_len;
+ reg cmd_response_ready;  // Flag indicating command completed with response
+ reg strobe_prev;  // Previous strobe value for edge detection
+@@ -272,6 +282,9 @@ bram #(
+     .width_a(8),
+     .widthad_a(8)
+ ) adb_ram (
++`ifdef MISTER_DE25
++    .enable_a(1'b1), .enable_b(1'b1),   // named, not left to a tri1 port
++`endif
+     .clock_a(CLK_14M),
+     .wren_a(ram_wen),
+     .address_a(ram_addr_eff),
+@@ -625,8 +638,13 @@ function [7:0] adb_to_apple_iie_ascii;
+   end
+ endfunction
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *) reg [7:0] ps2_key_rom [0:511];
++(* ramstyle = "M20K" *) reg [7:0] adb_ascii_rom [0:1023];
++`else
+ (* ramstyle = "M10K" *) reg [7:0] ps2_key_rom [0:511];
+ (* ramstyle = "M10K" *) reg [7:0] adb_ascii_rom [0:1023];
++`endif
+ integer adb_rom_i;
+ initial begin
+   for (adb_rom_i = 0; adb_rom_i < 512; adb_rom_i = adb_rom_i + 1)
+@@ -662,7 +680,11 @@ always @(posedge CLK_14M) begin
+ end
+ 
+ // Generation-tagged 128x16 M10K tracking held character keys for ROM 01 AKD count
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [15:0] akd_held_tag [0:127];
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [15:0] akd_held_tag [0:127];
++`endif
+ reg [15:0] akd_gen = 16'd1;
+ reg [15:0] akd_tag_q;
+ reg        akd_we;

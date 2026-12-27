@@ -1,0 +1,86 @@
+diff --git a/rtl/hid.sv b/rtl/hid.sv
+index e5032e03940daa78a0d09547dfd04a5d77362fb6..43148c9829fa76d606e1e5a154f041952cd7ce19 100644
+--- a/rtl/hid.sv
++++ b/rtl/hid.sv
+@@ -37,6 +37,17 @@ module hid
+ 	output reg   key_reset,
+ 	output reg [9:0] Fn
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire [6:0] joy1;
++wire [6:0] joy2;
++reg [7:0] key[16] = '{default:0};
++wire [6:0] mouse;
++reg  [2:0] mbtn = 0;
++wire [3:0] mdir;
++reg mstb = 0;
++reg alt = 0;
++`endif
+ 
+ wire row9 = (Y == 9);
+ wire row6 = (Y == 6);
+@@ -44,18 +55,27 @@ assign X = ~(key[Y] | joy1 | joy2 | mouse);
+ 
+ //================================= Joysticks ===========================================
+ 
++`ifdef MISTER_DE25
++assign joy1 = row9 ? {joystick1[6:4], joystick1[0], joystick1[1], joystick1[2], joystick1[3]} : 7'd0;
++assign joy2 = row6 ? {joystick2[6:4], joystick2[0], joystick2[1], joystick2[2], joystick2[3]} : 7'd0;
++`else
+ wire [6:0] joy1 = row9 ? {joystick1[6:4], joystick1[0], joystick1[1], joystick1[2], joystick1[3]} : 7'd0;
+ wire [6:0] joy2 = row6 ? {joystick2[6:4], joystick2[0], joystick2[1], joystick2[2], joystick2[3]} : 7'd0;
++`endif
+ 
+ 
+ //================================== Keyboard ===========================================
+ 
++`ifndef MISTER_DE25
+ reg [7:0] key[16] = '{default:0};
++`endif
+ 
+ wire press = ps2_key[9];
+ always @(posedge clk) begin
+ 	reg old_flg, old_reset;
++`ifndef MISTER_DE25
+ 	reg alt = 0;
++`endif
+ 
+ 	old_flg <= ps2_key[10];
+ 	old_reset <= reset;
+@@ -256,15 +276,23 @@ end
+ 
+ //=================================== Mouse =============================================
+ 
++`ifdef MISTER_DE25
++assign mouse = row9 ? {mbtn,mdir} : 7'd0;
++`else
+ wire [6:0] mouse = row9 ? {mbtn,mdir} : 7'd0;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [2:0] mbtn = 0;
+ wire [3:0] mdir;
++`endif
+ 
+ mouse_axis mx(clk, mstb, {ps2_mouse[4],ps2_mouse[15:8]},  ~row9, {mdir[2], mdir[3]});
+ mouse_axis my(clk, mstb, {ps2_mouse[5],ps2_mouse[23:16]}, ~row9, {mdir[1], mdir[0]});
+ 
++`ifndef MISTER_DE25
+ reg mstb = 0;
++`endif
+ always @(posedge clk) begin
+ 	reg old_status;
+ 
+@@ -286,7 +314,11 @@ module mouse_axis
+ 	input [8:0] offset,
+ 
+ 	input       reset,
++`ifdef MISTER_DE25
++	output reg [1:0] dir
++`else
+ 	output[1:0] dir
++`endif
+ );
+ 
+ localparam [8:0] step = 2;

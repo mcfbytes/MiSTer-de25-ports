@@ -1,0 +1,14 @@
+diff --git a/rtl/pcm.v b/rtl/pcm.v
+index e113fc471b925fc26586fa9dcdf4f9d5f75c218a..10b6f5c38a84611b2db22fe5a76a907a71eddae2 100644
+--- a/rtl/pcm.v
++++ b/rtl/pcm.v
+@@ -6,6 +6,9 @@ module pcm(
+   input motor,
+   output signed [8:0] relay_audio
+ );
++`ifdef MISTER_DE25
++`include "clocks.svh" // Quartus Prime Pro compiles each file alone: its constants are not visible here otherwise
++`endif
+ 
+ reg [1:0] state; // 0 = off, 1 = relay on, 2 = relay off
+ reg old_motor_state;

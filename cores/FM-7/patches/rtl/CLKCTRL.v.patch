@@ -1,0 +1,64 @@
+diff --git a/rtl/CLKCTRL.v b/rtl/CLKCTRL.v
+index 463cd86a18ec46f2af125f4bee3901676055d545..76d52b46cb714dfb9189263d5effe0d8cf54eaa5 100644
+--- a/rtl/CLKCTRL.v
++++ b/rtl/CLKCTRL.v
+@@ -41,7 +41,13 @@ module CLKCTRL(
+   output CLK2_5,
+   output CLK1_2,
+   output CLK0_3
++`ifdef MISTER_DE25
++  ,output EV0_3 // one CLKSYS long, valid at its falling edge: CLK0_3 rises there
++`endif
+ );
++`ifdef MISTER_DE25
++`include "clocks.svh" // Quartus Prime Pro compiles each file alone: its constants are not visible here otherwise
++`endif
+ 
+ wire CLK4_9;
+ 
+@@ -52,7 +58,14 @@ clk_en #(CORE_CLK_6_8) u_ck_mmr_en(.ref_clk(CLKSYS), .clk(CLK6_8));
+ 
+ // clock divider (74LS393) used to generate  2.5MHz, 1.2MHz & 0.3MHz
+ reg [3:0] m93;
++`ifdef MISTER_DE25
++wire ev49;
++de25_ev ev_clk49(.clk(CLKSYS), .s(CLK4_9), .rise(ev49), .fall());
++assign EV0_3 = ev49 & (m93 == 4'd7);
++always @(negedge CLKSYS) if (ev49)
++`else
+ always @(posedge CLK4_9)
++`endif
+   m93 <= m93 + 4'd1;
+ 
+ assign CLK2_5 = m93[0];
+@@ -366,7 +379,13 @@ assign IRQn = m50_1 & KEYINn & LPINTn & FMIRQn;
+ // direct measurement: 5794 against the reference's 2916 over the same window,
+ // a ratio of 1.987.)
+ reg [11:0] ms_counter;
++`ifdef MISTER_DE25
++wire ev_svid;
++de25_ev ev_svideo(.clk(CLKSYS), .s(SVIDEOCLK), .rise(ev_svid), .fall());
++always @(negedge CLKSYS) if (ev_svid) begin
++`else
+ always @(posedge SVIDEOCLK) begin
++`endif
+   if (~RESETBn) begin
+     ms_counter <= 12'd0;
+     _2MS_en <= 1'b0;
+@@ -391,6 +410,9 @@ end
+ // quarter period until it goes high again. Implementation should be done in
+ // mc809s.v file, where Q/E generation happens.
+ 
++`ifdef MISTER_DE25
++assign MRDYn = 1'b1; // no reader
++`else
+ reg m50_2;
+ reg [3:0] m73;
+ wire m50_pr = ~(RESETBn & switch & ~&m73[1:0]);
+@@ -404,5 +426,6 @@ always @(posedge EB or posedge m50_pr)
+   else m50_2 <= IOSn & BTRDYn;
+ 
+ assign MRDYn = ~m50_2;
++`endif
+ 
+ endmodule

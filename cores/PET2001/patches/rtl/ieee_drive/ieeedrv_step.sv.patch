@@ -1,0 +1,91 @@
+diff --git a/rtl/ieee_drive/ieeedrv_step.sv b/rtl/ieee_drive/ieeedrv_step.sv
+index 56db47618c999022c929a9fb122c574bdcf040f1..6c712781633014890d1e2b2597db94b608d3c6db 100644
+--- a/rtl/ieee_drive/ieeedrv_step.sv
++++ b/rtl/ieee_drive/ieeedrv_step.sv
+@@ -55,21 +55,49 @@ wire [18:0] CHANGE_DELAY = 19'(drv_type ? 'h4_0000 : 'h2_0000);
+ // max `ce` pulses between random `hd` signal changes
+ localparam HD_CHANGE_DELAY = 1023;
+ 
++`ifdef MISTER_DE25
++reg  [8:0] htrack;
++reg  [7:0] track_r;
++reg [18:0] change_cnt;
++reg        track_modified, hd_old;
++// hd_t is the side in use: hd after 64 us without a change, and not before unsaved data is on its way to the host.
++// The controller ROM drops hd for a few us before each job on side 1 (de25/NOTES.md, "Disk drives").
++reg        hd_t = 0, stepping = 0;
++reg  [9:0] hd_wait = 0;
++wire       side_new = hd_t != hd && hd == hd_old && !hd_wait;
++
++`endif
+ assign track_changing = |change_cnt;
++`ifdef MISTER_DE25
++assign track = (track_changing && stepping) ? track_r 
++`else
+ assign track = track_changing ? track_r 
++`endif
+ 										: (drv_type ? 8'(htrack[7:1] + SIDE0_START)
++`ifdef MISTER_DE25
++														: 8'(htrack[8:2] + (hd_t ? SIDE1_START : SIDE0_START)));
++`else
+ 														: 8'(htrack[8:2] + (hd ? SIDE1_START : SIDE0_START)));
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [8:0] htrack;
+ reg  [7:0] track_r;
+ reg [18:0] change_cnt;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg [22:0] save_cnt;
+ 	reg  [9:0] hd_cnt;
++`ifndef MISTER_DE25
+ 	reg        track_modified;
++`endif
+ 	reg  [1:0] move, stp_old;
++`ifdef MISTER_DE25
++	reg        rw_old;
++`else
+ 	reg        hd_old, rw_old;
++`endif
+ 
+ 	track_r  <= track;
+ 	stp_old  <= stp;
+@@ -93,8 +121,24 @@ always @(posedge clk_sys) begin
+ 		htrack <= DIR_HTRACK;
+ 		track_modified <= 0;
+ 		change_cnt <= 0;
++`ifdef MISTER_DE25
++		stepping <= 0;
++		hd_wait <= 0;
++		if (reset) hd_t <= hd;
++`endif
+ 	end
+ 	else begin
++`ifdef MISTER_DE25
++		if (move[0]) stepping <= 1;
++		else if (!change_cnt) stepping <= 0;
++
++		if (selected) begin
++			if (hd != hd_old || (side_new && track_modified)) hd_wait <= '1;
++			else if (hd_wait) hd_wait <= hd_wait - ce;
++			else hd_t <= hd;
++		end
++
++`endif
+ 		if (move[0]) begin
+ 			if (!move[1] && htrack < MAX_HTRACK) begin
+ 				htrack     <= htrack + 1'b1;
+@@ -122,7 +166,11 @@ always @(posedge clk_sys) begin
+ 				save_cnt <= 23'(SAVE_DELAY);
+ 		end
+ 
++`ifdef MISTER_DE25
++		if (track_modified && (changing || move[0] || (selected && (!mtr || side_new || !hd_cnt || !save_cnt)))) begin
++`else
+ 		if (track_modified && (changing || move[0] || (selected && (!mtr || !hd_cnt || !save_cnt)))) begin
++`endif
+ 			track_modified <= 0;
+ 			save_track     <= ~save_track;
+ 			save_cnt       <= 23'(SAVE_DELAY);

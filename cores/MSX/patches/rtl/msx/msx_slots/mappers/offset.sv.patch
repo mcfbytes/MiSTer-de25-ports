@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/offset.sv b/rtl/msx/msx_slots/mappers/offset.sv
+index 04cc014493e8d68fd6ce8f5dfd8fc6967e804626..e778c190271f67ea191095550eda756119f969a2 100644
+--- a/rtl/msx/msx_slots/mappers/offset.sv
++++ b/rtl/msx/msx_slots/mappers/offset.sv
+@@ -16,6 +16,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //
+ 
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_offset (
+     cpu_bus_if.device_mp    cpu_bus,       // Interface for CPU communication
+     input  MSX::block_info_t block_info,    // Active block (slot layout entry)

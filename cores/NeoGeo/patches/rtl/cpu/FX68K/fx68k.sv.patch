@@ -1,0 +1,17 @@
+diff --git a/rtl/cpu/FX68K/fx68k.sv b/rtl/cpu/FX68K/fx68k.sv
+index c51347dfb28f89b80d005e7358d960a4cba4b3ab..8bd3eadf04157310430b47bef6c51b5c34a6b65d 100644
+--- a/rtl/cpu/FX68K/fx68k.sv
++++ b/rtl/cpu/FX68K/fx68k.sv
+@@ -288,7 +288,12 @@ module fx68k(
+ 	wire [15:0] psw = { pswT, 1'b0, pswS, 2'b00, pswI, ccr};
+ 
+ 	reg [15:0] ftu;
++`ifdef MISTER_DE25
++	logic [15:0] Irc; // MISTER_DE25: driven only by a port (Error 13458)
++	reg [15:0] Ir, Ird;
++`else
+ 	reg [15:0] Irc, Ir, Ird;
++`endif
+ 	
+ 	wire [15:0] alue;
+ 	wire [15:0] Abl;

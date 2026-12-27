@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Laser310_MiSTer",
+  "commit": "333acf25f43ddd8d1aa1a7041468032e5813250a"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "bd83c88e38e40679b7d2265af1136ce3fb2505b1"
+}

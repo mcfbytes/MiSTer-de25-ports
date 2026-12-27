@@ -1,0 +1,11 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/PC88_MiSTer",
+  "commit": "44d2f531037015aaf1802ac0214e326e57207724"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [
+  "tb/de25/sd_overlap_tb.sv"
+ ],
+ "tree": "7b6783bf7a642cb312d4aa32ad0721454672db4d"
+}

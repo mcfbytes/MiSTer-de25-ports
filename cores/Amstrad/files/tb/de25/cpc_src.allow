@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/cpc_src.py lets pass: text in the finding|the reason. A line nothing matches fails.
+Amstrad.sv: emu.u765_ready has several drivers|upstream: one always block a bit, never the same bit twice

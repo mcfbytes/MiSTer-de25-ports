@@ -1,0 +1,36 @@
+diff --git a/rtl/ram.v b/rtl/ram.v
+index 504070d6a53b33ecf7d736d3f7b82f8786ce03c8..56665856b77c9f0ec79b769b0bbbfdcf1824aea7 100644
+--- a/rtl/ram.v
++++ b/rtl/ram.v
+@@ -14,15 +14,31 @@ module ram
+   input ce_n
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [data_width-1:0] mem[(1<<addr_width)-1:0];
++reg [data_width-1:0] raw, hold;
++reg re_d = 1'b0;
++wire [data_width-1:0] data = re_d ? raw : hold; // rd_n holds the word here: a read enable on the RAM is not inferred
++`else
+ reg [data_width-1:0] data;
+ reg [data_width-1:0] mem[(1<<addr_width)-1:0];
++`endif
+ 
+ assign q = ~ce_n ? data : 0;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) begin
++
++  raw  <= mem[addr];
++  re_d <= ~rd_n;
++  hold <= data;
++  if (~wr_n & ~ce_n) mem[addr] <= din;
++`else
+ always @(posedge clk) begin
+ 
+   if (~rd_n) data <= mem[addr];
+   if (~wr_n & ~ce_n) mem[addr] <= din;
++`endif
+ 
+ end
+ 

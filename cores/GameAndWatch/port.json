@@ -1,0 +1,11 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/GameAndWatch_MiSTer",
+  "commit": "482e2a15e6de62fc5c77d7fd05f5d1069d60b1d0"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [
+  "tb/de25/sd_overlap_tb.sv"
+ ],
+ "tree": "a7e2da0b044de1ba073dc68052bbb33c34ffc4c2"
+}

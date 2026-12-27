@@ -1,0 +1,34 @@
+diff --git a/rtl/peripheral/VIDEO/VDP18/vdp18_cpuio.sv b/rtl/peripheral/VIDEO/VDP18/vdp18_cpuio.sv
+index 5bff940b0c99fc716604c61ecfe04517278dfeb7..81377ffd50901c41e65dbc087d47ad1a5b8d94a2 100644
+--- a/rtl/peripheral/VIDEO/VDP18/vdp18_cpuio.sv
++++ b/rtl/peripheral/VIDEO/VDP18/vdp18_cpuio.sv
+@@ -43,6 +43,9 @@
+ // you have the latest version of this file.
+ //
+ //-------------------------------------------------------------------------------
++`ifdef MISTER_DE25
++import vdp18_pack::*;
++`endif
+ module vdp18_cpuio (
+   input  logic        clk_i,
+   input  logic        clk_en_10m7_i,
+@@ -131,7 +134,9 @@ module vdp18_cpuio (
+   
+   always_ff @(posedge clk_i or posedge reset_i) begin
+     
++`ifndef MISTER_DE25
+ 	 incr_addr_v  = incr_addr_s;
++`endif
+ 	 
+ 	 if (reset_i) begin
+       state_q <= ST_IDLE;
+@@ -142,6 +147,9 @@ module vdp18_cpuio (
+       wrvram_sched_q <= 0;
+       wrvram_q <= 0;
+     end else if (clk_en_10m7_i) begin
++`ifdef MISTER_DE25
++      incr_addr_v = incr_addr_s; // Quartus Prime Pro: not before the asynchronous reset's test; used in this branch only
++`endif
+       state_q <= state_s;
+       if (wrbuf_cpu_s) begin
+         buffer_q <= cd_i;

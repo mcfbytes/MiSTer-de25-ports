@@ -1,0 +1,38 @@
+diff --git a/rtl/display/front_panel_mapping.sv b/rtl/display/front_panel_mapping.sv
+index 8182c5bc7545a4f4eabcfcb2fbd16f9e0de8b31b..363008c798a5c5c3efedf07617eeb1b332aa89d4 100644
+--- a/rtl/display/front_panel_mapping.sv
++++ b/rtl/display/front_panel_mapping.sv
+@@ -41,7 +41,11 @@ module	front_panel_mapping (
+ 		input reset,
+ 		input clk,
+ 		input  [1:0] switches_status[0:24],	
++`ifdef MISTER_DE25
++		output logic [0:35] leds_status,
++`else
+ 		output [0:35] leds_status,
++`endif
+ 		// altair front panel LEDS from machine
+ 		input [0:7] data,
+ 	   input [0:15] addr,
+@@ -89,15 +93,21 @@ module	front_panel_mapping (
+ localparam LEDS_TOTAL_NUMBER = 36;
+ localparam SWITCHES_TOTAL_NUMBER = 25;
+ 
++`ifndef MISTER_DE25
+ integer index_led;
+ integer index_sw;
++`endif
+ 
+ always @(posedge clk) begin
+ 
+   // map LEDs
+   if (on_off_sw == 1'b1)
+     begin
++`ifdef MISTER_DE25
++      leds_status = 36'd0;
++`else
+       leds_status = 1'b000000000000000000000000000000000000;
++`endif
+     end
+   else
+     begin

@@ -1,0 +1,39 @@
+diff --git a/rtl/KFPC-XT/HDL/ega_vram_bram_frontend.sv b/rtl/KFPC-XT/HDL/ega_vram_bram_frontend.sv
+index 9421ff30e0c4edbadc9c131f5fbffecee6fb4cdd..c0ad96b91448dcdad518f90b1a41df0531f48692 100644
+--- a/rtl/KFPC-XT/HDL/ega_vram_bram_frontend.sv
++++ b/rtl/KFPC-XT/HDL/ega_vram_bram_frontend.sv
+@@ -3,6 +3,11 @@ module ega_vram_bram_frontend (
+     input  logic         reset_cpu,
+     input  logic         clk_video,
+     input  logic         reset_video,
++`ifdef MISTER_DE25
++    input  logic         clk_ram,             // twice clock, edges aligned
++    input  logic         video_private,       // a private VGA raster has the planes: video_addr is two clocks early
++    input  logic         video_ahead_en,      // and this is its read
++`endif
+ 
+     input  logic [15:0]  cpu_addr,
+     input  logic         cpu_a16,
+@@ -110,6 +115,10 @@ module ega_vram_bram_frontend (
+     ega_vram u_ega_vram (
+         .clk                (clock),
+         .clk_vram           (clk_video),
++`ifdef MISTER_DE25
++        .clk_ram            (clk_ram),
++        .crt_private        (video_private),
++`endif
+         .cpu_addr           (cpu_addr),
+         .cpu_a16            (cpu_a16),
+         .cpu_data_in        (cpu_din),
+@@ -135,7 +144,11 @@ module ega_vram_bram_frontend (
+         .rop_select         (cfg_rop_select),
+         .rotate_count       (cfg_rotate_count),
+         .crt_addr           (video_addr),
++`ifdef MISTER_DE25
++        .crt_re             (video_private ? video_ahead_en : video_read_en),
++`else
+         .crt_re             (video_read_en),
++`endif
+         .text_cell_addr     (text_cell_addr),
+         .text_font_addr     (text_font_addr),
+         .text_re            (text_fetch_en),

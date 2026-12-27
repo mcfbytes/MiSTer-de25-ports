@@ -1,0 +1,34 @@
+diff --git a/rtl/mem/sdram_arbiter.sv b/rtl/mem/sdram_arbiter.sv
+index db0e3f5b981d29c47e604feb222741746bdf2b0a..d76d95d91f7c2d73a659c20f75f921c1d315f6d8 100644
+--- a/rtl/mem/sdram_arbiter.sv
++++ b/rtl/mem/sdram_arbiter.sv
+@@ -174,6 +174,17 @@ module sdram_arbiter #(
+         else if (!aux_old)                aux_age <= aux_age + 8'd1;
+     end
+ 
++`ifdef MISTER_DE25
++    // tRFC is 10 clocks here, 8 on the DE10. An optional refresh goes out just after a CPU read, long before the
++    // next one, and otherwise only once four are owed: the CPU then does not meet the two extra clocks.
++    logic [4:0] ref_window;
++    always_ff @(posedge clk) begin
++        if (reset)                   ref_window <= 5'd0;
++        else if (cpu_ack && !cpu_we) ref_window <= 5'd16;
++        else if (ref_window != 5'd0) ref_window <= ref_window - 5'd1;
++    end
++    wire ref_wanted = (ref_debt != 4'd0) & ((ref_window != 5'd0) | (ref_debt >= 4'd4));
++`endif
+     always_comb begin
+         if (ref_forced)              sel = S_REF;
+         else if (vid_urgent)         sel = S_VID;
+@@ -184,7 +195,11 @@ module sdram_arbiter #(
+         else if (vid_ready)          sel = S_VID;
+         else if (ldr_ready)          sel = S_LDR;
+         else if (aux_ready)          sel = S_AUX;
++`ifdef MISTER_DE25
++        else if (ref_wanted && !vid_req && !ldr_req && !aux_req)
++`else
+         else if (ref_debt != 4'd0 && !vid_req && !ldr_req && !aux_req)
++`endif
+                                      sel = S_REF;
+         else                         sel = S_NONE;
+     end

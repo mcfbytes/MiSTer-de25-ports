@@ -1,0 +1,46 @@
+diff --git a/rtl/ikbd/hd63701/HD63701_CORE.v b/rtl/ikbd/hd63701/HD63701_CORE.v
+index 87c2a416e9b99cf17ce7d0bb29ea596f10c4e7e3..95d8f1ca9649bf65f4d6640b8b710f48a23d572d 100644
+--- a/rtl/ikbd/hd63701/HD63701_CORE.v
++++ b/rtl/ikbd/hd63701/HD63701_CORE.v
+@@ -8,6 +8,10 @@ module HD63701_Core
+ (
+ 	input					CLKx2,
+ 
++`ifdef MISTER_DE25
++	input					en_r,	// CLKx2 is clk_32: en_r marks clk_2's rising edge, en_f its falling edge
++	input					en_f,
++`endif
+ 	input					RST,
+ 	input					NMI,
+ 	input					IRQ,
+@@ -21,18 +25,30 @@ module HD63701_Core
+ );
+ 
+ reg CE = 0;
++`ifdef MISTER_DE25
++always @( posedge CLKx2 ) if (en_r) CE <= ~CE;
++`else
+ always @( negedge CLKx2 ) CE <= ~CE;
++`endif
+ 
+ wire `mcwidth mcode;
+ wire [7:0] 	  vect;
+ wire		  	  inte, fncu;
+ 
++`ifdef MISTER_DE25
++HD63701_SEQ   SEQ(.CLK(CLKx2),.en_p(en_f & CE),.en_n(en_f & ~CE),.RST(RST),
++`else
+ HD63701_SEQ   SEQ(.CLKp(CLKx2 & CE),.CLKn(CLKx2 & ~CE),.RST(RST),
++`endif
+ 						.NMI(NMI),.IRQ(IRQ),.IRQ2_TIM(IRQ2_TIM),.IRQ2_SCI(IRQ2_SCI),
+ 						.DI(DI),
+ 						.mcout(mcode),.vect(vect),.inte(inte),.fncu(fncu));
+ 
++`ifdef MISTER_DE25
++HD63701_EXEC EXEC(.CLK(CLKx2),.en_p(en_f & CE),.en_n(en_f & ~CE),.CEp(CE),.RST(RST),.DI(DI),.AD(AD),.RW(RW),.DO(DO),
++`else
+ HD63701_EXEC EXEC(.CLKp(CLKx2 & CE),.CLKn(CLKx2 & ~CE),.CEp(CE),.RST(RST),.DI(DI),.AD(AD),.RW(RW),.DO(DO),
++`endif
+ 						.mcode(mcode),.vect(vect),.inte(inte),.fncu(fncu));
+ 
+ endmodule

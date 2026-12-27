@@ -1,0 +1,18 @@
+diff --git a/.gitignore b/.gitignore
+index bd7301c0cb9b1487114ab5c8fd6770cebf546a52..bc3767a4412595711920b181f8323da32406bb74 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -69,3 +69,13 @@ tools/Computer_rozpracovano/
+ tools/Extension_test/
+ tools/DistributeArchive.bat
+ !tools/vdptest/*.rom
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/de25/baseline
++/de25/baseline_hps.tcl
++/de25/tools/__pycache__/
++/tb/out/

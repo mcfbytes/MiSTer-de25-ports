@@ -1,0 +1,24 @@
+diff --git a/rtl/video_controller.sv b/rtl/video_controller.sv
+index 7a2c76918642db64398ebfdf9668c52546ce3a2c..cf803f8275cb36eeb2a9a0afef02896542e3d594 100644
+--- a/rtl/video_controller.sv
++++ b/rtl/video_controller.sv
+@@ -75,6 +75,9 @@ module video_controller(
+     logic active;   // screen area action
+     logic fetch_active;         // active, brought forward for the pixel fetch
+     logic [10:0] fetch_x;       // x, brought forward for the pixel fetch
++`ifdef MISTER_DE25
++    logic mode_latch;
++`endif
+     logic [3:0] line_mode = 4'd0;
+     always @(posedge clk_sys) begin
+         if (reset) line_mode <= 4'd0;
+@@ -86,7 +89,9 @@ module video_controller(
+     wire [3:0] prefetch = (vmode == 4'd3) ? 4'd10 : 4'd2;
+     logic screen_start;   // Positive for one pixel at the very end of frame
+     logic line_start;   // Start of horizontal sync line
++`ifndef MISTER_DE25
+     logic mode_latch;
++`endif
+ 
+     video_sync display (
+         .i_clk(clk_sys),

@@ -1,0 +1,62 @@
+diff --git a/rtl/video/videosync.v b/rtl/video/videosync.v
+index ba1ac92c8dfcea2309bea79cc2a617b885a5f72d..f66d09bfd4316d4cf8524bebd24e98a6b003d467 100644
+--- a/rtl/video/videosync.v
++++ b/rtl/video/videosync.v
+@@ -44,9 +44,18 @@ module videosync_sync(
+ 	//wire [3:0] R15_REG;
+ 	//wire [3:0] T116_REG;
+ 	
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg [3:0] R15_REG;
++`endif
+ 	assign R15_QD = R15_REG[3];
+ 	assign nFLIP = ~FLIP;
+ 	
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg [3:0] P50_Q;
++	reg [3:0] P15_Q;
++`endif
+ 	wire RASTER_CHG = ({P15_Q[2:0], P50_Q} == 7'b0111111) & LSPCE_EN_1_5M_N;
+ 	
+ 	always @(posedge CLK or negedge nRESETP)
+@@ -66,8 +75,12 @@ module videosync_sync(
+ 	
+ 	// Pixel counter
+ 	
++`ifndef MISTER_DE25
+ 	reg [3:0] P50_Q;
++`endif
++`ifndef MISTER_DE25
+ 	reg [3:0] P15_Q;
++`endif
+ 	
+ 	assign PIXELC = {P15_Q[2:0], P50_Q, LSPC_1_5M, LSPC_3M};
+ 	
+@@ -115,9 +128,15 @@ module videosync_sync(
+ 	
+ 	// Raster counter
+ 	
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg [7:0] J268_J269_Q;
++`endif
+ 	assign RASTERC = {J268_J269_Q, FLIP};
+ 	
++`ifndef MISTER_DE25
+ 	reg [7:0] J268_J269_Q;
++`endif
+ 
+ 
+ 	always @(posedge CLK or negedge nRESETP)
+@@ -188,7 +207,9 @@ module videosync_sync(
+ 	wire #1 nPIXEL_H256 = ~PIXELC[8];	//~P15_QC
+ 	wire P13A_OUT = PIXELC[6] & nPIXEL_H256;	//P15_QA
+ 	
++`ifndef MISTER_DE25
+ 	reg [3:0] R15_REG;
++`endif
+ 	reg [3:0] T116_REG;
+ 	reg [3:0] S122_REG;
+ 	reg S116_Q;

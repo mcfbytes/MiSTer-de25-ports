@@ -1,0 +1,17 @@
+diff --git a/rtl/peripheral/CPU/tv80a.sv b/rtl/peripheral/CPU/tv80a.sv
+index 28664262342e4329ea18d9892e73b0c654a8b149..006b4928a12d83a8b5bb81de25bcbd22c76ab61e 100644
+--- a/rtl/peripheral/CPU/tv80a.sv
++++ b/rtl/peripheral/CPU/tv80a.sv
+@@ -246,7 +246,12 @@ module TV80a#(
+         end else if (CE_n) begin
+             Wait_s <= WAIT_n;
+             // not in a cycle without a read: RRD / RLD use the byte in the cycle after the read
++`ifdef MISTER_DE25
++            // MISTER_DE25: the IM 2 table is read at the end of T3 as any byte; at T2 the SDRAM has not answered at 10.7 MHz
++            if (((TState == 3'd3 && (IntCycle_n || MCycle[2]) && ~NoRead) || (TState == 3'd2 && ~IntCycle_n && ~MCycle[2])) && BUSAK_n_i == '1) begin
++`else
+             if (((TState == 3'd3 && IntCycle_n && ~NoRead) || (TState == 3'd2 && ~IntCycle_n)) && BUSAK_n_i == '1) begin
++`endif
+                 DI_Reg <= DI;
+             end
+         end

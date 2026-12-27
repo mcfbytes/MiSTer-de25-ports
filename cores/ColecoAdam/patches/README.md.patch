@@ -1,0 +1,23 @@
+diff --git a/README.md b/README.md
+index ba87ed206043b924252181266c6e7ceace0e50e3..e7fbff55ebadbc6a723efff7b3b7429edf850170 100644
+--- a/README.md
++++ b/README.md
+@@ -3,6 +3,18 @@
+ This core is a conversion of the Colecovision core into verilog. Adam support was added by alanswx and spacexguy (asicguy).  
+ 
+ 
++### DE25-Nano
++
++Status: **ported and simulated, built, starts on a board.** The project is `ColecoAdam_DE25`.
++The DE10-Nano text of the core is unchanged, but **this branch builds for the DE25-Nano only**: the framework's `sys/` does not fit the DE10-Nano project's port list.
++
++- Same machine at the same speed as on the DE10-Nano: ADAM and ColecoVision modes, Super Game Module, memory expanders to 2M, four floppies, four tapes, Opcode Super Game Cartridges.
++- **FujiNet and the ADAM printer are off** until the DE25-Nano framework has a serial lane. The board has no analog or direct video.
++- The whole core matches the DE10-Nano text clock for clock in simulation, but for two repaired hangs: a reset during a write to the sound chip, and a reset during a disk write.
++- Open: the first Quartus Prime Pro build, and the SDRAM clock phase must be measured on a board.
++
++The decisions, clocks, memories, estimates, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ### Supported Filetypes
+  * .col/.bin/.rom files for Coleco system
+  * DSK - Coleco Adam disks in various formats

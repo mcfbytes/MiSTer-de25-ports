@@ -1,0 +1,169 @@
+diff --git a/rtl/dataController_top.sv b/rtl/dataController_top.sv
+index 9393c6aa94ce2cdf27882b9ed7370cd6e409fe1b..9f87b3ec18c4e30c8bdbaf55106bf61389997a6b 100644
+--- a/rtl/dataController_top.sv
++++ b/rtl/dataController_top.sv
+@@ -1,4 +1,13 @@
++`ifdef MISTER_DE25
++// the ports below use SCSI_DEVS: Quartus Prime Pro wants it declared first
++module dataController_top #(
++	parameter SCSI_DEVS = 2,
++	parameter SCSI_CD_DEV = SCSI_DEVS
++)
++(
++`else
+ module dataController_top(
++`endif
+ 	// clocks:
+ 	input clk32,					// clk_sys, 31.3344 MHz (2x the Plus dot clock)
+ 	input clk8_en_p,
+@@ -160,14 +169,21 @@ module dataController_top(
+ 	input                   dcd_img_readonly
+ );
+ 	
++`ifndef MISTER_DE25
+ 	parameter SCSI_DEVS = 2;
+ 	// Index of the CD-ROM target inside the SCSI arrays, or SCSI_DEVS for none.
+ 	parameter SCSI_CD_DEV = SCSI_DEVS;
++`endif
+ 	
+ 	// Volume: snd_vol[2:0] is a 3-bit binary level (0=mute, 7=max).
+ 	// The original code summed scaled copies (x1+x2+x4) which is mathematically
+ 	// equivalent to multiplying by snd_vol. Replaced with explicit signed multiply
+ 	// for clarity. Range: [-128..+127] * [0..7] = [-896..+889], fits in [10:0].
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++wire [7:0] audio_latch;
++	wire [2:0] snd_vol;
++`endif
+ 	assign audioOut = $signed(audio_latch) * $signed({1'b0, snd_vol});
+ 	
+ 	reg loadSoundD;
+@@ -213,7 +229,13 @@ module dataController_top(
+ 
+ 	// Combinational override: snd_ena forces output to +127 immediately,
+ 	// matching the real ASG PAL behavior (no ~45µs delay).
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	wire snd_ena;
++	assign audio_latch = snd_ena ? 8'h7f : audio_sample;
++`else
+ 	wire [7:0] audio_latch = snd_ena ? 8'h7f : audio_sample;
++`endif
+ 	
+ 	// CPU reset generation
+ 	// For initial CPU reset, RESET and HALT must be asserted for at least 100ms = 800,000 clocks of clk8
+@@ -323,8 +345,10 @@ module dataController_top(
+ 	end
+ 
+ 	// VIA
++`ifndef MISTER_DE25
+ 	wire [2:0] snd_vol;
+ 	wire snd_ena;
++`endif
+ 	wire driveSel; // internal drive select, 0 - upper, 1 - lower
+ 
+ 	wire [7:0] via_pa_i, via_pa_o, via_pa_oe;
+@@ -343,6 +367,14 @@ module dataController_top(
+ 	assign vid_alt = ~via_pa_oe[6] | via_pa_o[6];
+ 
+ 	//port B
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	wire rtcdat_o;
++	wire _ADBint;
++	reg kbdclk;
++wire cb2_i;
++	wire cb2_o, cb2_t;
++`endif
+ 	assign via_pb_i = {1'b1, {3{machineType}} | {_hblank, mouseY2, mouseX2}, machineType ? _ADBint : mouseButton, 2'b11, rtcdat_o};
+ 	assign snd_ena = ~via_pb_oe[7] | via_pb_o[7];
+ 
+@@ -386,7 +418,9 @@ module dataController_top(
+ 	wire _rtccs   = ~via_pb_oe[2] | via_pb_o[2];
+ 	wire rtcck    = ~via_pb_oe[1] | via_pb_o[1];
+ 	wire rtcdat_i = ~via_pb_oe[0] | via_pb_o[0];
++`ifndef MISTER_DE25
+ 	wire rtcdat_o;
++`endif
+ 
+ 	rtc pram (
+ 		.clk        (clk32),
+@@ -403,20 +437,35 @@ module dataController_top(
+ 		.guest_wr   (pram_guest_wr)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	wire _ADBint;
++`endif
+ 	wire ADBST0 = ~via_pb_oe[4] | via_pb_o[4];
+ 	wire ADBST1 = ~via_pb_oe[5] | via_pb_o[5];
+ 	wire ADBListen;
+ 
++`ifndef MISTER_DE25
+ 	reg kbdclk;
++`endif
+ 	reg [10:0] kbdclk_count;
+ 	reg kbd_transmitting, kbd_wait_receiving, kbd_receiving;
+ 	reg [2:0] kbd_bitcnt;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	reg kbddata_o;
++	reg  [7:0] kbd_out_data;
++	assign cb2_i = kbddata_o;
++`else
+ 	wire cb2_i = kbddata_o;
++`endif
++`ifndef MISTER_DE25
+ 	wire cb2_o, cb2_t;
++`endif
+ 	wire kbddat_i = ~cb2_t | cb2_o;
++`ifndef MISTER_DE25
+ 	reg kbddata_o;
++`endif
+ 	reg  [7:0] kbd_to_mac;
+ 	reg kbd_data_valid;
+ 
+@@ -453,6 +502,16 @@ module dataController_top(
+ 	// covers ps2_kbd's ~131 ms inquiry timeout. After the abort, a line held
+ 	// low starts the next command as usual.
+ 	reg [20:0] kbd_wait_timer;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before the first use (Quartus Prime Pro)
++	wire [7:0] kbd_in_data;
++	wire kbd_in_strobe;
++	reg  kbd_out_strobe;
++	reg  [7:0] adb_din;
++	reg        adb_din_strobe;
++	wire [7:0] adb_dout;
++	wire       adb_dout_strobe;
++`endif
+ 	always @(posedge clk32) begin
+ 		reg kbdclk_d;
+ 		reg ADBListenD;
+@@ -774,10 +833,12 @@ module dataController_top(
+ 		.y2(mouseY2),
+ 		.button(mouseButton));
+ 
++`ifndef MISTER_DE25
+ 	wire [7:0] kbd_in_data;
+ 	wire kbd_in_strobe;
+ 	reg  [7:0] kbd_out_data;
+ 	reg  kbd_out_strobe;
++`endif
+ 
+ 	// Keyboard
+ 	ps2_kbd kbd(
+@@ -792,10 +853,12 @@ module dataController_top(
+ 		.capslock(capslock)
+ 		);
+ 		
++`ifndef MISTER_DE25
+ 	reg  [7:0] adb_din;
+ 	reg        adb_din_strobe;
+ 	wire [7:0] adb_dout;
+ 	wire       adb_dout_strobe;
++`endif
+ 
+ 	adb adb(
+ 		.clk(clk32),

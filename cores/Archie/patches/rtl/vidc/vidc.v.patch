@@ -1,0 +1,14 @@
+diff --git a/rtl/vidc/vidc.v b/rtl/vidc/vidc.v
+index c69dde1db5c127a82fb491ff9636baf2198d22ba..c2f91c932a49750682da80ae5873fa21879e6c45 100644
+--- a/rtl/vidc/vidc.v
++++ b/rtl/vidc/vidc.v
+@@ -208,6 +208,9 @@ end
+ 
+ // this module does the math for a DMA channel
+ vidc_dmachannel SOUNDDMA (
++`ifdef MISTER_DE25
++	.stall		( 1'b0      ),	// upstream leaves it open: ground on the DE10
++`endif
+ 
+ 	.rst_cpu		( rst_i     ),
+ 	.rst_dev		( rst_i     ),

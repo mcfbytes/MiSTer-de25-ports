@@ -1,0 +1,857 @@
+diff --git a/rtl/ay38500NTSC.v b/rtl/ay38500NTSC.v
+index 3e64cd4da411ee48ac4d23a9062b9ab68b70bf43..d807fd7ed1af3e4e41cbca9f277542205f5711c5 100644
+--- a/rtl/ay38500NTSC.v
++++ b/rtl/ay38500NTSC.v
+@@ -8,7 +8,9 @@
+  * and to: Suverman, Erika, Ewen McNeill, Dylan Lipsitz, Ewen McNeill,
+  * Alan Steremberg, and JM Blandin for supporting me on Patreon
+  */
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module ay38500NTSC(
+ 	output pinRPout,
+@@ -41,6 +43,47 @@ module ay38500NTSC(
+ 	output syncV,
+ 	input superclock);
+ 
++`ifdef MISTER_DE25
++	// Quartus Prime Pro can leave a name read above its declaration undriven: every net, and the six registers read early,
++	// are declared here, and each net is driven by an assign further down (de25/NOTES.md, "The game chip").
++`define AY_NET assign
++	reg flop2 = 0;
++	reg flop6 = 0;
++	reg flop7 = 0;
++	reg flop25 = 0;
++	reg flop26 = 0;
++	reg [7:0] counter2 = 0;
++	wire and0, and1, and2, and3, and4, and5, and6, and7, and8, and9, and10, and11, and12, and13, and14, and15,
++	     and16, and17, and18, and19, or0, or1, or2, or3, or4, or5, or6, or7, or8, or9, or10, or11, or12, or13,
++	     or14, or15, or16, or17, or18, or19, or20, or21, or22, or23, or24, or25, or26, or27, or28, or29, or30,
++	     or31, or32, or33, or34, or35, or36, or37, or38, or39, or40, or41, or42, or43, or44, or45, or46, or47,
++	     or48, or49, or51, or52, or53, or54, or55, or56, or57, or58, or59, or60, or61, or62, or63, or64, or65,
++	     or66, or67, or68, or69, or70, or71, or72, or73, or74, or75, or76, or77, or78, or79, or80, or81, or82,
++	     or83, or84, or85, or86, or87, or88, or89, or90, or91, or92, or93, or94, or95, or96, or97, or98, or99,
++	     or100, or101, or102, or103, or104, or105, or106, or107, or108, or109, or110, or111, or112, or113,
++	     or114, or115, or116, or117, or118, or119, or120, or121, or122, or123, or124, or125, or126, or127,
++	     or128, or129, or130, or131, or132, or133, or134, or135, or136, or137, or138, or139, or140, or141,
++	     or142, or143, or144, or145, or146, or147, or148, or149, or150, or151, or152, or153, or154, or155,
++	     or156, or157, or158, or159, or160, or161, or162, or163, or164, or165, or166, or167, or168, or169,
++	     or170, or171, or172, or173, or174, or175, or176, or177, or178, or179, or180, or181, or182, or183,
++	     or184, or185, or186, or187, or188, or189, or190, or191, or192, or193, or194, or195, or196, or197,
++	     or198, or199, or200, or201, or202, or203, or204, or205, or206, or207, or208, or209, or210, or211,
++	     or212, or213, or214, shift_reg0_104, ripple_ctr0_2, ripple_ctr0_3, ripple_ctr0_4, ripple_ctr0_5,
++	     ripple_ctr1_2, ripple_ctr1_3, ripple_ctr1_4, ripple_ctr1_5, ripple_ctr2_2, ripple_ctr3_2,
++	     ripple_ctr4_2, ripple_ctr4_3, ripple_ctr4_4, ripple_ctr4_5, ripple_ctr5_2, ripple_ctr6_2,
++	     ripple_ctr7_2, ripple_ctr7_3, ripple_ctr7_4, ripple_ctr7_5, ripple_ctr8_2, ripple_ctr8_3,
++	     ripple_ctr8_4, ripple_ctr8_5, ripple_ctr9_2, ripple_ctr10_2, counter0_2003, counter1_2005,
++	     counter1_2003, counter1_2006, counter1_2000, counter1_2001, counter1_2002, counter1_2004,
++	     counter2_2038, counter2_2033, counter2_2029, counter2_2049, counter2_2022, counter2_2064,
++	     counter2_2048, counter2_2040, counter2_2039, counter2_2031, counter2_2024, counter2_2014,
++	     counter2_2013, counter2_2060, counter3_2129, counter3_2131, counter3_2117, counter3_2096,
++	     counter3_2022, counter3_2020, counter3_2116, counter3_2041, counter3_2034, counter3_2021,
++	     counter4_2130, counter4_2125, counter4_2128, counter5_2254, counter5_2263, counter5_2265,
++	     counter5_2268, mux0_100, mux1_100, mux2_100;
++`else
++`define AY_NET wire
++`endif
++
+ 	//wire pinLPin = counter3 > 50;
+ 	//wire pinRPin = counter3 > 70;
+ 	assign syncH = !flop7;
+@@ -78,7 +121,9 @@ module ay38500NTSC(
+ 		else if(!or3 | !or6)
+ 			flop1 <= 1;
+ 	end
++`ifndef MISTER_DE25
+ 	reg flop2 = 0;
++`endif
+ 	always @(posedge superclock) begin
+ 		if(!or213 | counter4_2130)
+ 			flop2 <= 0;
+@@ -106,14 +151,18 @@ module ay38500NTSC(
+ 		else if(or24 | or23 | !or213)
+ 			flop5 <= 1;
+ 	end
++`ifndef MISTER_DE25
+ 	reg flop6 = 0;
++`endif
+ 	always @(posedge superclock) begin
+ 		if(!reset | !or88)
+ 			flop6 <= 0;
+ 		else if(!or86)
+ 			flop6 <= 1;
+ 	end
++`ifndef MISTER_DE25
+ 	reg flop7 = 0;
++`endif
+ 	always @(posedge superclock) begin
+ 		if(!reset | !or63)
+ 			flop7 <= 0;
+@@ -223,14 +272,18 @@ module ay38500NTSC(
+ 		else if(!ripple_ctr9_2)
+ 			flop24 <= 0;
+ 	end
++`ifndef MISTER_DE25
+ 	reg flop25 = 0;//MC: Set/Reset priority has been swapped
++`endif
+ 	always @(posedge superclock) begin
+ 		if(!or141)
+ 			flop25 <= 1;
+ 		else if(!ripple_ctr9_2 | flop24)
+ 			flop25 <= 0;
+ 	end
++`ifndef MISTER_DE25
+ 	reg flop26 = 0;
++`endif
+ 	always @(posedge superclock) begin
+ 		if(!pinHitIn)
+ 			flop26 <= 0;
+@@ -300,245 +353,245 @@ module ay38500NTSC(
+ 		else if(!or178)
+ 			flop35 <= 1;
+ 	end
+-	wire and0 = !or26 & !or147;
+-	wire and1 = !or29 & or118;
+-	wire and2 = !or31 & !or147;
+-	wire and3 = !or34 & or118;
+-	wire and4 = !or36 & !or147;
+-	wire and5 = !or39 & or118;
+-	wire and6 = !or42 & !or147;
+-	wire and7 = !or43 & or118;
+-	wire and8 = !or117 & or0;
+-	wire and9 = !flop23 & ripple_ctr1_4;
+-	wire and10 = flop23 & ripple_ctr0_4;
+-	wire and11 = !flop23 & ripple_ctr1_3;
+-	wire and12 = flop23 & ripple_ctr0_3;
+-	wire and13 = !flop23 & ripple_ctr1_2;
+-	wire and14 = flop23 & ripple_ctr0_2;
+-	wire and15 = !flop23 & ripple_ctr1_5;
+-	wire and16 = flop23 & ripple_ctr0_5;
+-	wire and17 = flop4 & !or214;
+-	wire and18 = or1 & reset;
+-	wire and19 = !or214 & flop17;
+-	wire or0 = !or72 | !or73;
+-	wire or1 = ripple_ctr4_4 | ripple_ctr4_3 | ripple_ctr4_2 | ripple_ctr4_5;
+-	wire or2 = !or13 | or196 | pinHitIn;
+-	wire or3 = !or205 | !counter5_2254;
+-	wire or4 = !or176 | flop7;
+-	wire or5 = !counter5_2265 | !flop0 | !or209;
+-	wire or6 = or205 | !counter5_2263;
+-	wire or7 = !flop2 | !flop1 | !or209;
+-	wire or8 = !or16 | !or15 | or127 | or149 | !or213;
+-	wire or9 = pinBallSpeed | flop8;
+-	wire or10 = flop9 | pinBallSpeed;
+-	wire or11 = pinBallSpeed | flop11;
+-	wire or12 = !pinBallSpeed | flop10;
+-	wire or13 = !or7 | !or214;
+-	wire or14 = flop6 | !pinRPin;
+-	wire or15 = !or13 | !or195;
+-	wire or16 = !or13 | !or65;
+-	wire or17 = !or16 | !or15 | !or152 | !or67;
+-	wire or18 = !or205 | !counter4_2125;
+-	wire or19 = or205 | !counter4_2128;
+-	wire or20 = !ripple_ctr7_2 | !ripple_ctr7_3 | !ripple_ctr7_4 | !ripple_ctr7_5;
+-	wire or21 = or14 | !or54 | !or20;
+-	wire or22 = and6 | and7;
+-	wire or23 = and4 | and5;
+-	wire or24 = and2 | and3;
+-	wire or25 = !ripple_ctr8_2 | !ripple_ctr8_3 | !ripple_ctr8_4 | !ripple_ctr8_5;
+-	wire or26 = !ripple_ctr7_4 | !ripple_ctr7_5;
+-	wire or27 = and0 | and1;
+-	wire or28 = !or120 | flop34 | or14 | !or20 | or205;
+-	wire or29 = !ripple_ctr8_4 | !ripple_ctr8_5;
+-	wire or30 = !flop5 | !flop4;
+-	wire or31 = ripple_ctr7_4 | !ripple_ctr7_5;
+-	wire or32 = !flop17 | pinBallSpeed;
+-	wire or33 = !flop5 | flop4;
+-	wire or34 = ripple_ctr8_4 | !ripple_ctr8_5;
+-	wire or35 = !flop4 | flop5;
+-	wire or36 = !ripple_ctr7_4 | ripple_ctr7_5;
+-	wire or37 = !flop17 | !pinBallSpeed;
+-	wire or38 = !or119 | flop34 | or48 | !or25 | or205;
+-	wire or39 = !ripple_ctr8_4 | ripple_ctr8_5;
+-	wire or40 = flop17 | pinBallSpeed;
+-	wire or41 = flop4 | flop5;
+-	wire or42 = ripple_ctr7_4 | ripple_ctr7_5;
+-	wire or43 = ripple_ctr8_5 | ripple_ctr8_4;
+-	wire or44 = flop17 | !pinBallSpeed;
+-	wire or45 = !or25 | !or54 | or48;
+-	wire or46 = !pinBallAngle | or41;
+-	wire or47 = !pinBallAngle | or35;
+-	wire or48 = flop6 | !pinLPin;
+-	wire or49 = !or47 | !or30;
++	`AY_NET and0 = !or26 & !or147;
++	`AY_NET and1 = !or29 & or118;
++	`AY_NET and2 = !or31 & !or147;
++	`AY_NET and3 = !or34 & or118;
++	`AY_NET and4 = !or36 & !or147;
++	`AY_NET and5 = !or39 & or118;
++	`AY_NET and6 = !or42 & !or147;
++	`AY_NET and7 = !or43 & or118;
++	`AY_NET and8 = !or117 & or0;
++	`AY_NET and9 = !flop23 & ripple_ctr1_4;
++	`AY_NET and10 = flop23 & ripple_ctr0_4;
++	`AY_NET and11 = !flop23 & ripple_ctr1_3;
++	`AY_NET and12 = flop23 & ripple_ctr0_3;
++	`AY_NET and13 = !flop23 & ripple_ctr1_2;
++	`AY_NET and14 = flop23 & ripple_ctr0_2;
++	`AY_NET and15 = !flop23 & ripple_ctr1_5;
++	`AY_NET and16 = flop23 & ripple_ctr0_5;
++	`AY_NET and17 = flop4 & !or214;
++	`AY_NET and18 = or1 & reset;
++	`AY_NET and19 = !or214 & flop17;
++	`AY_NET or0 = !or72 | !or73;
++	`AY_NET or1 = ripple_ctr4_4 | ripple_ctr4_3 | ripple_ctr4_2 | ripple_ctr4_5;
++	`AY_NET or2 = !or13 | or196 | pinHitIn;
++	`AY_NET or3 = !or205 | !counter5_2254;
++	`AY_NET or4 = !or176 | flop7;
++	`AY_NET or5 = !counter5_2265 | !flop0 | !or209;
++	`AY_NET or6 = or205 | !counter5_2263;
++	`AY_NET or7 = !flop2 | !flop1 | !or209;
++	`AY_NET or8 = !or16 | !or15 | or127 | or149 | !or213;
++	`AY_NET or9 = pinBallSpeed | flop8;
++	`AY_NET or10 = flop9 | pinBallSpeed;
++	`AY_NET or11 = pinBallSpeed | flop11;
++	`AY_NET or12 = !pinBallSpeed | flop10;
++	`AY_NET or13 = !or7 | !or214;
++	`AY_NET or14 = flop6 | !pinRPin;
++	`AY_NET or15 = !or13 | !or195;
++	`AY_NET or16 = !or13 | !or65;
++	`AY_NET or17 = !or16 | !or15 | !or152 | !or67;
++	`AY_NET or18 = !or205 | !counter4_2125;
++	`AY_NET or19 = or205 | !counter4_2128;
++	`AY_NET or20 = !ripple_ctr7_2 | !ripple_ctr7_3 | !ripple_ctr7_4 | !ripple_ctr7_5;
++	`AY_NET or21 = or14 | !or54 | !or20;
++	`AY_NET or22 = and6 | and7;
++	`AY_NET or23 = and4 | and5;
++	`AY_NET or24 = and2 | and3;
++	`AY_NET or25 = !ripple_ctr8_2 | !ripple_ctr8_3 | !ripple_ctr8_4 | !ripple_ctr8_5;
++	`AY_NET or26 = !ripple_ctr7_4 | !ripple_ctr7_5;
++	`AY_NET or27 = and0 | and1;
++	`AY_NET or28 = !or120 | flop34 | or14 | !or20 | or205;
++	`AY_NET or29 = !ripple_ctr8_4 | !ripple_ctr8_5;
++	`AY_NET or30 = !flop5 | !flop4;
++	`AY_NET or31 = ripple_ctr7_4 | !ripple_ctr7_5;
++	`AY_NET or32 = !flop17 | pinBallSpeed;
++	`AY_NET or33 = !flop5 | flop4;
++	`AY_NET or34 = ripple_ctr8_4 | !ripple_ctr8_5;
++	`AY_NET or35 = !flop4 | flop5;
++	`AY_NET or36 = !ripple_ctr7_4 | ripple_ctr7_5;
++	`AY_NET or37 = !flop17 | !pinBallSpeed;
++	`AY_NET or38 = !or119 | flop34 | or48 | !or25 | or205;
++	`AY_NET or39 = !ripple_ctr8_4 | ripple_ctr8_5;
++	`AY_NET or40 = flop17 | pinBallSpeed;
++	`AY_NET or41 = flop4 | flop5;
++	`AY_NET or42 = ripple_ctr7_4 | ripple_ctr7_5;
++	`AY_NET or43 = ripple_ctr8_5 | ripple_ctr8_4;
++	`AY_NET or44 = flop17 | !pinBallSpeed;
++	`AY_NET or45 = !or25 | !or54 | or48;
++	`AY_NET or46 = !pinBallAngle | or41;
++	`AY_NET or47 = !pinBallAngle | or35;
++	`AY_NET or48 = flop6 | !pinLPin;
++	`AY_NET or49 = !or47 | !or30;
+ 	//wire or50 = !or32 | !or37 | !or40 | !or44 | !reset;
+-	wire or51 = !or46 | !or33;
+-	wire or52 = !pinBatSize | !ripple_ctr10_2;
+-	wire or53 = flop7 | pinBatSize;
+-	wire or54 = !or53 | !or52;
+-	wire or55 = or35 | pinBallAngle;
+-	wire or56 = flop6 | !flop7;
+-	wire or57 = !reset | !or74;
+-	wire or58 = !reset | !or88;
+-	wire or59 = !pinBallSpeed | flop9;
+-	wire or60 = pinBallSpeed | flop10;
+-	wire or61 = !pinBallSpeed | flop8;
+-	wire or62 = !pinBallSpeed | flop11;
+-	wire or63 = ripple_ctr9_2 | !counter2_2060;
+-	wire or64 = ripple_ctr9_2 | !counter2_2048;
+-	wire or65 = !or181 | !or71;
+-	wire or66 = or41 | pinBallAngle;
+-	wire or67 = or158 | !or176;
+-	wire or68 = ripple_ctr9_2 | !counter2_2031;
+-	wire or69 = !or130 | !or133;
+-	wire or70 = ripple_ctr9_2 | !counter2_2013;
+-	wire or71 = !flop7 | !counter3_2020;
+-	wire or72 = and11 | and12;
+-	wire or73 = and9 | and10;
+-	wire or74 = ripple_ctr9_2 | !counter2_2064;
+-	wire or75 = !or117 | !or112 | !or72 | !or73;
+-	wire or76 = or107 | or106 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or109;
+-	wire or77 = or107 | or106 | !or96 | !or97 | !or98 | or110 | or109 | or108;
+-	wire or78 = or107 | or106 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or109 | or108;
+-	wire or79 = or107 | or106 | or105 | !or95 | !or97 | !or98 | or108;
+-	wire or80 = or107 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or108;
+-	wire or81 = or107 | or105 | !or95 | !or97 | !or98 | or110 | or108;
+-	wire or82 = !or95 | !or97 | or110 | or108;
+-	wire or83 = or107 | or106 | or105 | !or95 | !or97 | !or98 | or110 | or108;
+-	wire or84 = or106 | or105 | !or95 | !or97 | !or98 | or110;
+-	wire or85 = or107 | or106 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or108;
+-	wire or86 = !or63 | !counter3_2129;
+-	wire or87 = !or117 | or112 | !or72 | !or73;
+-	wire or88 = !or63 | !counter3_2131;
+-	wire or89 = !or117 | !or112 | or72 | !or73;
+-	wire or90 = !flop7 | !counter3_2034;
+-	wire or91 = !or117 | or112 | or72 | !or73;
+-	wire or92 = !flop7 | !counter3_2022;
+-	wire or93 = !or117 | !or112 | or73 | !or72;
+-	wire or94 = !or117 | or112 | or73 | !or72;
+-	wire or95 = !or117 | !or112 | or73 | or72;
+-	wire or96 = !or117 | or112 | or73 | or72;
+-	wire or97 = !or112 | or117 | !or72 | !or73;
+-	wire or98 = or112 | or117 | !or72 | !or73;
+-	wire or99 = !or112 | or117 | or72 | !or73;
+-	wire or100 = or112 | or117 | or72 | !or73;
+-	wire or101 = !or112 | or117 | or73 | !or72;
+-	wire or102 = or112 | or117 | or73 | !or72;
+-	wire or103 = !or112 | or117 | or73 | or72;
+-	wire or104 = or112 | or117 | or73 | or72;
+-	wire or105 = !or94 | !or104;
+-	wire or106 = !or93 | !or103;
+-	wire or107 = !or91 | !or102;
+-	wire or108 = !or89 | !or101;
+-	wire or109 = !or87 | !or100;
+-	wire or110 = !or75 | !or99;
+-	wire or111 = counter1_2000 | counter1_2006;
+-	wire or112 = and13 | and14;
+-	wire or113 = !and8 | or111;
+-	wire or114 = mux2_100 | or111;
+-	wire or115 = mux0_100 | or111;
+-	wire or116 = mux1_100 | or111;
+-	wire or117 = and15 | and16;
+-	wire or118 = !or138 | !or128;
+-	wire or119 = !or137 | !or132;
+-	wire or120 = !or123 | !or122 | !or126;
+-	wire or121 = ripple_ctr9_2 | !counter2_2014;
+-	wire or122 = ripple_ctr9_2 | or204 | !counter2_2022;
+-	wire or123 = ripple_ctr9_2 | or206 | !counter2_2039;
+-	wire or124 = ripple_ctr9_2 | !counter2_2049;
+-	wire or125 = flop18 | or28;
+-	wire or126 = or202 | or64;
+-	wire or127 = !or148 | !or134;
+-	wire or128 = !or191 | or134;
+-	wire or129 = or38 | flop18 | !or191;
+-	wire or130 = !or131 | or205;
+-	wire or131 = !or139 | !or140 | !or151;
+-	wire or132 = or121 | or202;
+-	wire or133 = !or205 | ripple_ctr3_2 | flop13;
+-	wire or134 = !or176 | or129;
+-	wire or135 = ripple_ctr9_2 | !counter2_2029;
+-	wire or136 = ripple_ctr9_2 | !counter2_2024;
+-	wire or137 = ripple_ctr9_2 | or207 | !counter2_2040;
+-	wire or138 = or191 | !or176 | flop18 | or38 | !or165;
+-	wire or139 = flop14 | ripple_ctr3_2;
+-	wire or140 = flop16 | !ripple_ctr5_2;
+-	wire or141 = !or142 | !or136;
+-	wire or142 = ripple_ctr9_2 | !or189 | !counter2_2033;
+-	wire or143 = ripple_ctr9_2 | !counter2_2038;
+-	wire or144 = !or134 | !or147 | !or138;
+-	wire or145 = !or182 | !or172;
+-	wire or146 = !or147 | !reset;
+-	wire or147 = or125 | !or176 | !or167;
+-	wire or148 = or161 | !or176;
+-	wire or149 = !or147 | !or138 | !or67;
+-	wire or150 = !pinRifle1 | and17;
+-	wire or151 = flop19 | !ripple_ctr6_2;
+-	wire or152 = !or176 | or161;
+-	wire or153 = pinRifle2 | !pinSoccer;
+-	wire or154 = !flop17 | !or191;
+-	wire or155 = !or17 | or170;
+-	wire or156 = !flop21 | or191;
+-	wire or157 = !or154 | !or156;
+-	wire or158 = flop35 | or124 | or204 | !or153;
+-	wire or159 = flop17 | !or191;
+-	wire or160 = flop34 | or202 | or68;
+-	wire or161 = flop35 | or70 | or203;
+-	wire or162 = flop21 | or191;
+-	wire or163 = !or159 | !or162;
+-	wire or164 = !or163 | flop7 | !or176;
+-	wire or165 = !flop22 | or191;
+-	wire or166 = !or157 | flop7 | !or176;
+-	wire or167 = flop22 | or191;
+-	wire or168 = !flop7 | !counter3_2096;
+-	wire or169 = flop26 | !pinHitIn;
+-	wire or170 = !flop29 | flop27;
+-	wire or171 = !or161 | !or158;
+-	wire or172 = flop12 | !flop20 | !ripple_ctr9_2;
+-	wire or173 = !flop27 | or205 | flop18;
+-	wire or174 = ripple_ctr10_2 | !or171 | flop34;
+-	wire or175 = !or124 | !or70;
+-	wire or176 = !or5 | !or214;
+-	wire or177 = !flop7 | !counter3_2117;
+-	wire or178 = !flop7 | or208 | !counter3_2041;
+-	wire or179 = !or205 | flop18 | !pinShotIn;
+-	wire or180 = !flop7 | !counter3_2116;
+-	wire or181 = !flop7 | !counter3_2021;
+-	wire or182 = flop12 | !flop15 | !ripple_ctr9_2;//172&182's Rin were not inverted
+-	wire or183 = flop30 | !or179 | !or173;
+-	wire or184 = !or160 | !or198 | !or174;
+-	wire or185 = !or150 | !pinSoccer;
+-	wire or186 = flop29 | or205 | flop18;
+-	wire or187 = !or184 | or205;
+-	wire or188 = !ripple_ctr6_2 | flop32;
+-	wire or189 = !pinSoccer | pinPractice;
+-	wire or190 = !or205 | flop18 | !pinHitIn;
+-	wire or191 = !pinSoccer | pinSquash;
+-	wire or192 = flop30 | !or186 | !or190;
+-	wire or193 = ripple_ctr1_4 | ripple_ctr1_3 | ripple_ctr1_2 | ripple_ctr1_5 | or183;
+-	wire or194 = !or180 | !or181;
+-	wire or195 = !or177 | !or180;
+-	wire or196 = flop34 | !flop28;
+-	wire or197 = flop12 | shift_reg0_104 | flop33;
+-	wire or198 = !or194 | !flop28 | ripple_ctr9_2;
+-	wire or199 = !or175 | !or176;
+-	wire or200 = ripple_ctr0_5 | ripple_ctr0_2 | ripple_ctr0_3 | ripple_ctr0_4 | or192;
+-	wire or201 = !pinSoccer | !or211;
+-	wire or202 = !or189 | !or191;
+-	wire or203 = !or201 | !or153;
+-	wire or204 = !or189 | !or191 | !or201;
+-	wire or205 = !or185 | !or153;
+-	wire or206 = !pinSoccer | !or201;
+-	wire or207 = !or189 | !or201;
+-	wire or208 = !or185 | !or189 | !or191;
+-	wire or209 = pinPractice | pinSoccer;
+-	wire or210 = reset | !or205;
+-	wire or211 = !pinTennis | and19;
+-	wire or212 = !or187 | !or197;
+-	wire or213 = pinSquash | pinSoccer;
+-	wire or214 = pinSoccer | pinRifle2;
++	`AY_NET or51 = !or46 | !or33;
++	`AY_NET or52 = !pinBatSize | !ripple_ctr10_2;
++	`AY_NET or53 = flop7 | pinBatSize;
++	`AY_NET or54 = !or53 | !or52;
++	`AY_NET or55 = or35 | pinBallAngle;
++	`AY_NET or56 = flop6 | !flop7;
++	`AY_NET or57 = !reset | !or74;
++	`AY_NET or58 = !reset | !or88;
++	`AY_NET or59 = !pinBallSpeed | flop9;
++	`AY_NET or60 = pinBallSpeed | flop10;
++	`AY_NET or61 = !pinBallSpeed | flop8;
++	`AY_NET or62 = !pinBallSpeed | flop11;
++	`AY_NET or63 = ripple_ctr9_2 | !counter2_2060;
++	`AY_NET or64 = ripple_ctr9_2 | !counter2_2048;
++	`AY_NET or65 = !or181 | !or71;
++	`AY_NET or66 = or41 | pinBallAngle;
++	`AY_NET or67 = or158 | !or176;
++	`AY_NET or68 = ripple_ctr9_2 | !counter2_2031;
++	`AY_NET or69 = !or130 | !or133;
++	`AY_NET or70 = ripple_ctr9_2 | !counter2_2013;
++	`AY_NET or71 = !flop7 | !counter3_2020;
++	`AY_NET or72 = and11 | and12;
++	`AY_NET or73 = and9 | and10;
++	`AY_NET or74 = ripple_ctr9_2 | !counter2_2064;
++	`AY_NET or75 = !or117 | !or112 | !or72 | !or73;
++	`AY_NET or76 = or107 | or106 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or109;
++	`AY_NET or77 = or107 | or106 | !or96 | !or97 | !or98 | or110 | or109 | or108;
++	`AY_NET or78 = or107 | or106 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or109 | or108;
++	`AY_NET or79 = or107 | or106 | or105 | !or95 | !or97 | !or98 | or108;
++	`AY_NET or80 = or107 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or108;
++	`AY_NET or81 = or107 | or105 | !or95 | !or97 | !or98 | or110 | or108;
++	`AY_NET or82 = !or95 | !or97 | or110 | or108;
++	`AY_NET or83 = or107 | or106 | or105 | !or95 | !or97 | !or98 | or110 | or108;
++	`AY_NET or84 = or106 | or105 | !or95 | !or97 | !or98 | or110;
++	`AY_NET or85 = or107 | or106 | or105 | !or95 | !or96 | !or97 | !or98 | or110 | or108;
++	`AY_NET or86 = !or63 | !counter3_2129;
++	`AY_NET or87 = !or117 | or112 | !or72 | !or73;
++	`AY_NET or88 = !or63 | !counter3_2131;
++	`AY_NET or89 = !or117 | !or112 | or72 | !or73;
++	`AY_NET or90 = !flop7 | !counter3_2034;
++	`AY_NET or91 = !or117 | or112 | or72 | !or73;
++	`AY_NET or92 = !flop7 | !counter3_2022;
++	`AY_NET or93 = !or117 | !or112 | or73 | !or72;
++	`AY_NET or94 = !or117 | or112 | or73 | !or72;
++	`AY_NET or95 = !or117 | !or112 | or73 | or72;
++	`AY_NET or96 = !or117 | or112 | or73 | or72;
++	`AY_NET or97 = !or112 | or117 | !or72 | !or73;
++	`AY_NET or98 = or112 | or117 | !or72 | !or73;
++	`AY_NET or99 = !or112 | or117 | or72 | !or73;
++	`AY_NET or100 = or112 | or117 | or72 | !or73;
++	`AY_NET or101 = !or112 | or117 | or73 | !or72;
++	`AY_NET or102 = or112 | or117 | or73 | !or72;
++	`AY_NET or103 = !or112 | or117 | or73 | or72;
++	`AY_NET or104 = or112 | or117 | or73 | or72;
++	`AY_NET or105 = !or94 | !or104;
++	`AY_NET or106 = !or93 | !or103;
++	`AY_NET or107 = !or91 | !or102;
++	`AY_NET or108 = !or89 | !or101;
++	`AY_NET or109 = !or87 | !or100;
++	`AY_NET or110 = !or75 | !or99;
++	`AY_NET or111 = counter1_2000 | counter1_2006;
++	`AY_NET or112 = and13 | and14;
++	`AY_NET or113 = !and8 | or111;
++	`AY_NET or114 = mux2_100 | or111;
++	`AY_NET or115 = mux0_100 | or111;
++	`AY_NET or116 = mux1_100 | or111;
++	`AY_NET or117 = and15 | and16;
++	`AY_NET or118 = !or138 | !or128;
++	`AY_NET or119 = !or137 | !or132;
++	`AY_NET or120 = !or123 | !or122 | !or126;
++	`AY_NET or121 = ripple_ctr9_2 | !counter2_2014;
++	`AY_NET or122 = ripple_ctr9_2 | or204 | !counter2_2022;
++	`AY_NET or123 = ripple_ctr9_2 | or206 | !counter2_2039;
++	`AY_NET or124 = ripple_ctr9_2 | !counter2_2049;
++	`AY_NET or125 = flop18 | or28;
++	`AY_NET or126 = or202 | or64;
++	`AY_NET or127 = !or148 | !or134;
++	`AY_NET or128 = !or191 | or134;
++	`AY_NET or129 = or38 | flop18 | !or191;
++	`AY_NET or130 = !or131 | or205;
++	`AY_NET or131 = !or139 | !or140 | !or151;
++	`AY_NET or132 = or121 | or202;
++	`AY_NET or133 = !or205 | ripple_ctr3_2 | flop13;
++	`AY_NET or134 = !or176 | or129;
++	`AY_NET or135 = ripple_ctr9_2 | !counter2_2029;
++	`AY_NET or136 = ripple_ctr9_2 | !counter2_2024;
++	`AY_NET or137 = ripple_ctr9_2 | or207 | !counter2_2040;
++	`AY_NET or138 = or191 | !or176 | flop18 | or38 | !or165;
++	`AY_NET or139 = flop14 | ripple_ctr3_2;
++	`AY_NET or140 = flop16 | !ripple_ctr5_2;
++	`AY_NET or141 = !or142 | !or136;
++	`AY_NET or142 = ripple_ctr9_2 | !or189 | !counter2_2033;
++	`AY_NET or143 = ripple_ctr9_2 | !counter2_2038;
++	`AY_NET or144 = !or134 | !or147 | !or138;
++	`AY_NET or145 = !or182 | !or172;
++	`AY_NET or146 = !or147 | !reset;
++	`AY_NET or147 = or125 | !or176 | !or167;
++	`AY_NET or148 = or161 | !or176;
++	`AY_NET or149 = !or147 | !or138 | !or67;
++	`AY_NET or150 = !pinRifle1 | and17;
++	`AY_NET or151 = flop19 | !ripple_ctr6_2;
++	`AY_NET or152 = !or176 | or161;
++	`AY_NET or153 = pinRifle2 | !pinSoccer;
++	`AY_NET or154 = !flop17 | !or191;
++	`AY_NET or155 = !or17 | or170;
++	`AY_NET or156 = !flop21 | or191;
++	`AY_NET or157 = !or154 | !or156;
++	`AY_NET or158 = flop35 | or124 | or204 | !or153;
++	`AY_NET or159 = flop17 | !or191;
++	`AY_NET or160 = flop34 | or202 | or68;
++	`AY_NET or161 = flop35 | or70 | or203;
++	`AY_NET or162 = flop21 | or191;
++	`AY_NET or163 = !or159 | !or162;
++	`AY_NET or164 = !or163 | flop7 | !or176;
++	`AY_NET or165 = !flop22 | or191;
++	`AY_NET or166 = !or157 | flop7 | !or176;
++	`AY_NET or167 = flop22 | or191;
++	`AY_NET or168 = !flop7 | !counter3_2096;
++	`AY_NET or169 = flop26 | !pinHitIn;
++	`AY_NET or170 = !flop29 | flop27;
++	`AY_NET or171 = !or161 | !or158;
++	`AY_NET or172 = flop12 | !flop20 | !ripple_ctr9_2;
++	`AY_NET or173 = !flop27 | or205 | flop18;
++	`AY_NET or174 = ripple_ctr10_2 | !or171 | flop34;
++	`AY_NET or175 = !or124 | !or70;
++	`AY_NET or176 = !or5 | !or214;
++	`AY_NET or177 = !flop7 | !counter3_2117;
++	`AY_NET or178 = !flop7 | or208 | !counter3_2041;
++	`AY_NET or179 = !or205 | flop18 | !pinShotIn;
++	`AY_NET or180 = !flop7 | !counter3_2116;
++	`AY_NET or181 = !flop7 | !counter3_2021;
++	`AY_NET or182 = flop12 | !flop15 | !ripple_ctr9_2;//172&182's Rin were not inverted
++	`AY_NET or183 = flop30 | !or179 | !or173;
++	`AY_NET or184 = !or160 | !or198 | !or174;
++	`AY_NET or185 = !or150 | !pinSoccer;
++	`AY_NET or186 = flop29 | or205 | flop18;
++	`AY_NET or187 = !or184 | or205;
++	`AY_NET or188 = !ripple_ctr6_2 | flop32;
++	`AY_NET or189 = !pinSoccer | pinPractice;
++	`AY_NET or190 = !or205 | flop18 | !pinHitIn;
++	`AY_NET or191 = !pinSoccer | pinSquash;
++	`AY_NET or192 = flop30 | !or186 | !or190;
++	`AY_NET or193 = ripple_ctr1_4 | ripple_ctr1_3 | ripple_ctr1_2 | ripple_ctr1_5 | or183;
++	`AY_NET or194 = !or180 | !or181;
++	`AY_NET or195 = !or177 | !or180;
++	`AY_NET or196 = flop34 | !flop28;
++	`AY_NET or197 = flop12 | shift_reg0_104 | flop33;
++	`AY_NET or198 = !or194 | !flop28 | ripple_ctr9_2;
++	`AY_NET or199 = !or175 | !or176;
++	`AY_NET or200 = ripple_ctr0_5 | ripple_ctr0_2 | ripple_ctr0_3 | ripple_ctr0_4 | or192;
++	`AY_NET or201 = !pinSoccer | !or211;
++	`AY_NET or202 = !or189 | !or191;
++	`AY_NET or203 = !or201 | !or153;
++	`AY_NET or204 = !or189 | !or191 | !or201;
++	`AY_NET or205 = !or185 | !or153;
++	`AY_NET or206 = !pinSoccer | !or201;
++	`AY_NET or207 = !or189 | !or201;
++	`AY_NET or208 = !or185 | !or189 | !or191;
++	`AY_NET or209 = pinPractice | pinSoccer;
++	`AY_NET or210 = reset | !or205;
++	`AY_NET or211 = !pinTennis | and19;
++	`AY_NET or212 = !or187 | !or197;
++	`AY_NET or213 = pinSquash | pinSoccer;
++	`AY_NET or214 = pinSoccer | pinRifle2;
+ 	reg [5:0] shift_reg0 = 0;
+ 	reg [3:0] shift_reg0_spot = 0;
+ 	reg sr0_delay = 0;
+-	wire shift_reg0_104 = !shift_reg0[shift_reg0_spot] | !(counter2!=29 & counter2!=38);//Last two added as temporary patch to fix score width issue
++	`AY_NET shift_reg0_104 = !shift_reg0[shift_reg0_spot] | !(counter2!=29 & counter2!=38);//Last two added as temporary patch to fix score width issue
+ 	always @(posedge superclock) begin
+ 		sr0_delay <= or145;
+ 		if(!flop24) begin
+@@ -559,10 +612,10 @@ module ay38500NTSC(
+ 	//MC: All ripple counter outputs (except paddle ones) have inverted resets & outputs
+ 	reg [4:0] ripple_ctr0 = 0;
+ 	reg rc0_delay = 0;
+-	wire ripple_ctr0_2 = !ripple_ctr0[0:0];
+-	wire ripple_ctr0_3 = !ripple_ctr0[1:1];
+-	wire ripple_ctr0_4 = !ripple_ctr0[2:2];
+-	wire ripple_ctr0_5 = !ripple_ctr0[3:3];
++	`AY_NET ripple_ctr0_2 = !ripple_ctr0[0:0];
++	`AY_NET ripple_ctr0_3 = !ripple_ctr0[1:1];
++	`AY_NET ripple_ctr0_4 = !ripple_ctr0[2:2];
++	`AY_NET ripple_ctr0_5 = !ripple_ctr0[3:3];
+ 	always @(posedge superclock) begin
+ 		rc0_delay <= or192;
+ 		if(!reset)
+@@ -573,10 +626,10 @@ module ay38500NTSC(
+ 
+ 	reg [4:0] ripple_ctr1 = 0;
+ 	reg rc1_delay = 0;
+-	wire ripple_ctr1_2 = !ripple_ctr1[0:0];
+-	wire ripple_ctr1_3 = !ripple_ctr1[1:1];
+-	wire ripple_ctr1_4 = !ripple_ctr1[2:2];
+-	wire ripple_ctr1_5 = !ripple_ctr1[3:3];
++	`AY_NET ripple_ctr1_2 = !ripple_ctr1[0:0];
++	`AY_NET ripple_ctr1_3 = !ripple_ctr1[1:1];
++	`AY_NET ripple_ctr1_4 = !ripple_ctr1[2:2];
++	`AY_NET ripple_ctr1_5 = !ripple_ctr1[3:3];
+ 	always @(posedge superclock) begin
+ 		rc1_delay <= or183;
+ 		if(!reset)
+@@ -587,7 +640,7 @@ module ay38500NTSC(
+ 
+ 	reg [1:0] ripple_ctr2 = 0;
+ 	reg rc2_delay = 0;
+-	wire ripple_ctr2_2 = !ripple_ctr2[0:0];
++	`AY_NET ripple_ctr2_2 = !ripple_ctr2[0:0];
+ 	always @(posedge superclock) begin
+ 		rc2_delay <= ripple_ctr10_2;
+ 		if(!or213)
+@@ -598,7 +651,7 @@ module ay38500NTSC(
+ 
+ 	reg [1:0] ripple_ctr3 = 0;
+ 	reg rc3_delay = 0;
+-	wire ripple_ctr3_2 = !ripple_ctr3[0:0];
++	`AY_NET ripple_ctr3_2 = !ripple_ctr3[0:0];
+ 	always @(posedge superclock) begin
+ 		rc3_delay <= ripple_ctr2_2;
+ 		if(!or213)
+@@ -609,10 +662,10 @@ module ay38500NTSC(
+ 
+ 	reg [4:0] ripple_ctr4 = 0;
+ 	reg rc4_delay = 0;
+-	wire ripple_ctr4_2 = !ripple_ctr4[0:0];
+-	wire ripple_ctr4_3 = !ripple_ctr4[1:1];
+-	wire ripple_ctr4_4 = !ripple_ctr4[2:2];
+-	wire ripple_ctr4_5 = !ripple_ctr4[3:3];
++	`AY_NET ripple_ctr4_2 = !ripple_ctr4[0:0];
++	`AY_NET ripple_ctr4_3 = !ripple_ctr4[1:1];
++	`AY_NET ripple_ctr4_4 = !ripple_ctr4[2:2];
++	`AY_NET ripple_ctr4_5 = !ripple_ctr4[3:3];
+ 	always @(posedge superclock) begin
+ 		rc4_delay <= or188;
+ 		if(flop31)
+@@ -623,7 +676,7 @@ module ay38500NTSC(
+ 
+ 	reg [1:0] ripple_ctr5 = 0;
+ 	reg rc5_delay = 0;
+-	wire ripple_ctr5_2 = !ripple_ctr5[0:0];
++	`AY_NET ripple_ctr5_2 = !ripple_ctr5[0:0];
+ 	always @(posedge superclock) begin
+ 		rc5_delay <= ripple_ctr3_2;		
+ 		if(!reset)
+@@ -634,7 +687,7 @@ module ay38500NTSC(
+ 
+ 	reg [1:0] ripple_ctr6 = 0;
+ 	reg rc6_delay = 0;
+-	wire ripple_ctr6_2 = !ripple_ctr6[0:0];
++	`AY_NET ripple_ctr6_2 = !ripple_ctr6[0:0];
+ 	always @(posedge superclock) begin
+ 		rc6_delay <= ripple_ctr5_2;
+ 		if(!reset)
+@@ -645,10 +698,10 @@ module ay38500NTSC(
+ 
+ 	reg [4:0] ripple_ctr7 = 0;
+ 	reg rc7_delay = 0;
+-	wire ripple_ctr7_2 = ripple_ctr7[0:0];
+-	wire ripple_ctr7_3 = ripple_ctr7[1:1];
+-	wire ripple_ctr7_4 = ripple_ctr7[2:2];
+-	wire ripple_ctr7_5 = ripple_ctr7[3:3];
++	`AY_NET ripple_ctr7_2 = ripple_ctr7[0:0];
++	`AY_NET ripple_ctr7_3 = ripple_ctr7[1:1];
++	`AY_NET ripple_ctr7_4 = ripple_ctr7[2:2];
++	`AY_NET ripple_ctr7_5 = ripple_ctr7[3:3];
+ 	always @(posedge superclock) begin
+ 		rc7_delay <= or21;
+ 		if(or14)
+@@ -659,10 +712,10 @@ module ay38500NTSC(
+ 
+ 	reg [4:0] ripple_ctr8 = 0;
+ 	reg rc8_delay = 0;
+-	wire ripple_ctr8_2 = ripple_ctr8[0:0];
+-	wire ripple_ctr8_3 = ripple_ctr8[1:1];
+-	wire ripple_ctr8_4 = ripple_ctr8[2:2];
+-	wire ripple_ctr8_5 = ripple_ctr8[3:3];
++	`AY_NET ripple_ctr8_2 = ripple_ctr8[0:0];
++	`AY_NET ripple_ctr8_3 = ripple_ctr8[1:1];
++	`AY_NET ripple_ctr8_4 = ripple_ctr8[2:2];
++	`AY_NET ripple_ctr8_5 = ripple_ctr8[3:3];
+ 	always @(posedge superclock) begin
+ 		rc8_delay <= or45;
+ 		if(or48)
+@@ -673,7 +726,7 @@ module ay38500NTSC(
+ 
+ 	reg [1:0] ripple_ctr9 = 0;
+ 	reg rc9_delay = 0;
+-	wire ripple_ctr9_2 = !ripple_ctr9[0:0];
++	`AY_NET ripple_ctr9_2 = !ripple_ctr9[0:0];
+ 	always @(posedge superclock) begin
+ 		rc9_delay <= clk;
+ 		if(!or213)
+@@ -684,7 +737,7 @@ module ay38500NTSC(
+ 
+ 	reg [1:0] ripple_ctr10 = 0;
+ 	reg rc10_delay = 0;
+-	wire ripple_ctr10_2 = !ripple_ctr10[0:0];
++	`AY_NET ripple_ctr10_2 = !ripple_ctr10[0:0];
+ 	always @(posedge superclock) begin
+ 		rc10_delay <= flop7;
+ 		if(!or213)
+@@ -696,7 +749,7 @@ module ay38500NTSC(
+ 	//MC: Add flop12 reset
+ 	reg [2:0] counter0 = 0;
+ 	reg c0_delay = 0;
+-	wire counter0_2003 = (counter0==3);
++	`AY_NET counter0_2003 = (counter0==3);
+ 	always @(posedge superclock) begin
+ 		c0_delay <= flop7;
+ 		if(flop12)
+@@ -710,13 +763,13 @@ module ay38500NTSC(
+ 	end
+ 	reg [3:0] counter1 = 0;
+ 	reg c1_delay = 0;
+-	wire counter1_2005 = (counter1==5);
+-	wire counter1_2003 = (counter1==3);
+-	wire counter1_2006 = (counter1==6);
+-	wire counter1_2000 = (counter1==0);
+-	wire counter1_2001 = (counter1==1);
+-	wire counter1_2002 = (counter1==2);
+-	wire counter1_2004 = (counter1==4);
++	`AY_NET counter1_2005 = (counter1==5);
++	`AY_NET counter1_2003 = (counter1==3);
++	`AY_NET counter1_2006 = (counter1==6);
++	`AY_NET counter1_2000 = (counter1==0);
++	`AY_NET counter1_2001 = (counter1==1);
++	`AY_NET counter1_2002 = (counter1==2);
++	`AY_NET counter1_2004 = (counter1==4);
+ 	always @(posedge superclock) begin
+ 		c1_delay <= counter0_2003;
+ 		if(flop12)
+@@ -728,22 +781,24 @@ module ay38500NTSC(
+ 				counter1 <= counter1 + 1'd1;
+ 		end
+ 	end
++`ifndef MISTER_DE25
+ 	reg [7:0] counter2 = 0;
++`endif
+ 	reg c2_delay = 0;
+-	wire counter2_2038 = (counter2==38);
+-	wire counter2_2033 = (counter2==33);
+-	wire counter2_2029 = (counter2==29);
+-	wire counter2_2049 = (counter2==49);
+-	wire counter2_2022 = (counter2==22);
+-	wire counter2_2064 = (counter2==64);
+-	wire counter2_2048 = (counter2==48);
+-	wire counter2_2040 = (counter2==40);
+-	wire counter2_2039 = (counter2==39);
+-	wire counter2_2031 = (counter2==31);
+-	wire counter2_2024 = (counter2==24);
+-	wire counter2_2014 = (counter2==14);
+-	wire counter2_2013 = (counter2==13);
+-	wire counter2_2060 = (counter2==60);
++	`AY_NET counter2_2038 = (counter2==38);
++	`AY_NET counter2_2033 = (counter2==33);
++	`AY_NET counter2_2029 = (counter2==29);
++	`AY_NET counter2_2049 = (counter2==49);
++	`AY_NET counter2_2022 = (counter2==22);
++	`AY_NET counter2_2064 = (counter2==64);
++	`AY_NET counter2_2048 = (counter2==48);
++	`AY_NET counter2_2040 = (counter2==40);
++	`AY_NET counter2_2039 = (counter2==39);
++	`AY_NET counter2_2031 = (counter2==31);
++	`AY_NET counter2_2024 = (counter2==24);
++	`AY_NET counter2_2014 = (counter2==14);
++	`AY_NET counter2_2013 = (counter2==13);
++	`AY_NET counter2_2060 = (counter2==60);
+ 	always @(posedge superclock) begin
+ 		c2_delay <= ripple_ctr9_2;
+ 		if(or57)
+@@ -757,16 +812,16 @@ module ay38500NTSC(
+ 	end
+ 	reg [8:0] counter3 = 0;
+ 	reg c3_delay = 0;
+-	wire counter3_2129 = (counter3==129);
+-	wire counter3_2131 = (counter3==131);
+-	wire counter3_2117 = (counter3==117);
+-	wire counter3_2096 = (counter3==96);
+-	wire counter3_2022 = (counter3==22);
+-	wire counter3_2020 = (counter3==20);
+-	wire counter3_2116 = (counter3==116);
+-	wire counter3_2041 = (counter3==41);
+-	wire counter3_2034 = (counter3==34);
+-	wire counter3_2021 = (counter3==21);
++	`AY_NET counter3_2129 = (counter3==129);
++	`AY_NET counter3_2131 = (counter3==131);
++	`AY_NET counter3_2117 = (counter3==117);
++	`AY_NET counter3_2096 = (counter3==96);
++	`AY_NET counter3_2022 = (counter3==22);
++	`AY_NET counter3_2020 = (counter3==20);
++	`AY_NET counter3_2116 = (counter3==116);
++	`AY_NET counter3_2041 = (counter3==41);
++	`AY_NET counter3_2034 = (counter3==34);
++	`AY_NET counter3_2021 = (counter3==21);
+ 	always @(posedge superclock) begin
+ 		c3_delay <= ripple_ctr10_2;
+ 		if(or58)
+@@ -782,9 +837,9 @@ module ay38500NTSC(
+ 	reg [8:0] counter4 = 0;
+ 	reg counter4_delay = 0;
+ 	reg counter4_jump = 0;
+-	wire counter4_2130 = (counter4==129);
+-	wire counter4_2125 = (counter4==125);
+-	wire counter4_2128 = (counter4==128);
++	`AY_NET counter4_2130 = (counter4==129);
++	`AY_NET counter4_2125 = (counter4==125);
++	`AY_NET counter4_2128 = (counter4==128);
+ 	always @(posedge superclock) begin
+ 		counter4_delay <= clk;
+ 		if(!reset) begin
+@@ -808,10 +863,10 @@ module ay38500NTSC(
+ 	reg [9:0] counter5 = 0;
+ 	reg counter5_delay = 0;
+ 	reg counter5_jump = 0;
+-	wire counter5_2254 = (counter5==254);
+-	wire counter5_2263 = (counter5==263);
+-	wire counter5_2265 = (counter5==265);
+-	wire counter5_2268 = (counter5==267);
++	`AY_NET counter5_2254 = (counter5==254);
++	`AY_NET counter5_2263 = (counter5==263);
++	`AY_NET counter5_2265 = (counter5==265);
++	`AY_NET counter5_2268 = (counter5==267);
+ 	always @(posedge superclock) begin
+ 		counter5_delay <= flop7;
+ 		if(!reset) begin
+@@ -830,8 +885,9 @@ module ay38500NTSC(
+ 		else if(pulser0)
+ 			counter5_jump <= 1;
+ 	end
+-	wire mux0_100 = (!or78 & counter1_2001) | (!or77 & counter1_2002) | (!or76 & counter1_2004);
++	`AY_NET mux0_100 = (!or78 & counter1_2001) | (!or77 & counter1_2002) | (!or76 & counter1_2004);
+ 	//MC: Some changes to this line
+-	wire mux1_100 = (!or81 & counter1_2005) | (!or80 & counter1_2001) | (!or79 & counter1_2003) | counter1_2002 | counter1_2004;//constants had to be added manually
+-	wire mux2_100 = (!or81 & counter1_2005) | (!or85 & counter1_2001) | (!or83 & counter1_2003) | (!or84 & counter1_2002) | (!or82 & counter1_2004);
++	`AY_NET mux1_100 = (!or81 & counter1_2005) | (!or80 & counter1_2001) | (!or79 & counter1_2003) | counter1_2002 | counter1_2004;//constants had to be added manually
++	`AY_NET mux2_100 = (!or81 & counter1_2005) | (!or85 & counter1_2001) | (!or83 & counter1_2003) | (!or84 & counter1_2002) | (!or82 & counter1_2004);
+ endmodule
++`undef AY_NET

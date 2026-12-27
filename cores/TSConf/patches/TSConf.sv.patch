@@ -1,0 +1,235 @@
+diff --git a/TSConf.sv b/TSConf.sv
+index 23ed50728c221d4802bcad000900d3eb98308579..37d28745d3043bc6a762d5e9202a10a426230226 100644
+--- a/TSConf.sv
++++ b/TSConf.sv
+@@ -24,6 +24,20 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared above their first use, which Quartus Prime Pro needs (Warnings 16746 and 16788); upstream declares them below.
++wire        forced_scandoubler;
++wire        sdclk, sdmosi, sdss, sdss2, sdmiso;
++reg         reset_img, sd_act;
++reg         vsd_sel = 0;
++
++// Upstream gives these their initial value inside an always block, where Quartus Prime Pro repeats it on every clock (16754).
++reg         old_ce = 0;
++reg   [1:0] ce_fixed_div = 3;
++integer     reset_timeout = 0;
++integer     activity_timeout = 0;
++`endif
++
+ assign ADC_BUS     = 'Z;
+ assign USER_OUT    = '1;
+ assign VGA_F1      = 0;
+@@ -66,8 +80,12 @@ assign SDRAM2_nWE  = 1'b1;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"TSConf;", `SYS_LW_CAPS "UART115200,MIDI;",
++`else
+ 	"TSConf;",
+ 	"UART115200,MIDI;",
++`endif
+ 	"SC0,VHD,Mount SD image;",
+ 	"-;",
+ 	"OFH,Joystick 1,Kempston,Sinclair 1,Sinclair 2,Cursor,QAOPM;",
+@@ -95,7 +113,11 @@ localparam CONF_STR = {
+ 	"P1oDE,Reset bank,TR-DOS,Basic 48,Basic 128,SYS;",
+ 	"P1oFH,CS Reset to,BD boot.$C,BD sys.rom,ROM #00,ROM #04,RAM #F8;",
+ 	"P1oIJ,CS Reset bank,TR-DOS,Basic 48,Basic 128,SYS;",
++`ifdef MISTER_DE25
++	"P1oKM,Boot Device,SD Z-controller,IDE Nemo Master,IDE Nemo Slave,RS-232,IDE Smuc Master,IDE Smuc Slave;",
++`else
+ 	"P1oKM,Boot Device,SD Z-controller,IDE Nemo Master,IDE Nemo Slave,RS-232,IDE Smuc Master,IDE Smuc Slave,SD2 Z-controller;",
++`endif
+ 	"P1oNP,ZX Palette,Default,B.black,Light,Pale,Dark,Grayscale,Custom;",
+ 	"P1oQ,NGS Reset,OFF,ON;",
+ 	"P1oR,FT8xx Reset,OFF,ON;",
+@@ -143,6 +165,30 @@ video_freak video_freak
+ 
+ ////////////////////   CLOCKS   ///////////////////
+ wire clk_sys;
++`ifdef MISTER_DE25
++wire fclk;        // 28 MHz from the PLL: its rising edge is every third one of clk_sys
++wire clk_ram;     // clk_sys at SDRAM_CLK's phase (de25/core_mhz)
++wire pll_locked;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_sys),
++	.outclk_1(CLK_VIDEO),
++	.outclk_2(fclk),
++	.outclk_3(clk_ram),
++	.locked(pll_locked)
++);
++
++// ce_28m is 1 at the clk_sys edge that is also fclk's rising edge, as the DE10's clock gate has it (de25/NOTES.md, "fclk").
++reg t28 = 0, t28_d = 0, ce_28m_p = 0, ce_28m = 0;
++always @(posedge fclk) t28 <= ~t28;
++always @(posedge clk_sys) begin
++	t28_d    <= t28;
++	ce_28m_p <= t28 ^ t28_d;
++	ce_28m   <= ce_28m_p;
++end
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -173,6 +219,7 @@ defparam
+ 	fclk_clkena.clock_type = "Global Clock",
+ 	fclk_clkena.ena_register_mode = "none",
+ 	fclk_clkena.ena_register_power_up = "low";
++`endif
+ 
+ //////////////////   HPS I/O   ///////////////////
+ wire [31:0] joy_0;
+@@ -182,7 +229,9 @@ wire [7:0] uart_mode;
+ wire [24:0] ps2_mouse;
+ wire [15:0] ps2_mouse_ext;
+ wire [10:0] ps2_key;
++`ifndef MISTER_DE25
+ wire forced_scandoubler;
++`endif
+ wire [21:0] gamma_bus;
+ 
+ wire [31:0] sd_lba;
+@@ -203,6 +252,9 @@ wire [26:0] ioctl_addr;
+ wire [7:0] ioctl_dout;
+ wire ioctl_download;
+ wire [15:0] ioctl_index;
++`ifdef MISTER_DE25
++wire sdram_ready; // the SDRAM's start-up is over; the loader's bytes and the machine wait for it
++`endif
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ (
+@@ -240,7 +292,11 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 	.ioctl_dout(ioctl_dout),
+ 	.ioctl_download(ioctl_download),
+ 	.ioctl_index(ioctl_index),
++`ifdef MISTER_DE25
++	.ioctl_wait(~sdram_ready)
++`else
+ 	.ioctl_wait(1'b0)
++`endif
+ );
+ 
+ wire mouse_b0 = cfg_mouse_swap ? ps2_mouse[1] : ps2_mouse[0];
+@@ -309,8 +365,24 @@ reg old_status_reset = 1'b0;
+ reg nvram_initial_load_pending = 1'b1;
+ 
+ wire nvram_initial_load_trigger = nvram_initial_load_pending && old_status_reset && !status[0];
++`ifdef MISTER_DE25
++// Without Main's reset pulse, load the OSD's settings and start 1.6 s after the ROM's download; a later pulse loads them again.
++reg nvram_hold = 1'b1, rom_loaded = 1'b0, old_download = 1'b0;
++reg [27:0] nvram_hold_cnt = 28'd0;
++always @(posedge clk_sys) begin
++	old_download <= ioctl_download;
++	if(old_download && !ioctl_download && ioctl_index == 16'h0000) rom_loaded <= 1'b1;
++	if(ioctl_download || !rom_loaded) nvram_hold_cnt <= 28'd0;
++	else if(nvram_hold) nvram_hold_cnt <= nvram_hold_cnt + 1'd1;
++	if(nvram_hold_cnt[27]) nvram_hold <= 1'b0;
++end
++wire nvram_hold_end = nvram_initial_load_pending && nvram_hold && nvram_hold_cnt[27];  // one clock
++wire nvram_load_trigger = nvram_initial_load_trigger || status[7] || nvram_hold_end;
++wire nvram_update_active = (nvram_initial_load_pending && nvram_hold) || (nvram_state != NVRAM_IDLE) || nvram_load_trigger;
++`else
+ wire nvram_load_trigger = nvram_initial_load_trigger || status[7];
+ wire nvram_update_active = nvram_initial_load_pending || (nvram_state != NVRAM_IDLE) || nvram_load_trigger;
++`endif
+ wire nvram_address_is_cfg = (nvram_address >= 8'hB1) && (nvram_address <= 8'hBC);
+ wire [7:0] nvram_config_data = nvram_cfg_value(nvram_address, nvram_cfg_latched);
+ wire [7:0] nvram_crc_data = nvram_address_is_cfg ? nvram_config_data : nvram_data_out;
+@@ -390,6 +462,11 @@ tsconf tsconf
+ 	.clk(clk_sys),
+ 	.fclk(fclk),
+ 	.ce(ce_28m),
++`ifdef MISTER_DE25
++	.clk_ram(clk_ram),
++	.sdram_init(~pll_locked),
++	.sdram_ready(sdram_ready),
++`endif
+ 
+ 	.SDRAM_DQ(SDRAM_DQ),
+ 	.SDRAM_A(SDRAM_A),
+@@ -422,7 +499,11 @@ tsconf tsconf
+ 	.SOUND_L(sound_l),
+ 	.SOUND_R(sound_r),
+ 
++`ifdef MISTER_DE25
++	.RESET(RESET | status[0] | buttons[1] | reset_img | ioctl_download | nvram_update_active | ~sdram_ready),
++`else
+ 	.RESET(RESET | status[0] | buttons[1] | reset_img | ioctl_download | nvram_update_active),
++`endif
+ 	.RESET_OUT(reset_out),
+ 	.RTC(RTC),
+ 	.TAPE_IN(UART_RXD),
+@@ -499,14 +580,18 @@ end
+ 
+ reg ce_pix_native = 0;
+ always @(posedge CLK_VIDEO) begin
++`ifndef MISTER_DE25
+ 	reg old_ce = 0;
++`endif
+ 	old_ce <= ce_vid_r;
+ 	ce_pix_native <= ~old_ce & ce_vid_r;
+ end
+ 
+ reg ce_pix_fixed_14 = 0;
+ always @(posedge CLK_VIDEO) begin
++`ifndef MISTER_DE25
+ 	reg [1:0] ce_fixed_div = 3;
++`endif
+ 	ce_fixed_div <= ce_fixed_div + 1'd1;
+ 	ce_pix_fixed_14 <= !ce_fixed_div;
+ end
+@@ -559,14 +644,18 @@ video_mixer #(.GAMMA(1)) video_mixer
+ );
+ 
+ //////////////////   SD   ///////////////////
++`ifndef MISTER_DE25
+ wire sdclk;
+ wire sdmosi;
+ wire sdss, sdss2;
+ 
+ reg reset_img;
+ reg vsd_sel = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer reset_timeout = 0;
++`endif
+ 	if(reset_timeout) reset_timeout <= reset_timeout - 1;
+ 	else reset_img <= 0;
+ 
+@@ -578,7 +667,11 @@ always @(posedge clk_sys) begin
+ end
+ 
+ wire vsdmiso;
++`ifdef MISTER_DE25
++assign sdmiso = !vsd_sel ? SD_MISO :
++`else
+ wire sdmiso = !vsd_sel ? SD_MISO :
++`endif
+ 	!sdss  ? vsdmiso :
+ 	!sdss2 ? SD_MISO : 1'b1;
+ 
+@@ -598,10 +691,14 @@ assign SD_CS = vsd_sel ? sdss2 : sdss;
+ assign SD_SCK = sdclk & ~SD_CS;
+ assign SD_MOSI = sdmosi & ~SD_CS;
+ 
++`ifndef MISTER_DE25
+ reg sd_act;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_mosi,old_miso;
++`ifndef MISTER_DE25
+ 	integer activity_timeout = 0;
++`endif
+ 	old_mosi <= sdmosi;
+ 	old_miso <= sdmiso;
+ 

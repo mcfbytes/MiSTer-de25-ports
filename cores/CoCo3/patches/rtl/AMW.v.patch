@@ -1,0 +1,34 @@
+diff --git a/rtl/AMW.v b/rtl/AMW.v
+index 8371bb216779d816fdfd385046ea3dd0716a04ff..7df82b043323e5fa838ab012341716472799b810 100644
+--- a/rtl/AMW.v
++++ b/rtl/AMW.v
+@@ -70,12 +70,19 @@ output	reg			AMW_End
+ 
+ ////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// Declared before their first use here and in the blocks like this one: Quartus Prime Pro needs that (Warning 16788).
++wire	[7:0]	DOUT;
++reg	[3:0]	pgm_address;
++`endif
+ COCO_ROM_16 COCO3_ROM_Instructions (
+ 	.ADDR(pgm_address),
+ 	.DATA(DOUT)
+ );
+ 
++`ifndef MISTER_DE25
+ wire	[7:0]	DOUT;
++`endif
+ 
+ //	Instructions are 5 bytes
+ 
+@@ -99,7 +106,9 @@ localparam AMW_W2 = 			4'd8;
+ localparam AMW_ST_END = 		4'd9;
+ 
+ reg	[3:0]	state;
++`ifndef MISTER_DE25
+ reg	[3:0]	pgm_address;
++`endif
+ reg			valid;
+ reg			Trigger_D;
+ reg			run;

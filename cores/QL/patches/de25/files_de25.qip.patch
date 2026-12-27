@@ -1,0 +1,74 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..7d25dba027acb183ff67778a2f0deed75f4e3e90 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,63 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# The Sinclair QL core's files for the DE25-Nano build: files.qip's, its sub-qips flattened. Replaced: rtl/dpram.v, mgc_rom.v
++# and rom_t49.vhd by de25/rtl's forms, rtl/pll by de25/rtl/pll.sv, QL.sdc and fx68k.sdc by QL_DE25.sdc (de25/sdc_disposition).
++# the shared modules that de25.qip does not list. sd_card.sv builds here only with the framework's fix C21 (de25/NOTES.md)
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/sd_card.sv ]
++# the 68000; fx68k.sv names microrom.mem and nanorom.mem without a directory
++set_global_assignment -name SEARCH_PATH [file join $::quartus(qip_path) ../rtl/fx68k ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fx68k/fx68k.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fx68k/fx68kAlu.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/fx68k/uaddrPla.sv ]
++# the 8049, packages first. *_a5.vhd: upstream's files less their simulation-only text (tb/de25/ql_vhdl_same.py)
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/t48_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/alu_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/cond_branch_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/decoder_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/dmem_ctrl_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/pmem_ctrl_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/t48_comp_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/t48_core_comp_pack-p.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/opc_table_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/opc_decoder.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/int.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/alu_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/bus_mux.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/clock_ctrl_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/cond_branch_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/db_bus.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/decoder_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/dmem_ctrl_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/timer.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/p1.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/p2.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/pmem_ctrl.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/psw.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/t48_core.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/system/generic_ram_ena.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/system/t49_rom-e.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/t49_rom-struct-a.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T48/t8049_notri.vhd ]
++# memories. Not ram_a5.vhd: it defines a second `dpram`
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/dpram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/mgc_rom_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/rom_t49_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdram.sv ]
++# the rest of the machine
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/qlromext.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/qimi.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/keyboard.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/ipc.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/mdv.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/zx8301.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/zx8302.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ql_timing.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../QL_DE25.sdc ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../QL.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]

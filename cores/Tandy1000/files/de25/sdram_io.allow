@@ -1,0 +1,10 @@
+# <pin>|<reason>: SDRAM pins without all three I/O registers, for port-check.py --post
+# The core uses the low byte only (RAM.sv): bits 15:8 are written as constant 0 and never read.
+SDRAM_DQ[8]|upper byte: written as constant 0 and never read
+SDRAM_DQ[9]|upper byte: written as constant 0 and never read
+SDRAM_DQ[10]|upper byte: written as constant 0 and never read
+SDRAM_DQ[11]|upper byte: written as constant 0 and never read
+SDRAM_DQ[12]|upper byte: written as constant 0 and never read
+SDRAM_DQ[13]|upper byte: written as constant 0 and never read
+SDRAM_DQ[14]|upper byte: written as constant 0 and never read
+SDRAM_DQ[15]|upper byte: written as constant 0 and never read

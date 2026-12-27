@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index 37df33eeaf523e3b8de05c3bea66b8b6736a6085..936fc6744309a2722e7d07e868cd5cc0b751ec49 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,15 @@ https://www.classic-computers.org.nz/system-80/driving_instructions.htm
+ 
+ The TRS-80 with boot to a "Ready?" screen, loading Basic with no drive support to let you load a cassette game. Once you place a disk in the drive 0 using the OSD menu and reset, it will boot on the drive.
+ 
++## DE25-Nano
++The core has been ported to the Terasic DE25-Nano (Agilex 5). Status: ported, checked in simulation, built, starts on a board.
++- Kept: all CPU speeds, cassette, CMD and BASIC files, four disk drives, Omikron CP/M, savestates, the skin, sound and joysticks.
++- Not yet: RS-232 and MIDI/80. The core's side is complete and waits for a serial port in the DE25 framework.
++- Disks read slower than on the DE10-Nano at the 12x CPU speed until the framework has its faster disk path.
++- Not possible: MT32-pi (no user port) and analog video.
++
++The build is described in [de25/README.md](de25/README.md); the port, its checks and the test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Boot Rom
+ You must provide a file named "BOOT.ROM" that contains a TRS-80 Model I ROM image. The file must be placed in /media/fat/games/TRS-80 or another location permitted by MiSTer. Any original should work, or a System80 one, and you may look at www.classic-computers.org.nz/system-80/software_archive.htm to find one. Usual size for this file is 12 kib or 14 kib.
+ The modified ROM that permits fast cassette accesses may be built from the file "system_80_bluelabel_rom" by applying the following patch :

@@ -1,0 +1,48 @@
+diff --git a/Readme.md b/Readme.md
+index 6850b26ab068fd22729392207d2e5a029529e31b..99ca7bec0211ca64a13b5fa7126c1d89e7cf9d2d 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -1,15 +1,28 @@
+-# Interton VC4000 game console
+-
+-## General description
+-This core implements a game console with Signetics 2650 CPU and 2636 Video controller.
+-This chipset was used in many game consoles such as :
+-
+-- Interton VC4000
+-- Acetronic MPU-1000
+-- Occitane OC2000
+-
+-The Interton console had the largest game library.
+-
+-
+-
+-
++# Interton VC4000 game console
++
++## General description
++This core implements a game console with Signetics 2650 CPU and 2636 Video controller.
++This chipset was used in many game consoles such as :
++
++- Interton VC4000
++- Acetronic MPU-1000
++- Occitane OC2000
++
++The Interton console had the largest game library.
++
++## DE25-Nano
++
++**Status: ported, elaborated and simulated; not built, not run on a board.** This branch adds a second project, `VC4000_DE25`, for the Terasic
++DE25-Nano (Agilex 5, Quartus Prime Pro 26.3), on the framework in `sys/` and `de25/`. No feature of the core is left out.
++
++- **Clock:** 35.454545 MHz against the DE10-Nano's 35.454539 (+0.18 ppm).
++- **Memory:** block RAM only. The SDRAM is not used.
++- **Video limit:** the core runs at 62.575 Hz, as on the DE10-Nano. 1080p at that rate needs a faster pixel clock than this board's
++  framework makes. With `vsync_adjust=1` the output then stays near 60 Hz. With `vsync_adjust=2` expect tearing until the
++  framework is fixed: use 0 or 1 at 1080p, or 720p.
++- **Not on this board:** analog and direct video.
++- **Build:** `de25/tools/fetch-baseline.sh` once, then `de25/tools/build.sh` ([de25/README.md](de25/README.md)). For now one line has to
++  come out of `files.qip` in the build tree first ([de25/NOTES.md](de25/NOTES.md), "What changed").
++- **DE10-Nano images:** build them from upstream's tree, not from this branch.
++
++Decisions, checks still to run, risks and the board test plan: [de25/NOTES.md](de25/NOTES.md).

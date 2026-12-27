@@ -1,0 +1,561 @@
+diff --git a/rtl/video/lspc2_a2.v b/rtl/video/lspc2_a2.v
+index 4ceffb944706ad78e641ab763157218fef78959e..ad554533faab392b3f00d6d6de22d29546a79226 100644
+--- a/rtl/video/lspc2_a2.v
++++ b/rtl/video/lspc2_a2.v
+@@ -29,9 +29,19 @@ module lspc2_a2_sync(
+ 	input CLK_EN_24M_N,
+ 	input RESET,
+ 	output [15:0] PBUS_OUT,
++`ifdef MISTER_DE25
++	input [23:16] PBUS_IO,
++	output [23:16] PBUS_HI,		// valid while nPBUS_OUT_EN is 0
++`else
+ 	inout [23:16] PBUS_IO,
++`endif
+ 	input [3:1] M68K_ADDR,
++`ifdef MISTER_DE25
++	input [15:0] M68K_DATA,
++	output [15:0] M68K_DOUT,		// 0 when not driving
++`else
+ 	inout [15:0] M68K_DATA,
++`endif
+ 	input LSPOE, LSPWE,
+ 	input DOTA, DOTB,
+ 	output CA4,
+@@ -150,6 +160,10 @@ module lspc2_a2_sync(
+ 	
+ 	assign S1H1 = LSPC_3M;
+ 	assign S2H1 = LSPC_1_5M;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	wire SPR_TILE_VFLIP, SPR_TILE_HFLIP, SPR_AA_3, SPR_AA_2, nCPU_WR_LOW, R91_nQ, T160A_OUT, T160B_OUT, CLK_ACTIVE_RD_EN;
++`endif
+ 	assign SVRAM_WR = ~nCPU_WR_LOW;
+ 	//FD2 T168A(CLK_24M, T160A_OUT, PCK1, nPCK1);
+ 	//FD2 T162A(CLK_24M, T160B_OUT, PCK2);
+@@ -181,7 +195,17 @@ module lspc2_a2_sync(
+ 	assign CA4 = T172_Q ^ LSPC_1_5M;
+ 	
+ 	// EVEN1, EVEN2
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg  CK_HSHRINK_REG, EVEN_nODD, nEVEN_ODD;
++wire nHSHRINK_OUT_A;
++wire nHSHRINK_OUT_B;
++`endif
+ 	wire U105A_OUT = ~&{nHSHRINK_OUT_A, nHSHRINK_OUT_B, nEVEN_ODD};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	wire HSHRINK_OUT_A, HSHRINK_OUT_B;
++`endif
+ 	wire U107_OUT = ~&{nHSHRINK_OUT_A, EVEN_nODD, HSHRINK_OUT_B};
+ 	wire U109_OUT = ~&{HSHRINK_OUT_A, nEVEN_ODD};
+ 	wire U112_OUT = ~&{U105A_OUT, U107_OUT, U109_OUT};
+@@ -189,6 +213,11 @@ module lspc2_a2_sync(
+ 	assign EVEN1 = U112_OUT;
+ 	
+ 	// Pixel parity select
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire S53A_OUT;
++wire nCHAINED;
++`endif
+ 	wire nPARITY_INIT = ~&{nCHAINED, S53A_OUT};	// R42A
+ 	wire nXPOS_ZERO = ~PIPE_C[0];
+ 	wire S58A_OUT = ~|{nXPOS_ZERO, nPARITY_INIT};
+@@ -197,7 +226,9 @@ module lspc2_a2_sync(
+ 	wire U57B_OUT = nPARITY_INIT & U72_OUT;
+ 	wire U56A_OUT = ~|{S58A_OUT, U57B_OUT};
+ 	wire CLK_24MB, LSPC_12M; //, U68A_nQ = ~CK_HSHRINK_REG;
++`ifndef MISTER_DE25
+ 	reg  CK_HSHRINK_REG, EVEN_nODD, nEVEN_ODD;
++`endif
+ //	FD2 U68A(CLK_24MB, ~LSPC_12M, CK_HSHRINK_REG, /*U68A_nQ*/);
+ //	FD2 U74A(~U68A_nQ, U56A_OUT, EVEN_nODD, nEVEN_ODD);
+ 	always @(posedge CLK)
+@@ -216,6 +247,10 @@ module lspc2_a2_sync(
+ 	//wire C22A_OUT = ~&{WR_VRAM_RW, WR_VRAM_ADDR};
+ 	wire VRAM_ADDR_UPD_TYPE;
+ 	//FDM B18(C22A_OUT, M68K_ADDR[1], VRAM_ADDR_UPD_TYPE);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	wire WR_VRAM_ADDR, WR_VRAM_RW, WR_TIMER_HIGH, WR_TIMER_LOW, WR_IRQ_ACK, TIMER_IRQ_EN, AA_DISABLE, TIMER_STOP, nVRAM_WRITE_REQ;
++`endif
+ 	register B18(CLK, 1'b0, 1'b0, ~(WR_VRAM_RW & WR_VRAM_ADDR), M68K_ADDR[1], VRAM_ADDR_UPD_TYPE);
+ 	
+ 	// VRAM_ADDR with REG_VRAMMOD applied
+@@ -232,6 +267,10 @@ module lspc2_a2_sync(
+ 	// VRAM address update FFs
+ 	// F14 D48 C105 C164
+ 	// TESTING
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire D112B_OUT;
++`endif
+ 	always @(posedge CLK) D112B_OUT_DELAY <= D112B_OUT;
+ 	//FDS16bit F14(D112B_OUT_DELAY, VRAM_ADDR_MUX, VRAM_ADDR);
+ 	register #(16) F14(CLK, 1'b0, 1'b0, D112B_OUT, VRAM_ADDR_MUX, VRAM_ADDR);
+@@ -239,13 +278,21 @@ module lspc2_a2_sync(
+ 	// ...Second stage
+ 	// F165 D178 D141 E196
+ 	//FDS16bit E196(O108B_OUT, REG_VRAMRW, VRAM_WRITE);
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	wire nCPU_WR_HIGH, R91_Q, SPR_SIZE0, SPR_SIZE5, O159_QB;
++`endif
+ 	register #(16) E196(CLK, 1'b0, 1'b0, ~(nCPU_WR_HIGH & nCPU_WR_LOW), REG_VRAMRW, VRAM_WRITE);
+ 	
+ 	// Pulse for updating internal VRAM address
+ 	// nCPU_WR_HIGH and nCPU_WR_LOW are "write done" pulses for both VRAM zones
+ 	// Happens when write is done or write to REG_VRAMADDR
+ 	wire O108B_OUT = ~&{nCPU_WR_HIGH, nCPU_WR_LOW};
++`ifdef MISTER_DE25
++	assign D112B_OUT = ~|{~WR_VRAM_ADDR, O108B_OUT};
++`else
+ 	wire D112B_OUT = ~|{~WR_VRAM_ADDR, O108B_OUT};
++`endif
+ 	
+ 	// CPU read data output. Outputs are not enabled all at once, this is strange.
+ 	// Transient current spike reduction ?
+@@ -265,7 +312,11 @@ module lspc2_a2_sync(
+ 	wire   B74_OUT = ~&{~LSPOE, LSPOE_SEQC};
+ 	assign M68K_DATA[15:10] = B74_OUT ? 6'bzzzzzz : CPU_DATA_OUT[15:10];	// t+3
+ */
++`ifdef MISTER_DE25
++	assign M68K_DOUT = LSPOE ? 16'd0 : CPU_DATA_OUT;
++`else
+ 	assign M68K_DATA = LSPOE ? 16'bzzzzzzzzzzzzzzzz : CPU_DATA_OUT;
++`endif
+ 	
+ 	// Auto-animation bit enables
+ 	// C184A
+@@ -277,6 +328,10 @@ module lspc2_a2_sync(
+ 	
+ 	// Timing/sequencing stuff
+ 	// This doesn't mean anything special, it just outputs periodic signals to get everything moving
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	wire LSPC_6M, D46A_OUT;
++`endif
+ 	wire   T56A_OUT = ~&{LSPC_6M, LSPC_3M};
+ 	wire   T58A_OUT = ~&{LSPC_6M, LSPC_3M};
+ 	//wire T53_Q, U53_Q;
+@@ -330,8 +385,16 @@ module lspc2_a2_sync(
+ 	end
+ 	
+ 	//wire T125A_OUT_RISE = ~T125A_OUT & T73A_OUT & (T134_Q | (~T134_Q & ~T140_Q));
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire T125A_OUT;
++`endif
+ 	wire T125A_OUT_RISE = ~T125A_OUT & T73A_OUT;
++`ifdef MISTER_DE25
++	assign T125A_OUT = ~U129A_Q | T140_Q;
++`else
+ 	wire T125A_OUT = ~U129A_Q | T140_Q;
++`endif
+ 	wire Q174B_OUT, P198A_OUT;
+ 	BD3 P198A(Q174B_OUT, P198A_OUT);
+ 	//FS1 P201(LSPC_12M, P198A_OUT, P201_Q);
+@@ -351,11 +414,25 @@ module lspc2_a2_sync(
+ 	// Latch for CK1/2 and WE1/2
+ 	//LT4 T31(LSPC_12M, {T38A_OUT, T28_OUT, T29A_OUT, T20B_OUT}, T31_P);
+ 	reg [3:0] T31_P_REG;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire T20B_OUT;
++wire T29A_OUT;
++wire T28_OUT;
++wire T38A_OUT;
++`endif
+ 	assign T31_P = ~LSPC_12M ? {T38A_OUT, T28_OUT, T29A_OUT, T20B_OUT} : T31_P_REG;
+ 	always @(posedge CLK) T31_P_REG <= T31_P;
+ 	// Latch for CK3/4 and WE3/4
+ 	//LT4 U24(LSPC_12M, {U37B_OUT, U21B_OUT, U35A_OUT, U31A_OUT}, U24_P);
+ 	reg [3:0] U24_P_REG;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire U21B_OUT;
++wire U37B_OUT;
++wire U35A_OUT;
++wire U31A_OUT;
++`endif
+ 	assign U24_P = ~LSPC_12M ? {U37B_OUT, U21B_OUT, U35A_OUT, U31A_OUT} : U24_P_REG;
+ 	always @(posedge CLK) U24_P_REG <= U24_P;
+ 	
+@@ -378,42 +455,105 @@ module lspc2_a2_sync(
+ 	reg WRITEPX_A, WRITEPX_B;
+ 	// For buffer A:
+ 	// Clearing write pulses gates
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire T50B_OUT;
++`endif
+ 	wire T22A_OUT = ~&{T50B_OUT, SS1};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire T48A_OUT;
++`endif
+ 	wire T40B_OUT = ~&{T48A_OUT, SS1};
+ 	// WRITEPX* gates
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg CHG_D;
++`endif
+ 	wire T50A_OUT = ~&{WRITEPX_A, CHG_D};
+ 	wire T40A_OUT = ~&{WRITEPX_B, CHG_D};
+ 	// Enable writes for opaque pixels only
+ 	wire T17A_OUT = ~&{DOTA, ~T50A_OUT};
+ 	wire T22B_OUT = ~&{DOTB, ~T40A_OUT};
+ 	// Merge writes with clearing write pulses
++`ifdef MISTER_DE25
++	assign T20B_OUT = ~&{T22A_OUT, T17A_OUT};
++`else
+ 	wire T20B_OUT = ~&{T22A_OUT, T17A_OUT};
++`endif
++`ifdef MISTER_DE25
++	assign T29A_OUT = ~&{T40B_OUT, T22B_OUT};
++`else
+ 	wire T29A_OUT = ~&{T40B_OUT, T22B_OUT};
++`endif
+ 	// Merge clocks with LD1_D pulses
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire LD1_D;
++`endif
++`ifdef MISTER_DE25
++	assign T28_OUT = ~&{T22A_OUT, LD1_D, T50A_OUT};
++`else
+ 	wire T28_OUT = ~&{T22A_OUT, LD1_D, T50A_OUT};
++`endif
++`ifdef MISTER_DE25
++	assign T38A_OUT = ~&{T40B_OUT, T40A_OUT, LD1_D};
++`else
+ 	wire T38A_OUT = ~&{T40B_OUT, T40A_OUT, LD1_D};
++`endif
+ 	
+ 	// For buffer B:
+ 	// Clearing write pulses gates
+ 	wire U33B_OUT = ~&{T48A_OUT, SS2};
+ 	wire T20A_OUT = ~&{T50B_OUT, SS2};
+ 	// WRITEPX* gates
++`ifdef MISTER_DE25
++	wire nCHG_D = ~CHG_D;
++`endif
+ 	wire U51B_OUT = ~&{WRITEPX_A, nCHG_D};
+ 	wire U39B_OUT = ~&{WRITEPX_B, nCHG_D};
+ 	// Enable writes for opaque pixels only
+ 	wire U18A_OUT = ~&{DOTA, ~U51B_OUT};
+ 	wire U38A_OUT = ~&{DOTB, ~U39B_OUT};
+ 	// Merge writes with clearing write pulses
++`ifdef MISTER_DE25
++	assign U21B_OUT = ~&{T20A_OUT, U18A_OUT};
++`else
+ 	wire U21B_OUT = ~&{T20A_OUT, U18A_OUT};
++`endif
++`ifdef MISTER_DE25
++	assign U37B_OUT = ~&{U33B_OUT, U38A_OUT};
++`else
+ 	wire U37B_OUT = ~&{U33B_OUT, U38A_OUT};
++`endif
+ 	// Merge clocks with LD1_D pulses
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire LD2_D;
++`endif
++`ifdef MISTER_DE25
++	assign U35A_OUT = ~&{LD2_D, U33B_OUT, U39B_OUT};
++`else
+ 	wire U35A_OUT = ~&{LD2_D, U33B_OUT, U39B_OUT};
++`endif
++`ifdef MISTER_DE25
++	assign U31A_OUT = ~&{LD2_D, T20A_OUT, U51B_OUT};
++`else
+ 	wire U31A_OUT = ~&{LD2_D, T20A_OUT, U51B_OUT};
++`endif
+ 	
+ 	
+ 	// Buffer shift-out clocks, alternates between odd/even
++`ifdef MISTER_DE25
++	assign T50B_OUT = LSPC_3M & LSPC_6M;
++`else
+ 	wire T50B_OUT = LSPC_3M & LSPC_6M;
++`endif
++`ifdef MISTER_DE25
++	assign T48A_OUT = ~LSPC_3M & LSPC_6M;
++`else
+ 	wire T48A_OUT = ~LSPC_3M & LSPC_6M;
++`endif
+ 	
+ 	
+ 	// Pixel write pulse selection (odd/even)
+@@ -438,6 +578,10 @@ module lspc2_a2_sync(
+ 	//FDM R50(LSPC_3M, FLIP_nQ, R50_Q, R50_nQ);
+ 	reg R50_Q;
+ 	wire R50_nQ = ~R50_Q;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg FLIP_nQ;
++`endif
+ 	always @(posedge CLK) if (LSPC_EN_3M) R50_Q <= FLIP_nQ;
+ 	
+ 	// Periodic signals
+@@ -451,7 +595,11 @@ module lspc2_a2_sync(
+ 		if (LSPC_EN_3M) R69_Q <= LSPC_1_5M;
+ 		if (LSPC_EN_12M_P) S55_Q <= LSPC_3M;
+ 	end
++`ifdef MISTER_DE25
++	assign S53A_OUT = S55_Q & LSPC_6M;
++`else
+ 	wire S53A_OUT = S55_Q & LSPC_6M;
++`endif
+ 	// LOAD output
+ 	//FD2 R35A(CLK_24MB, S53A_OUT, LOAD);
+ 	reg LOAD_r;
+@@ -462,15 +610,27 @@ module lspc2_a2_sync(
+ 	
+ 	// For LD1:
+ 	// Gate with chain bit (prevents address reload)
++`ifdef MISTER_DE25
++	assign nCHAINED = ~|{PIPE_C[13], R69_nQ};
++`else
+ 	wire nCHAINED = ~|{PIPE_C[13], R69_nQ};
++`endif
+ 	// Gate reset LD pulse (once at start of line being shifted out)
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg R53_Q;
++`endif
+ 	wire R44B_OUT = ~&{R50_nQ, R53_Q};
+ 	// Gate rendering LD pulses
+ 	wire R48B_OUT = ~&{nCHAINED, R50_Q};
+ 	// Merge
+ 	wire R42B_OUT = ~&{R44B_OUT, R48B_OUT};
+ 	// Sync
++`ifdef MISTER_DE25
++	assign LD1_D = ~&{R42B_OUT, S53A_OUT};
++`else
+ 	wire LD1_D = ~&{R42B_OUT, S53A_OUT};
++`endif
+ 	//FD2 R32(CLK_24MB, LD1_D, LD1);
+ 	reg LD1_r;
+ 	always @(posedge CLK) if (CLK_EN_24M_P) LD1_r <= LD1_D;
+@@ -484,7 +644,11 @@ module lspc2_a2_sync(
+ 	// Merge
+ 	wire R46B_OUT = ~&{R44A_OUT, R46A_OUT};
+ 	// Sync
++`ifdef MISTER_DE25
++	assign LD2_D = ~&{R46B_OUT, S53A_OUT};
++`else
+ 	wire LD2_D = ~&{R46B_OUT, S53A_OUT};
++`endif
+ 	//FD2 R28A(CLK_24MB, LD2_D, LD2);
+ 	reg LD2_r;
+ 	always @(posedge CLK) if (CLK_EN_24M_P) LD2_r <= LD2_D;
+@@ -508,11 +672,27 @@ module lspc2_a2_sync(
+ 		else if (LSPC_EN_6M_N && PIXELC[2:0] == 3'b011) P74_Q <= O62_Q;
+ 	// Make unique pulse
+ 	//FDM R53(LSPC_3M, R67A_OUT, R53_Q);
++`ifndef MISTER_DE25
+ 	reg R53_Q;
++`endif
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire R67A_OUT;
++`endif
+ 	always @(posedge CLK) if (LSPC_EN_3M) R53_Q <= R67A_OUT;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg R74_nQ;
++`endif
++`ifdef MISTER_DE25
++	assign R67A_OUT = R74_nQ & P74_Q;
++`else
+ 	wire R67A_OUT = R74_nQ & P74_Q;
++`endif
+ 	//FDPCell R74(LSPC_1_5M, P74_Q, 1'b1, nRESETP, , R74_nQ);
++`ifndef MISTER_DE25
+ 	reg R74_nQ;
++`endif
+ 	always @(posedge CLK, negedge nRESETP)
+ 		if (!nRESETP) R74_nQ <= 1;
+ 		else if (LSPC_EN_1_5M_P) R74_nQ <= ~P74_Q;
+@@ -535,17 +715,25 @@ module lspc2_a2_sync(
+ 	assign CHG = CHG_r;
+ 	
+ 	// SS1/2 outputs, periodic
++`ifdef MISTER_DE25
++	wire nFLIP, R15_QD;
++`else
+ 	wire nFLIP, nCHG_D = ~CHG_D, R15_QD;
++`endif
+ 	reg S48_nQ;
+ 	
+ 	// Latch nFLIP at pixel 264 (O62_Q). That will make the line buffers switch at pixel 267.
+ 	// The first write of the new line to the line buffer happens at pixel 268.
+ 	//FDPCell O69(CLK_24MB, nFLIP, nRESETP, 1'b1, , FLIP_nQ);
+ 	//FDPCell O69(O62_Q, nFLIP, nRESETP, 1'b1, , FLIP_nQ);
++`ifndef MISTER_DE25
+ 	reg FLIP_nQ;
++`endif
+ 	always @(posedge CLK) if (CLK_EN_24M_N & !O62_Q & O62_Q_next) FLIP_nQ <= ~nFLIP;
+ 	//FDPCell R63(PIXELC[2], FLIP_nQ, 1'b1, nRESETP, CHG_D, /*nCHG_D*/);
++`ifndef MISTER_DE25
+ 	reg CHG_D;
++`endif
+ 	always @(posedge CLK) if (LSPC_EN_6M_N && PIXELC[2:0] == 3'b011) CHG_D <= FLIP_nQ;
+ 	//FDM S48(LSPC_3M, R15_QD, , S48_nQ);
+ 	always @(posedge CLK) if (LSPC_EN_3M) S48_nQ <= ~R15_QD;
+@@ -566,8 +754,16 @@ module lspc2_a2_sync(
+ 	//wire R179_Q;
+ 	//FDM R179(VCS, SPR_CONTINUOUS, R179_Q);
+ 	reg R179_Q;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire VCS_EN;
++`endif
+ 	always @(posedge CLK) if (VCS_EN) R179_Q <= SPR_CONTINUOUS;
+ 	// Mirror V-shrink values for second half of sprite if needed
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++wire P235_OUT;
++`endif
+ 	wire S186_OUT = ~(~P235_OUT ^ R179_Q);
+ 	wire SPRITEMAP_ADDR_MSB = ~S186_OUT;
+ 	wire S166_OUT = VSHRINK_LINE[3] ^ ~S186_OUT;
+@@ -590,7 +786,11 @@ module lspc2_a2_sync(
+ 	always @(posedge CLK) if (P222A_OUT_RISE) SPR_TILEMAP <= {Q184_OUT, Q182_OUT, Q186_OUT, Q172_OUT};
+ 	
+ 	
++`ifdef MISTER_DE25
++	assign VCS_EN = ~VCS & R94A_OUT;
++`else
+ 	wire VCS_EN = ~VCS & R94A_OUT; // VCS rising edge
++`endif
+ 	// P bus stuff
+ 	// Lookup ROM data latch
+ 	//FDSCell Q87(VCS, PBUS_IO[23:20], VSHRINK_INDEX);
+@@ -610,6 +810,10 @@ module lspc2_a2_sync(
+ 	//wire S183_Q, S183_Q_DELAYED;
+ 	//FDM S183(T185B_OUT, S171_Q, S183_Q);
+ 	reg S183_Q;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	reg S171_Q, S171_nQ;
++`endif
+ 	always @(posedge CLK) if (PCK1_EN_P | PCK2_EN_P) S183_Q <= S171_Q;
+ 	//wire S183_Q_DELAYED;
+ 	//BD3 P196(S183_Q, S183_Q_DELAYED);
+@@ -618,7 +822,9 @@ module lspc2_a2_sync(
+ 
+ 	//wire S171_Q, S171_nQ;
+ 	//FDM S171(U53_Q, LSPC_1_5M, S171_Q, S171_nQ);
++`ifndef MISTER_DE25
+ 	reg S171_Q, S171_nQ;
++`endif
+ 	always @(posedge CLK) if (CLK_EN_24M_P & ~U53_Q & T53_Q) {S171_Q, S171_nQ} <= {LSPC_1_5M, ~LSPC_1_5M};
+ 	
+ 	assign XPOS = PIPE_C[8:0];
+@@ -663,6 +869,10 @@ module lspc2_a2_sync(
+ 	// C256 B269A B273A B276A
+ 	// B220 C248 B217A B215
+ 	// B197A B130A B128 B148A
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++	wire FLIP, P50_CO;
++`endif
+ 	assign P_OUT_MUX[15:0] = ~S183_Q_DELAYED ?
+ 										~S171_nQ ?
+ 											{P_MUX_HIGH, P_MUX_LOW}
+@@ -674,7 +884,11 @@ module lspc2_a2_sync(
+ 											:
+ 											{8'b00000000, 8'b00000000};
+ 	
++`ifdef MISTER_DE25
++	assign PBUS_HI = P_OUT_MUX[23:16];
++`else
+ 	assign PBUS_IO = nPBUS_OUT_EN ? 8'bzzzzzzzz : P_OUT_MUX[23:16];
++`endif
+ 	assign PBUS_OUT = P_OUT_MUX[15:0];
+ 	
+ 	
+@@ -686,7 +900,11 @@ module lspc2_a2_sync(
+ 	// R216 R218 R238 R241
+ 	// R281 R283 Q289 Q291
+ 	assign LO_LINE_A = SPR_Y_ADD[7:0] ^ {8{~P235_OUT}};
++`ifdef MISTER_DE25
++	assign P235_OUT = ~(SPR_Y[8] ^ SPR_Y_ADD[8]);
++`else
+ 	wire P235_OUT = ~(SPR_Y[8] ^ SPR_Y_ADD[8]);
++`endif
+ 	// Q237 R189
+ 	assign SPR_Y_SHRINK = LO_LINE_A + {1'b0, ~YSHRINK};
+ 	// Q265 R151
+@@ -696,13 +914,17 @@ module lspc2_a2_sync(
+ 	// R222A
+ 	assign SPR_CONTINUOUS = &{SPR_SIZE0, SPR_SIZE5, SPR_Y_SHRINK[8]};
+ 	
++`ifndef MISTER_DE25
+ 	wire WR_VRAM_ADDR, WR_VRAM_RW, WR_TIMER_HIGH, WR_TIMER_LOW, WR_IRQ_ACK, TIMER_IRQ_EN, AA_DISABLE, TIMER_STOP, nVRAM_WRITE_REQ;
++`endif
+ 	lspc_regs_sync REGS_SYNC(CLK, RESET, nRESETP, M68K_ADDR, M68K_DATA, LSPOE, LSPWE, VMODE, RASTERC, AA_COUNT, VRAM_LOW_READ,
+ 					VRAM_HIGH_READ, WR_VRAM_ADDR, WR_VRAM_RW, WR_TIMER_HIGH, WR_TIMER_LOW, WR_IRQ_ACK, REG_VRAMADDR,
+ 					REG_VRAMMOD, REG_VRAMRW, REG_LSPCMODE, CPU_DATA_OUT, AA_SPEED,	TIMER_MODE,	TIMER_IRQ_EN,
+ 					AA_DISABLE, TIMER_STOP, nVRAM_WRITE_REQ, D112B_OUT_DELAY);
+ 	
++`ifndef MISTER_DE25
+ 	wire LSPC_6M, D46A_OUT;
++`endif
+ 	lspc_timer_sync TIMER_SYNC(CLK, LSPC_6M, LSPC_EN_6M_N, LSPC_EN_6M_P, nRESETP, M68K_DATA, WR_TIMER_HIGH, WR_TIMER_LOW, VMODE, TIMER_MODE, TIMER_STOP,
+ 						RASTERC, TIMER_IRQ_EN, R74_nQ_EN, BNKB, D46A_OUT);
+ 	
+@@ -711,7 +933,9 @@ module lspc2_a2_sync(
+ 	wire BNK;
+ 	irq_sync IRQ_SYNC(CLK, WR_IRQ_ACK, M68K_DATA[2:0], RESET, D46A_OUT, CD_TIMER_IRQ_EN, BNK, CD_VBLANK_IRQ_EN, LSPC_EN_6M_P, IPL0, IPL1);
+ 	
++`ifndef MISTER_DE25
+ 	wire FLIP, P50_CO;
++`endif
+ 	videosync_sync VS_SYNC(CLK, CLK_EN_24M_P, CLK_EN_24M_N, LSPC_3M, LSPC_1_5M, LSPC_EN_1_5M_P, LSPC_EN_1_5M_N, nRESETP, VMODE, PIXELC, RASTERC, HSYNC, VSYNC, BNK,
+ 						BNKB, CHBL, R15_QD, FLIP, nFLIP, P50_CO);
+ 
+@@ -720,7 +944,9 @@ module lspc2_a2_sync(
+ 	lspc2_clk_sync LSPCCLK_SYNC(CLK, CLK_EN_24M_P, CLK_EN_24M_N, nRESETP, CLK_24MB, LSPC_12M, LSPC_8M, LSPC_6M, LSPC_4M, LSPC_3M, LSPC_1_5M, Q53_CO,
+ 							LSPC_EN_12M_P, LSPC_EN_12M_N, LSPC_EN_6M_P, LSPC_EN_6M_N, LSPC_EN_3M, LSPC_EN_1_5M_P, LSPC_EN_1_5M_N, LSPC_EN_4M_P, LSPC_EN_4M_N);
+ 	
++`ifndef MISTER_DE25
+ 	wire SPR_TILE_VFLIP, SPR_TILE_HFLIP, SPR_AA_3, SPR_AA_2, nCPU_WR_LOW, R91_nQ, T160A_OUT, T160B_OUT, CLK_ACTIVE_RD_EN;
++`endif
+ 	wire ACTIVE_RD_PRE8;
+ 	wire PIXEL_H8_RISE = LSPC_EN_6M_N && PIXELC[3:0] == 4'b0111;
+ 	slow_cycle_sync SCY_SYNC(CLK, CLK_EN_24M_P, LSPC_12M, LSPC_EN_12M_N, LSPC_EN_12M_P, LSPC_6M, LSPC_EN_6M_N, LSPC_3M, LSPC_EN_1_5M_N,
+@@ -732,7 +958,9 @@ module lspc2_a2_sync(
+ 							CLK_SPR_ATTR_EN, SPRITEMAP_ADDR_MSB, CLK_SPR_TILE_EN, P222A_OUT_RISE, ~P201_Q[1],
+ 							SVRAM_ADDR, SVRAM_DATA_IN, SVRAM_DATA_OUT, BOE, BWE, FIXMAP_ADDR, SPRMAP_ADDR, VRAM_CYCLE);
+ 	
++`ifndef MISTER_DE25
+ 	wire nCPU_WR_HIGH, R91_Q, SPR_SIZE0, SPR_SIZE5, O159_QB;
++`endif
+ 
+ 	fast_cycle_sync FCY_SYNC(CLK, CLK_24M, CLK_EN_24M_P, CLK_EN_24M_N, LSPC_EN_12M_P, LSPC_EN_6M_P, LSPC_EN_3M, LSPC_1_5M, nRESETP, nVRAM_WRITE_REQ,
+ 							VRAM_ADDR, VRAM_WRITE, REG_VRAMADDR[15], FLIP, nFLIP,
+@@ -743,9 +971,19 @@ module lspc2_a2_sync(
+ 	
+ 	autoanim_sync AA_SYNC(CLK, RASTERC[8], nRESETP, AA_SPEED, AA_COUNT);
+ 	
++`ifndef MISTER_DE25
+ 	wire HSHRINK_OUT_A, HSHRINK_OUT_B;
++`endif
+ 	hshrink_sync HSH_SYNC(CLK, HSHRINK, CK_HSHRINK_EN, LD_HSHRINK_REG, HSHRINK_OUT_A, HSHRINK_OUT_B);
++`ifdef MISTER_DE25
++	assign nHSHRINK_OUT_A = ~HSHRINK_OUT_A;
++`else
+ 	wire nHSHRINK_OUT_A = ~HSHRINK_OUT_A;
++`endif
++`ifdef MISTER_DE25
++	assign nHSHRINK_OUT_B = ~HSHRINK_OUT_B;
++`else
+ 	wire nHSHRINK_OUT_B = ~HSHRINK_OUT_B;
++`endif
+ 	
+ endmodule

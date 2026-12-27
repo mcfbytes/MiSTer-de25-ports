@@ -1,0 +1,50 @@
+diff --git a/rtl/video.v b/rtl/video.v
+index fa3ebefa3b58ff7d07db2ef14b93064a4f1d50b8..0de6198ca89e8c10b1adc57e5647e9ed79725cf8 100644
+--- a/rtl/video.v
++++ b/rtl/video.v
+@@ -65,6 +65,11 @@ wire forceload = reg83[7];
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++wire hReset, ul2;
++reg[7:0] sc;
++`endif
+ reg[3:0] ne;
+ reg[5:0] ce = 1'd1;
+ always @(negedge clock56)
+@@ -80,7 +85,11 @@ always @(negedge clock56)
+ //-------------------------------------------------------------------------------------------------
+ 
+ reg[9:0] hCount = 0;
++`ifdef MISTER_DE25
++assign hReset = hCount >= 911 || !count;
++`else
+ wire hReset = hCount >= 911 || !count;
++`endif
+ always @(posedge clock56) if(cepix) if(hReset) hCount <= 1'd0; else hCount <= hCount+1'd1;
+ 
+ //reg[8:0] vCount = 0;
+@@ -98,7 +107,11 @@ wire load2 = hs == 9;
+ wire loadP = hCount == 127;
+ 
+ wire ul1 = hs >= 0 && hs <  5;
++`ifdef MISTER_DE25
++assign ul2 = hs >= 5 && hs < 10;
++`else
+ wire ul2 = hs >= 5 && hs < 10;
++`endif
+ 
+ //-------------------------------------------------------------------------------------------------
+ 
+@@ -137,7 +150,9 @@ always @(posedge clock56) if(cepix)
+ always @(posedge clock56) if(cepix)
+ 	if(params) if(load1 || load2) lpb[hp] <= vd;
+ 
++`ifndef MISTER_DE25
+ reg[7:0] sc;
++`endif
+ always @(posedge clock56) if(cepix)
+ 	if(loadP) if(params) sc <= lpb[0]; else sc <= sc+1'd1;
+ 

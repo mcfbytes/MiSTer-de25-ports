@@ -1,0 +1,25 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/QL_MiSTer",
+  "commit": "1844a2a9d9eaaa50c5dd34a3520cb07c5e27dfd6"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "ec5dce12ce76dfa6d8777ab1d67a38e6206c36b3",
+ "derived": {
+  "de25/rtl/mgc_rom.mif": {
+   "from": "rtl/mgc_rom/mgc_rom.hex",
+   "form": "mif",
+   "title": "-- rtl/mgc_rom/mgc_rom.hex, by de25/tools/ql_mif.py: do not edit",
+   "bits": 16,
+   "size": 32768
+  },
+  "de25/rtl/ipc8049.mif": {
+   "from": "rtl/ipc8049-hermes.hex",
+   "form": "mif",
+   "title": "-- rtl/ipc8049-hermes.hex, by de25/tools/ql_mif.py: do not edit",
+   "bits": 8,
+   "size": 2048
+  }
+ }
+}

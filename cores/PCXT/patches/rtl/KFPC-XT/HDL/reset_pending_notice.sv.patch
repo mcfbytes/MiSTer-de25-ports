@@ -1,0 +1,26 @@
+diff --git a/rtl/KFPC-XT/HDL/reset_pending_notice.sv b/rtl/KFPC-XT/HDL/reset_pending_notice.sv
+index 074228ea0ca7c4bb790817964cf56ad2b12370e2..d5211cad40898b324a822f15181ddb6f8cb9f47e 100644
+--- a/rtl/KFPC-XT/HDL/reset_pending_notice.sv
++++ b/rtl/KFPC-XT/HDL/reset_pending_notice.sv
+@@ -29,6 +29,9 @@ module reset_pending_notice #(
+     parameter [7:0]  INFO_INDEX = 8'd3
+ ) (
+     input  logic       clock,
++`ifdef MISTER_DE25
++    input  logic       clock_en,      // clock is 28.636 MHz here, one enable in two
++`endif
+     // Asynchronous to `clock`; driven from the chipset domain.
+     input  logic       pending,
+     // Asynchronous to `clock`; driven by the framework's OSD.
+@@ -49,7 +52,11 @@ module reset_pending_notice #(
+     // [0] catches metastability; [2:1] is the settled edge pair.
+     wire osd_closed = osd_sync[2] & ~osd_sync[1];
+ 
++`ifdef MISTER_DE25
++    always_ff @(posedge clock) if (clock_en) begin
++`else
+     always_ff @(posedge clock) begin
++`endif
+         pending_sync <= {pending_sync[0], pending};
+         osd_sync     <= {osd_sync[1:0], osd_status};
+ 

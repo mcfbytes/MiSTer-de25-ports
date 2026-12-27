@@ -1,0 +1,155 @@
+diff --git a/rtl/scv/upd7800/upd7800.sv b/rtl/scv/upd7800/upd7800.sv
+index 2c4e528615a03bd86755b47571fe8a78fd31a5fc..b33e2f7d70e063e0d1a30468854305c0f5adbc17 100644
+--- a/rtl/scv/upd7800/upd7800.sv
++++ b/rtl/scv/upd7800/upd7800.sv
+@@ -134,7 +134,11 @@ reg [2:0]    cl_irf;
+ e_lts        cl_lts;
+ e_abs        cl_abs, cl_abits;
+ reg          cl_idb_pcl, cl_idb_pch, cl_pc_inc, cl_pc_dec;
++`ifdef MISTER_DE25
++reg          cl_abi_pc;
++`else
+ reg          cl_abi_sp, cl_abi_pc;
++`endif
+ reg          cl_idb_ir, cl_of_prefix_ir;
+ reg          cl_ui_ie;
+ reg          cl_abl_aor, cl_abh_aor, cl_ab_aor;
+@@ -166,7 +170,12 @@ initial begin
+   cp2 = 0;
+ end
+ 
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   cp2 <= (cp2 & ~cp2n) | cp2p;
+ end
+ 
+@@ -183,7 +192,12 @@ end
+ 
+ assign resp = ~RESETB;
+ 
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   if (cp2n) begin
+     resg <= resp;
+   end
+@@ -193,7 +207,12 @@ end
+ // CP1. Interrupt deemed asserted after 3 consecutive asserted samples
+ // following at least 1 deasserted sample.
+ 
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   if (cp1n) begin
+     intv1 <= {intv1[2:0], INT1};
+     intv2 <= {intv2[2:0], INT2 ^ ~mk[5]};
+@@ -225,7 +244,12 @@ always @* begin
+   end
+ end
+ 
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   if (resg) begin
+     intp <= 0;
+   end
+@@ -308,7 +332,12 @@ always_ff @(posedge CLK) begin
+     t2_wait_d <= t2_wait;
+ end
+ 
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   if (resg) begin
+     rd_ext <= 0;
+     wr_ext <= 0;
+@@ -828,7 +857,12 @@ int i;
+ `include "uc-ird.svh"
+ end
+ 
++`ifdef MISTER_DE25
++// One clock later: ir moves at cp2n, ird is used from the next cp1p on, 3 clocks later (de25/NOTES.md, "Block RAM").
++always @(posedge CLK) ird <= ird_lut[ir];
++`else
+ always @* ird = ird_lut[ir];
++`endif
+ 
+ 
+ //////////////////////////////////////////////////////////////////////
+@@ -880,6 +914,7 @@ always @(posedge CLK) begin
+     uptr_p <= uptr_next;
+ 
+ `ifndef VIVADO
++`ifndef MISTER_DE25
+     if (of_done) begin
+       assert (ir == 0 || uptr_next != UA_IDLE);
+       else begin
+@@ -887,6 +922,7 @@ always @(posedge CLK) begin
+         $fatal(1);
+       end
+     end
++`endif
+ `endif
+   end
+ end
+@@ -991,8 +1027,13 @@ always @* cl_sefm = ird.sefm;
+ always @* cl_zero_irf = (nc.pswsk == USKS_I) | (nc.pswsk == USKS_NI);
+ always @* cl_irf = ir[2:0];
+ always @* cl_lts = resolve_lts(nc.lts);
++`ifdef MISTER_DE25
++assign cl_abl_aor = 0;
++assign cl_abh_aor = 0;
++`else
+ initial cl_abl_aor = 0;
+ initial cl_abh_aor = 0;
++`endif
+ always @* cl_ab_aor = oft[0] | nc.aout;
+ always @* cl_idb_dor = (nc.lts == ULTS_DOR);
+ always @* cl_store_dor = nc.store & ~cl_skip;
+@@ -1023,7 +1064,11 @@ always @* cl_c_addc = nc.cis == UCIS_PSW_CY;
+ always @* cl_zero_bi = nc.bi0;
+ always @* cl_bi_not = nc.bin;
+ always @* cl_bi_daa = nc.daa;
++`ifdef MISTER_DE25
++assign cl_clrs = 0;
++`else
+ initial cl_clrs = 0;
++`endif
+ always @* cl_sums = nc.aluop == UAO_SUM;
+ always @* cl_subs = nc.aluop == UAO_SUB;
+ always @* cl_incs = nc.aluop == UAO_INC;
+@@ -1105,7 +1150,12 @@ initial begin
+ end
+ 
+ // Timer registers
+-always_ff @(posedge CLK) begin
++`ifdef MISTER_DE25
++always
++`else
++always_ff
++`endif
++  @(posedge CLK) begin
+   if (resg) begin
+   end
+   else if (cp2n & ~(t2_wait | cl_skip)) begin

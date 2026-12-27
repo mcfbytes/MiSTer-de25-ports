@@ -1,0 +1,110 @@
+diff --git a/rtl/periph/zifi.v b/rtl/periph/zifi.v
+index 580224e3ea9a35dcb86a1519b07770d3e64c38cf..f5bb50065223816b244463e8e0683bf22a0392a1 100644
+--- a/rtl/periph/zifi.v
++++ b/rtl/periph/zifi.v
+@@ -73,6 +73,20 @@ module zifi
+   localparam CR = 16'hC7EF;
+   localparam ER = 16'hC7EF;
+ 
++`ifdef MISTER_DE25
++  // Declared above their first use, which Quartus Prime Pro needs (16746, 16788); upstream declares them below.
++  reg rx_busy = 0;
++  wire fifo_rx_wrreq;
++  reg fifo_rx_rdreq;
++  reg fifo_rx_sclr;
++  wire [7:0] fifo_rx_q;
++  wire [12:0] fifo_rx_usedw;
++  reg [7:0] fifo_tx_data;
++  reg fifo_tx_wrreq;
++  reg fifo_tx_sclr;
++  wire [7:0] fifo_tx_freew;
++`endif
++
+   reg [7:0] er;
+   reg zifi_en;
+ 
+@@ -152,7 +166,9 @@ module zifi
+ 
+   // workarround to fix random hang of zifi.spg (a2cfe54), which is always doing 191-bytes-inir (see fifo_inir function)
+   reg [19:0] rx_busy_cnt = 0;
++`ifndef MISTER_DE25
+   reg rx_busy = 0;
++`endif
+   always @(posedge clk) begin
+     if (fifo_rx_wrreq)
+       rx_busy_cnt <= 1'd1;
+@@ -163,6 +179,22 @@ module zifi
+ 
+ 
+   wire [7:0] fifo_rx_data;
++`ifdef MISTER_DE25
++  // the scfifo below: 8192 words, show-ahead, usedw 0 when full
++  snes_fifo_a5 #(.WIDTH(8), .WIDTHU(13)) fifo_rx
++  (
++    .clock(clk),
++    .aclr(1'b0),
++    .data(fifo_rx_data),
++    .wrreq(fifo_rx_wrreq),
++    .rdreq(fifo_rx_rdreq),
++    .sclr(rst | fifo_rx_sclr),
++    .q(fifo_rx_q),
++    .empty(),
++    .full(),
++    .usedw(fifo_rx_usedw)
++  );
++`else
+   wire fifo_rx_wrreq;
+   reg fifo_rx_rdreq;
+   reg fifo_rx_sclr;
+@@ -188,19 +220,43 @@ module zifi
+     .q(fifo_rx_q),
+     .usedw(fifo_rx_usedw)
+   );
++`endif
+ 
+ 
++`ifndef MISTER_DE25
+   reg [7:0] fifo_tx_data;
+   reg fifo_tx_wrreq;
++`endif
+   wire fifo_tx_rdreq;
++`ifndef MISTER_DE25
+   reg fifo_tx_sclr;
++`endif
+   wire [7:0] fifo_tx_q;
+   wire [7:0] fifo_tx_usedw;
++`ifdef MISTER_DE25
++  assign fifo_tx_freew = 8'd255 - fifo_tx_usedw;
++`else
+   wire [7:0] fifo_tx_freew = 8'd255 - fifo_tx_usedw;
++`endif
+   wire fifo_tx_empty;
+   reg fifo_tx_empty_r;
+   always @(posedge clk)
+     fifo_tx_empty_r <= fifo_tx_empty;
++`ifdef MISTER_DE25
++  snes_fifo_a5 #(.WIDTH(8), .WIDTHU(8)) fifo_tx
++  (
++    .clock(clk),
++    .aclr(1'b0),
++    .data(fifo_tx_data),
++    .wrreq(fifo_tx_wrreq),
++    .rdreq(fifo_tx_rdreq),
++    .sclr(rst | fifo_tx_sclr),
++    .q(fifo_tx_q),
++    .empty(fifo_tx_empty),
++    .full(),
++    .usedw(fifo_tx_usedw)
++  );
++`else
+   scfifo
+   #(
+     .lpm_width(8),
+@@ -222,6 +278,7 @@ module zifi
+     .usedw(fifo_tx_usedw),
+     .empty(fifo_tx_empty)
+   );
++`endif
+ 
+ 
+   uart_rx #(.CLKS_PER_BIT(28_000_000/115200)) uart_rx

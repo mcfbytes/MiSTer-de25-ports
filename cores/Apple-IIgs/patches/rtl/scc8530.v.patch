@@ -1,0 +1,95 @@
+diff --git a/rtl/scc8530.v b/rtl/scc8530.v
+index c018dcd53d77bed013f5a87873d8ae609402b22c..94bf1ee50f3feacba8b52691d7b0cfa53c32bcb6 100644
+--- a/rtl/scc8530.v
++++ b/rtl/scc8530.v
+@@ -84,6 +84,18 @@ module scc
+ 	/* Write request */
+ 	output	wreq
+ );
++`ifdef MISTER_DE25
++// Declared before their first use, for Quartus Prime Pro; upstream's places are guarded below (de25/NOTES.md)
++wire local_loopback_a;
++wire local_loopback_b;
++reg [23:0] baud_divid_speed_a = 24'd1492;
++wire tx_busy_a;
++wire rx_wr_a;
++wire tx_busy_b;
++wire rx_wr_b;
++reg uart_tx_wr_a;
++reg uart_tx_wr_b;
++`endif
+ 
+ 	/* Register access is semi-insane */
+ 	reg [3:0]	rindex;
+@@ -108,7 +120,11 @@ module scc
+ 	wire[7:0] 	data_b ;  // Direct output from rxuart (live wire)
+ 
+ 	// 64-byte M10K-backed circular RX FIFOs (with 0-bubble front prefetch + bypass)
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *) reg [7:0] rx_mem_a [0:63];
++`else
+ 	(* ramstyle = "M10K, no_rw_check" *) reg [7:0] rx_mem_a [0:63];
++`endif
+ 	reg [7:0]   rx_mem_q_a;
+ 	reg [7:0]   rx_front_a = 8'h00;
+ 	reg [7:0]   rx_byp_val_a = 8'h00;
+@@ -117,7 +133,11 @@ module scc
+ 	reg [5:0]   rx_rptr_a  = 6'd0;
+ 	reg [6:0]   rx_count_a = 7'd0;
+ 
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *) reg [7:0] rx_mem_b [0:63];
++`else
+ 	(* ramstyle = "M10K, no_rw_check" *) reg [7:0] rx_mem_b [0:63];
++`endif
+ 	reg [7:0]   rx_mem_q_b;
+ 	reg [7:0]   rx_front_b = 8'h00;
+ 	reg [7:0]   rx_byp_val_b = 8'h00;
+@@ -1517,8 +1537,13 @@ wr_3_a[7:6]  -- bits per char
+ // ~3.6 Mbaud). Likewise WR12=WR13=0 is a real 57600 baud setting outside loopback.
+ // The diagnostic disk's external-loopback test (600 baud) needs a loopback
+ // cable that only the simulator has (--serial-loopback), so it is sim-only.
++`ifdef MISTER_DE25
++assign local_loopback_a = wr14_a[4];
++assign local_loopback_b = wr14_b[4];
++`else
+ wire local_loopback_a = wr14_a[4];
+ wire local_loopback_b = wr14_b[4];
++`endif
+ `ifdef SIMULATION
+ wire sim_ext_loop_fast = 1'b1;
+ `else
+@@ -1596,9 +1621,11 @@ wire sim_ext_loop_fast = 1'b0;
+         end
+ 
+ // Default to 9600 baud (most common for Apple IIgs)
++`ifndef MISTER_DE25
+ reg [23:0] baud_divid_speed_a = 24'd1492;
+ wire tx_busy_a;
+ wire rx_wr_a;
++`endif
+ wire [30:0] uart_setup_rx_a = { 1'b0, rx_bpc_a, 1'b0,         parity_ena_a, 1'b0,  parity_even_a, baud_divid_rx_a };
+ // Bit 30=1 disables hardware flow control; note txuart i_setup[24] is parity_odd (~parity_even)!
+ wire [30:0] uart_setup_tx_a = { 1'b1, tx_bpc_a, tx_dblstop_a, parity_ena_a, 1'b0, ~parity_even_a, baud_divid_tx_a };
+@@ -1641,8 +1668,10 @@ end
+ reg [23:0] baud_divid_speed_b = 24'd1492;
+ reg [23:0] baud_divid_rx_b    = 24'd1492;
+ reg [23:0] baud_divid_tx_b    = 24'd1492;
++`ifndef MISTER_DE25
+ wire tx_busy_b;
+ wire rx_wr_b;
++`endif
+ wire [30:0] uart_setup_rx_b = { 1'b0, rx_bpc_b, 1'b0,         parity_ena_b, 1'b0,  parity_even_b, baud_divid_rx_b };
+ // Bit 30=1 disables hardware flow control; note txuart i_setup[24] is parity_odd (~parity_even)!
+ wire [30:0] uart_setup_tx_b = { 1'b1, tx_bpc_b, tx_dblstop_b, parity_ena_b, 1'b0, ~parity_even_b, baud_divid_tx_b };
+@@ -1756,8 +1785,10 @@ always @(posedge clk) begin
+ end
+ 
+ // TX Buffer transfer signals (driven by main always block)
++`ifndef MISTER_DE25
+ reg uart_tx_wr_a;     // Strobe to write to UART
+ reg uart_tx_wr_b;
++`endif
+ 
+ // Connect transfer signals to UART inputs
+ // Immediate transfers (from CPU write) OR deferred transfers (from transfer block)

@@ -1,0 +1,17 @@
+diff --git a/.gitignore b/.gitignore
+index 004511073c2df4653675af4ab4292f59e2a57f1c..2da1174d95e0b368721af84d720e0d5e9dd172ff 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -52,3 +52,12 @@ c5_pin_model_dump.txt
+ .beads-credential-key
+ .beads/proxieddb/
+ *.gate.lock*
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/
++__pycache__/

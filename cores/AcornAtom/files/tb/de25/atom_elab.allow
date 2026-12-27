@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/atom_elab.sh lets pass: file~tag~regular expression for the message~reason. An unused entry fails.
+AcornAtom.sv~PINMISSING~'joystick_[0-5]_(rumble|ffb)'~hps_io inputs of a feature the core has not, as upstream: they read 0
+AcornAtom.sv~PINMISSING~'ps2_(kbd|mouse)_(clk|data)_in'|'ps2_kbd_led_(status|use)'~hps_io's PS/2 back channel, unused as upstream
+AcornAtom.sv~PINMISSING~'(video_rotated|new_vmode|status_in|status_set|EXT_BUS)'~hps_io inputs unused as upstream
+AcornAtom.sv~PINMISSING~'save_idle'~hps_io's DE25-only input: open reads 0, "not known" to the host (docs/DE25.md, SAVE_STAT)
+AcornAtom.sv~PINMISSING~'ioctl_(upload_req|upload_index|din)'~the core uploads nothing, as upstream
+AcornAtom.sv~PINMISSING~'sd_blk_cnt'~0 is one block a request, as upstream
+AcornAtom.sv~WIDTHEXPAND~Output port connection '(ioctl_index|ioctl_addr|sd_buff_addr|joystick_[01])'~hps_io's port is wider; the core uses the low bits, as upstream
+rtl/SID/sid_components.v~slang~'msbi_g' used before~a parameter in the module's own port list, as DW in sys/hps_io.sv, with which every core builds
+rtl/T65/T65.vhd~GHDL~offsets 8:15 of signal "(ABC|X|Y)"~the upper halves are read nowhere
+de25/rtl/mc6847_a5.vhd~GHDL~offset 5 of signal "lookup"~bit 5 is read nowhere
+sys/hps_io.sv~slang~'(VD|AW|DW|fp_dout|byte_cnt|gamma_en|vid_(int|hcnt|vcnt|htime|vtime|pix|vtime_hdmi|ccnt|pixrep|de_h|de_v|fclks))' used before~framework text, with which the released cores build
+sys/video_mixer.sv~slang~'DWIDTH' used before~framework text: a localparam in the port list
+sys/gamma_corr.sv~slang~'gamma(_index)?' used before~framework text, with which the released cores build
+sys/scandoubler.v~slang~'(DWIDTH|hbo)' used before~framework text, with which the released cores build
+sys/hq2x.sv~slang~'(DWIDTH|AWIDTH|nextpatt)' used before~framework text, with which the released cores build
+sys/sd_card.sv~slang~'(AW|DW|SW)' used before~framework text: localparams in the port list
+AcornAtom.sv~WIDTHTRUNC~LOGAND expects 1 bit on the LHS, but LHS's VARREF 'scale'~upstream's expression, "not 0", on the DE25's own line
+AcornAtom.sv~PINCONNECTEMPTY~'(locked|sid_audio|LED2|avr_TxD|active)'~open outputs, as upstream
+rtl/SID/sid_6581.v~PINCONNECTEMPTY~'valid'~an open output, as upstream
+rtl/csw_in.sv~PINCONNECTEMPTY~'gz'~an open output, as upstream

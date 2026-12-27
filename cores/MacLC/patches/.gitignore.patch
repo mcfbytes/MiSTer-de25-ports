@@ -1,0 +1,15 @@
+diff --git a/.gitignore b/.gitignore
+index 3e76e158e19fbf8be06b13a0768f4de054ee7d16..d2cc79b19f775ae028b11a2379442878f1bc4bfd 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -72,3 +72,10 @@ CLAUDE.md
+ AGENTS.md
+ .claude/
+ .codex/
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

@@ -1,0 +1,27 @@
+diff --git a/rtl/zx8301.v b/rtl/zx8301.v
+index 599fd3b9e4a07902c6fdbd9082b1eec0da47121f..df6e0d14ab7830633eeaa20f51b9f94147d5567b 100644
+--- a/rtl/zx8301.v
++++ b/rtl/zx8301.v
+@@ -46,6 +46,11 @@ module zx8301
+ 	output reg HBlank,
+ 	output reg VBlank
+ );
++`ifdef MISTER_DE25
++// declared above their first use: Quartus Prime Pro makes an undriven net of a name it has not met
++reg flash_reg;
++reg [2:0] flash_col;
++`endif
+ 
+ /* ----------------------------------------------------------------- */
+ /* -------------------------- CPU register ------------------------- */
+@@ -191,8 +196,10 @@ wire [2:0] pixel_color_4bpp =
+ 	(pixel_code_4bpp == 6)?YELLOW:        // 6=yellow 
+ 	WHITE;                                // 7=white
+ 
++`ifndef MISTER_DE25
+ reg flash_reg;
+ reg [2:0] flash_col;
++`endif
+ always@(posedge clk) begin
+ 	ce_out <= 0;
+ 	if(ce) begin

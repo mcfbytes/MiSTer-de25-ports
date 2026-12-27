@@ -1,0 +1,16 @@
+diff --git a/rtl/keyboard.sv b/rtl/keyboard.sv
+index 623e4ccd9c9a75fcc036b86472cf942113137d12..b5f8417bbeb953fe5d3bc2173e9fc0e17dc0bd15 100644
+--- a/rtl/keyboard.sv
++++ b/rtl/keyboard.sv
+@@ -162,7 +162,11 @@ reg  right_ctrl = 0;
+ wire ctrl = mod[2] | right_ctrl;
+ 
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_reset;
++`else
+ 	reg old_reset = 0;
++`endif
+ 	old_reset <= reset;
+ 
+ 	if(~old_reset & reset)begin

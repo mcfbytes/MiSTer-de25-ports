@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/a78_elab.sh lets pass: file|verilator tag|text in the message|reason. An entry nothing matches fails.
+rtl/jt51/jt51_reg.v|UNDRIVEN|'csm_state'|upstream's unfinished CSM mode: the register is written nowhere and builds as 0 on both boards

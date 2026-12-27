@@ -1,0 +1,24 @@
+diff --git a/rtl/sound/jt12/jt12_top.v b/rtl/sound/jt12/jt12_top.v
+index 9ed7c16a6bc249a9680a8c0b1308cc122e74aa8b..b1feebef4eb86e74313a3fe6c9cf63035411ff33 100644
+--- a/rtl/sound/jt12/jt12_top.v
++++ b/rtl/sound/jt12/jt12_top.v
+@@ -127,6 +127,9 @@ wire    [ 2:0]  alg_I;
+ wire    [ 2:0]  pms_I;
+ wire    [ 1:0]  ams_IV;
+ // PCM
++`ifdef MISTER_DE25
++wire    [13:0]  op_result_hd;   // declared above its first use, which Quartus Prime Pro needs (16746)
++`endif
+ wire            pcm_en, pcm_wr;
+ wire    [ 8:0]  pcm;
+ // Test
+@@ -501,7 +504,9 @@ endgenerate
+ `endif
+ 
+ wire    [ 8:0]  op_result;
++`ifndef MISTER_DE25
+ wire    [13:0]  op_result_hd;
++`endif
+ `ifndef NOFM
+ 
+ jt12_pg #(.num_ch(num_ch)) u_pg(

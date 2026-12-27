@@ -1,0 +1,25 @@
+diff --git a/rtl/nuked-md/ym3438_io.v b/rtl/nuked-md/ym3438_io.v
+index 05c60c3c50c3f97614058363e4e5cb577516fd7d..9f4ba093a1f5389a9012e8692529911d960fa838 100644
+--- a/rtl/nuked-md/ym3438_io.v
++++ b/rtl/nuked-md/ym3438_io.v
+@@ -202,6 +202,10 @@ module ym3438_io
+ 	reg [7:0] data_o_r;
+ 	reg [25:0] status_time;
+ 	
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++	wire [7:0] debug_data;
++`endif
+ 	always @(posedge MCLK)
+ 	begin
+ 		if (read_status)
+@@ -220,7 +224,9 @@ module ym3438_io
+ 	
+ 	assign irq = ~(timer_a_status_sl_out | timer_b_status_sl_out);
+ 	
++`ifndef MISTER_DE25
+ 	wire [7:0] debug_data;
++`endif
+ 	wire [15:0] debug_data_w;
+ 	wire [6:0] debug_data1_1;
+ 	wire [6:0] debug_data1_2;

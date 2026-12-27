@@ -1,0 +1,147 @@
+diff --git a/rtl/iec_drive/c157x_logic.sv b/rtl/iec_drive/c157x_logic.sv
+index f8eec0e6bffbb373e7be68912b1940fefc75f358..504fe0d58c96362b84088fb4af2c0edbaecb9f11 100644
+--- a/rtl/iec_drive/c157x_logic.sv
++++ b/rtl/iec_drive/c157x_logic.sv
+@@ -66,6 +66,30 @@ module c157x_logic #(DRIVE)
+ 
+ // clock control
+ reg [2:0] accl;
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++wire [23:0] cpu_a;
++wire [7:0] cpu_do;
++wire cpu_rw;
++wire extram_cs;
++wire [7:0] extram_do;
++wire [7:0] ram_do;
++wire [7:0] via1_do;
++wire via1_irq;
++wire accl_ctl;
++wire [7:0] via2_do;
++wire via2_irq;
++wire [7:0] cia_do;
++wire cia_irq_n;
++wire [7:0] cia_pa_o, cia_pa_oe, cia_pb_o, cia_pb_oe;
++wire cia_pc_n;
++wire cia_sp_out;
++wire [7:0] gcr_do;
++wire sync_n, byte_n, dgcr_we;
++wire gcr_ht, gcr_hinit;
++wire [7:0] wd_do;
++wire mfm_ht, mfm_hinit;
++`endif
+ always @(posedge clk)
+ begin
+ 	if (~|drv_mode)
+@@ -103,9 +127,11 @@ wire  [7:0] cpu_di =
+ 	 rom_cs    ? rom_data :
+ 	 8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire [23:0] cpu_a;
+ wire  [7:0] cpu_do;
+ wire        cpu_rw;
++`endif
+ wire        cpu_irq_n = ~(via1_irq | via2_irq) & cia_irq_n;
+ 
+ T65 cpu
+@@ -140,9 +166,15 @@ T65 cpu
+ // optional 8k RAM at $8000-$9FFF for custom roms
+ 
+ // Forcing the cable on must not replace drive ROM at $8000-$9FFF.
++`ifdef MISTER_DE25
++assign extram_cs = extram_en && (cpu_a[15:13] == 'b100);
++`else
+ wire extram_cs = extram_en && (cpu_a[15:13] == 'b100);
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [7:0] extram_do;
++`endif
+ iecdrv_mem #(8,13) extram
+ (
+ 	.clock_a(clk),
+@@ -160,7 +192,9 @@ iecdrv_mem #(8,13) extram
+ 
+ // system 2k RAM at $0000-$07FF
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_do;
++`endif
+ iecdrv_mem #(8,11) ram
+ (
+ 	.clock_a(clk),
+@@ -193,8 +227,10 @@ iecdrv_mem #(8,11) ram
+ 
+ // VIA1 1571-U9 (6522) signals
+ 
++`ifndef MISTER_DE25
+ wire [7:0] via1_do;
+ wire       via1_irq;
++`endif
+ wire [7:0] via1_pa_o;
+ wire [7:0] via1_pa_oe;
+ wire       via1_ca2_o;
+@@ -208,7 +244,11 @@ wire       via1_cb2_oe;
+ 
+ wire       fser_dir     = (via1_pa_o[1] | ~via1_pa_oe[1]) & |drv_mode;
+ assign     side         = (via1_pa_o[2] | ~via1_pa_oe[2]) &  drv_mode[1];
++`ifdef MISTER_DE25
++assign accl_ctl = (via1_pa_o[5] | ~via1_pa_oe[5]) & |drv_mode;
++`else
+ wire       accl_ctl     = (via1_pa_o[5] | ~via1_pa_oe[5]) & |drv_mode;
++`endif
+ 
+ assign     iec_data_out = ~(via1_pb_o[1] | ~via1_pb_oe[1]) & ~((via1_pb_o[4] | ~via1_pb_oe[4]) ^ ~iec_atn_in) & (~fser_dir | cia_sp_out);
+ assign     iec_clk_out  = ~(via1_pb_o[3] | ~via1_pb_oe[3]);
+@@ -257,8 +297,10 @@ iecdrv_via6522 via1
+ 
+ // VIA2 1571-U4 (6522) signals
+ 
++`ifndef MISTER_DE25
+ wire [7:0] via2_do;
+ wire       via2_irq;
++`endif
+ wire [7:0] via2_pa_o;
+ wire [7:0] via2_pa_oe;
+ wire       via2_ca2_o;
+@@ -321,12 +363,16 @@ iecdrv_via6522 via2
+ 
+ // CIA 1571-U20 (6526/5710) signals
+ 
++`ifndef MISTER_DE25
+ wire [7:0] cia_do;
+ wire       cia_irq_n;
+ wire [7:0] cia_pa_o, cia_pa_oe, cia_pb_o, cia_pb_oe;
+ wire       cia_pc_n;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire       cia_sp_out;
++`endif
+ wire       cia_cnt_out;
+ 
+ assign     iec_fclk_out = ~fser_dir | cia_cnt_out;
+@@ -375,9 +421,11 @@ assign     hinit = gcr_hinit | (mfm_hinit & |drv_mode);
+ 
+ // 64H156 1571-U6 signals
+ 
++`ifndef MISTER_DE25
+ wire [7:0] gcr_do;
+ wire       sync_n, byte_n, dgcr_we;
+ wire       gcr_ht, gcr_hinit;
++`endif
+ 
+ c157x_h156 c157x_h156
+ (
+@@ -405,8 +453,10 @@ c157x_h156 c157x_h156
+ 
+ // FDC 1571-U11 (WD1770) signals
+ 
++`ifndef MISTER_DE25
+ wire [7:0] wd_do;
+ wire       mfm_ht, mfm_hinit;
++`endif
+ wire       mfm_wgate;
+ 
+ assign     wgate = mfm_wgate & |drv_mode;

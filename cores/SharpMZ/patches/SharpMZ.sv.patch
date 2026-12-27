@@ -1,0 +1,87 @@
+diff --git a/SharpMZ.sv b/SharpMZ.sv
+index eeb3cbb174fe11337b905847f4b4172e3fa83c66..6fc7c7512efd59d76c689efc2c41fb690cf77551 100644
+--- a/SharpMZ.sv
++++ b/SharpMZ.sv
+@@ -32,6 +32,12 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++`ifndef MISTER_DE25_UART
++// No serial path from a core to the HPS yet: "Printer: None", no Printer page, no UART in CONF_STR (de25/NOTES.md, "The printer")
++`define SHARPMZ_NO_UART
++`endif
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -39,7 +45,13 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++assign SDRAM_DQ = 'Z;                             // no command, clock off
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ `ifdef MISTER_DUAL_SDRAM
+ assign {SDRAM2_DQ, SDRAM2_A, SDRAM2_BA, SDRAM2_CLK, SDRAM2_nWE, SDRAM2_nCAS, SDRAM2_nRAS, SDRAM2_nCS} = 'Z;
+@@ -77,7 +89,15 @@ assign BUTTONS = 0;
+ 
+ localparam CONF_STR =
+ {
++`ifdef MISTER_DE25
++`ifdef SHARPMZ_NO_UART
++	"SharpMZ;", `SYS_LW_CAPS ";",
++`else
++	"SharpMZ;", `SYS_LW_CAPS "UART9600:19200:38400:4800:2400:1200;",
++`endif
++`else
+ 	"SharpMZ;UART9600:19200:38400:4800:2400:1200;",
++`endif
+ 	// Tape and disk entries stay on the top level: MGL files can only load F/S entries that are
+ 	// not on a sub-page.
+ 	"F2,MZF,Load Direct to RAM;",
+@@ -125,12 +145,14 @@ localparam CONF_STR =
+ 	"P3O[43],MZ-800 Border,Off,On;",
+ 	"P3O[46:44],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"P3O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
++`ifndef SHARPMZ_NO_UART
+ 	"P6,Printer;",
+ 	"P6O[47],Printer,None,UART (mister_printerd);",
+ 	"P6O[50],Printer Charset,Sharp,ASCII;",
+ 	"P6-;",
+ 	"P6-,Set UART connection to Printer;",
+ 	"P6-,in the MiSTer UART menu;",
++`endif
+ 	"-;",
+ 	"T[0],Reset;",
+ 	"R[0],Reset and close OSD;",
+@@ -250,7 +272,12 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(4)) hps_io
+ // Everything between hps_io and video_mixer (configuration from the OSD bits, downloads, resets, tape, disks,
+ // printer, border, tape messages) is rtl/sharpmz_top.sv, which the Verilator simulation uses as well.
+ 
++`ifdef MISTER_DE25
++wire reset;                                       // at once, and released in step with clk_sys
++de25_rst_sync rst_sync(.clk(clk_sys), .src(RESET | ~pll_locked), .q(reset));
++`else
+ wire reset = RESET | ~pll_locked;
++`endif
+ wire       ce_pix_emu;
+ wire [7:0] R_osd, G_osd, B_osd;
+ wire       hsync_emu, vsync_emu, hblank_brd, vblank_brd;
+@@ -261,7 +288,11 @@ sharpmz_top sharpmz_top
+ 	.clk_sys(clk_sys),
+ 	.reset(reset),
+ 
++`ifdef SHARPMZ_NO_UART
++	.status({status[127:48], 1'b0, status[46:0]}),   // a saved setting could still ask for the printer
++`else
+ 	.status(status),
++`endif
+ 	.buttons(buttons),
+ 	.ps2_key(ps2_key),
+ 	.joy0(joystick_0[5:0]),

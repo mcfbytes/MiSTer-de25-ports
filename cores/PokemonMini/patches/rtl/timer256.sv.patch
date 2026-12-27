@@ -1,0 +1,22 @@
+diff --git a/rtl/timer256.sv b/rtl/timer256.sv
+index 22c15a4dbde10aa86a516f51d25b88297f47aeae..93cd31b0eeb5bfd14f70922ae8e7df79e72daf6b 100644
+--- a/rtl/timer256.sv
++++ b/rtl/timer256.sv
+@@ -72,9 +72,17 @@ end
+ // This means we have to divide the clock by 128, or we need to provide the
+ // correct frequency. We need to divide the clock anyway for timer.sv so
+ // perhaps we can take the 256Hz frequency as output from there.
++`ifdef MISTER_DE25
++// clk_rt_ce is one clk wide here; an interrupt waits for clk_ce, on which irq.sv takes it.
++always_ff @ (posedge clk)
++begin
++    if(clk_ce || reset)
++        irqs <= 4'd0;
++`else
+ always_ff @ (posedge clk_rt)
+ begin
+     irqs <= 4'd0;
++`endif
+ 
+     if(reset || reg_reset)
+     begin

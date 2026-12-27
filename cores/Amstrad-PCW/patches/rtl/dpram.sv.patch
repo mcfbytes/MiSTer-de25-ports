@@ -1,0 +1,41 @@
+diff --git a/rtl/dpram.sv b/rtl/dpram.sv
+index e64e02ccd305574754fc365d4d022111d10bc110..1924385c6e09d2292d31b827147db1812b840d3f 100644
+--- a/rtl/dpram.sv
++++ b/rtl/dpram.sv
+@@ -38,6 +38,30 @@ module dpram #(
+     output  logic   [DATA-1:0]  b_dout
+ );
+ 
++`ifdef MISTER_DE25
++// The framework's M20K form (de25/rtl/ram_a5.sv), on one clock. Where port A reads the byte that port B writes, its answer is
++// undefined; `held` gives the old byte, as upstream's text does. It needs a_addr to stand still for 2 clocks (de25/NOTES.md, "Block RAM").
++wire [DATA-1:0] qa;
++reg  [DATA-1:0] held, din_d;
++reg             hit_d = 1'b0;
++wire            hit = b_wr & (a_addr == b_addr);
++// Always 0. Without it a port that never writes is built as a second copy of the RAM.
++(* preserve *) reg never = 1'b0;
++always @(posedge a_clk) never <= 1'b0;
++
++a5_tdp #(.ABITS(ADDR), .BYTES(1), .BSIZE(DATA)) ram (
++	.clock(a_clk),
++	.address_a(a_addr), .data_a(a_din), .wren_a(a_wr | never), .byteena_a(1'b1), .q_a(qa),
++	.address_b(b_addr), .data_b(b_din), .wren_b(b_wr), .byteena_b(1'b1), .q_b(b_dout)
++);
++
++assign a_dout = hit_d ? held : qa;
++always @(posedge a_clk) begin
++	hit_d <= hit;
++	din_d <= b_din;
++	if(hit) held <= hit_d ? din_d : a_dout;   // what the byte was before this write
++end
++`else
+ // Shared memory
+ logic [DATA-1:0] mem [(2**ADDR)-1:0];
+ 
+@@ -63,4 +87,5 @@ always @(posedge b_clk) begin
+     end
+ end
+ 
++`endif
+ endmodule

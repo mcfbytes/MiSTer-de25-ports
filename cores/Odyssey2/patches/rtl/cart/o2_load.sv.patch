@@ -1,0 +1,25 @@
+diff --git a/rtl/cart/o2_load.sv b/rtl/cart/o2_load.sv
+index cb2729cbc8fc0d7c03dde849443f36d463832bc0..eaa486b84575b43a094445c505534bb5c4de47ab 100644
+--- a/rtl/cart/o2_load.sv
++++ b/rtl/cart/o2_load.sv
+@@ -58,6 +58,9 @@ module o2_load
+ 	output logic [2:0]    model_o,        // table model (o2_model_e), MT_FALLBACK if none
+ 	output logic [1:0]    voice_o,        // table Voice need, MT_VOICE_NONE if none
+ 	output logic          busy_o,
++`ifdef MISTER_DE25
++	output logic          wait_o,         // the socket is being rewritten: the next file must wait
++`endif
+ 	output logic          cold_start_o
+ );
+ 	`include "cart_table.svh"
+@@ -160,6 +163,10 @@ module o2_load
+ 	assign src3k = {1'b0, page, 12'd0} - {3'd0, page, 10'd0} + {3'd0, off} - 15'd1024;
+ 
+ 	assign busy_o       = (state != S_IDLE);
++`ifdef MISTER_DE25
++	// From the end of a cartridge file to S_IDLE, never while bytes arrive: S_IDLE is where the next file is seen
++	assign wait_o       = (state != S_IDLE) && (state != S_CART) && (state != S_FONT);
++`endif
+ 	assign type_o       = type_q;
+ 	assign rom_aw_o     = aw_q;
+ 	assign b_gnd_o      = b_gnd_q;

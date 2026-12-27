@@ -1,0 +1,25 @@
+diff --git a/rtl/msx/devices/ppi.sv b/rtl/msx/devices/ppi.sv
+index ebdc4a79df7ea2ea8fe9a369b274fd9153b44607..741b6ea062a50004082f994ccb809afa29486961 100644
+--- a/rtl/msx/devices/ppi.sv
++++ b/rtl/msx/devices/ppi.sv
+@@ -45,6 +45,10 @@ module dev_ppi (
+     assign caps_led      = io_device[0].enable && ~ppi_out_c[6];
+     assign slot_config   = ppi_out_a;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro)
++    wire [7:0] d_from_kb;
++`endif
+     jt8255 PPI
+     (
+         .rst(cpu_bus.reset),
+@@ -68,7 +72,9 @@ module dev_ppi (
+     //  -----------------------------------------------------------------------------
+     //  -- Keyboard decoder
+     //  -----------------------------------------------------------------------------
++`ifndef MISTER_DE25
+     wire [7:0] d_from_kb;
++`endif
+     keyboard msx_key
+     (
+         .reset(cpu_bus.reset),

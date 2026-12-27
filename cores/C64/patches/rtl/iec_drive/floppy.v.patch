@@ -1,0 +1,95 @@
+diff --git a/rtl/iec_drive/floppy.v b/rtl/iec_drive/floppy.v
+index 26ee342d605a8bbdbaf5a333980ad5cb81d460fa..f2454007f45fc2919001d5a83e183a70a42359f8 100644
+--- a/rtl/iec_drive/floppy.v
++++ b/rtl/iec_drive/floppy.v
+@@ -48,6 +48,18 @@ module floppy (
+ // Default: 8 MHz
+ parameter CLK_EN = 8000;
+ 
++`ifdef MISTER_DE25
++// declared before their first use (Quartus Prime Pro)
++reg [6:0] current_track /* verilator public */ = 7'd0;
++localparam SECTOR_STATE_HDR = 2'd1;
++localparam SECTOR_STATE_DATA = 2'd2;
++reg [1:0] sec_state;
++reg [4:0] current_sector = 4'd1;
++reg index_pulse_start;
++reg byte_clk_en;
++reg [31:0] rate /* verilator public */ = 0;
++reg data_clk_en;
++`endif
+ assign sector_hdr = (sec_state == SECTOR_STATE_HDR);
+ assign sector_data = (sec_state == SECTOR_STATE_DATA);
+ 
+@@ -102,7 +114,9 @@ end
+ localparam STEP_BUSY_CLKS = CLK_EN*STEPBUSY;  // steprate is in ms
+ 
+ assign track = current_track;
++`ifndef MISTER_DE25
+ reg [6:0] current_track /* verilator public */ = 7'd0;
++`endif
+ 
+ reg step_inD;
+ reg step_outD;
+@@ -140,15 +154,21 @@ end
+ assign sector = current_sector;
+ 
+ localparam SECTOR_STATE_GAP  = 2'd0;
++`ifndef MISTER_DE25
+ localparam SECTOR_STATE_HDR  = 2'd1;
+ localparam SECTOR_STATE_DATA = 2'd2;
++`endif
+ 
+ // we simulate an interleave of 1
+ reg [4:0] start_sector = 4'd1;
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sec_state;
++`endif
+ reg [9:0] sec_byte_cnt;  // counting bytes within sectors
++`ifndef MISTER_DE25
+ reg [4:0] current_sector = 4'd1;
++`endif
+   
+ always @(posedge clk) begin
+ 	if (byte_clk_en) begin
+@@ -195,7 +215,9 @@ end
+ // An ed floppy at 300rpm with 1MBit/s has max 31.250 bytes/track
+ // thus we need to support up to 31250 events
+ reg [14:0] byte_cnt;
++`ifndef MISTER_DE25
+ reg 	   index_pulse_start;
++`endif
+ always @(posedge clk) begin
+ 	if (byte_clk_en) begin
+ 		index_pulse_start <= 1'b0;
+@@ -211,7 +233,9 @@ end
+ // Make byte clock from bit clock.
+ // When a DD disk spins at 300RPM every 32us a byte passes the disk head
+ assign dclk_en = byte_clk_en;
++`ifndef MISTER_DE25
+ reg byte_clk_en;
++`endif
+ reg [2:0] clk_cnt2;
+ always @(posedge clk) begin
+ 	byte_clk_en <= 0;
+@@ -235,7 +259,9 @@ reg [31:0] spin_up_counter;
+ wire motor_on_sel = motor_on && select;
+    
+ // data rate determines rotation speed
++`ifndef MISTER_DE25
+ reg [31:0] rate /* verilator public */ = 0;
++`endif
+ reg motor_onD;
+ 
+ always @(posedge clk) begin
+@@ -269,7 +295,9 @@ end
+ // speed and reaches the full rate when the disk rotates at 300RPM. No
+ // valid data can be read until the disk has reached it's full speed.
+ reg data_clk;
++`ifndef MISTER_DE25
+ reg data_clk_en;
++`endif
+ reg [31:0] clk_cnt;
+ always @(posedge clk) begin
+ 	data_clk_en <= 0;

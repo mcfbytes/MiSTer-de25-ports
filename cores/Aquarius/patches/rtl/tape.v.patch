@@ -1,0 +1,19 @@
+diff --git a/rtl/tape.v b/rtl/tape.v
+index 419b02607a0235bb99339ce7202c631c8fd32cee..5c9cfaad0a8f2e9f529da37e83364a3a52c3d3a5 100644
+--- a/rtl/tape.v
++++ b/rtl/tape.v
+@@ -15,8 +15,14 @@ module tape
+ 	output reg        out
+ );
+ 
++`ifdef MISTER_DE25
++// at module scope: inside the block, Quartus Prime Pro applies the initial value on every clock (16754)
++reg [2:0] state = 0;
++`endif
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg  [2:0] state = 0;
++`endif
+ 	reg [10:0] byte_reg;
+ 	reg  [3:0] bit_cnt;
+ 	reg  [3:0] tape_state;

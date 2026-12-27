@@ -1,0 +1,70 @@
+# file|tag|text in the message, * for anything|reason. A line nothing matches fails (tb/de25/pc88_elab.py).
+sys/hps_io.sv|slang|identifier 'AW' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'DW' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'VD' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'byte_cnt' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'fp_dout' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'gamma_en' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_ccnt' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_de_h' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_de_v' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_fclks' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_hcnt' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_htime' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_int' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_pix' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_pixrep' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_vcnt' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_vtime' used before its declaration|framework text; the released cores build with it
+sys/hps_io.sv|slang|identifier 'vid_vtime_hdmi' used before its declaration|framework text; the released cores build with it
+sys/gamma_corr.sv|slang|identifier 'gamma' used before its declaration|framework text; the released cores build with it
+sys/gamma_corr.sv|slang|identifier 'gamma_index' used before its declaration|framework text; the released cores build with it
+emu|yosys|conflicting drivers for a5_tdp$*.\i [|the loop variable of two always blocks of ram_a5.sv, set before each use: no hardware
+PC8801SR.sv|PINMISSING|'joystick_0_rumble'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_1_rumble'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_2_rumble'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_3_rumble'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_4_rumble'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_5_rumble'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_0_ffb'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_1_ffb'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_2_ffb'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_3_ffb'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_4_ffb'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'joystick_5_ffb'|hps_io input this core does not use, open upstream too: reads 0
+PC8801SR.sv|PINMISSING|'ps2_kbd_led_status'|the same
+PC8801SR.sv|PINMISSING|'ps2_kbd_led_use'|the same
+PC8801SR.sv|PINMISSING|'ps2_mouse_clk_in'|the same
+PC8801SR.sv|PINMISSING|'ps2_mouse_data_in'|the same
+PC8801SR.sv|PINMISSING|'video_rotated'|the same
+PC8801SR.sv|PINMISSING|'new_vmode'|the same
+PC8801SR.sv|PINMISSING|'status_in'|the same
+PC8801SR.sv|PINMISSING|'status_set'|the same
+PC8801SR.sv|PINMISSING|'ioctl_upload_req'|the same
+PC8801SR.sv|PINMISSING|'ioctl_upload_index'|the same
+PC8801SR.sv|PINMISSING|'ioctl_din'|the same
+PC8801SR.sv|PINMISSING|'save_idle'|optional since dddef12; open reads 0, "unknown", and the host looks for a changed save by itself
+PC8801SR.sv|PINMISSING|'EXT_BUS'|the same
+PC8801SR.sv|PINMISSING|'sd_blk_cnt'|the same: 0 is one block a request, which the disk and tape logic expects
+PC8801SR.sv|PINMISSING|'HBlank'|gamma_fast: open upstream, as their outputs are: this core has only a display enable
+PC8801SR.sv|PINMISSING|'VBlank'|gamma_fast: open upstream, as their outputs are: this core has only a display enable
+PC8801SR.sv|PINCONNECTEMPTY|'eof'|an output of cmt_t88 and its like; other tape modules have an input of that name
+PC8801SR.sv|WIDTHTRUNC|Output port connection 'status'|bits 127 to 64: no option of the menu is above bit 63
+PC8801SR.sv|WIDTHTRUNC|Output port connection 'sd_buff_addr'|bits above 8: a block is 512 bytes
+PC8801SR.sv|WIDTHTRUNC|Output port connection 'ioctl_addr'|bits above 24: the largest file is 512 KB
+PC8801SR.sv|WIDTHTRUNC|Output port connection 'ps2_key'|the net is wider than the port; pc88_src.py and yosys find no use of the rest
+PC8801SR.sv|WIDTHTRUNC|Output port connection 'joystick_0'|bits above 15 are buttons this core has not
+PC8801SR.sv|WIDTHTRUNC|Output port connection 'joystick_1'|the same
+rtl/sound/jt12/hdl/jt03.v|PINCONNECTEMPTY|'adpcmA_l'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt03.v|PINCONNECTEMPTY|'adpcmA_r'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt03.v|PINCONNECTEMPTY|'adpcmB_l'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt03.v|PINCONNECTEMPTY|'adpcmB_r'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt08.v|PINCONNECTEMPTY|'adpcmA_l'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt08.v|PINCONNECTEMPTY|'adpcmA_r'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt08.v|PINCONNECTEMPTY|'adpcmB_l'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt08.v|PINCONNECTEMPTY|'adpcmB_r'|an output of jt12_top; jt10_acc has an input of that name
+rtl/sound/jt12/hdl/jt12_mmr.v|WIDTHTRUNC|'BUSY_START'|a constant, 32 - busy_len, below 32
+rtl/sound/jt12/hdl/jt12_reg_ch.v|WIDTHTRUNC|Operator ASSIGN expects 2 bits|three channels (jt03): the arm for six is not taken
+rtl/sound/jt12/hdl/jt12_reg_ch.v|WIDTHTRUNC|'chtr' expects 2 bits|three channels (jt03): the channel is 0 to 2
+rtl/sound/jt12/hdl/jt12_reg_ch.v|SELRANGE|2:2 outside 1:0|the arm for six channels, not taken with three
+rtl/sound/jt12/hdl/adpcm/jt08_adpcmb_mem.v|WIDTHTRUNC|REPLICATE generates 7 bits|a constant that starts a shift counter; the cut ones are above the register, as upstream

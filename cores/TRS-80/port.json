@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/TRS-80_MiSTer",
+  "commit": "bec5f720fabb0c930d8173a27779f4582c649b4e"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "038a81b60c2d5bde40a13c674c87c59006f5d0d1"
+}

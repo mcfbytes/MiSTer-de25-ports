@@ -1,0 +1,107 @@
+diff --git a/rtl/sid/sid_tables.sv b/rtl/sid/sid_tables.sv
+index 7ed8710df3129a5157f76c781102db676b8831c0..949fe647390663ce23c6bcf0d06f11f88d2703d2 100644
+--- a/rtl/sid/sid_tables.sv
++++ b/rtl/sid/sid_tables.sv
+@@ -25,6 +25,7 @@ module sid_tables
+ 	input             ld_wr
+ );
+ 
++`ifndef MISTER_DE25
+ // P + T
+ always @(posedge clock) begin
+ 	p_t_out <= mode ? wave8580_p_t[acc_t[10:0]] : wave6581_p_t[acc_t[10:0]];
+@@ -34,6 +35,7 @@ end
+ always @(posedge clock) begin
+ 	ps__out <= mode ? wave8580_ps_[acc_t] : wave6581_ps_[acc_t[10:0]];
+ end
++`endif
+ 
+ // S + T
+ always @(posedge clock) begin
+@@ -746,6 +748,7 @@ wire [7:0] wave8580_ps_[0:4095] =
+ 
+ 
+ reg [15:0] f0;
++`ifndef MISTER_DE25
+ generate
+ 	if(MULTI_FILTERS) begin
+ 		always @(posedge ld_clk) if(ld_wr) f6581_curve[1024+ld_addr] <= ld_data;
+@@ -756,6 +759,7 @@ generate
+ 		always @(posedge clock) f0 <= f6581_curve[Fc[10:1]];
+ 	end
+ endgenerate
++`endif
+ 
+ wire [10:0] fc_6581;
+ sid_dac #(.BITS(11)) fc_dac
+@@ -764,17 +768,29 @@ sid_dac #(.BITS(11)) fc_dac
+   .vout (fc_6581)
+ );
+ 
++`ifdef MISTER_DE25
++function [9:0] tanh_x_mirror(input signed [10:0] x);
++`else
+ function [9:0] tanh_x_mirror(wire signed [10:0] x);
++`endif
+     tanh_x_mirror = 10'(x < 0 ? -x : x);
+ endfunction
+ 
++`ifdef MISTER_DE25
++function signed [10:0] tanh_x_clamp(input signed [12:0] x);
++`else
+ function signed [10:0] tanh_x_clamp(wire signed [12:0] x);
++`endif
+     tanh_x_clamp = (x < -1023) ? -11'sd1023 :
+                    (x >  1023) ?  11'sd1023 :
+                    11'(x);
+ endfunction
+ 
++`ifdef MISTER_DE25
++function signed [15:0] tanh_y_mirror(input x_neg, input signed [15:0] y);
++`else
+ function signed [15:0] tanh_y_mirror(wire x_neg, wire signed [15:0] y);
++`endif
+     tanh_y_mirror = x_neg ? -y : y;
+ endfunction
+ 
+@@ -782,7 +798,9 @@ wire signed [15:0] f6581_adj_y0 = 16'(9883+250);
+ wire [10:0] fc_x = tanh_x_clamp(13'(fc_6581) - Fc_offset);
+ 
+ reg [15:0] f0_adj;
++`ifndef MISTER_DE25
+ always @(posedge clock) f0_adj <= {fc_x[10], f6581_adj[tanh_x_mirror(fc_x)]};
++`endif
+ 
+ assign F0 = mode ? ({ 3'b000, Fc, 2'b00 } + Fc) : Fc_offset ? (f6581_adj_y0 + tanh_y_mirror(f0_adj[15], f0_adj[14:0])) : {1'b0, f0[15:1]};
+ 
+@@ -1446,4 +1464,30 @@ wire [14:0] f6581_adj[1024] =
+     9823,   9824,   9824,   9824,   9825,   9825,   9825,   9826
+ };
+ 
++`ifdef MISTER_DE25
++// the readers of the tables above, moved below their declarations (Quartus Prime Pro)
++// P + T
++always @(posedge clock) begin
++	p_t_out <= mode ? wave8580_p_t[acc_t[10:0]] : wave6581_p_t[acc_t[10:0]];
++end
++
++// P + S
++always @(posedge clock) begin
++	ps__out <= mode ? wave8580_ps_[acc_t] : wave6581_ps_[acc_t[10:0]];
++end
++
++generate
++	if(MULTI_FILTERS) begin
++		always @(posedge ld_clk) if(ld_wr) f6581_curve[1024+ld_addr] <= ld_data;
++		always @(posedge clock) f0 <= f6581_curve[{cfg, Fc[10:1]}];
++	end
++	else begin
++		always @(posedge ld_clk) if(ld_wr) f6581_curve[ld_addr[9:0]] <= ld_data;
++		always @(posedge clock) f0 <= f6581_curve[Fc[10:1]];
++	end
++endgenerate
++
++always @(posedge clock) f0_adj <= {fc_x[10], f6581_adj[tanh_x_mirror(fc_x)]};
++`endif
++
+ endmodule

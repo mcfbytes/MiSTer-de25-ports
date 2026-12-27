@@ -1,0 +1,14 @@
+diff --git a/rtl/msx/msx_slots/mappers/turbor_fdc.sv b/rtl/msx/msx_slots/mappers/turbor_fdc.sv
+index c42638ed547a9e630b8fcd79601d6437c9836d3f..26abe50e8c6d88ea99c263e236f76c1a0615e666 100644
+--- a/rtl/msx/msx_slots/mappers/turbor_fdc.sv
++++ b/rtl/msx/msx_slots/mappers/turbor_fdc.sv
+@@ -20,6 +20,9 @@
+ // 16 KB banks in 4000-7FFF, the bank written at 7FF0 exactly and masked by the ROM size;
+ // no ROM in 8000-BFFF (the controller registers there come from dev_TC8566AF, which also
+ // reads the bank back). Behaviour as openMSX src/fdc/TurboRFDC.cc (writeMem, peekMem).
++`ifdef MISTER_DE25
++import MSX_UNIT::*;
++`endif
+ module mapper_turbor_fdc (
+     cpu_bus_if.device_mp    cpu_bus,
+     output MSX::mapper_out_t out,           // Mapper output, merged in mappers.sv

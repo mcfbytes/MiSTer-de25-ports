@@ -1,0 +1,52 @@
+diff --git a/hps_ext.v b/hps_ext.v
+index 19306e182003f379ddb6fe17927f7463e2f76f3c..0fe94a296b726c25606791f08800f21bd9093563 100644
+--- a/hps_ext.v
++++ b/hps_ext.v
+@@ -37,23 +37,47 @@ module hps_ext
+ 	output      [3:0] dio_status_idx
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg [15:0] io_dout;
++`endif
+ assign EXT_BUS[15:0] = io_dout;
+ wire [15:0] io_din = EXT_BUS[31:16];
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++reg        dout_en = 0;
++`endif
+ assign EXT_BUS[32] = dout_en;
+ wire io_strobe = EXT_BUS[33];
+ wire io_enable = EXT_BUS[34];
+ 
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++localparam ST_WRITE_MEMORY = 8;
++`endif
+ localparam EXT_CMD_MIN     = ST_WRITE_MEMORY;
++`ifdef MISTER_DE25
++// declared before the first use, as Quartus Prime Pro requires
++localparam ST_GET_DMASTATE = 12;
++`endif
+ localparam EXT_CMD_MAX     = ST_GET_DMASTATE;
+ 
++`ifndef MISTER_DE25
+ localparam ST_WRITE_MEMORY = 8;
++`endif
+ localparam ST_READ_MEMORY  = 9;
+ localparam ST_ACK_DMA      = 10;
+ localparam ST_NAK_DMA      = 11;
++`ifndef MISTER_DE25
+ localparam ST_GET_DMASTATE = 12;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [15:0] io_dout;
++`endif
++`ifndef MISTER_DE25
+ reg        dout_en = 0;
++`endif
+ reg  [9:0] byte_cnt;
+ 
+ assign dio_status_idx = byte_cnt[3:0] - 1'd1;

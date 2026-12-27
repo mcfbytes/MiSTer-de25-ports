@@ -1,0 +1,21 @@
+diff --git a/rtl/boot_loader.sv b/rtl/boot_loader.sv
+index b65f4997e93cfa860c5e008d5e146bd295050e23..3252587c33cc1afbc4551da860aedc16518d12a9 100644
+--- a/rtl/boot_loader.sv
++++ b/rtl/boot_loader.sv
+@@ -44,10 +44,16 @@ localparam LENGTH = 275;
+ localparam MODEL_8512 = 0;
+ localparam MODEL_9512 = 1;
+ 
++`ifdef MISTER_DE25
++logic [7:0] mem_8 [0:274];
++logic [7:0] mem_9 [0:274];
++`endif
+ assign data = model ? mem_9[address] : mem_8[address];
+ 
++`ifndef MISTER_DE25
+ logic [7:0] mem_8 [0:274];
+ logic [7:0] mem_9 [0:274];
++`endif
+ // Setup bootroom code to be transferred into address 0 at start.  Length 275 bytes
+ initial begin
+     mem_8 = '{default:'0};

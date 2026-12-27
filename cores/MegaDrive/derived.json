@@ -1,0 +1,9 @@
+{
+ "de25/rtl/mboot.hex": {
+  "from": "rtl/mboot.mif",
+  "form": "rows",
+  "row": 16,
+  "bits": 8,
+  "size": 16384
+ }
+}

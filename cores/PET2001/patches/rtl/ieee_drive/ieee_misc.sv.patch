@@ -1,0 +1,42 @@
+diff --git a/rtl/ieee_drive/ieee_misc.sv b/rtl/ieee_drive/ieee_misc.sv
+index f3dcc7006db3982327303f1280a8e2ebc1bc5a7f..dfac269944efad5d03903451d7ebfcd27f095c2b 100644
+--- a/rtl/ieee_drive/ieee_misc.sv
++++ b/rtl/ieee_drive/ieee_misc.sv
+@@ -13,6 +13,9 @@
+  * along with this program. If not, see <https://www.gnu.org/licenses/>.
+  */
+ 
++`ifdef MISTER_DE25
++import pet_types_pkg::*;
++`endif
+ module ieeedrv_sync #(parameter WIDTH = 1)
+ (
+ 	input                  clk,
+@@ -45,6 +48,7 @@ end
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25   // de25/rtl/pet_drive_ram_a5.sv has these two
+ module ieeedrv_rom #(
+ 	parameter DATAWIDTH,
+ 	parameter ADDRWIDTH,
+@@ -178,6 +182,7 @@ defparam
+ 
+ endmodule
+ 
++`endif
+ module ieee_rommux #(
+ 	parameter NDR = 4,
+ 	parameter ADDRWIDTH = 14
+@@ -186,7 +191,11 @@ module ieee_rommux #(
+ 	input                  ph2,
+ 	input  [ADDRWIDTH-1:0] drv_addr[NDR],
+ 	output           [1:0] drv_select,
++`ifdef MISTER_DE25
++	output reg [ADDRWIDTH-1:0] rom_addr,
++`else
+ 	output [ADDRWIDTH-1:0] rom_addr,
++`endif
+ 	
+ 	input            [7:0] rom_q,
+ 	output reg       [7:0] drv_data[NDR]

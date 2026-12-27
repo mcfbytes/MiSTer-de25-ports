@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/PET2001_MiSTer",
+  "commit": "cc95c2975649c2b878c5d46e50c48d01dc7a97f7"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "34ec669a9a56c21b85ce0b3254e4c04c8182f07b"
+}

@@ -1,0 +1,18 @@
+diff --git a/rtl/front_display/u3090mg_display.sv b/rtl/front_display/u3090mg_display.sv
+index 423427ced72e0e5555efcc500ca3d98a98eaeb06..2deb2d6ccf3eb05434f514bc7be174e5f6f27421 100644
+--- a/rtl/front_display/u3090mg_display.sv
++++ b/rtl/front_display/u3090mg_display.sv
+@@ -25,8 +25,13 @@ module u3090mg_display (
+     bit [23:0] palette[0:15];
+ 
+     initial begin
++`ifdef MISTER_DE25
++        $readmemh("rtl/front_display/display_pixels.mem", graphics);  // from the project directory
++        $readmemh("rtl/front_display/display_palette.mem", palette);
++`else
+         $readmemh("../rtl/front_display/display_pixels.mem", graphics);
+         $readmemh("../rtl/front_display/display_palette.mem", palette);
++`endif
+     end
+ 
+     wire [9:0] active_line = mcd212_scan_pos.active_line;

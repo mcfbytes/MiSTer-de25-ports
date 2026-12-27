@@ -1,0 +1,22 @@
+diff --git a/rtl/ps2mouse.v b/rtl/ps2mouse.v
+index f9964ed45b9d96ac7376486c0719e766bb1ef732..6c717fda8c83968cdfac99c4f47304c9a1cdf4b6 100644
+--- a/rtl/ps2mouse.v
++++ b/rtl/ps2mouse.v
+@@ -14,10 +14,17 @@ module ps2mouse
+ wire [11:0] mdx = {{4{ps2_mouse[4]}},ps2_mouse[15:8]};
+ wire [11:0] mdy = {{4{ps2_mouse[5]}},ps2_mouse[23:16]};
+ 
++`ifdef MISTER_DE25
++// a value given inside the always block is applied on every clock by Quartus Prime Pro
++reg  [2:0] state = 0;
++reg  [8:0] timer = 0;	// 20MHz / 512 = 25.6us
++`endif
+ always @(posedge clk) begin
+ 	reg  [6:0] old_strobe;
++`ifndef MISTER_DE25
+ 	reg  [2:0] state = 0;
+ 	reg  [8:0] timer = 0;	// 20MHz / 512 = 25.6us
++`endif
+ 	reg  [7:0] mx;
+ 	reg  [7:0] my;
+ 	reg [11:0] dx;

@@ -1,0 +1,16 @@
+diff --git a/rtl/iwm.v b/rtl/iwm.v
+index c64394ba8a55c6c3ae9cf5e1c3a3855833288069..d409e7a5ac18bc6dae42d35ff08f5e8299babe68 100644
+--- a/rtl/iwm.v
++++ b/rtl/iwm.v
+@@ -381,7 +381,11 @@ module iwm
+ 	
+ 	// read IWM state
+ 	always @(*) begin
++`ifdef MISTER_DE25
++		dataOutLo <= 8'hEF; // one kind of assignment for one variable (Quartus Prime Pro)
++`else
+ 		dataOutLo = 8'hEF;
++`endif
+ 		
+ 		// reading any IWM address returns state as selected by Q7 and Q6
+ 		// the access's own switch takes effect before the read, as in MAME's
