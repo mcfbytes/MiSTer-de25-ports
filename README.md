@@ -12,7 +12,9 @@ The work is that of the original cores' authors. This repository only adds what 
 ## Install
 
 Take the newest release of a core and copy its **two** files, `.rbf` and `.json`, into the folder in the table. Keep their
-names: the `.json` names the `.rbf`. Games, system ROMs and BIOS files are not included; they go where the original core wants them.
+names: the `.json` names the `.rbf`. Games are not included, and neither are the ROM or BIOS files
+that the original core loads from the card; they go where that core wants them. Some cores have system ROMs built in, as the
+original MiSTer cores do.
 
 ## Cores
 
