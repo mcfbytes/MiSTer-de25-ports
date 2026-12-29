@@ -12,71 +12,26 @@ import json
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
-import time
-import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PORTS = 'mcfbytes/MiSTer-de25-ports'
+sys.path.insert(0, HERE)
+from release import base_url, check_pair, die, fetch, sha256  # noqa: E402
+
 DB_ID = 'de25_nano_cores'      # the section's name in every user's downloader.ini: never change it
 IN_PROGRESS = '._downloader_in_progress'   # the Downloader's own suffix for a file that replaces another
-
-
-def die(text):
-    sys.exit('gen-db: ' + text)
 
 
 def md5(data):
     return hashlib.md5(data, usedforsecurity=False).hexdigest()
 
 
-def fetch(url, sha256, cache):
-    """The bytes behind url, which must have this SHA-256; kept in cache under it."""
-    kept = os.path.join(cache, sha256)
-    if os.path.isfile(kept):
-        with open(kept, 'rb') as f:
-            data = f.read()
-    else:
-        for attempt in range(1, 5):
-            try:
-                with urllib.request.urlopen(url, timeout=60) as r:
-                    data = r.read()
-                break
-            except OSError as e:
-                if attempt == 4 or getattr(e, 'code', 500) == 404:
-                    die('%s: %s' % (url, e))
-                time.sleep(5 * attempt)
-    if hashlib.sha256(data).hexdigest() != sha256:
-        die('%s: wrong SHA-256' % url)
-    with open(kept + '.part', 'wb') as f:
-        f.write(data)
-    os.replace(kept + '.part', kept)
-    return data
-
-
-def check_pair(name, rbf_name, rbf, manifest, hps_io_hash):
-    """A .rbf must belong to its .json and to the start-up image in the board's flash, or the board refuses it."""
-    man = json.loads(manifest)
-    gen = man['base_generation']
-    if man.get('manifest') != 1 or man['rbf'] != rbf_name or man['rbf_sha256'] != hashlib.sha256(rbf).hexdigest():
-        die('%s: the .json does not describe the .rbf' % name)
-    at = struct.unpack_from('<I', rbf, 0x408)[0] + 0x374
-    if at != gen['hps_io_hash_offset'] or not rbf[at:at + 32].hex().upper() == gen['hps_io_hash'] == hps_io_hash:
-        die('%s: built for another flash image' % name)
-
-
 def downloads(name, core):
-    """The release files of a core: {what: (url, sha256)}."""
-    repo, tag = core.get('repo', PORTS), core['tag']
-    if not re.fullmatch(r'[\w.-]+/[\w.-]+', repo, re.A) or not re.fullmatch(r'[\w.-]+', tag, re.A):
-        die('%s: bad repository or tag' % name)
-    if not re.fullmatch(r'_[A-Z][a-z]+(/cores)?', core['folder']) or not re.fullmatch(r'[\w-]+_20[0-9]{6}', core['file'], re.A):
-        die('%s: bad place on the card' % name)
-    base = 'https://github.com/%s/releases/download/%s/' % (repo, tag)
+    """The release files that the database needs: {what: (url, sha256)}."""
+    base = base_url(name, core)
     if 'zip' in core:
         return {'zip': (base + core['zip'], core['zip_sha256'])}
     return {ext: ('%s%s.%s' % (base, core['file'], ext), core[ext + '_sha256']) for ext in ('json', 'rbf')}
@@ -84,11 +39,15 @@ def downloads(name, core):
 
 def add_core(db, name, core, data, hps_io_hash):
     folder, stem, urls = core['folder'], core['file'], downloads(name, core)
+    member = core.get('member', stem)
     if 'zip' in core:
         packed = data['zip']
         with zipfile.ZipFile(io.BytesIO(packed)) as z:
-            data = {ext: z.read('%s.%s' % (core['member'], ext)) for ext in ('json', 'rbf')}
-    check_pair(name, core.get('member', stem) + '.rbf', data['rbf'], data['json'], hps_io_hash)
+            data = {ext: z.read('%s.%s' % (member, ext)) for ext in ('json', 'rbf')}
+    for ext, content in data.items():
+        if core.get(ext + '_sha256', sha256(content)) != sha256(content):
+            die('%s: the .%s is not the one in the list' % (name, ext))
+    check_pair(name, member + '.rbf', data['rbf'], data['json'], hps_io_hash)
     short = stem[:-9].lower()
     # No tag "cores": the card's ini filters that one, because it marks the DE10-Nano's cores elsewhere.
     common = {'tags': [folder[1:].split('/')[0].lower(), re.sub('[^a-z0-9]', '', short)], 'tangle': [short + '_de25']}
@@ -98,15 +57,16 @@ def add_core(db, name, core, data, hps_io_hash):
         if path.lower() in db['seen']:
             die('two cores want %s' % path)
         db['seen'].add(path.lower())
-        entries[path] = {'hash': md5(data[ext]), 'size': len(data[ext]), **common}
+        # tmp: the file gets its name only after its hash was right.
+        entries[path] = {'hash': md5(data[ext]), 'size': len(data[ext]), 'tmp': path + IN_PROGRESS, **common}
         if 'zip' in core:
-            entries[path].update(arc_id=short, arc_at='%s.%s' % (core['member'], ext))
+            entries[path].update(arc_id=short, arc_at='%s.%s' % (member, ext))
         else:
-            entries[path].update(url=urls[ext][0], tmp=path + IN_PROGRESS)
+            entries[path].update(url=urls[ext][0])
     db['folders'][folder] = {}
     if 'zip' in core:
         db['archives'][short] = {
-            'format': 'zip', 'extract': 'selective', 'description': 'Extracting ' + name,
+            'format': 'zip', 'extract': 'selective', 'description': 'Extracting ' + stem,
             'archive_file': {'hash': md5(packed), 'size': len(packed), 'url': urls['zip'][0]},
             'summary_inline': {'files': entries, 'folders': {}}}
     else:
@@ -129,10 +89,14 @@ def main():
     with open(a.channel) as f:
         channel = json.load(f)
     generation, others = channel['generation'], channel['cores']
+    if channel['form'] not in ('files', 'zips'):
+        die('channel.json: form is "files" or "zips"')
     if set(cores) & set(others):
         die('in both lists: %s' % ', '.join(sorted(set(cores) & set(others))))
     db = {'json': {}, 'rbf': {}, 'archives': {}, 'folders': {}, 'seen': set()}
     waiting = []
+    if channel['form'] == 'files':      # why: db/README.md, "Two files or one zip"
+        cores = {n: {k: v for k, v in c.items() if k not in ('zip', 'zip_sha256')} for n, c in cores.items()}
     with tempfile.TemporaryDirectory() as scratch, concurrent.futures.ThreadPoolExecutor(8) as pool:
         cache = a.cache or scratch
         os.makedirs(cache, exist_ok=True)

@@ -1,5 +1,6 @@
 {
  "generation": 1,
+ "form": "files",
  "hps_io_hash": "DF9589F2122209AF6D453BEE8BA0DD18F3192FA556B0B6E245CD3CB1A8FE4B1F",
  "cores": {
   "MemTest": {

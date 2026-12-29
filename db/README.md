@@ -10,26 +10,44 @@ The reasons and the tests are in Buildroot_MiSTer: `docs/decisions/0040-de25-cor
 
 ## A new version of a core
 
-1. Publish the release first. The run fails when a file is not there yet; the old database then stays.
-2. Change the core's entry in `cores.json`. A core that is released elsewhere (NES, SNES, N64, PSX, Minimig, MemTest,
-   ZX-Spectrum) has its entry in `channel.json`.
-3. Push to `main`. The run starts only when `cores.json`, `db/` or the workflow changes.
+1. Change the core's entry in `cores.json` (file, tag, the two hashes). A core that is released elsewhere (NES, SNES,
+   N64, PSX, Minimig, MemTest, ZX-Spectrum) has its entry in `channel.json`.
+2. `db/release.py pack <Core> <folder>`: the folder holds the `.rbf`, the `.json` and the source archive. It checks
+   them, adds `<file>.zip` and `SHA256SUMS`, writes the zip's hash into `cores.json` and prints the `gh release
+   create` command.
+3. Publish the release first, then push to `main`. The run starts only when `cores.json`, `db/` or the workflow
+   changes. It fails when a file is not there yet; the old database then stays.
 
 A core that is taken out of these files is removed from the users' cards by their next update.
 
-To try it here: `db/gen-db.py --cache .cache _site`. Every `.rbf` and `.json` is downloaded, compared with its SHA-256,
-its manifest and the HPS IO hash of the board's flash image; one wrong file stops the run.
+To try it here: `db/gen-db.py --cache .cache _site`. Every `.rbf` and `.json` is downloaded, compared with its
+SHA-256, its manifest and the HPS IO hash of the board's flash image; one wrong file stops the run.
 
 ## `channel.json`
 
-- `generation`: the `1` in `/g1/`. It stands for what a card must have: the flash image (`hps_io_hash`) and a Main that
-  can run these cores.
+- `generation`: the `1` in `/g1/`. It stands for what a card must have: the flash image (`hps_io_hash`) and a Main
+  that can run these cores.
 - `hps_io_hash`: the hash that every core of this generation carries.
+- `form`: `files` or `zips`, see below.
 - `cores`: the cores of other repositories, with `repo`; with `zip` and `member` when the release is one zip.
 
 When cores need another flash image or a newer Main than the cards have: copy the last published `db.json` to
-`old/g1.json`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for `/g2/`.
-The releases that an old database names must stay.
+`old/g1.json`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for
+`/g2/`. The releases that an old database names must stay.
+
+## Two files or one zip
+
+Each core can reach the card as two files or out of one zip. A zip holds the `.json` and the `.rbf`, uncompressed and
+with fixed times, so the same files give the same zip on any machine.
+
+`"form": "files"` is set because of a gap in Downloader 2.4: when a zip cannot be fetched, it deletes the old version
+of the core all the same, and the core is gone until the next update. With two files the old version stays. When the
+Downloader has a fix for that:
+
+1. `db/release.py add-zips <folder>` makes the zips for the releases that have none and prints the upload commands. It
+   uploads nothing. Each release gets two more files, `<file>.zip` and `<file>.zip.sha256`; its `SHA256SUMS` stays as
+   it is.
+2. Upload them, then set `"form": "zips"` and push. Cards change over without fetching anything again.
 
 ## Set up once
 
