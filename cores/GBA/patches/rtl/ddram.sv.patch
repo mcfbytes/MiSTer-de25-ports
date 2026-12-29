@@ -1,0 +1,83 @@
+diff --git a/rtl/ddram.sv b/rtl/ddram.sv
+index f5c749d39ba20b99253444681ce8b68f440c43da..3617eef35dfda6f5b4e5f461ab29688c6f9a6102 100644
+--- a/rtl/ddram.sv
++++ b/rtl/ddram.sv
+@@ -95,11 +95,36 @@ assign ch1_ready = ready[1];
+ assign ch2_ready = ready[2];
+ assign ch3_ready = ready[3];
+ assign ch4_ready = ready[4];
++`ifdef MISTER_DE25
++reg  [1:0] state  = 0;
++// the frame buffer's words leave as bursts (de25/rtl/gba_fbw.sv)
++wire        fbw_valid;
++wire [27:1] fbw_addr;
++wire [63:0] fbw_dout;
++reg   [2:0] fbw_beat = 0;
++wire        fbw_pop = ~DDRAM_BUSY & (state == 3) & (&fbw_beat);
++gba_fbw gba_fbw
++(
++	.clk        (DDRAM_CLK),
++	.req        (ch5_req),
++	.addr       (ch5_addr),
++	.din        (ch5_din),
++	.ready      (ch5_ready),
++	.valid      (fbw_valid),
++	.burst_addr (fbw_addr),
++	.beat       (fbw_beat),
++	.dout       (fbw_dout),
++	.pop        (fbw_pop)
++);
++`else
+ assign ch5_ready = ready[5];
++`endif
+ 
+ reg [63:0] next_q[2:1];
+ reg [27:1] cache_addr[2:1];
++`ifndef MISTER_DE25
+ reg  [1:0] state  = 0;
++`endif
+ reg  [2:1] cached = 0;
+ reg  [2:0] ch = 0; 
+ reg  [5:1] ch_rq;
+@@ -216,6 +241,17 @@ always @(posedge DDRAM_CLK) begin
+ 						state         <= 1;
+ 					end
+             end
++`ifdef MISTER_DE25
++            else if(fbw_valid) begin
++					ram_data         <= fbw_dout;
++					ram_be           <= 8'hFF;
++					ram_address      <= fbw_addr;
++					ram_write        <= 1;
++					ram_burst        <= 8;
++					fbw_beat         <= 1;
++					state            <= 3;
++				end
++`else
+             else if(ch_rq[5] || ch5_req) begin
+ 					ch_rq[5]         <= 0;
+ 					ch               <= 5;
+@@ -226,6 +262,7 @@ always @(posedge DDRAM_CLK) begin
+                ram_burst        <= 1;
+                ready[5]         <= 1;
+ 				end
++`endif
+ 
+ 			1: if(DDRAM_DOUT_READY) begin
+ 					ram_q[ch]        <= DDRAM_DOUT;
+@@ -237,6 +274,15 @@ always @(posedge DDRAM_CLK) begin
+ 					next_q[ch]       <= DDRAM_DOUT;
+ 					state            <= 0;
+ 				end
++
++`ifdef MISTER_DE25
++			3: begin
++					ram_data         <= fbw_dout;
++					ram_write        <= 1;
++					fbw_beat         <= fbw_beat + 1'd1;
++					if(&fbw_beat) state <= 0;
++				end
++`endif
+ 		endcase
+ 	end
+ end

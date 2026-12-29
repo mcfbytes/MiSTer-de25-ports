@@ -1,0 +1,49 @@
+diff --git a/rtl/ioport.sv b/rtl/ioport.sv
+index ac3b1cbce9171564d7cca2355a99dbf151a65ed3..d0f892c1fe0b6c13058c04ef57aa16db693a97b7 100644
+--- a/rtl/ioport.sv
++++ b/rtl/ioport.sv
+@@ -18,6 +18,13 @@ module ioport
+ 	input	[24:0] MOUSE,
+ 	input        MOUSE_EN
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++reg [15:0] JOY_LATCH0;
++reg [15:0] JOY_LATCH1;
++reg [1:0] speed = 0;
++reg [31:0] MS_LATCH;
++`endif
+ 
+ assign PORT_DO = {(JOY_LATCH1[15] & ~PORT_LATCH) | ~MULTITAP, MOUSE_EN ? MS_LATCH[31] : JOY_LATCH0[15]};
+ 
+@@ -39,7 +46,9 @@ wire [15:0] JOY1 = {JOYSTICK[{JOYn,1'b1}][5],  JOYSTICK[{JOYn,1'b1}][7],
+                     JOYSTICK[{JOYn,1'b1}][4],  JOYSTICK[{JOYn,1'b1}][6],
+                     JOYSTICK[{JOYn,1'b1}][8],  JOYSTICK[{JOYn,1'b1}][9], 4'b0000};
+ 
++`ifndef MISTER_DE25
+ reg [15:0] JOY_LATCH0;
++`endif
+ always @(posedge CLK) begin
+ 	reg old_clk, old_n;
+ 	old_clk <= PORT_CLK;
+@@ -48,7 +57,9 @@ always @(posedge CLK) begin
+ 	else if (~old_clk & PORT_CLK) JOY_LATCH0 <= JOY_LATCH0 << 1;
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] JOY_LATCH1;
++`endif
+ always @(posedge CLK) begin
+ 	reg old_clk, old_n;
+ 	old_clk <= PORT_CLK;
+@@ -64,8 +75,10 @@ wire [10:0] newdy = curdy + {{3{MOUSE[5]}},MOUSE[23:16]} + ((speed == 2) ? {{3{M
+ wire  [6:0] dx = curdx[10] ? -curdx[6:0] : curdx[6:0];
+ wire  [6:0] dy = curdy[10] ? -curdy[6:0] : curdy[6:0];
+ 
++`ifndef MISTER_DE25
+ reg  [1:0] speed = 0;
+ reg [31:0] MS_LATCH;
++`endif
+ always @(posedge CLK) begin
+ 	reg old_stb, old_clk, old_latch;
+ 	reg sdx,sdy;

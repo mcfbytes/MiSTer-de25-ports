@@ -1,0 +1,24 @@
+diff --git a/rtl/jt89/jt89.v b/rtl/jt89/jt89.v
+index e73e3dec7fabe1fd89dee0e9bf82021b435ba906..5fa57e3fa3389a1bf8b250a1e5673ccd7e3e37bb 100644
+--- a/rtl/jt89/jt89.v
++++ b/rtl/jt89/jt89.v
+@@ -57,6 +57,9 @@ wire signed [ 8:0] ch0, ch1, ch2, noise;
+ 
+ assign ready = 1'b1;
+ 
++`ifdef MISTER_DE25
++(* direct_enable = 1 *) reg cen_16;
++`endif
+ jt89_mixer mix(
+     .clk    ( clk   ),
+     .clk_en ( clk_en), // uses main clock enable
+@@ -78,7 +81,9 @@ reg [2:0] ctrl3;
+ reg [2:0] regn;
+ 
+ reg [3:0] clk_div;
++`ifndef MISTER_DE25
+ (* direct_enable = 1 *) reg cen_16;
++`endif
+ 
+ always @(negedge clk )
+     if( rst ) begin

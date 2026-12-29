@@ -1,0 +1,634 @@
+diff --git a/rtl/Butch/butch.v b/rtl/Butch/butch.v
+index 7710c23c76402fa48fd0f07eb2fd80d4973dbaae..cbc7bbaabf517fc0289c123f1aae1ae2547baf52 100644
+--- a/rtl/Butch/butch.v
++++ b/rtl/Butch/butch.v
+@@ -124,12 +124,40 @@ reg [31:0] butch_reg [0:11];
+ //	bit 14	CD uncorrectable data error pending
+ 
+ //assign eint = (!butch_reg[0][0]) || (!fifo_int && !frame_int &&!sub_int && !tbuf_int && !rbuf_int);
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire fifo_int;
++wire frame_int;
++wire sub_int;
++wire tbuf_int;
++wire rbuf_int;
++`endif
+ assign eint = (butch_reg[0][0]) && (fifo_int || frame_int || sub_int || tbuf_int || rbuf_int);
++`ifdef MISTER_DE25
++assign fifo_int = butch_reg[0][9] && butch_reg[0][1];
++`else
+ wire fifo_int = butch_reg[0][9] && butch_reg[0][1];
++`endif
++`ifdef MISTER_DE25
++assign frame_int = butch_reg[0][11] && butch_reg[0][2];
++`else
+ wire frame_int = butch_reg[0][11] && butch_reg[0][2];
++`endif
++`ifdef MISTER_DE25
++assign sub_int = butch_reg[0][10] && butch_reg[0][3];
++`else
+ wire sub_int = butch_reg[0][10] && butch_reg[0][3];
++`endif
++`ifdef MISTER_DE25
++assign tbuf_int = butch_reg[0][12] && butch_reg[0][4];
++`else
+ wire tbuf_int = butch_reg[0][12] && butch_reg[0][4];
++`endif
++`ifdef MISTER_DE25
++assign rbuf_int = butch_reg[0][13] && butch_reg[0][5];
++`else
+ wire rbuf_int = butch_reg[0][13] && butch_reg[0][5];
++`endif
+ wire cd_crcerror = butch_reg[0][6];
+ wire cderror = butch_reg[0][14];
+ wire cdreset = butch_reg[0][17];
+@@ -348,6 +376,11 @@ wire i2s_drive = butch_reg[4][0];
+ wire i2s_jerry = butch_reg[4][1];
+ wire i2s_fifo_enabled = butch_reg[4][2]; // guess. turned on in read handler (gas/das) where labeled as Disable SUBCODE Match // pulsed to low in CD_setup
+ wire i2s_16bit = butch_reg[4][3]; // ? only affects i2s format?
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [4:0] i2s_rfifopos;
++reg [4:0] i2s_wfifopos;
++`endif
+ wire i2s_fifonempty = i2s_rfifopos != i2s_wfifopos;//butch_reg[4][4];
+ reg [31:0] ds_resp [0:5];
+ reg [2:0] ds_resp_idx;
+@@ -394,6 +427,10 @@ wire [7:0] cur_subq_index;
+ assign subcodeq[0] = 8'h1; // 2 channel audio no preemphasis, address 1
+ assign subcodeq[1] = subq_tno; // track number bcd, or AA in leadout
+ assign subcodeq[2] = subq_index; // index: 00 pregap, 01 program
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [7:0] bcd [0:99];
++`endif
+ assign subcodeq[3] = bcd[rminutes]; // rel min bcd
+ assign subcodeq[4] = bcd[{1'b0,rseconds}]; // rel sec bcd
+ assign subcodeq[5] = bcd[rframes]; // rel frames bcd
+@@ -401,10 +438,20 @@ assign subcodeq[6] = 8'h0; // zero
+ assign subcodeq[7] = bcd[aminutes]; // abs min bcd
+ assign subcodeq[8] = bcd[{1'b0,aseconds}]; // abs sec bcd
+ assign subcodeq[9] = bcd[aframes]; // abs frames bcd
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [7:0] crc1;
++`endif
+ assign subcodeq[10] = crc1; // crc1 Polynomial = P(X)=X16+X12+X5+1
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [7:0] crc0;
++`endif
+ assign subcodeq[11] = crc0; // crc0
++`ifndef MISTER_DE25
+ reg [7:0] crc1;
+ reg [7:0] crc0;
++`endif
+ reg [15:0] crc;
+ reg recrc;
+ reg [3:0] subidx;
+@@ -412,8 +459,14 @@ reg [7:0] sub_chunk_count;
+ reg subcode_irq_pending;
+ reg frame_irq_pending;
+ wire sub_invalid = (sub_chunk_count < 8'h10) || (sub_chunk_count > 8'h1B);
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [5:0] gsubidx;
++`endif
+ wire cdg_invalid = (sub_invalid) || (gsubidx != 6'h30) || (!cd_sector2448);
++`ifndef MISTER_DE25
+ reg [5:0] gsubidx;
++`endif
+ wire [5:0] cdg [0:95];
+ reg [7:0] subcoder [0:11];// = cdg[subidx][5];
+ reg [7:0] subcodes [0:11];// = cdg[subidx][4];
+@@ -466,19 +519,35 @@ wire [31:0] subrespa;
+ assign subrespa[15:0] = sub_invalid ? 16'h0000 : {subcodeq[subidx],sub_chunk_count};
+ assign subrespa[31:16] = cdg_invalid ? 16'h0000 : {subcodes[subidx],subcoder[subidx]};
+ wire [31:0] subrespb = cdg_invalid ? 32'h00000000 : {subcodew[subidx],subcodev[subidx],subcodeu[subidx],subcodet[subidx]};
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [6:0] crcidx;
++`endif
+ wire subbit = subcodeq[crcidx[6:3]][~crcidx[2:0]];
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire nextcrcb;
++`endif
+ wire [15:0] crcs = nextcrcb ? crc ^ {subcodeq[crcidx[6:3]],8'h00} : crc;
+ wire [15:0] nextcrc = {crcs[14:0],1'b0};
++`ifdef MISTER_DE25
++assign nextcrcb = crcidx[2:0] == 3'h0;
++`else
+ wire nextcrcb = crcidx[2:0] == 3'h0;
++`endif
++`ifndef MISTER_DE25
+ reg [6:0] crcidx;
++`endif
+ 
+ //FIFO_DATA equ  BUTCH+$24	; i2s FIFO data
+ //I2SDAT1   equ  BUTCH+$24	; i2s FIFO data
+ //I2SDAT2   equ  BUTCH+$28	; i2s FIFO data
+ reg [31:0] i2s_fifo [0:15];
+ wire [31:0] cur_i2s_fifo = {i2s_fifo[i2s_rfifopos[3:0]]};
++`ifndef MISTER_DE25
+ reg [4:0] i2s_rfifopos;
+ reg [4:0] i2s_wfifopos;
++`endif
+ reg fifo_inc;
+ // I2SDAT2 appears to be I2SDAT1 identical. Different to make reading consecutively possible.
+ wire [4:0] fifo_fill = (i2s_wfifopos - i2s_rfifopos);
+@@ -514,28 +583,72 @@ assign hackbus = 1'b0;//cd_en && aud_sess && (ain[23:8]==16'h002C) && hackwait;
+ assign hackbus1 = dohacks && cd_en && aud_sess && (({ain[23:2],2'b00}==24'h050DF4)) && hackwait;
+ assign hackbus2 = 1'b0;//cd_en && aud_sess && (({ain[23:1],1'b0}==24'h050EC0)) && hackwait;
+ assign override = cdbios && cd_en;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire breg;
++`endif
+ assign doe = cd_en && oet && (breg);// || (!cdbios && caddr)); // not sure how mirroring applies or if reading is sometimes disabled - probably disabled when cdbios is disabled to allow cart pass through for >=4MB
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [31:0] dout_t;
++wire aeven;
++`endif
+ assign dout[31:0] = (aeven) ? dout_t[31:0] : {dout_t[15:0],dout_t[15:0]};
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire doe_ds;
++wire doe_suba;
++wire doe_subb;
++wire doe_fif;
++`endif
++`ifdef MISTER_DE25
++assign dout_t = doe_ds ? ds_resp[ds_resp_idx] : doe_suba ? subrespa : doe_subb ? subrespb : doe_fif ? cur_i2s_fifo : butch_reg[ain[5:2]];
++`else
+ wire [31:0] dout_t = doe_ds ? ds_resp[ds_resp_idx] : doe_suba ? subrespa : doe_subb ? subrespb : doe_fif ? cur_i2s_fifo : butch_reg[ain[5:2]];
++`endif
++`ifdef MISTER_DE25
++assign aeven = (ain[1]==1'b0);
++`else
+ wire aeven = (ain[1]==1'b0); //even is high [31:16]
++`endif
++`ifdef MISTER_DE25
++assign breg = ain[23:8]==24'hdfff;
++`else
+ wire breg = ain[23:8]==24'hdfff;
++`endif
+ wire caddr = ain[23:22]==2'b10;
+ wire dsc_a = ain[5:2]==4'h1;
+ wire doe_dsc = doe && dsc_a;
+ wire ds_a = ain[5:2]==4'h2; // should be 0xA not just 0x8?
++`ifdef MISTER_DE25
++assign doe_ds = doe && ds_a;
++`else
+ wire doe_ds = doe && ds_a;
++`endif
+ wire ictl_a = ain[5:2]==4'h4; // 0x10
+ wire doe_ictl = doe && ictl_a;
+ wire sbcntrl_a = ain[5:2]==4'h5; // 0x14
+ wire doe_sbcntrl = doe && sbcntrl_a;
+ wire sub_a = ain[5:2]==4'h6;
++`ifdef MISTER_DE25
++assign doe_suba = doe && sub_a;
++`else
+ wire doe_suba = doe && sub_a;
++`endif
+ wire sub_b = ain[5:2]==4'h7;
++`ifdef MISTER_DE25
++assign doe_subb = doe && sub_b;
++`else
+ wire doe_subb = doe && sub_b;
++`endif
+ wire fif_a1 = ain[5:2]==4'h9; // 0x24
+ wire fif_a2 = ain[5:2]==4'hA; // 0x28
+ wire fif_a = fif_a1 || fif_a2; // 0x24 or 0x28
++`ifdef MISTER_DE25
++assign doe_fif = doe && fif_a;
++`else
+ wire doe_fif = doe && fif_a;
++`endif
+ 
+ reg old_doe_ds;
+ reg old_doe_dsc;
+@@ -547,6 +660,10 @@ reg old_fif_a1;
+ reg old_ws;
+ 
+ //wire [6:0] num_tracks = 7'd6;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [6:0] cue_tracks;
++`endif
+ wire [6:0] num_tracks = cue_tracks[6:0];
+ //  1 frame = 588 longs (samples) = 2352 bytes
+ // 75 frames = 1 second
+@@ -578,6 +695,10 @@ reg upd_minutes;
+ 
+ reg [63:0] fifo [0:3];
+ //reg [1:0] faddr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire wsout;
++`endif
+ wire [1:0] faddr = {cur_samples[0],wsout};
+ reg valid;
+ reg [15:0] sdin;
+@@ -658,6 +779,10 @@ reg unhandled;
+ assign overflowo = overflow;
+ assign underflowo = underflow;
+ assign errflowo = errflow;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg pastcdbios;
++`endif
+ assign unhandledo = unhandled || pastcdbios;
+ reg abplay;
+ reg [7:0] abseek;
+@@ -681,6 +806,11 @@ begin
+ end
+ endtask
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg i2s1w;
++reg i2s2w;
++`endif
+ task clear_audio_transport;
+ begin
+ 	cur_samples <= 10'h0;
+@@ -743,17 +873,49 @@ endtask
+ 
+ reg [6:0] cues_addr;
+ reg [6:0] cuet_addr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [6:0] cues_add;
++`endif
+ assign cues_add = cues_addr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [6:0] cuep_add;
++`endif
+ assign cuep_add = cues_addr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [6:0] cuel_add;
++`endif
+ assign cuel_add = cues_addr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [6:0] cuet_add;
++`endif
+ assign cuet_add = cuet_addr;
+ reg [23:0] cues_dinv;
+ reg [23:0] cuep_dinv;
+ reg [23:0] cuel_dinv;
+ reg [31:0] cuet_dinv;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [23:0] cues_din;
++`endif
+ assign cues_din = cues_dinv;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [23:0] cuep_din;
++`endif
+ assign cuep_din = cuep_dinv;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [23:0] cuel_din;
++`endif
+ assign cuel_din = cuel_dinv;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [31:0] cuet_din;
++`endif
+ assign cuet_din = cuet_dinv;
+ reg cues_wrr;
+ reg cuep_wrr;
+@@ -763,9 +925,25 @@ reg cues_wrr_next;
+ reg cuep_wrr_next;
+ reg cuel_wrr_next;
+ reg cuet_wrr_next;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire cues_wr;
++`endif
+ assign cues_wr = cues_wrr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire cuep_wr;
++`endif
+ assign cuep_wr = cuep_wrr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire cuel_wr;
++`endif
+ assign cuel_wr = cuel_wrr;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire cuet_wr;
++`endif
+ assign cuet_wr = cuet_wrr;
+ 
+ //`define ULS_REBOOT
+@@ -785,7 +963,9 @@ assign cuet_wr = cuet_wrr;
+ //02 00 2E 2E 00 00 0B 45 03 03 1E 28 01 00 08 12
+ //04 03 26 3A 01 00 08 45 05 03 2F 34 01 00 08 45
+ //06 03 38 2E 01 00 05 49 00 00 00 00 00 00 00 00
++`ifndef MISTER_DE25
+ reg [6:0] cue_tracks;
++`endif
+ reg [6:0] aud_tracks;
+ reg [6:0] dat_tracks;
+ reg [6:0] dat_track;
+@@ -852,14 +1032,30 @@ end
+ endfunction
+ 
+ wire [22:0] cur_abs_packed = {cur_aminutes,2'b00,cur_aseconds,1'b0,cur_aframes};
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [23:0] cues_dout;
++`endif
+ wire [22:0] subq_track_start_packed = cues_dout[22:0];
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [23:0] cuep_dout;
++`endif
+ wire [22:0] subq_track_pregap_packed = cuep_dout[22:0];
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [22:0] dsa_disc_leadout_packed;
++`endif
+ wire subq_leadout = dsa_disc_ready && (dsa_session_count != 8'h00) && (cur_abs_packed >= dsa_disc_leadout_packed);
+ wire subq_program = dsa_disc_ready && !subq_leadout && (cur_abs_packed >= subq_track_start_packed);
+ wire subq_pregap = dsa_disc_ready && !subq_leadout && !subq_program && (cur_abs_packed >= subq_track_pregap_packed);
+ wire [22:0] dsa_goto_target_packed = {goto_minutes,2'b00,goto_seconds,1'b0,din[6:0]};
+ wire [19:0] cur_abs_frames = msf_to_frames(cur_aminutes, cur_aseconds, cur_aframes);
+ wire [19:0] goto_cmd_abs_frames_next = msf_to_frames(goto_minutes, goto_seconds, din[6:0]);
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [23:0] cuel_dout;
++`endif
+ wire [15:0] cuel_seconds = msf_to_seconds(cuel_dout[22:16], cuel_dout[13:8]);
+ wire [22:0] ab_start_packed = {abaminutes,2'b00,abaseconds,1'b0,abaframes};
+ wire [22:0] ab_end_packed = {abbminutes,2'b00,abbseconds,1'b0,abbframes};
+@@ -873,6 +1069,15 @@ wire [20:0] ab_start_delta_frames = (cur_abs_frames >= ab_start_frames) ?
+ wire [20:0] goto_delta_frames = (cur_abs_frames >= goto_cmd_abs_frames_next) ?
+ 	({1'b0,cur_abs_frames} - {1'b0,goto_cmd_abs_frames_next}) :
+ 	({1'b0,goto_cmd_abs_frames_next} - {1'b0,cur_abs_frames});
++`ifdef MISTER_DE25
++assign dsa_disc_leadout_packed = {
++	dsa_sess_leadout[dsa_last_sess_idx][22:16],
++	2'b00,
++	dsa_sess_leadout[dsa_last_sess_idx][13:8],
++	1'b0,
++	dsa_sess_leadout[dsa_last_sess_idx][6:0]
++};
++`else
+ wire [22:0] dsa_disc_leadout_packed = {
+ 	dsa_sess_leadout[dsa_last_sess_idx][22:16],
+ 	2'b00,
+@@ -880,6 +1085,7 @@ wire [22:0] dsa_disc_leadout_packed = {
+ 	1'b0,
+ 	dsa_sess_leadout[dsa_last_sess_idx][6:0]
+ };
++`endif
+ wire goto_target_past_leadout = (dsa_session_count != 8'h00) && (dsa_goto_target_packed >= dsa_disc_leadout_packed);
+ wire [7:0] dsa_long_toc_ctrl_addr = (force_music_cd || (dat_track == 7'h0) || (cues_add < dat_track)) ? 8'h01 : 8'h41;
+ wire dsa_dac_mode_valid =
+@@ -927,6 +1133,45 @@ endfunction
+ assign cur_subq_tno = subq_leadout ? 8'hAA : ((subq_program || subq_pregap) ? bcd[atrack_safe] : 8'h00);
+ assign cur_subq_index = subq_program ? 8'h01 : 8'h00;
+ wire interactive_scan_context = pause_mode_indicator;
++`ifdef MISTER_DE25
++initial begin
++	cue_tracks = 7'd6; //
++	aud_tracks = 7'd2;
++	dat_tracks = 7'd4;
++	dat_track = 7'd3;
++	dsa_sess_count_toc = 8'h0;
++	toc_ready = 1'b0;
++	toc_done_pending = 1'b0;
++	toc_session_idx = 8'h0;
++	dsa_long_toc_session = 8'h0;
++	goto_minutes = 7'h0;
++	goto_seconds = 6'h0;
++	seek_found_pending = 1'b0;
++	subidx = 4'h0;
++	sub_chunk_count = 8'h0F;
++	subcode_irq_pending = 1'b0;
++	frame_irq_pending = 1'b0;
++	old_cd_ex = 1'b0;
++	old_toc_ready = 1'b0;
++	dsa_status_settle = 20'h0;
++	stop_flush_ws = 3'h0;
++	updabs_req = 1'b0;
++	pause_mode_indicator = 1'b0;
++	play_title_pending_rsp = 1'b0;
++	play_title_pending_track = 7'h0;
++	goto_found_pending_rsp = 1'b0;
++	scan_goto_pending = 1'b0;
++	leadout_title_pending = 1'b0;
++	leadout_seen = 1'b0;
++	mode_pending_rsp = 1'b0;
++	for (dsa_sess_i = 0; dsa_sess_i < DSA_MAX_SESSIONS; dsa_sess_i = dsa_sess_i + 1) begin
++		dsa_sess_first_track[dsa_sess_i] = 7'h0;
++		dsa_sess_last_track[dsa_sess_i] = 7'h0;
++		dsa_sess_leadout[dsa_sess_i] = 24'h0;
++		dsa_sess_valid[dsa_sess_i] = 1'b0;
++	end
++end
++`else
+ initial begin
+ 	cue_tracks <= 7'd6; //
+ 	aud_tracks <= 7'd2;
+@@ -964,11 +1209,19 @@ initial begin
+ 		dsa_sess_valid[dsa_sess_i] <= 1'b0;
+ 	end
+ end
++`endif
+ reg [23:0] cuestop [0:1];
++`ifdef MISTER_DE25
++initial begin
++	cuestop[1'h0] = 24'h003A28; //
++	cuestop[1'h1] = 24'h04022C; //
++end
++`else
+ initial begin
+ 	cuestop[1'h0] <= 24'h003A28; //
+ 	cuestop[1'h1] <= 24'h04022C; //
+ end
++`endif
+ // These are redundant with RAMs. Was implemented this way first then, intended to move to ram blocks. No longer needed - convert defaults to mif for BRAMs?
+ /*
+ reg [31:0] cuett [0:63];
+@@ -1063,10 +1316,21 @@ end
+ reg [23:0] cueptemp;
+ reg [23:16] cuestoptemp;
+ reg tocsess1;
++`ifndef MISTER_DE25
+ reg pastcdbios;
++`endif
+ reg found_wait;
+ reg found_wait2;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [31:0] cuet_dout;
++wire carryf;
++wire carrys;
++reg [23:0] cuelast;// = {carrys?cuel_dout[23:16]-8'h1:cuel_dout[23:16],carrys?8'h3B:carryf?cuel_dout[15:8]-8'h1:cuel_dout[15:8],carryf?8'h4A:cuel_dout[7:0]-8'h1};
++reg i2s3w;
++reg i2s4w;
++`endif
+ always @(posedge sys_clk)
+ begin
+ 	aud_adds[29:0] <= aud_add[29:0] + cuet_dout[29:0]; // old_aud_rd will delay one cycle to match aud_adds delay
+@@ -2712,11 +2976,19 @@ hackwait <= (seek_count==4'h1) || (seek_count==4'h4);
+ 	butch_reg[0][11] <= frame_irq_pending;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [6:0] cuet_add;
+ wire [31:0] cuet_din;
++`endif
+ wire [31:0] cuet_doutt;
++`ifndef MISTER_DE25
+ wire cuet_wr;
++`endif
++`ifdef MISTER_DE25
++assign cuet_dout = (cuet_add > cue_tracks) ? 32'h0 : cuet_doutt;
++`else
+ wire [31:0] cuet_dout = (cuet_add > cue_tracks) ? 32'h0 : cuet_doutt;
++`endif
+ spram #(.addr_width(7), .data_width(32)) cuet_bram_inst
+ (
+ 	.clock   ( sys_clk ),
+@@ -2729,11 +3001,19 @@ spram #(.addr_width(7), .data_width(32)) cuet_bram_inst
+ );
+ //track aud_track_offset
+ 
++`ifndef MISTER_DE25
+ wire [6:0] cues_add;
+ wire [23:0] cues_din;
++`endif
+ wire [23:0] cues_doutt;
++`ifndef MISTER_DE25
+ wire cues_wr;
++`endif
++`ifdef MISTER_DE25
++assign cues_dout = (cues_add > cue_tracks) ? cuestop[dsa_last_sess_idx[0]] : cues_doutt;
++`else
+ wire [23:0] cues_dout = (cues_add > cue_tracks) ? cuestop[dsa_last_sess_idx[0]] : cues_doutt;
++`endif
+ spram #(.addr_width(7), .data_width(24)) cues_bram_inst
+ (
+ 	.clock   ( sys_clk ),
+@@ -2746,11 +3026,19 @@ spram #(.addr_width(7), .data_width(24)) cues_bram_inst
+ );
+ //mmssff start
+ 
++`ifndef MISTER_DE25
+ wire [6:0] cuep_add;
+ wire [23:0] cuep_din;
++`endif
+ wire [23:0] cuep_doutt;
++`ifndef MISTER_DE25
+ wire cuep_wr;
++`endif
++`ifdef MISTER_DE25
++assign cuep_dout = (cuep_add > cue_tracks) ? cuestop[dsa_last_sess_idx[0]] : cuep_doutt;
++`else
+ wire [23:0] cuep_dout = (cuep_add > cue_tracks) ? cuestop[dsa_last_sess_idx[0]] : cuep_doutt;
++`endif
+ spram #(.addr_width(7), .data_width(24)) cuep_bram_inst
+ (
+ 	.clock   ( sys_clk ),
+@@ -2763,14 +3051,30 @@ spram #(.addr_width(7), .data_width(24)) cuep_bram_inst
+ );
+ //mmssff pregap
+ 
++`ifndef MISTER_DE25
+ wire [6:0] cuel_add;
+ wire [23:0] cuel_din;
++`endif
+ wire [23:0] cuel_doutt;
++`ifdef MISTER_DE25
++assign carryf = cuel_dout[6:0]==7'h00;
++`else
+ wire carryf = cuel_dout[6:0]==7'h00;
++`endif
++`ifdef MISTER_DE25
++assign carrys = cuel_dout[13:0]==14'h00;
++`else
+ wire carrys = cuel_dout[13:0]==14'h00;
++`endif
++`ifndef MISTER_DE25
+ reg [23:0] cuelast;// = {carrys?cuel_dout[23:16]-8'h1:cuel_dout[23:16],carrys?8'h3B:carryf?cuel_dout[15:8]-8'h1:cuel_dout[15:8],carryf?8'h4A:cuel_dout[7:0]-8'h1};
+ wire cuel_wr;
++`endif
++`ifdef MISTER_DE25
++assign cuel_dout = (cuel_add > cue_tracks) ? 24'h0 : cuel_doutt;
++`else
+ wire [23:0] cuel_dout = (cuel_add > cue_tracks) ? 24'h0 : cuel_doutt;
++`endif
+ spram #(.addr_width(7), .data_width(24)) cuel_bram_inst
+ (
+ 	.clock   ( sys_clk ),
+@@ -2810,17 +3114,21 @@ dpram #(6,64) audbufram
+ 
+ wire i2txd;
+ wire sckout;
++`ifndef MISTER_DE25
+ wire wsout;
++`endif
+ wire i2int;
+ wire i2sen;
+ assign i2srxd = i2txd && i2s_jerry;
+ assign sck = sckout && i2s_jerry;
+ assign ws = wsout && i2s_jerry;
+ assign sen = i2sen && i2s_jerry;
++`ifndef MISTER_DE25
+ reg i2s1w;
+ reg i2s2w;
+ reg i2s3w;
+ reg i2s4w;
++`endif
+ 
+ _butch_i2s cdi2s
+ (
+@@ -2849,9 +3157,25 @@ _butch_i2s cdi2s
+ 	.sys_clk         (sys_clk)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [7:0] bcd [0:99];
++`endif
+ integer i;
+ integer j;
++`ifdef MISTER_DE25
++initial begin
++//	bcd[8'd00] <= 8'h00;
++//	bcd[8'dij] <= 8'hij;
++//	bcd[8'd99] <= 8'h99;
++ for (i = 0; i < 10; i = i + 1)
++ begin
++  for (j = 0; j < 10; j = j + 1)
++  begin
++	bcd[i * 10 + j] = {i[3:0],j[3:0]};
++  end
++ end
++end
++`else
+ initial begin
+ //	bcd[8'd00] <= 8'h00;
+ //	bcd[8'dij] <= 8'hij;
+@@ -2864,6 +3188,7 @@ initial begin
+   end
+  end
+ end
++`endif
+ 
+ //;-----------------------------------------
+ //;

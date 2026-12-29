@@ -1,0 +1,23 @@
+# Unconnected pins and width differences of the core's files that tb/de25/megacd_elab.sh accepts, each looked up in the
+# source. CLASS|FILE|PINS OR NAMES|REASON; an entry that no longer matches anything fails the check.
+PIN|rtl/GEN/gen.sv|data_b wren_b address_b enable_a enable_b cs_a cs_b|bram.vhd's defaults: enabled, port B idle
+PIN|rtl/GEN/gen.sv|SVP_QUIRK VRAM_SPEED VSCROLL_BUG|vdp.vhd's defaults: off, FIFO throttle on, hardware's scroll
+PIN|rtl/GEN/gen.sv|NMI_n OUT0 DIRSet DIR|T80pa.vhd's defaults: no NMI, no register load
+PIN|rtl/GEN/gen.sv|E VMAn oRESETn oHALTEDn ready q_b M1_n IORQ_n HALT_n REG irq_n snd_sample|outputs not used
+PIN|rtl/GEN/gen_io.sv|DTACK_N|output not used
+PIN|rtl/GEN/fourway.v|DTACK_N|output not used
+PIN|rtl/GEN/jt12/jt12.v|adpcmb_data|input of the ADPCM that this chip does not have (use_adpcm 0)
+PIN|rtl/GEN/jt12/jt12.v|adpcmA_l adpcmA_r adpcmB_l adpcmB_r debug_bus|ADPCM and debug, not used
+PIN|MegaCD.sv|enable_a enable_b cs_a cs_b|bram.vhd's defaults: enabled
+PIN|MegaCD.sv|RFS_RDY|read only in MBUS_REFRESH, a state that nothing enters
+PIN|MegaCD.sv|RFS PRG_RFS DBG_M68K_A DBG_MBUS_A DBG_S68K_A|outputs not used
+PIN|MegaCD.sv|joystick_5 joystick_l_analog_2 joystick_l_analog_3 joystick_l_analog_4 joystick_l_analog_5 joystick_r_analog_0 joystick_r_analog_1 joystick_r_analog_2 joystick_r_analog_3 joystick_r_analog_4 joystick_r_analog_5|hps_io outputs not used
+PIN|MegaCD.sv|joystick_lt_analog_0 joystick_lt_analog_1 joystick_lt_analog_2 joystick_lt_analog_3 joystick_lt_analog_4 joystick_lt_analog_5 joystick_rt_analog_0 joystick_rt_analog_1 joystick_rt_analog_2 joystick_rt_analog_3 joystick_rt_analog_4 joystick_rt_analog_5|hps_io outputs not used
+PIN|MegaCD.sv|paddle_0 paddle_1 paddle_2 paddle_3 paddle_4 paddle_5 spinner_0 spinner_1 spinner_2 spinner_3 spinner_4 spinner_5 ps2_kbd_clk_out ps2_kbd_data_out ps2_mouse_clk_out ps2_mouse_data_out ps2_mouse_ext direct_video ioctl_upload ioctl_rd ioctl_file_ext sdram_sz RTC TIMESTAMP uart_mode uart_speed|hps_io outputs not used
+PIN|MegaCD.sv|joystick_0_rumble joystick_1_rumble joystick_2_rumble joystick_3_rumble joystick_4_rumble joystick_5_rumble joystick_0_ffb joystick_1_ffb joystick_2_ffb joystick_3_ffb joystick_4_ffb joystick_5_ffb|hps_io inputs, 0 is off
+PIN|MegaCD.sv|ps2_kbd_clk_in ps2_kbd_data_in ps2_kbd_led_status ps2_kbd_led_use ps2_mouse_clk_in ps2_mouse_data_in video_rotated info_req info sd_blk_cnt ioctl_upload_req ioctl_upload_index ioctl_din|hps_io inputs, 0 is off or one block, as upstream
+WIDTH|MegaCD.sv|joystick_0 joystick_1 joystick_2 joystick_3 joystick_4 status ioctl_index ioctl_addr sd_buff_addr dout2|output ports wider than the wire: the upper bits are not used
+WIDTH|MegaCD.sv|status_in SCALE MULTITAP|input ports wider than the value: zeros above
+WIDTH|rtl/GEN/jt12/adpcm/jt10_adpcm_div.v|-|the ADPCM that this chip does not have
+WIDTH|rtl/FX68K/fx68k.sv|-|a loop variable of 0 to 15 into four bits
+WIDTH|rtl/MCD/CDDA_FIFO.v|-|addresses that wrap at 1280, in 13 bits

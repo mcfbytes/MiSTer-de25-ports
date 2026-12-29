@@ -1,0 +1,20 @@
+diff --git a/rtl/mem/sdram_dual.sv b/rtl/mem/sdram_dual.sv
+index 495c79fd778b3e93a7d9e7780fa0103c7e814e2f..36a9a4ca812d363513df5844ee850527def309fb 100644
+--- a/rtl/mem/sdram_dual.sv
++++ b/rtl/mem/sdram_dual.sv
+@@ -36,6 +36,7 @@
+ //-For 64MB SDRAM, no overlapping as BIOSes are moved higher rows 80 (FC-FF)
+ ////-NVRAM is located at Bank 3, max row = 7B-7B
+ 
++`ifndef MISTER_DE25   // de25/rtl/jag_sdram.sv has the DE25-Nano's sdram
+ module sdram
+ (
+ 	input             init,        // reset to initialize RAM
+@@ -500,6 +501,7 @@ sdramclk_ddr
+ );
+ 
+ endmodule
++`endif
+ 
+ module spram_byte_32x15
+ (

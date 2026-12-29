@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/AtariLynx_MiSTer",
+  "commit": "fa30cfcf67c2464f2ef83a88561a8b42f13f02d2"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "64bf69b0b6dba9bbcb93ab020e9540f365d58326"
+}

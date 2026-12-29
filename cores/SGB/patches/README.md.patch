@@ -1,0 +1,17 @@
+diff --git a/README.md b/README.md
+index b13f4697fe77c0c1321c0ae2f83a19cce486af09..5c87de7738ce74b33813a780d725ab6acc7494ac 100644
+--- a/README.md
++++ b/README.md
+@@ -11,6 +11,12 @@ Copy the `.RBF` to the root of your SD card. Put some ROMs (`*.GBC`, `*.GB`) and
+ * Cheat engine.
+ * Save/Load Backup Game Boy RAM.
+ 
++## DE25-Nano
++**Status: ported, not built, not run on a board.** This branch holds a second Quartus project, `SGB_DE25`, for the Terasic DE25-Nano (Agilex 5). The core's own DE10-Nano text is unchanged; `sys/` is the framework's newer copy.
++* All features and menu options are kept except SNAC (controllers and the Game Boy link cable): the board has no user port. It has no analog video output either.
++* Both video regions run at the DE10-Nano's clock to within 0.2 ppm, and changing the region does not reset the game.
++* Decisions, clocks, size, risks, checks and the board test plan: [de25/NOTES.md](de25/NOTES.md). How to build: [de25/README.md](de25/README.md).
++
+ ## Usage
+ Load your SGB BIOS from the OSD and load your Game Boy or Game Boy Color game. Here is a list of the [Super Game Boy enhanced games](https://en.wikipedia.org/wiki/List_of_Super_Game_Boy_games) that were released for reference.
+ 

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/SGB_MiSTer",
+  "commit": "128954b1756d47c592e162abf3d9e24c500ed374"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "66ed07503c975f85ef1e9ef106fd2496f0293ea1"
+}

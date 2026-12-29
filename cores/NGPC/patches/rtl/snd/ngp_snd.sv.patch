@@ -1,0 +1,25 @@
+diff --git a/rtl/snd/ngp_snd.sv b/rtl/snd/ngp_snd.sv
+index ca29794d514a3b6ab465bc4ff27d1d9de3e75380..9429e72397aa970032208f136d6a8c22b80d5f56 100644
+--- a/rtl/snd/ngp_snd.sv
++++ b/rtl/snd/ngp_snd.sv
+@@ -159,6 +159,10 @@ module ngp_snd
+ 
+ 	reg  parked;
+ 	wire snd_ce = ce_3m072 && !parked;
++`ifdef MISTER_DE25
++	// declared here, ahead of its first use, for Quartus Prime Pro (16788)
++	wire z80_int_taken;
++`endif
+ 
+ 	always @(posedge clk) begin
+ 		if (reset) begin
+@@ -193,7 +197,9 @@ module ngp_snd
+ 	// clean; simulation-only.
+ 	wire        z80_naive_boundary;
+ 	wire        z80_prefix_active;
++`ifndef MISTER_DE25
+ 	wire        z80_int_taken;
++`endif
+ 	wire [6:0]  z80_mc;
+ 	wire [6:0]  z80_ts;
+ 

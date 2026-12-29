@@ -1,0 +1,29 @@
+diff --git a/rtl/savestates.sv b/rtl/savestates.sv
+index d83abfabbc24adcf37ef84aed7e8928af0c05094..57fba84b414bab8dda4a10327fb9dafe3d852c46 100644
+--- a/rtl/savestates.sv
++++ b/rtl/savestates.sv
+@@ -70,6 +70,12 @@ module savestates
+ 	input       [7:0] gb_ram_din_zram,
+ 	input       [7:0] gb_ram_din_cram
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++localparam DDR_IDLE = 4'd0, LOAD_DATA = 4'd1, WRITE_DATA = 4'd2,
++			WRITE_CNTSIZE = 4'd3, READ_HEAD = 4'd4,	READ_HEAD_END = 4'd5,
++			DDR_END = 4'd6;
++`endif
+ 
+ reg cpurd_n_old, cpuwr_n_old;
+ reg pawr_n_old, pard_n_old;
+@@ -151,9 +157,11 @@ reg load_ready;
+ 
+ wire ddr_busy = (ddr_state != DDR_IDLE);
+ 
++`ifndef MISTER_DE25
+ localparam DDR_IDLE = 4'd0, LOAD_DATA = 4'd1, WRITE_DATA = 4'd2,
+ 			WRITE_CNTSIZE = 4'd3, READ_HEAD = 4'd4,	READ_HEAD_END = 4'd5,
+ 			DDR_END = 4'd6;
++`endif
+ 
+ reg [31:0] ss_count = 0;
+ 

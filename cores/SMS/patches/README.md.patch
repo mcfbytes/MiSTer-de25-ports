@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index eb79f2a33b0c7512ce239830a5108330c937e951..25902d0f754aa0491e784e2a413bd2649a313fbe 100644
+--- a/README.md
++++ b/README.md
+@@ -39,6 +39,14 @@ This core is a port of Ben's Sega Master System implementation for the Papilio.
+ * The "Masked left column" option controls behaviour of left column when hidden by system (usually during horizontal scrolling). "BG" sets it to the background/overscan colour, as on original hardware. "Black" makes it black, which may look better on non full-screen settings as the column will blend in with surrounding black area. "Cut" will remove the column from the active image, so the horizontal resolution becomes 248 instead of 256. This will distort the image when scaled, particularly on integer scaling settings, but will use more of the screen. When "Border" is set to "Yes" the left column is always shown as part of the border, so "Masked left column" is disabled.
+ * Regular ROMs savestates are persistent in the SD card. BIOS built-in games will save to memory only (non-persistent). Workaround: load the BIOS and an empty ROM.
+ 
++## DE25-Nano
++
++Status: ported, not built, not run on a board. A build must wait for a framework update (fix C7 in [de25/NOTES.md](de25/NOTES.md)). The core has a second Quartus project, `SMS_DE25`, for the Terasic DE25-Nano (Agilex 5). The DE10-Nano build is unchanged.
++
++* Both TV systems run at their own clock, less than 1 ppm from the DE10-Nano's. Changing region does not reset the game.
++* SNAC, the Gear to Gear cable and analog video are not possible: the board has no user port and no analog video pins.
++* Decisions, sizes, risks, checks and the board test plan: [de25/NOTES.md](de25/NOTES.md). How to build: [de25/README.md](de25/README.md).
++
+ ### Gear To Gear USERIO Mapping
+ 
+ | GG Signal    | Cable Pin	 | USERIO Pin|

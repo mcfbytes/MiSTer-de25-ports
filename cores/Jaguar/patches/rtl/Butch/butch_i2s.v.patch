@@ -1,0 +1,19 @@
+diff --git a/rtl/Butch/butch_i2s.v b/rtl/Butch/butch_i2s.v
+index 7895865ba69f8ac99eca8719e8d45cf53a98626d..7a20fa753248f3d993bd1955774a042f940dbeb7 100644
+--- a/rtl/Butch/butch_i2s.v
++++ b/rtl/Butch/butch_i2s.v
+@@ -138,8 +138,14 @@ begin
+ end
+ wire [7:0] p_ = i2s3w ? din3[7:0] : p[7:0];
+ wire cd2x = p_[7:0]==8'h3; // cd1x==8'h8
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [17:0] fractional;
++`endif
+ wire [7:0] p__ = fractional[17] ? cd2x ? 8'h4 : 8'h9 : p_[7:0]; // 4 or 9 less logic than p_[]+1
++`ifndef MISTER_DE25
+ reg [17:0] fractional;
++`endif
+ reg old_wsout;
+ // The Jaguar core runs this block from xvclk, which is derived from the
+ // 106.363624 MHz system clock as a 1-in-4 enable pulse:

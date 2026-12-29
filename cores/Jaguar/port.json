@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Jaguar_MiSTer",
+  "commit": "f6c847f02059179bc4feb5aa4fdb25f951d4ca39"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "b1f5d2020670c631fbbb30b62a87e7d97d5cca59"
+}

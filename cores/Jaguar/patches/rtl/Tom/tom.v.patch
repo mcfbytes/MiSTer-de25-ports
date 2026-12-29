@@ -1,0 +1,24 @@
+diff --git a/rtl/Tom/tom.v b/rtl/Tom/tom.v
+index fb1e5f6d0f24b174cb561f1dd24f224598a27798..ebbe21c18f976b0332ad8dbcd1d798f5d2b01e70 100644
+--- a/rtl/Tom/tom.v
++++ b/rtl/Tom/tom.v
+@@ -83,6 +83,9 @@ module _tom
+ 	output [2:0] den,
+ 	input sys_clk, // Generated
+ 	output startcas,
++`ifdef MISTER_DE25
++	output startcas0,
++`endif
+ 	output d3a,
+ 	output d3b,
+ 	output [7:0] we,
+@@ -1124,6 +1127,9 @@ _mem mem_inst
+ 	.startwep(startwep),
+ 	.startwe_out(startwe),
+ 	.startcas_out(startcas)
++`ifdef MISTER_DE25
++	, .startcas0(startcas0)
++`endif
+ );
+ 
+ // TOM.NET (412) - ob : ob

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcadia_MiSTer",
+  "commit": "b18a02f43b116b21b57f25e0d608e2b321a7f501"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "1202db24c18bd5347ba8ea9a5cfb39f6401729e3"
+}

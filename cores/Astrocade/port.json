@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Astrocade_MiSTer",
+  "commit": "5173e5078933769095813ce8edb7fd2f574755cf"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "056cdf26f348c24e7140bdd6783b901ef6021dec"
+}

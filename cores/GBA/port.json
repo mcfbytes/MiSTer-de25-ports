@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/GBA_MiSTer",
+  "commit": "93790a023395bbd90e5eaf4dfb2cb5910afd55f5"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "8a8206395803b41da159e93823857cbd21e9cb3d"
+}

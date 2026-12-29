@@ -1,0 +1,151 @@
+diff --git a/NGPC.sv b/NGPC.sv
+index b2b6e822137fe5ee41f825b9aa0bae753c774e25..78bfa6b9cdb56552a855741825eb875bcbe988e5 100644
+--- a/NGPC.sv
++++ b/NGPC.sv
+@@ -54,6 +54,14 @@ assign ADC_BUS  = 'Z;
+ assign UART_DTR = 1'b0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
++`ifdef MISTER_DE25
++// used before the place where the DE10 text declares them, which Quartus Prime Pro refuses (16788)
++wire clk_sys;
++wire base_reset;
++wire cart_dl_raw;
++wire shadow_ddr_ready;
++`endif
++
+ // DDR3 hosts the four savestate slots, the pristine cartridge shadow and the
+ // sparse staging aperture.
+ assign DDRAM_CLK = clk_sys;
+@@ -82,7 +90,11 @@ assign BUTTONS   = 0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"NGPC;", `SYS_LW_CAPS "SS32000000:800000;",
++`else
+ 	"NGPC;SS32000000:800000,UART19200;",
++`endif
+ 	"FS1,NGPNGCNPC,Load Cartridge;",
+ 	"-;",
+ 	"C,Cheats;",
+@@ -109,7 +121,9 @@ localparam CONF_STR = {
+ 	"P3-;",
+ 	"P3O[17],RTC,MiSTer Time,BIOS Default;",
+ 	"P3O[18],Automatic Power,On,Off;",
++`ifndef MISTER_DE25
+ 	"P3O[24],Serial Route,Internal,SNAC;",
++`endif
+ 	//"H0P3O[23],Palette Updates,Immediate,Frame Boundary;",
+ 	"P3-;",
+ 	"P3O[10],Autosave,On,Off;",
+@@ -156,6 +170,29 @@ localparam CONF_STR = {
+ // cartridge SDRAM. NGPC.sdc must never false-path between them, and
+ // rtl/mem/sdram.sdc expects the SDRAM clock on PLL counter c1.
+ 
++`ifdef MISTER_DE25
++// The same two clocks from de25/core_up, and clk_ram again at SDRAM_CLK's phase. pll_locked is the PLL's locked
++// output through two flops, since hard_reset and base_reset are read on clk_sys.
++wire clk_ram;
++wire clk_ram_ph;
++wire pll_locked_raw;
++
++pll pll
++(
++	.refclk     (PLL_UPCLK),
++	.rst        (1'b0),
++	.clk_fab    (CLK_50M),
++	.permit_cal (PLL_UPLOCKED),
++	.outclk_0   (clk_sys),
++	.outclk_1   (clk_ram),
++	.outclk_2   (clk_ram_ph),
++	.locked     (pll_locked_raw)
++);
++
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_locked_raw};
++wire pll_locked = pll_lock_s[1];
++`else
+ wire clk_sys;
+ wire clk_ram;
+ wire pll_locked;
+@@ -168,6 +205,7 @@ pll pll
+ 	.outclk_1 (clk_ram),
+ 	.locked   (pll_locked)
+ );
++`endif
+ 
+ ///////////////////////////// Cartridge nets /////////////////////////////////
+ 
+@@ -437,7 +475,11 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2), .BLKSZ(2)) hps_io
+ wire bios0_dl = ioctl_download && (ioctl_index == 16'h0000);        // boot0.rom, colour
+ wire bios1_dl = ioctl_download && (ioctl_index == 16'h0040);        // boot1.rom, mono
+ wire cheat_dl = ioctl_download && (ioctl_index == 16'h00FF);         // standard MiSTer cheats
++`ifdef MISTER_DE25
++assign cart_dl_raw = ioctl_download && (ioctl_index[5:0] == 6'd1) && !cheat_dl;
++`else
+ wire cart_dl_raw = ioctl_download && (ioctl_index[5:0] == 6'd1) && !cheat_dl;
++`endif
+ // Do not replace the live cart, pristine shadow, or identity beneath an
+ // accepted sparse S0/manual-state transaction. hps_io remains back-pressured
+ // until the current transaction reaches its atomic commit boundary.
+@@ -526,7 +568,11 @@ end
+ 
+ wire bios_reset = bios_dl || (bios_reset_cnt != 8'd0);
+ 
++`ifdef MISTER_DE25
++assign base_reset = RESET | status[0] | buttons[1] | ~pll_locked | bios_reset;
++`else
+ wire base_reset = RESET | status[0] | buttons[1] | ~pll_locked | bios_reset;
++`endif
+ 
+ wire        wram_clear_busy;
+ wire        wram_clear_done;
+@@ -737,6 +783,19 @@ localparam [0:0] LINK_RXD_UNPLUGGED   = 1'b1;
+ localparam [0:0] LINK_CTS_N_UNPLUGGED = 1'b1;
+ localparam [31:0] LINK_UART_BAUD       = 32'd19200;
+ 
++`ifdef MISTER_DE25
++// The DE25-Nano shell has no HPS UART and no USER port: CON2 has no cable, the state an unselected host has above.
++// The shell's idle UART_CTS is 0, which this core would read as a peer that is ready (de25/NOTES.md, "Link cable").
++wire link_txd;
++wire link_rts_n;
++wire link_rxd = LINK_RXD_UNPLUGGED;
++wire link_cts_n = LINK_CTS_N_UNPLUGGED;
++wire link_present = 1'b0;
++
++assign UART_TXD = 1'b1;
++assign UART_RTS = 1'b1;
++assign USER_OUT = '1;
++`else
+ wire link_txd;
+ wire link_rts_n;
+ wire serial_route_snac = status[24];
+@@ -786,6 +845,7 @@ assign USER_OUT[3] = 1'b1;
+ assign USER_OUT[4] = 1'b1;
+ assign USER_OUT[5] = 1'b1;
+ assign USER_OUT[6] = serial_route_snac ? link_rts_n : 1'b1;
++`endif
+ 
+ wire [63:0] ss_bus_dout;
+ wire  [7:0] ss_mem_rdata;
+@@ -1110,6 +1170,9 @@ ngp_cart_sdram #(.CLK_FREQ_HZ(98_304_000)) cart_sdram
+ (
+ 	.clk_sys              (clk_sys),
+ 	.clk_ram              (clk_ram),
++`ifdef MISTER_DE25
++	.clk_ph               (clk_ram_ph),
++`endif
+ 	.reset_i              (hard_reset),
+ 
+ 	.mem_req_i            (cart_mem_req),
+@@ -1330,7 +1393,9 @@ savestate_ui savestate_ui
+ );
+ 
+ wire [63:0] shadow_ddr_dout;
++`ifndef MISTER_DE25
+ wire        shadow_ddr_ready;
++`endif
+ 
+ wire [27:1] state_sparse_ddr_addr;
+ wire [63:0] state_sparse_ddr_din;

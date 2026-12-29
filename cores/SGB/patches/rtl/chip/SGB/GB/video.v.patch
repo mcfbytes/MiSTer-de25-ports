@@ -1,0 +1,63 @@
+diff --git a/rtl/chip/SGB/GB/video.v b/rtl/chip/SGB/GB/video.v
+index 4ece8d77612c5bafbd1e35a8edf960b97cec62ca..b0ac22a5406c6d3ff74b2b077d5a0aab2095f974 100644
+--- a/rtl/chip/SGB/GB/video.v
++++ b/rtl/chip/SGB/GB/video.v
+@@ -84,6 +84,14 @@ module video (
+ 	input         SaveStateBus_rst, 
+ 	output [63:0] SaveStateBus_Dout
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++reg win_first_fetch;
++reg [2:0] bg_shift_cnt;
++wire [7:0] spr_extra_tile [0:1];
++wire [3:0] spr_extra_index;
++wire tile_obj_extra_rd;
++`endif
+ 
+ // savestates
+ localparam SAVESTATE_MODULES    = 19;
+@@ -602,7 +610,9 @@ assign cpu_do =
+ 
+ reg [7:0] pcnt;
+ reg bg_first_fetch_done;
++`ifndef MISTER_DE25
+ reg win_first_fetch;
++`endif
+ reg bg_scroll_done;
+ 
+ wire bg_paused = ~bg_first_fetch_done | win_first_fetch | sprite_found | mode3_end;
+@@ -837,7 +847,9 @@ reg [2:0] sprite_fetch_cycle;
+ assign bg_fetch_done = (bg_fetch_cycle >= 3'd5);
+ wire sprite_fetch_done = (sprite_found && sprite_fetch_cycle >= 3'd5);
+ 
++`ifndef MISTER_DE25
+ reg [2:0] bg_shift_cnt;
++`endif
+ 
+ wire bg_shift_end = &bg_shift_cnt;
+ 
+@@ -871,9 +883,13 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] spr_extra_tile[0:1];
++`endif
+ wire [2:0] spr_extra_cgb_pal;
++`ifndef MISTER_DE25
+ wire [3:0] spr_extra_index;
++`endif
+ wire spr_extra_pal;
+ wire spr_extra_prio;
+ wire spr_extra_found;
+@@ -1044,7 +1060,9 @@ wire tile_map_sel = window_ena?lcdc_win_tile_map_sel:lcdc_bg_tile_map_sel;
+ //GBC: check if flipped y
+ wire [2:0] tile_line_flip = (isGBC && isGBC_mode && bg_tile_attr_new[6]) ? ~tile_line : tile_line;
+ 
++`ifndef MISTER_DE25
+ wire tile_obj_extra_rd;
++`endif
+ wire [11:0] sprite_extra_addr;
+ 
+ assign vram_addr =

@@ -1,0 +1,17 @@
+diff --git a/README.MD b/README.MD
+index b381ab465da1d1349028704c8df73e26c111bc18..cff62ccb7a41182b4ba5ac2d77ea6426f6a21b93 100644
+--- a/README.MD
++++ b/README.MD
+@@ -24,3 +24,12 @@ support BIOS per game. Place cd_bios.rom in game's folder.
+ 
+ ### Pier Solar
+ Place cartridge dump named cart.rom into game's folder
++
++# DE25-Nano
++The Terasic DE25-Nano (Agilex 5) is built from the same sources as revision `MegaCD_DE25`.
++
++**Status: ported, not built, not run on a board.** Only simulations and static checks have been run so far.
++
++- All console features of the DE10-Nano core are kept, with the same clocks for NTSC and PAL.
++- The board has no user port, so the SNAC (`Serial`) option is not there. It has no analog video output.
++- Build: `de25/README.md`. Decisions, clocks, memory, risks and the test plan: `de25/NOTES.md`.

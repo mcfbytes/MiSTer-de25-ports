@@ -1,0 +1,70 @@
+diff --git a/rtl/GEN/gen_io.sv b/rtl/GEN/gen_io.sv
+index 15c6efe3f33405b87557094cd7b27436c212bce1..789e1852583ab30aa0530770d66cb7cdcf8dbdfb 100644
+--- a/rtl/GEN/gen_io.sv
++++ b/rtl/GEN/gen_io.sv
+@@ -103,6 +103,13 @@ wire [7:0] DATB = R[2];
+ wire [7:0] CTLA = R[4];
+ wire [7:0] CTLB = R[5];
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/NOTES.md)
++wire [7:0] PAD1_DO;
++wire [7:0] PAD2_DO;
++wire [7:0] GUN_DO;
++reg   [4:0] mdata;
++`endif
+ always @(posedge RESET or posedge CLK) begin
+ 	if(RESET) begin
+ 		DTACK_N <= 1;
+@@ -133,7 +140,9 @@ always @(posedge RESET or posedge CLK) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] PAD1_DO;
++`endif
+ pad_io pad1
+ (
+ 	.RESET(RESET),
+@@ -162,7 +171,9 @@ pad_io pad1
+ 	.DO(PAD1_DO)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] PAD2_DO;
++`endif
+ pad_io pad2
+ (
+ 	.RESET(RESET),
+@@ -191,7 +202,9 @@ pad_io pad2
+ 	.DO(PAD2_DO)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] GUN_DO;
++`endif
+ gun_io gun
+ (
+ 	.RESET(RESET),
+@@ -210,7 +223,9 @@ gun_io gun
+ );
+ 
+ reg   [8:0] dx,dy;
++`ifndef MISTER_DE25
+ reg   [4:0] mdata;
++`endif
+ reg  [10:0] curdx,curdy;
+ wire [10:0] newdx = curdx + {{3{MOUSE[4]}},MOUSE[15:8]};
+ wire [10:0] newdy = MOUSE_OPT[2] ? (curdy - {{3{MOUSE[5]}},MOUSE[23:16]}) : (curdy + {{3{MOUSE[5]}},MOUSE[23:16]});
+@@ -424,7 +439,11 @@ always @(posedge RESET or posedge CLK) begin
+ 		// Justifier
+ 		jgunsel <= DI[5];
+ 		jgunen <= DI[4];
++`ifdef MISTER_DE25
++		jdo[5:3] <= {jgunsel, jgunen, 1'b0}; // as jdo[2:0]; nothing reads it after this in the block
++`else
+ 		jdo[5:3] = {jgunsel, jgunen, 1'b0};
++`endif
+ 		if(~jgunen) begin
+ 			if(~jgunsel) begin
+ 				// Blue gun

@@ -1,0 +1,63 @@
+diff --git a/rtl/gamate_top.sv b/rtl/gamate_top.sv
+index 571513cf8ebcc4a9004ea5c7478d14cdcc679251..95db86fb6d9153d8dae936dade894d6e0078a5f2 100644
+--- a/rtl/gamate_top.sv
++++ b/rtl/gamate_top.sv
+@@ -35,7 +35,14 @@ wire phi1, phi2;
+ wire lcd_oe;
+ wire [7:0] lcd_dout, controller_dout, wram_dout, cpu_dout, audio_dout;
+ wire cpu_rwn, bus_rwn;
++`ifdef MISTER_DE25
++logic [7:0] read_bus;   // assigned in an always_comb
++wire [7:0] write_bus;
++// declared before its first use (Quartus Prime Pro)
++wire sys_ce = &sys_div;
++`else
+ wire [7:0] read_bus, write_bus;
++`endif
+ wire [15:0] cpu_addr, AB, AB_minus_6k;
+ wire [7:0] audio_r, audio_l, audio_c;
+ 
+@@ -84,7 +91,9 @@ assign audio_left = {{1'b0, audio_l, 1'b0} + audio_c, 5'd0};
+ assign write_bus = cpu_dout;
+ assign phi1 = phi_toggle && sys_ce;
+ assign phi2 = ~phi_toggle && sys_ce;
++`ifndef MISTER_DE25
+ wire sys_ce = &sys_div;
++`endif
+ wire audio_ce = sys_ce & &audio_div;
+ 
+ always_comb begin
+@@ -204,18 +213,33 @@ YM2149 audio
+ 	.CHANNEL_A  (audio_l), // Left
+ 	.CHANNEL_B  (audio_r), // Right
+ 	.CHANNEL_C  (audio_c), // Center
++`ifdef MISTER_DE25   // the inputs the DE10 build leaves open, which read 0 there
++	.SEL        (1'b0),
++`else
+ 	.SEL        (),
++`endif
+ 	.MODE       (0),       // AY style envelope mode
+ 	.ACTIVE     (),
++`ifdef MISTER_DE25
++	.IOA_in     (8'h00),
++`else
+ 	.IOA_in     (),
++`endif
+ 	.IOA_out    (),
++`ifdef MISTER_DE25
++	.IOB_in     (8'h00),
++`else
+ 	.IOB_in     (),
++`endif
+ 	.IOB_out    ()
+ );
+ 
+ T65 cpu
+ (
+ 	.Mode       (2'b00),
++`ifdef MISTER_DE25   // the port's own default
++	.BCD_en     (1'b1),
++`endif
+ 	.Res_n      (~reset),
+ 	.Enable     (phi1),
+ 	.Clk        (clk),

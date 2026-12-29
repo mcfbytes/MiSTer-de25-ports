@@ -1,0 +1,14 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..3e7fd0f38897a432a433a411477bd36f17881a73 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,9 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++#
++# GBA: register bits the console leaves empty; each signal starts as zeros in the source, and an undriven net reads 0
++gba_joypad.vhd Keys[15]
++gba_gpu_timing.vhd REG_VCOUNT[31]
++gba_dma_module.vhd gb_ret_w[0].Dout[31]
++gba_sound_ch1.vhd gb_ret_w[0].Dout[31]

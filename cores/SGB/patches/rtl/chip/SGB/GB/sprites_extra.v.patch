@@ -1,0 +1,46 @@
+diff --git a/rtl/chip/SGB/GB/sprites_extra.v b/rtl/chip/SGB/GB/sprites_extra.v
+index 31a6a22aae14874d8c9a6cf6fb5f0662080d7782..c54ca2ef21d54aba30b65a577b591b61a67ad7ab 100644
+--- a/rtl/chip/SGB/GB/sprites_extra.v
++++ b/rtl/chip/SGB/GB/sprites_extra.v
+@@ -168,6 +168,19 @@ end
+ 
+ wire [7:0] sprite_x_sel = oam_eval_extra ? sprite_x : h_cnt;
+ 
++`ifdef MISTER_DE25
++wire [7:0] st_tile0[0:SPRITES_EXTRA-1], st_tile1[0:SPRITES_EXTRA-1];
++wire [2:0] st_cgb_pal[0:SPRITES_EXTRA-1];
++wire [3:0] st_index[0:SPRITES_EXTRA-1];
++wire       st_pal[0:SPRITES_EXTRA-1], st_prio[0:SPRITES_EXTRA-1];
++assign spr_tile0   = st_tile0[0]   | st_tile0[1]   | st_tile0[2]   | st_tile0[3]   | st_tile0[4]   | st_tile0[5];
++assign spr_tile1   = st_tile1[0]   | st_tile1[1]   | st_tile1[2]   | st_tile1[3]   | st_tile1[4]   | st_tile1[5];
++assign spr_cgb_pal = st_cgb_pal[0] | st_cgb_pal[1] | st_cgb_pal[2] | st_cgb_pal[3] | st_cgb_pal[4] | st_cgb_pal[5];
++assign spr_index   = st_index[0]   | st_index[1]   | st_index[2]   | st_index[3]   | st_index[4]   | st_index[5];
++assign spr_pal     = st_pal[0]     | st_pal[1]     | st_pal[2]     | st_pal[3]     | st_pal[4]     | st_pal[5];
++assign spr_prio    = st_prio[0]    | st_prio[1]    | st_prio[2]    | st_prio[3]    | st_prio[4]    | st_prio[5];
++`endif
++
+ genvar j;
+ 
+ generate
+@@ -190,12 +203,21 @@ generate
+ 			.prio_in    ( tile_attr[7]   ),
+ 
+ 			.x_match    ( sprite_x_matches[j] ),
++`ifdef MISTER_DE25
++			.tile0_o    ( st_tile0[j] ),
++			.tile1_o    ( st_tile1[j] ),
++			.pal_o      ( st_pal[j] ),
++			.prio_o     ( st_prio[j] ),
++			.cgb_pal_o  ( st_cgb_pal[j] ),
++			.index_o    ( st_index[j] )
++`else
+ 			.tile0_o    ( spr_tile0 ),
+ 			.tile1_o    ( spr_tile1 ),
+ 			.pal_o      ( spr_pal ),
+ 			.prio_o     ( spr_prio ),
+ 			.cgb_pal_o  ( spr_cgb_pal ),
+ 			.index_o    ( spr_index )
++`endif
+ 		);
+ 	end
+ endgenerate

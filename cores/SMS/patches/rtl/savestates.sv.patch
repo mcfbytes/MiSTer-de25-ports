@@ -1,0 +1,26 @@
+diff --git a/rtl/savestates.sv b/rtl/savestates.sv
+index ac816573d2b4a74b8aa8930f814979e66a5beb9e..0ad88de625c7f1c04f8d93ce5b948091d3a40f1a 100644
+--- a/rtl/savestates.sv
++++ b/rtl/savestates.sv
+@@ -435,6 +435,10 @@ wire [63:0] audio_descriptor = {15'd0, audio_words, audio_phase_snap,
+ 
+ 
+ reg do_save; // 1=save, 0=load
++`ifdef MISTER_DE25
++reg  [63:0] mapper_snap;
++reg  [95:0] evolution_snap;
++`endif
+ // NVRAM size calculation helpers
+ wire evolution_state = evolution_snap[31:16] == 16'hE132;
+ wire has_nvram_8k  = !evolution_state && (mapper_snap[48] | mapper_snap[53]); // Dahjee A / Codemasters CME
+@@ -473,8 +477,10 @@ reg [229:0] z80_snap;
+ reg [127:0] vdp_snap;
+ reg [383:0] cram_snap;
+ reg  [55:0] psg_snap;
++`ifndef MISTER_DE25
+ reg  [63:0] mapper_snap;
+ reg  [95:0] evolution_snap;
++`endif
+ // System E latching buffers
+ reg [127:0] vdp2_snap;
+ reg [383:0] cram2_snap;

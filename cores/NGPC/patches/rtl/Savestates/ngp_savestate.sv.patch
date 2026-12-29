@@ -1,0 +1,27 @@
+diff --git a/rtl/Savestates/ngp_savestate.sv b/rtl/Savestates/ngp_savestate.sv
+index a66949069c1874611e7342fb1dbf9128b9453ef3..27a8f93d94c9400774426b46f39cc6f44233988f 100644
+--- a/rtl/Savestates/ngp_savestate.sv
++++ b/rtl/Savestates/ngp_savestate.sv
+@@ -137,6 +137,10 @@ module ngp_savestate
+ 	// request_busy is the complete wrapper transaction, not merely the generic
+ 	// engine. This prevents statemanager from issuing another request during
+ 	// sparse pre-capture or load preflight.
++`ifdef MISTER_DE25
++	// declared here, ahead of its first use, for Quartus Prime Pro (16788)
++	wire store_busy_w;
++`endif
+ 	assign busy = (wrapper_state_q != WR_IDLE) || engine_busy_w || store_busy_w;
+ 
+ 	statemanager
+@@ -159,7 +163,11 @@ module ngp_savestate
+ 	);
+ 
+ 	// ---------------------- sparse Type3 transaction -----------------------
++`ifdef MISTER_DE25
++	wire store_ready_w, store_accepted_w;
++`else
+ 	wire store_ready_w, store_accepted_w, store_busy_w;
++`endif
+ 	wire store_done_w, store_rejected_w, store_rewind_bypass_w;
+ 	wire store_pause_w, store_save_prepared_w, store_load_preflight_w;
+ 	wire store_load_apply_ready_w, store_load_apply_failed_w;

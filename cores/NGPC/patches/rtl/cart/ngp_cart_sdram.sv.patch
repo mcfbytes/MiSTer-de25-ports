@@ -1,0 +1,24 @@
+diff --git a/rtl/cart/ngp_cart_sdram.sv b/rtl/cart/ngp_cart_sdram.sv
+index b770e38cc37e363e00ca9b529a4119ec577cf68c..eb64c688b4a9ba720fd19a74df8e92beede95e62 100644
+--- a/rtl/cart/ngp_cart_sdram.sv
++++ b/rtl/cart/ngp_cart_sdram.sv
+@@ -50,6 +50,9 @@ module ngp_cart_sdram
+ (
+ 	input  wire        clk_sys,
+ 	input  wire        clk_ram,
++`ifdef MISTER_DE25
++	input  wire        clk_ph,
++`endif
+ 	input  wire        reset_i,
+ 
+ 	// --- ngp_cart mailbox, clk_sys ---------------------------------------
+@@ -133,6 +136,9 @@ module ngp_cart_sdram
+ 	(
+ 		.clk_sys(clk_sys),
+ 		.clk_ram(clk_ram),
++`ifdef MISTER_DE25
++		.clk_ph(clk_ph),
++`endif
+ 		.reset_i(reset_i),
+ 
+ 		// p0: CPU cart reads.

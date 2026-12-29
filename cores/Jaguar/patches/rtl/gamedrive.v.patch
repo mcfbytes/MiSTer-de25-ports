@@ -1,0 +1,39 @@
+diff --git a/rtl/gamedrive.v b/rtl/gamedrive.v
+index fa266ca01664089dc6b5608adb73b929ff1aae4e..38aa2a8a0a4e8795cf3597912805272ad0c7c250 100644
+--- a/rtl/gamedrive.v
++++ b/rtl/gamedrive.v
+@@ -103,7 +103,11 @@ module gamedrive #(
+ 		.addr_width    (12),
+ 		.data_width    (8),
+ 		.numwords      (GDBIOS_DEPTH),
++`ifdef MISTER_DE25
++		.mem_init_file ("rtl/gdbios/gdbios.hex"),
++`else
+ 		.mem_init_file ("rtl/gdbios/gdbios.mif"),
++`endif
+ 		.mem_name      ("GDBS")
+ 	) blob_rom (
+ 		.clock   (clk),
+@@ -374,6 +378,10 @@ module gamedrive #(
+ 		.wren_a    (rx_push & ~rx_count[10]),
+ 
+ 		.address_b (rx_rp[9:0]),
++`ifdef MISTER_DE25
++		.data_b    (8'd0),
++		.wren_b    (1'b0),
++`endif
+ 		.q_b       (rx_q)
+ 	);
+ 
+@@ -475,7 +483,11 @@ module gamedrive #(
+ 		.addr_width    (9),
+ 		.data_width    (16),
+ 		.numwords      (512),
++`ifdef MISTER_DE25
++		.mem_init_file ("rtl/gdbios/gdext.hex"),
++`else
+ 		.mem_init_file ("rtl/gdbios/gdext.mif"),
++`endif
+ 		.mem_name      ("GDEX")
+ 	) ext_rom (
+ 		.clock   (clk),

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Gamate_MiSTer",
+  "commit": "8966eaa296e442b1bf5632a0079141807ad669ae"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "7a46d986f1199528698c0af9399104b425505d0a"
+}

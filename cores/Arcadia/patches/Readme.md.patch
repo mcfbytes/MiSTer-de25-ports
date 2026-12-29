@@ -1,0 +1,23 @@
+diff --git a/Readme.md b/Readme.md
+index de4e3e843ac5de6648ab17306cdb208f3d51bb92..95965817f064557299077c92a79cbb9c5e7d3c42 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -184,6 +184,18 @@ Leave Off when adjusting video settings that need a live picture.
+ 
+ Unknown issues may exist. Please refer to known working behavior when reporting bugs.
+ 
++## DE25-Nano
++
++Status: **ported, elaborated and simulated; not built, not run on a board.** The project is `arcadia_DE25`, for Quartus Prime Pro 26.3 ([de25/README.md](de25/README.md)).
++
++- Everything the DE10-Nano build has is there: the same clock (0.18 ppm away), the same menu, pads, right sticks, keyboard keypads and swap tables.
++- This board has HDMI only. The machine runs at 62.1 Hz, so `vsync_adjust` 1 and 2 need 720p, or a 1080p mode with reduced blanking. With standard 1080p they are refused, and the screen may stay dark; use `vsync_adjust=0` there.
++- The sound chip's noise generator is built as in upstream's source, where it has no start value. It is silent here, and probably on the DE10-Nano too (not measured).
++- Build DE10-Nano images from upstream's repository, not from this branch: `arcadia.qpf` does not build with the `sys/` files here.
++- The games under "Known Issues" are expected to behave as on the DE10-Nano.
++
++The decisions, clock, memories, size estimate, risks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).
++
+ ## Changelog 20260816
+ 
+ - Changed P2 keymapping to not interfere with numpad as joystick

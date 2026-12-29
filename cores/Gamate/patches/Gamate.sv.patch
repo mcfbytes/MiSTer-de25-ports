@@ -1,0 +1,109 @@
+diff --git a/Gamate.sv b/Gamate.sv
+index 62bd9eb61efc7d6aa40cd9c79590c7a859d9feb5..958cb048a17b1edf28314b30fe6e2dc70b0ff22f 100644
+--- a/Gamate.sv
++++ b/Gamate.sv
+@@ -27,7 +27,9 @@ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifndef MISTER_DE25   // the controller below drives them all
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -48,12 +50,20 @@ assign BUTTONS = 0;
+ 
+ //////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro)
++wire [127:0] status;
++`endif
+ wire [1:0] scale = status[3:2];
+ wire [1:0] ar = status[122:121];
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Gamate;", `SYS_LW_CAPS ";",
++`else
+ 	"Gamate;;",
++`endif
+ 	"-;",
+ 	"F1,bin,Load Cartridge;",
+ 	"-;",
+@@ -74,7 +84,9 @@ localparam CONF_STR = {
+ wire forced_scandoubler;
+ wire [15:0] joystick_0;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire [10:0] ps2_key;
+ 
+ wire [24:0] ioctl_addr;
+@@ -116,6 +128,20 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ );
+ 
+ 
++`ifdef MISTER_DE25
++wire clk_ram_ph;   // clk_ram at the phase the SDRAM chip needs
++pll pll
++(
++	.refclk(PLL_UPCLK),
++	.rst(1'b0),
++	.clk_fab(CLK_50M),
++	.permit_cal(PLL_UPLOCKED),
++	.outclk_0(clk_ram),
++	.outclk_1(clk_sys),
++	.outclk_2(clk_ram_ph),
++	.locked(clock_locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -124,6 +150,7 @@ pll pll
+ 	.outclk_1(clk_sys), // 4.433 MHZ * 4 = 17.732mhz
+ 	.locked(clock_locked)
+ );
++`endif
+ 
+ assign clk_vid = clk_sys;
+ 
+@@ -144,7 +171,12 @@ assign CLK_VIDEO = clk_vid;
+ 
+ wire [7:0] rom_dout, bios_dout;
+ wire [19:0] rom_addr;
++`ifdef MISTER_DE25
++logic [1:0] last_pixel;   // assigned in an always_ff
++wire [1:0] pixel, prev_pixel;
++`else
+ wire [1:0] last_pixel, pixel, prev_pixel;
++`endif
+ wire rom_cs;
+ reg [14:0] vbuffer_addr;
+ wire cart_busy;
+@@ -183,7 +215,11 @@ assign palette[1] = status[7] ? user_palette[103:80]  : default_palette[103:80];
+ assign palette[2] = status[7] ? user_palette[79:56]   : default_palette[79:56];
+ assign palette[3] = status[7] ? user_palette[55:32]   : default_palette[55:32];
+ 
++`ifdef MISTER_DE25
++reg [159:0][1:0] shadow_buffer;   // a line is 160 pixels; with 150 the last 10 columns have no shadow of their own
++`else
+ reg [149:0][1:0] shadow_buffer;
++`endif
+ reg [7:0] hpos;
+ reg [1:0] sc;
+ 
+@@ -249,6 +285,9 @@ sdram cart_rom
+ 
+ 	.init           (!clock_locked),
+ 	.clk            (clk_ram),
++`ifdef MISTER_DE25
++	.clk_ph         (clk_ram_ph),
++`endif
+ 
+ 	.ch0_addr       (rom_download ? ioctl_addr : (rom_addr & rom_mask)),
+ 	.ch0_rd         (rom_cs && ~rom_download),

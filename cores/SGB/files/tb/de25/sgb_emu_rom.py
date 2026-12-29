@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Writes tb/de25/sgb_emu.sh's SNES program: BIOS.hex, 32 KB as the first half of an SGB BIOS (the bench's own code).
+# It releases the Game Boy at its fastest clock, then reads ROM by the CPU at both speeds, by DMA to work and video
+# RAM and by HDMA, for ever.
+import sys
+rom = [(i * 151 + (i >> 7) * 77 + 13) & 255 for i in range(32768)]
+def put(a, *v):
+    for x in v: rom[a - 0x8000] = x; a += 1
+    return a
+a = put(0x8000, 0x78, 0x18, 0xFB, 0xE2, 0x20, 0xC2, 0x10, 0xA2, 0xFF, 0x1F, 0x9A)      # native, 8-bit A, 16-bit X
+def sta(a, reg, v): return put(a, 0xA9, v, 0x8D, reg & 255, reg >> 8)
+a = sta(a, 0x2100, 0x8F); a = sta(a, 0x420D, 1); a = sta(a, 0x6003, 0x01)
+a = sta(a, 0x6003, 0x80)                                                                # Game Boy: run, MCLK / 4
+a = put(a, 0x5C, 0x00, 0x81, 0x80)                                                      # jml 80:8100, FastROM
+a = put(0x8100, 0xA2, 0x00, 0x00)
+loop = a
+a = put(a, 0xBF, 0x00, 0x90, 0x80, 0x7F, 0x01, 0xA0, 0x00, 0x9F, 0x00, 0x10, 0x7E, 0xE8, 0xE0, 0x00, 0x03)  # lda.l adc.l sta.l inx cpx
+a = put(a, 0xD0, (loop - a - 2) & 255)
+for r, v in ((0x2181, 0), (0x2182, 0x40), (0x2183, 0), (0x4300, 0), (0x4301, 0x80), (0x4302, 0), (0x4303, 0xB0), (0x4304, 0x80), (0x4305, 0), (0x4306, 4),
+             (0x420B, 1), (0x2115, 0x80), (0x2116, 0), (0x2117, 0x10), (0x4300, 1), (0x4301, 0x18), (0x4302, 1), (0x4303, 0xC0), (0x4304, 0x00),
+             (0x4305, 0), (0x4306, 3), (0x420B, 1),
+             (0x4310, 1), (0x4311, 0x26), (0x4312, 0), (0x4313, 0xE0), (0x4314, 0x80), (0x420C, 2)): a = sta(a, r, v)
+a = put(a, 0x4C, 0x00, 0x81)
+assert a < 0x9000
+t = 0xE000
+for k in range(110): t = put(t, 2, (k * 37) & 255, (k * 91 + 5) & 255)                   # the HDMA table
+put(t, 0)
+put(0xFFFC, 0x00, 0x80)
+open(sys.argv[1], 'w').write('\n'.join('%02x' % x for x in rom) + '\n')

@@ -1,0 +1,26 @@
+diff --git a/rtl/Tom/abus.v b/rtl/Tom/abus.v
+index 01ef838ce991f41c541e1d2936336cbaead5d086..8b6c3589eb49d2dcdd717768e8cef5327ac2e107 100644
+--- a/rtl/Tom/abus.v
++++ b/rtl/Tom/abus.v
+@@ -169,7 +169,11 @@ wire [1:0] match_;
+ wire [1:0] m;
+ wire intd0;
+ wire intd1;
++`ifdef MISTER_DE25
++wire [0:0] fcl;
++`else
+ wire fcl[0];
++`endif
+ wire intd;
+ reg ouracki = 1'b0;
+ wire notourack;
+@@ -261,7 +265,9 @@ assign at[10:3] = atout[10:3];
+ //assign ab[14:13] = 2'b00; //unused
+ 
+ // ABUS.NET (76) - ma : join
++`ifndef MISTER_DE25   // driven above
+ assign ma[10:0] = ma_obuf[10:0];
++`endif
+ 
+ // ABUS.NET (83) - m1d[0-2] : mx2
+ assign m1d[2:0] = (cfgen) ? din[2:0] : cfg[2:0];

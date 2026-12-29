@@ -1,0 +1,152 @@
+diff --git a/arcadia.sv b/arcadia.sv
+index ba0af4c024e8e7b3d6f4783ff97ba4a3b7a85753..21751eb12539721855b25381142fb5d8c8a99456 100644
+--- a/arcadia.sv
++++ b/arcadia.sv
+@@ -18,6 +18,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -154,6 +157,7 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
+ ///////// Default values for ports not used in this core /////////
+@@ -161,8 +165,17 @@ module emu
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++// The SDRAM is not used: CKE low, so both chips ignore every command. No pin floats but the data pins.
++assign {SD_SCK, SD_MOSI, SD_CS} = '1;
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_CLK, SDRAM_CKE, SDRAM_A, SDRAM_BA} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++assign LED_USER = 0;   // upstream leaves it without a driver
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;  
+ 
+ assign VGA_SL = 0;
+@@ -179,6 +192,12 @@ assign BUTTONS = 0;
+ 
+ //////////////////////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++// Declared above their first use, or Quartus Prime Pro makes undriven nets of them.
++wire [63:0] status;
++wire        clksys;
++wire        reset;
++`endif
+ wire [1:0] ar = status[7:6];
+ 
+ assign VIDEO_ARX = (!ar) ? 12'd4 : (ar - 1'd1);
+@@ -186,7 +205,11 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Arcadia;", `SYS_LW_CAPS ";",
++`else
+ 	"Arcadia;;",
++`endif
+ 	"-;",
+ 	"F,BIN,Load Cartridge;",
+ 	//"O5,Video standard,PAL,NTSC;",
+@@ -204,7 +227,9 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire [10:0] ps2_key;
+ reg   [9:0] kb1_keys, kb2_keys;
+ reg kb1_enter, kb1_clear, kb2_enter, kb2_clear;
+@@ -213,7 +238,11 @@ wire        ioctl_download;
+ wire [15:0] ioctl_index;
+ wire        ioctl_wr;
+ wire [26:0] ioctl_addr;
++`ifdef MISTER_DE25
++wire  [7:0] ioctl_dout;   // hps_io drives 8 bits (WIDE 0)
++`else
+ wire [15:0] ioctl_dout;
++`endif
+ wire        ioctl_wait;
+ wire [31:0] joystick_0,joystick_1;
+ wire [15:0] joystick_analog_0,joystick_analog_1;
+@@ -521,6 +550,17 @@ end
+ 
+ /////////////////////// CLOCKS ///////////////////////////////
+ 
++`ifdef MISTER_DE25
++// de25/rtl/pll.sv: the one clock the core uses, 35.454545 MHz.
++wire pll_locked;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clksys),
++	.locked(pll_locked)
++);
++`else
+ wire clksys,clksys_ntsc,clksys_pal,pll_locked;
+ assign clksys = clksys_pal;
+ 
+@@ -532,13 +572,18 @@ pll pll
+ 	.outclk_1(clksys_pal),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+   
+ /* CLK = Pix CLK * 8
+    NTSC : 3.579545MHz   * 8
+    PAL  : 4.43361875MHz * 8
+ */
++`ifdef MISTER_DE25
++assign reset = RESET | status[0] | buttons[1];
++`else
+ wire reset = RESET | status[0] | buttons[1];
++`endif
+ 
+ //////////////////////////////////////////////////////////////////
+ 
+@@ -574,17 +619,27 @@ arcadia_core arcadia_core
+ 	.dpad_analog_en(status[5]),
+ 
+ 	.ioctl_download(ioctl_download),
++`ifdef MISTER_DE25
++	.ioctl_index(ioctl_index[7:0]),   // the VHDL ports' widths
++`else
+ 	.ioctl_index(ioctl_index),
++`endif
+ 	.ioctl_wr(ioctl_wr),
++`ifdef MISTER_DE25
++	.ioctl_addr(ioctl_addr[24:0]),
++`else
+ 	.ioctl_addr(ioctl_addr),
++`endif
+ 	.ioctl_dout(ioctl_dout),
+ 	.ioctl_wait(ioctl_wait)
+     
+ );
+ 
++`ifndef MISTER_DE25   // assigned above
+ assign VGA_SL = 0;
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
++`endif
+ 
+ assign AUDIO_L   = {sound,8'b0};
+ assign AUDIO_R   = {sound,8'b0};

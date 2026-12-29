@@ -1,0 +1,170 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..6144472901afb4819ea14ac6473a9de1bdc2ffb0 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
++//  pll.sv -- the SGB core's clocks on the DE25-Nano (de25/NOTES.md, "Clocks")
+ //
+ //  This program is free software; you can redistribute it and/or modify it
+ //  under the terms of the GNU General Public License as published by the Free
+@@ -18,28 +18,142 @@
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
++// SGB.sv's `pll` under MISTER_DE25: two fixed IOPLLs (PAL de25_pll_core, de25/core_up; NTSC de25_pll_vid, de25/vid_mhz)
++// and one selector per clock. A region switch stops clk_sys, then the memory clocks, so the core only stands still.
++
++// One clock of two, glitch-free: intelclkctrl's selector logic with an enable per input; both low parks the output low.
++module sgb_clksel
++(
++	input  wire a,
++	input  wire b,
++	input  wire en_a,
++	input  wire en_b,
++	output wire q
++);
++
++reg  a0 = 1'b0, a1 = 1'b0, a2 = 1'b0;
++reg  b0 = 1'b0, b1 = 1'b0, b2 = 1'b0;
++always @(posedge a) begin a0 <= en_a & ~b2; a1 <= a0; end
++always @(negedge a) a2 <= a1;
++always @(posedge b) begin b0 <= en_b & ~a2; b1 <= b0; end
++always @(negedge b) b2 <= b1;
++
++// keep: a LUT with both clocks on it can glitch when they move together
++wire [1:0] gated /* synthesis keep */;
++assign gated[0] = a & a2;
++assign gated[1] = b & b2;
++wire clk_or = |gated;
++GLOBAL global_inst(.in(clk_or), .out(q));
++
++endmodule
++
+ 
+ module pll
+ (
+-	input  wire refclk,
+-	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire refclk,       // PLL_UPCLK: pll_up, the PAL set's reference
++	input  wire permit_cal,   // PLL_UPLOCKED
++	input  wire refclk_ntsc,  // PLL_REFCLK: BF23 from user mode
++	input  wire rst_ntsc,     // PLL_REFRST
++	input  wire clk_fab,      // CLK_50M: its first edges are the release
++	input  wire pal,          // the region asked for (any domain)
++	input  wire ddr_idle,     // ddram: nothing owed (clk_mem domain)
++	output wire clk_mem,
++	output wire clk_sys,
++	output wire clk_vid,      // clk_mem / 2, rising one clk_mem after clk_sys's edges and half way between them
++	output wire clk_ph,       // clk_mem at the SDRAM_CLK phase
++	output reg  locked        // the clocks run; stays high across a switch, so the SDRAM is not initialised again
+ );
+ 
++// the IOPLL leaves reset 15 CLK_50M cycles after the release, pll_up on the third
+ reg [3:0] por = 4'hF;
+-always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
++always @(posedge clk_fab) if (por != 4'd0) por <= por - 4'd1;
++
++wire p_mem, p_sys, p_ph, n_mem, n_sys, n_ph, lk_pal_a, lk_ntsc_a;
++de25_pll_core pll_core(.refclk(refclk), .rst(por != 4'd0), .permit_cal(permit_cal),
++	.outclk_0(p_mem), .outclk_1(p_sys), .outclk_2(p_ph), .locked(lk_pal_a));
++de25_pll_vid  pll_vid (.refclk(refclk_ntsc), .rst(rst_ntsc),
++	.outclk_0(n_mem), .outclk_1(n_sys), .outclk_2(n_ph), .locked(lk_ntsc_a));
++
++reg [1:0] en_mem = 2'b00, en_sys = 2'b00;   // {NTSC, PAL}
++sgb_clksel sel_mem(.a(p_mem), .b(n_mem), .en_a(en_mem[0]), .en_b(en_mem[1]), .q(clk_mem));
++sgb_clksel sel_ph (.a(p_ph),  .b(n_ph),  .en_a(en_mem[0]), .en_b(en_mem[1]), .q(clk_ph));
++sgb_clksel sel_sys(.a(p_sys), .b(n_sys), .en_a(en_sys[0]), .en_b(en_sys[1]), .q(clk_sys));
++
++// CLK_VIDEO follows clk_sys edge by edge (vcnt: clk_mem edges since the last one was seen) and stops low with it
++reg       tv = 1'b0, tv1 = 1'b0, tv2 = 1'b0, vid_div = 1'b0;
++reg [1:0] vcnt = 2'd3;
++always @(posedge clk_sys) tv <= ~tv;
++always @(posedge clk_mem) begin
++	tv1 <= tv; tv2 <= tv1;
++	if (tv1 ^ tv2) vcnt <= 2'd0;
++	else if (vcnt != 2'd3) vcnt <= vcnt + 2'd1;
++	vid_div <= ~(tv1 ^ tv2) & ~vcnt[0];
++end
++assign clk_vid = vid_div;
++
++reg [1:0] s_pal = 2'd0, s_ntsc = 2'd0, s_idle = 2'd0;
++reg [2:0] s_want = 3'd0;
++always @(posedge clk_fab) begin
++	s_pal  <= {s_pal[0], lk_pal_a};
++	s_ntsc <= {s_ntsc[0], lk_ntsc_a};
++	s_idle <= {s_idle[0], ddr_idle};
++	s_want <= {s_want[1:0], ~pal};
++end
++wire want    = s_want[2];                    // 1: NTSC
++wire want_ok = (s_want[2] == s_want[1]) & (want ? s_ntsc[1] : s_pal[1]);
++
++localparam [2:0] ST_START = 3'd0, ST_MEM = 3'd1, ST_RUN = 3'd2, ST_DRAIN = 3'd3, ST_STOP = 3'd4;
++reg  [2:0] st = ST_START;
++reg [15:0] cnt = 16'd0;
++reg  [5:0] idle_n = 6'd0;   // CLK_50M cycles the DDR port has been idle
++reg        cur = 1'b1;
++initial locked = 1'b0;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++always @(posedge clk_fab) begin
++	cnt    <= cnt + 16'd1;
++	idle_n <= ~s_idle[1] ? 6'd0 : &idle_n ? idle_n : idle_n + 6'd1;
++	case (st)
++		// the first region with a locked PLL
++		ST_START: begin
++			if (want_ok & (&cnt[5:0])) begin
++				cur <= want;
++				en_mem <= {want, ~want};
++				cnt <= 16'd0;
++				st <= ST_MEM;
++			end
++		end
++		// 1.3 us of clk_mem before clk_sys starts
++		ST_MEM: if (&cnt[5:0]) begin
++			en_sys <= {cur, ~cur};
++			locked <= 1'b1;
++			st <= ST_RUN;
++		end
++		ST_RUN: if (want_ok & (want != cur)) begin
++			en_sys <= 2'b00;
++			cnt <= 16'd0;
++			st <= ST_DRAIN;
++		end
++		// clk_sys has stopped after 4 of its periods; the SDRAM is idle 1 us later, the DDR when idle_n is full
++		ST_DRAIN: begin
++			if (cnt >= 16'd64 && (&idle_n)) begin
++				en_mem <= 2'b00;
++				cnt <= 16'd0;
++				st <= ST_STOP;
++			end
++			else if (&cnt) begin   // the DDR never went idle (1.3 ms): run on, and try again
++				en_sys <= {cur, ~cur};
++				st <= ST_RUN;
++			end
++		end
++		ST_STOP: if (cnt == 16'd15) begin
++			cur <= ~cur;
++			en_mem <= {~cur, cur};
++			cnt <= 16'd0;
++			st <= ST_MEM;
++		end
++		default: st <= ST_START;
++	endcase
++end
+ 
+ endmodule
+ 

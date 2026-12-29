@@ -1,0 +1,71 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..b4aab6f1f348a392cef5f123648e733dbcc5a1ba 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,60 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# files.qip's list, flat, with the DE25 forms of the PLL, the RAMs and the VHDL on the register bus (de25/NOTES.md).
++# Quartus Prime Pro names no library after a qip, so each VHDL file names its own; packages come before their users.
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/gba_ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/SyncFifo.vhd ] -library mem
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/gba_ram_a5.vhd ] -library mem
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/proc_bus_gba.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reg_savestates.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_display.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_dma.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_keypad.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_serial.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_sound.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_system.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/reggba_timer.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cache.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_reservedregs.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_serial.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_joypad.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gba_bios.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gba_cheats.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_gpioRTCSolarGyro.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gba_statemanager.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_savestates.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_memorymux.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_dma_module.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_dma.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_sound_ch1.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_sound_ch3.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_sound_ch4.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_sound_dma.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_sound.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_gpu_timing.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gba_gpu_colorshade.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_drawer_mode0.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gba_drawer_mode2.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_drawer_mode345.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_drawer_obj.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gba_drawer_merge.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_gpu_drawer.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_gpu.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_timer_module.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_timer.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_cpu.vhd ] -library work
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/vhdl/gba_top.vhd ] -library work
++# the shared video path's modules that de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdram.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/gba_fbw.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ddram.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/savestate_ui.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../GBA.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../GBA_DE25.sdc ]

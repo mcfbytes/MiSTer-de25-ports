@@ -1,0 +1,36 @@
+diff --git a/rtl/t900/t900_shifter.sv b/rtl/t900/t900_shifter.sv
+index ccdf9e808e951352dc8b953495e2c071ec7f4c3d..c93598e9d89ae46d9f73aef5dddfc84d8d6a3246 100644
+--- a/rtl/t900/t900_shifter.sv
++++ b/rtl/t900/t900_shifter.sv
+@@ -239,6 +239,11 @@ module t900_shifter
+ 
+ 	// `finish` is the overlap indication the sequencer consumes; `done` is
+ 	// the registered pulse for standalone clients.
++`ifdef MISTER_DE25
++	// declared here, ahead of their first use, for Quartus Prime Pro (16788)
++	wire [4:0]  cnt_align;
++	wire [32:0] ld3;
++`endif
+ 	wire        start_finish = start && (cnt_align == 5'd0);
+ 	wire        finishing    = busy && (remain <= 5'd4);
+ 	wire [31:0] result_now   = start_finish ? ld3[32:1] :
+@@ -251,11 +256,19 @@ module t900_shifter
+ 	// not exist yet on that tick). `count` is 1..16, so count[1:0] IS n mod 4
+ 	// and 16 correctly leaves a remainder of zero.
+ 	wire [1:0]  rem4      = count[1:0];
++`ifdef MISTER_DE25
++	assign cnt_align = count - {3'd0, rem4};
++`else
+ 	wire [4:0]  cnt_align = count - {3'd0, rem4};
++`endif
+ 	wire [32:0] ld0 = {data_in, flags_in[0]};
+ 	wire [32:0] ld1 = (rem4 > 2'd0) ? shift1(ld0, op, size) : ld0;
+ 	wire [32:0] ld2 = (rem4 > 2'd1) ? shift1(ld1, op, size) : ld1;
++`ifdef MISTER_DE25
++	assign ld3 = (rem4 > 2'd2) ? shift1(ld2, op, size) : ld2;
++`else
+ 	wire [32:0] ld3 = (rem4 > 2'd2) ? shift1(ld2, op, size) : ld2;
++`endif
+ 
+ 	always @(posedge clk) begin
+ 		if (reset) begin

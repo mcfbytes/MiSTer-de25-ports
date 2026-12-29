@@ -1,0 +1,109 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..f107902da89dda911cbc544aad6b5d51c4bfdf28 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,97 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++# The Mega CD core's DE25 file list: files.qip flattened, each VHDL file with -library work. Replaced by Agilex 5
++# forms in de25/rtl: rtl/bram.vhd (altsyncram), rtl/sdram.sv, rtl/pll.v with sys/'s pll_cfg, T80.vhd and T80pa.vhd.
++# VHDL files come after the units they use. Not listed (not used in this build): rtl/ddram.sv, cache_2way.sv,
++# mlab.vhd, T80s.vhd, jt12.vhd, jt89.vhd.
++set_global_assignment -name SYSTEMVERILOG_FILE de25/rtl/pll.sv
++set_global_assignment -name SYSTEMVERILOG_FILE de25/rtl/mcd_ram_a5.sv
++set_global_assignment -name VHDL_FILE de25/rtl/mcd_ram_a5.vhd -library work
++set_global_assignment -name SYSTEMVERILOG_FILE de25/rtl/sdram_a5.sv
++set_global_assignment -name VHDL_FILE rtl/MCD/ASIC_PKG.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/GEN/vdp_common.vhd -library work
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/FX68K/fx68k.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/FX68K/fx68kAlu.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/FX68K/uaddrPla.sv
++set_global_assignment -name VHDL_FILE rtl/GEN/T80/T80_Reg.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/GEN/T80/T80_MCode.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/GEN/T80/T80_ALU.vhd -library work
++set_global_assignment -name VHDL_FILE de25/rtl/T80.vhd -library work
++set_global_assignment -name VHDL_FILE de25/rtl/T80pa.vhd -library work
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_top.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_acc.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_single_acc.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg_cnt.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg_comb.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg_step.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg_pure.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg_final.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_eg_ctrl.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_exprom.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_kon.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_lfo.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_div.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_mod.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_op.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_csr.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pg.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pg_inc.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pg_dt.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pg_sum.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pg_comb.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pm.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_logsin.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_reg.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_sh.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_sh_rst.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_sh24.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_sumch.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_timers.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_pcm_interpol.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_mmr.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_dout.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/jt12_rst.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/adpcm/jt10_adpcm_div.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/mixer/jt12_genmix.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/mixer/jt12_decim.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/mixer/jt12_interpol.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/mixer/jt12_comb.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt12/mixer/jt12_fm_uprate.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt89/jt89.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt89/jt89_noise.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt89/jt89_vol.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt89/jt89_mixer.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/jt89/jt89_tone.v
++set_global_assignment -name VHDL_FILE rtl/GEN/vdp.vhd -library work
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/GEN/gen_io.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/GEN/teamplayer.sv
++set_global_assignment -name VERILOG_FILE rtl/GEN/fourway.v
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/GEN/multitap.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/GEN/gen.sv
++set_global_assignment -name VERILOG_FILE rtl/GEN/genesis_lpf.v
++set_global_assignment -name VERILOG_FILE rtl/GEN/audio_iir_filter.v
++set_global_assignment -name VHDL_FILE rtl/GEN/CART.vhd -library work
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/GEN/lightgun.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/GEN/EEPROM_STM95.sv
++set_global_assignment -name VHDL_FILE rtl/CEGen.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/MCD/ASIC.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/MCD/MC68K.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/MCD/CDC.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/MCD/CDDA.vhd -library work
++set_global_assignment -name VERILOG_FILE rtl/MCD/CDDA_FIFO.v
++set_global_assignment -name VHDL_FILE rtl/MCD/PCM.vhd -library work
++set_global_assignment -name VHDL_FILE rtl/MCD/MCD.vhd -library work
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/cofi.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/cheatcodes.sv
++set_global_assignment -name SYSTEMVERILOG_FILE rtl/audio_fix.sv
++set_global_assignment -name VERILOG_FILE rtl/hps_ext.v
++# the shared sys/ files MegaCD.sv uses that de25/de25.qip does not list
++set_global_assignment -name SYSTEMVERILOG_FILE sys/video_freak.sv
++set_global_assignment -name SYSTEMVERILOG_FILE sys/video_mixer.sv
++set_global_assignment -name SYSTEMVERILOG_FILE sys/video_freezer.sv
++set_global_assignment -name SYSTEMVERILOG_FILE sys/gamma_corr.sv
++set_global_assignment -name VERILOG_FILE sys/scandoubler.v
++set_global_assignment -name SYSTEMVERILOG_FILE sys/hq2x.sv
++set_global_assignment -name SYSTEMVERILOG_FILE MegaCD.sv
++set_global_assignment -name SDC_FILE MegaCD_DE25.sdc

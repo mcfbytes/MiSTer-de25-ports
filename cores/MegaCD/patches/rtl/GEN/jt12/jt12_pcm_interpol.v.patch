@@ -1,0 +1,25 @@
+diff --git a/rtl/GEN/jt12/jt12_pcm_interpol.v b/rtl/GEN/jt12/jt12_pcm_interpol.v
+index 14cb1ad501a3bd9d50ef128ae8404e61785f3314..87cf61629c3698395f0661843c488a1df1cee406 100644
+--- a/rtl/GEN/jt12/jt12_pcm_interpol.v
++++ b/rtl/GEN/jt12/jt12_pcm_interpol.v
+@@ -32,6 +32,10 @@ module jt12_pcm_interpol
+ );
+ 
+ reg [stepw-1:0] dn, pre_dn={stepw{1'b1}};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/NOTES.md)
++reg sign, last_pcm_wr;
++`endif
+ wire posedge_pcmwr =  pcm_wr && !last_pcm_wr;
+ wire negedge_pcmwr = !pcm_wr &&  last_pcm_wr;
+ 
+@@ -40,7 +44,9 @@ wire working;
+ 
+ reg signed [dw-1:0] pcmnew, dx, pcmlast, pcminter;
+ wire signed [dw:0]  dx_ext = { pcmin[dw-1], pcmin } - { pcmnew[dw-1], pcmnew };
++`ifndef MISTER_DE25
+ reg sign, last_pcm_wr;
++`endif
+ 
+ // latch new data and compute the two deltas : dx and dn, slope = dx/dn
+ always @(posedge clk) begin

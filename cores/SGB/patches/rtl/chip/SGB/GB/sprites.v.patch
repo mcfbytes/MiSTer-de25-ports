@@ -1,0 +1,47 @@
+diff --git a/rtl/chip/SGB/GB/sprites.v b/rtl/chip/SGB/GB/sprites.v
+index 719ba56a92abfbbbbdb481bf8796611b0c1147bf..684f8d216da1feba3429c5f57cd68befd9c75f34 100644
+--- a/rtl/chip/SGB/GB/sprites.v
++++ b/rtl/chip/SGB/GB/sprites.v
+@@ -101,28 +101,42 @@ assign oam_do = ~valid_oam_addr ? 8'd0 : (oam_addr_in[0] ? oam_h_q : oam_l_q);
+ 
+ wire [7:0] Savestate_OAMRAMReadDataL, Savestate_OAMRAMReadDataH;
+ 
++`ifdef MISTER_DE25
++dpram_dif #(7,8, 7,8) oam_data_l (
++	.clock     (clk      ),
++`else
+ dpram_difclk #(7,8, 7,8) oam_data_l (
+ 	.clock0    (clk      ),
++`endif
+ 	.address_a (oam_addr[7:1]),
+ 	.wren_a    (ce_cpu && oam_wr && valid_oam_addr && ~oam_addr_in[0]),
+ 	.data_a    (oam_di   ),
+ 	.q_a       (oam_l_q  ),
+ 	
++`ifndef MISTER_DE25
+ 	.clock1    (clk),
++`endif
+ 	.address_b (Savestate_OAMRAMAddr[7:1]),
+ 	.wren_b    (Savestate_OAMRAMRWrEn & ~Savestate_OAMRAMAddr[0]),
+ 	.data_b    (Savestate_OAMRAMWriteData),
+ 	.q_b       (Savestate_OAMRAMReadDataL)
+ );
+ 
++`ifdef MISTER_DE25
++dpram_dif #(7,8, 7,8) oam_data_h (
++	.clock     (clk      ),
++`else
+ dpram_difclk #(7,8, 7,8) oam_data_h (
+ 	.clock0    (clk      ),
++`endif
+ 	.address_a (oam_addr[7:1] ),
+ 	.wren_a    (ce_cpu && oam_wr && valid_oam_addr && oam_addr_in[0]),
+ 	.data_a    (oam_di   ),
+ 	.q_a       (oam_h_q  ),
+ 
++`ifndef MISTER_DE25
+ 	.clock1    (clk),
++`endif
+ 	.address_b (Savestate_OAMRAMAddr[7:1]),
+ 	.wren_b    (Savestate_OAMRAMRWrEn & Savestate_OAMRAMAddr[0]),
+ 	.data_b    (Savestate_OAMRAMWriteData),

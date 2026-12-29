@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What tb/de25/gamate_elab.sh lets pass: file|verilator tag|text in the message|reason. An entry nothing matches fails.
+# hps_io's inputs this core leaves open, as upstream does on the DE10: an open input is 0 in Quartus
+Gamate.sv|PINMISSING|missing pin: 'joystick_0_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_1_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_2_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_3_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_4_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_5_rumble'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_0_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_1_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_2_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_3_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_4_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'joystick_5_ffb'|the core drives no rumble or force feedback; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ps2_kbd_clk_in'|the core has no PS/2 port; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ps2_kbd_data_in'|the core has no PS/2 port; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ps2_kbd_led_status'|the core has no PS/2 port; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ps2_kbd_led_use'|the core has no PS/2 port; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ps2_mouse_clk_in'|the core has no PS/2 port; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ps2_mouse_data_in'|the core has no PS/2 port; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'video_rotated'|the core never turns its picture or changes its mode; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'new_vmode'|the core never turns its picture or changes its mode; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'status_in'|the core sends the host no status and no info text; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'status_set'|the core sends the host no status and no info text; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'info_req'|the core sends the host no status and no info text; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'info'|the core sends the host no status and no info text; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'sd_lba'|the core mounts no image; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'sd_blk_cnt'|the core mounts no image; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'sd_rd'|the core mounts no image; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'sd_wr'|the core mounts no image; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'sd_buff_din'|the core mounts no image; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ioctl_upload_req'|the core uploads nothing; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ioctl_upload_index'|the core uploads nothing; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'ioctl_din'|the core uploads nothing; hps_io reads 0
+Gamate.sv|PINMISSING|missing pin: 'EXT_BUS'|the core has no extension on hps_io's bus
+Gamate.sv|WIDTHTRUNC|VARREF 'joystick_0'|the pad has 8 buttons and directions, joystick_0[7:0] (CONF_STR J0); upstream's
+rtl/lcd.sv|CASEINCOMPLETE|Case values incompletely covered|AB, the LCD registers' write case in an always_ff: 0 and 6 are no write register and hold; upstream's
+# framework text (152b982) that names a net or parameter above its declaration: the same files as in NES, which runs on this board
+sys/hps_io.sv|slang|AW|framework text; NES's build has it too
+sys/hps_io.sv|slang|DW|framework text; NES's build has it too
+sys/hps_io.sv|slang|VD|framework text; NES's build has it too
+sys/hps_io.sv|slang|byte_cnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|fp_dout|framework text; NES's build has it too
+sys/hps_io.sv|slang|gamma_en|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_ccnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_de_h|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_de_v|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_fclks|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_hcnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_htime|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_int|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_pixrep|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_pix|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_vcnt|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_vtime_hdmi|framework text; NES's build has it too
+sys/hps_io.sv|slang|vid_vtime|framework text; NES's build has it too
+sys/hq2x.sv|slang|AWIDTH|framework text; NES's build has it too
+sys/hq2x.sv|slang|DWIDTH|framework text; NES's build has it too
+sys/hq2x.sv|slang|nextpatt|framework text; NES's build has it too
+sys/scandoubler.v|slang|DWIDTH|framework text; NES's build has it too
+sys/scandoubler.v|slang|hbo|framework text; NES's build has it too
+sys/video_mixer.sv|slang|DWIDTH|framework text; NES's build has it too
+de25/rtl/ram_a5.sv|yosys|a5_tdp.i|framework text: the loop variable of two always blocks, set before each use and no hardware

@@ -1,0 +1,25 @@
+diff --git a/rtl/GEN/jt12/jt12_top.v b/rtl/GEN/jt12/jt12_top.v
+index 6377a9e5935e7ce509d5e626ef1a4832d621d5d4..a432b06533b089b76c22d6d32ce9e745c85c4e7e 100644
+--- a/rtl/GEN/jt12/jt12_top.v
++++ b/rtl/GEN/jt12/jt12_top.v
+@@ -171,6 +171,10 @@ wire clk_en_2, clk_en_666, clk_en_111, clk_en_55;
+ assign debug_view = { 4'd0, flag_B, flag_A, div_setting };
+ 
+ generate
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/NOTES.md)
++wire    [13:0]  op_result_hd;
++`endif
+ if( use_adpcm==1 ) begin: gen_adpcm
+     wire rst_n;
+ 
+@@ -490,7 +494,9 @@ endgenerate
+ `endif
+ 
+ wire    [ 8:0]  op_result;
++`ifndef MISTER_DE25
+ wire    [13:0]  op_result_hd;
++`endif
+ `ifndef NOFM
+ /* verilator tracing_on */
+ jt12_pg #(.num_ch(num_ch)) u_pg(

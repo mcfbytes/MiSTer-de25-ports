@@ -1,0 +1,16 @@
+diff --git a/rtl/chip/MSU1/MSU.sv b/rtl/chip/MSU1/MSU.sv
+index 959b56552ff609b579456e533ed1da7e42bd8282..33d984f7b47ecb56ce41e05a3c1aa79d9d8bdeec 100644
+--- a/rtl/chip/MSU1/MSU.sv
++++ b/rtl/chip/MSU1/MSU.sv
+@@ -16,7 +16,11 @@ module MSU
+ 	output            MSU_SEL,
+ 
+ 	output reg [15:0] track_num,
++`ifdef MISTER_DE25
++	output reg        track_request,
++`else
+ 	output            track_request,
++`endif
+ 	input             track_mounting,
+ 
+ 	// Audio player control

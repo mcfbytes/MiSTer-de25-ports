@@ -1,0 +1,17 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..4c73277c4063f17fdce6a6d62f61c852dfa4a672 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,12 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++#
++# CDC.vhd: bits the CD chip's registers never change; in VHDL an undriven bit keeps its signal's start value (IFSTAT: ones)
++CDC.vhd IFSTAT[7]
++CDC.vhd STAT0[6]
++CDC.vhd STAT2[7]
++CDC.vhd STAT3[6]
++# jt12_top.v: ADPCM flags of the YM2610 only; the YM2612 is built without ADPCM
++jt12_top.v adpcma_flags[5]
++jt12_top.v adpcmb_flag

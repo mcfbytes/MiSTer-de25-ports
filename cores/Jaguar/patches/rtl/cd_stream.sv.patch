@@ -1,0 +1,236 @@
+diff --git a/rtl/cd_stream.sv b/rtl/cd_stream.sv
+index 4d845e2354588d23cc7b1ee029875d3cd0c024e9..b11ce6c86c31fffe0353da200c26d2bddf728ff9 100644
+--- a/rtl/cd_stream.sv
++++ b/rtl/cd_stream.sv
+@@ -58,6 +58,24 @@ output        lcnt;
+ output        clcnt;
+ output [63:0] stream_q;
+ 
++`ifdef MISTER_DE25
++// the outputs' own declarations, before their first use (Quartus Prime Pro; de25/NOTES.md)
++reg [31:0] cd_hps_lba;
++reg        cd_hps_req;
++reg        jagcd_on_cart_bus;
++wire [7:0] cd_session_count;
++wire [9:0] cd_toc_addr;
++reg [15:0] cd_toc_data;
++reg        cd_toc_wr;
++reg        cd_toc_done;
++wire cd_valid;
++wire cd_sector2448;
++wire audbus_busy;
++wire aud_rd_trig;
++wire lcnt;
++wire clcnt;
++`endif
++
+ // This module owns the entire CD streaming path that used to live inside
+ // Jaguar.sv. It has three tightly related jobs:
+ //
+@@ -74,13 +92,17 @@ output [63:0] stream_q;
+ // The intent of this refactor is structural only: keep the established timing
+ // and state-machine behavior intact, but isolate the streaming/cache/parser code
+ // from the already crowded top-level module.
++`ifndef MISTER_DE25
+ reg [31:0] cd_hps_lba;
+ reg        cd_hps_req;
+ reg        jagcd_on_cart_bus;
++`endif
+ reg  [2:0] cd_toc_type;
++`ifndef MISTER_DE25
+ reg [15:0] cd_toc_data;
+ reg        cd_toc_wr;
+ reg        cd_toc_done;
++`endif
+ 
+ reg [29:0] old_audbus_out;
+ reg old_aud_ce;
+@@ -92,8 +114,22 @@ reg        meta_active;
+ //
+ // Without a real wait, the BIOS can sample stale metadata/cache data instead of
+ // the boot sector and incorrectly fall back to the audio player.
++`ifdef MISTER_DE25
++assign aud_rd_trig = aud_ce && ((audbus_out != old_audbus_out) || (!old_aud_ce));
++`else
+ wire aud_rd_trig = aud_ce && ((audbus_out != old_audbus_out) || (!old_aud_ce));
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [29:0] cd_bus_out;
++reg cd_ce;
++`endif
+ wire cd_rd_trig = cd_ce && ((cd_bus_out != old_audbus_out) || (!old_aud_ce));
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++localparam [4:0] CD_STATE_IDLE              = 5'd0;
++reg [4:0] cd_state;
++`endif
+ wire stream_idle = (cd_state == CD_STATE_IDLE) || cd_stream_start;
+ wire img_rd_trig = stream_idle ? aud_rd_trig : cd_rd_trig;
+ wire img_ce = stream_idle ? aud_ce : cd_ce;
+@@ -119,7 +155,9 @@ end else begin
+ end
+ 
+ localparam [5:0] CD_RING_DEPTH = 6'd32;
++`ifndef MISTER_DE25
+ localparam [4:0] CD_STATE_IDLE              = 5'd0;
++`endif
+ localparam [4:0] CD_STATE_META_PREFETCH     = 5'd1;
+ localparam [4:0] CD_STATE_CDI_TAIL_REQ      = 5'd3;
+ localparam [4:0] CD_STATE_CDI_TAIL_READ     = 5'd4;
+@@ -155,10 +193,18 @@ wire [29:0] ringbus_out = imgbus_out;
+ wire [10:0] cd_ring_rd_addr = {ringbus_out[13:9], ringbus_out[8:3]};
+ wire [10:0] cd_ring_wr_addr = {cd_hps_lba[4:0], sd_buff_addr[7:2]};
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [63:0] cdram_dout;
++`endif
+ dpram #(11,16) cdram_inst0
+ (
+ 	.clock(clk_sys),
+ 	.address_a(cd_ring_rd_addr),
++`ifdef MISTER_DE25
++	.data_a(16'd0),
++	.wren_a(1'b0),
++`endif
+ 	.q_a({cdram_dout[55:48],cdram_dout[63:56]}),
+ 
+ 	.address_b(cd_ring_wr_addr),
+@@ -170,6 +216,10 @@ dpram #(11,16) cdram_inst1
+ (
+ 	.clock(clk_sys),
+ 	.address_a(cd_ring_rd_addr),
++`ifdef MISTER_DE25
++	.data_a(16'd0),
++	.wren_a(1'b0),
++`endif
+ 	.q_a({cdram_dout[39:32],cdram_dout[47:40]}),
+ 
+ 	.address_b(cd_ring_wr_addr),
+@@ -181,6 +231,10 @@ dpram #(11,16) cdram_inst2
+ (
+ 	.clock(clk_sys),
+ 	.address_a(cd_ring_rd_addr),
++`ifdef MISTER_DE25
++	.data_a(16'd0),
++	.wren_a(1'b0),
++`endif
+ 	.q_a({cdram_dout[23:16],cdram_dout[31:24]}),
+ 
+ 	.address_b(cd_ring_wr_addr),
+@@ -192,6 +246,10 @@ dpram #(11,16) cdram_inst3
+ (
+ 	.clock(clk_sys),
+ 	.address_a(cd_ring_rd_addr),
++`ifdef MISTER_DE25
++	.data_a(16'd0),
++	.wren_a(1'b0),
++`endif
+ 	.q_a({cdram_dout[7:0],cdram_dout[15:8]}),
+ 
+ 	.address_b(cd_ring_wr_addr),
+@@ -199,9 +257,21 @@ dpram #(11,16) cdram_inst3
+ 	.wren_b(bk_int & sd_buff_wr & cd_hps_ack & (sd_buff_addr[1:0] == 2'b11))
+ );
+ 
++`ifndef MISTER_DE25
+ wire [63:0] cdram_dout;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg load_state;
++`endif
++`ifdef MISTER_DE25
++assign audbus_busy = img_ce || img_rd_trig || load_state || meta_active;
++`else
+ wire audbus_busy = img_ce || img_rd_trig || load_state || meta_active;
++`endif
++`ifndef MISTER_DE25
+ reg load_state;
++`endif
+ reg cd_ring_armed;
+ reg [20:0] cd_ring_base_lba;
+ reg [5:0] cd_ring_count;
+@@ -209,22 +279,38 @@ reg cd_startup_prefetch_pending;
+ wire [20:0] cd_ring_end_lba = cd_ring_base_lba + {15'h0, cd_ring_count};
+ reg [31:0] load_cnt;
+ reg [31:0] max_load_cnt;
++`ifdef MISTER_DE25
++assign lcnt = max_load_cnt == load_cnt;
++`else
+ wire lcnt = max_load_cnt == load_cnt;
++`endif
+ reg [31:0] cload_cnt;
+ reg [31:0] max_cload_cnt;
++`ifdef MISTER_DE25
++assign clcnt = max_cload_cnt == cload_cnt;
++`else
+ wire clcnt = max_cload_cnt == cload_cnt;
++`endif
+ localparam [5:0] CD_STARTUP_PREFETCH_DEPTH = 6'd10; //6'd4; //6'd10 Should make sure subcodes are in buffer for cdg/2448
+ wire [5:0] cd_ring_target_depth = stream_idle ? CD_RING_DEPTH : 6'd1;
++`ifndef MISTER_DE25
+ reg [4:0] cd_state;
++`endif
+ reg [29:0] cd_size;
++`ifndef MISTER_DE25
+ reg [29:0] cd_bus_out;
+ reg cd_ce;
++`endif
+ assign imgbus_out = stream_idle ? audbus_out : cd_bus_out;
+ reg [2:0] cd_cnt;
+ reg [31:0] cd_header;
+ reg [7:0] cd_sessions;
+ reg [7:0] cd_session;
++`ifdef MISTER_DE25
++assign cd_session_count = (cd_sessions != 8'h00) ? cd_sessions : 8'h01;
++`else
+ wire [7:0] cd_session_count = (cd_sessions != 8'h00) ? cd_sessions : 8'h01;
++`endif
+ reg [7:0] cd_tracks;
+ reg [7:0] cd_track;
+ wire [7:0] cd_data = cdram_dout[8*(7-cd_bus_out[2:0]) +:8];
+@@ -256,7 +342,11 @@ reg old_reset = 1'b0;
+ reg djv2;
+ reg djv3;
+ reg sector2448 = 1'b0;
++`ifdef MISTER_DE25
++assign cd_toc_addr = {cd_track[6:0], cd_toc_type[2:0]};
++`else
+ wire [9:0] cd_toc_addr = {cd_track[6:0], cd_toc_type[2:0]};
++`endif
+ wire [20:0] cd_file_lba = ringbus_out[29:9];
+ wire cd_lba_in_ring = (cd_ring_count != 6'd0) && (cd_file_lba >= cd_ring_base_lba) && (cd_file_lba < cd_ring_end_lba);
+ wire cd_lba_loading = load_state && (cd_hps_lba[20:0] == cd_file_lba);
+@@ -267,8 +357,16 @@ wire cd_startup_prefetch_ready =
+ 	!stream_idle ||
+ 	!cd_startup_prefetch_pending ||
+ 	(cd_lba_in_ring && ((cd_ring_count >= CD_STARTUP_PREFETCH_DEPTH) || (cd_ring_end_lba >= cd_img_total_lba)));
++`ifdef MISTER_DE25
++assign cd_valid = jagcd_on_cart_bus && cd_lba_in_ring && cd_fresh && cd_startup_prefetch_ready;
++`else
+ wire cd_valid = jagcd_on_cart_bus && cd_lba_in_ring && cd_fresh && cd_startup_prefetch_ready;
++`endif
++`ifdef MISTER_DE25
++assign cd_sector2448 = sector2448;
++`else
+ wire cd_sector2448 = sector2448;
++`endif
+ 
+ // This controller multiplexes two related state machines into one sequential
+ // process:
+@@ -714,6 +812,13 @@ always @(posedge clk_sys) begin
+ 		load_state <= 1'b1;
+ 	end
+ 
++`ifdef MISTER_DE25
++	// no request raised on the reset's own clock: the next mount would move its LBA (de25/NOTES.md, "Host links")
++	if (reset) begin
++		cd_hps_req <= 1'b0;
++		load_state <= 1'b0;
++	end
++`endif
+ end
+ 
+ // Present cached data in the exact 64-bit lane order the top level previously

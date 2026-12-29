@@ -1,0 +1,139 @@
+diff --git a/rtl/Mem/sdram.sv b/rtl/Mem/sdram.sv
+index dc314dbe1a78812a126e55e32f667b4c6afca138..ecf5759098154def0d4d31378191bbfa8803e2bb 100644
+--- a/rtl/Mem/sdram.sv
++++ b/rtl/Mem/sdram.sv
+@@ -85,6 +85,9 @@ module sdram #(
+ 	parameter bit AUTO_REFRESH = 1'b1
+ ) (
+ 	input  wire        clk,
++`ifdef MISTER_DE25
++	input  wire        clk_ph,    // clk at SDRAM_CLK's phase (de25/core_up), for the pin only
++`endif
+ 	input  wire        reset,
+ 
+ 	input  wire        refresh,
+@@ -372,7 +375,12 @@ module sdram #(
+ 	localparam logic [31:0] T_RCD_NS = TIMING_GRADE_6 ? 32'd18 : 32'd21;
+ 	localparam logic [31:0] T_RP_NS = TIMING_GRADE_6 ? 32'd18 : 32'd21;
+ 	localparam logic [31:0] T_RC_NS = TIMING_GRADE_6 ? 32'd60 : 32'd63;
++`ifdef MISTER_DE25
++	// the DE25-Nano's IS42VM16320G asks for tRFC 80 ns (de25/NOTES.md, "SDRAM")
++	localparam logic [31:0] T_RFC_NS = 32'd80;
++`else
+ 	localparam logic [31:0] T_RFC_NS = TIMING_GRADE_6 ? 32'd60 : 32'd63;
++`endif
+ 	localparam logic [31:0] T_WR_NS = TIMING_GRADE_6 ? 32'd12 : 32'd14;
+ 	localparam logic [31:0] T_MRD_NS = TIMING_GRADE_6 ? 32'd12 : 32'd14;
+ 
+@@ -404,6 +412,10 @@ module sdram #(
+ 	localparam logic [15:0] T_POWER_WAIT = cycles_for_ns(CLK_FREQ_HZ[31:0], 32'd200_000);
+ 	localparam logic [15:0] T_CKE_NOP = 16'd1;
+ 	localparam logic [15:0] T_RCD = cycles_for_ns(CLK_FREQ_HZ[31:0], T_RCD_NS);
++`ifdef MISTER_DE25
++	// a READ no sooner than 4 clocks after ACTIVE, so its auto-precharge keeps tRAS 42 ns; a WRITE keeps T_RCD
++	localparam logic [15:0] T_READ_RCD_AGE = 16'd3;
++`endif
+ 	localparam logic [15:0] T_RP = cycles_for_ns(CLK_FREQ_HZ[31:0], T_RP_NS);
+ 	localparam logic [15:0] T_RC = cycles_for_ns(CLK_FREQ_HZ[31:0], T_RC_NS);
+ 	localparam logic [15:0] T_RFC = cycles_for_ns(CLK_FREQ_HZ[31:0], T_RFC_NS);
+@@ -565,7 +577,19 @@ module sdram #(
+ 	// pin edge, after the preceding beat has had the full tAC interval to arrive.
+ 	// Standard Cyclone V I/O-cell pattern; it adds no fabric falling-edge
+ 	// clock domain.
+-`ifdef SYNTHESIS
++`ifdef MISTER_DE25
++	// SDRAM_CLK is a PLL output, and DQ has one register in the I/O cell plus one here: dq_r2 is what the DDIO cells'
++	// dataout_l is at the edge that consumes it, so CAS_READ_CYCLES stands (de25/NOTES.md, "SDRAM").
++	reg [15:0] dq_r1, dq_r2;
++
++	de25_sdram_clk sdramclk(.clk(clk_ph), .SDRAM_CLK(SDRAM_CLK));
++	assign dq_aligned_w = dq_r2;
++
++	always @(posedge clk) begin
++		dq_r1 <= dq_in;
++		dq_r2 <= dq_r1;
++	end
++`elsif SYNTHESIS
+ 	altddio_out #(
+ 		.extend_oe_disable("OFF"),
+ 		.intended_device_family("Cyclone V"),
+@@ -673,8 +697,25 @@ module sdram #(
+ 	// use synchronous clear. Async reset allows those final 100 MHz stages to
+ 	// pack at the pads; do not change this back to synchronous reset without
+ 	// confirming FAST_OUTPUT_REGISTER/FAST_OUTPUT_ENABLE_REGISTER packing.
++`ifdef MISTER_DE25
++	// Here the pins' registers take no asynchronous reset, as in every controller fitted on this board; and the DQ
++	// data and enable registers load every clock, a clock enable there has failed the fit (de25/NOTES.md, "SDRAM").
++	reg reset_q = 1'b1;
++	wire [1:0] dq_beat_w = (state_q == ST_WRITE_BEATS) ? beat_q[1:0] : 2'd0;
++
++	always @(posedge clk) begin
++		reset_q <= reset;
++		dq_out_q <= write_beat_data(active_size_q, active_din_q, dq_beat_w);
++		dq_oe_q <= ((state_q == ST_RCD) && (wait_q == 16'd0) && active_we_q) ||
++			((state_q == ST_WRITE_BEATS) && (beat_q < active_beats_q));
++	end
++
++	always_ff @(posedge clk) begin
++		if (reset_q) begin
++`else
+ 	always_ff @(posedge clk or posedge reset) begin
+ 		if (reset) begin
++`endif
+ 			state_q <= ST_POWER_WAIT;
+ 			init_done_q <= 1'b0;
+ 			wait_q <= count_after_command(T_POWER_WAIT);
+@@ -727,8 +768,10 @@ module sdram #(
+ 			SDRAM_A <= 13'd0;
+ 			SDRAM_BA <= 2'd0;
+ 			{SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_DESELECT;
++`ifndef MISTER_DE25
+ 			dq_out_q <= 16'd0;
+ 			dq_oe_q <= 1'b0;
++`endif
+ 		end else begin
+ 			refresh_old_q <= refresh;
+ 			if (p0_cache_done_q) begin
+@@ -748,7 +791,9 @@ module sdram #(
+ 			end
+ 
+ 			{SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= init_done_q ? CMD_NOP : CMD_DESELECT;
++`ifndef MISTER_DE25
+ 			dq_oe_q <= 1'b0;
++`endif
+ 			refresh_debt_q <= refresh_debt_with_add;
+ 
+ 			if (init_done_q && AUTO_REFRESH) begin
+@@ -1043,6 +1088,10 @@ module sdram #(
+ 				ST_RCD: begin
+ 					if (wait_q != 16'd0) begin
+ 						wait_q <= wait_q - 16'd1;
++`ifdef MISTER_DE25
++					end else if (!active_we_q && (active_age_q < T_READ_RCD_AGE)) begin
++						// tRAS: the READ waits one more clock
++`endif
+ 					end else begin
+ 						// Column command. A10 requests auto-precharge so
+ 						// the bank closes without spending an extra command
+@@ -1051,8 +1100,10 @@ module sdram #(
+ 						if (active_we_q) begin
+ 							SDRAM_A <= {write_beat_dqm(active_size_q, active_addr_q[0], active_byte_en_q, 2'd0), active_beats_q == 3'd1, beat_col(active_addr_q[10:1], 2'd0)};
+ 							{SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 							dq_out_q <= write_beat_data(active_size_q, active_din_q, 2'd0);
+ 							dq_oe_q <= 1'b1;
++`endif
+ 							beat_q <= 3'd1;
+ 							if (active_beats_q == 3'd1) begin
+ 								client_done_q <= 1'b1;
+@@ -1201,8 +1252,10 @@ module sdram #(
+ 						SDRAM_A <= {write_beat_dqm(active_size_q, active_addr_q[0], active_byte_en_q, beat_q[1:0]), (beat_q + 3'd1) >= active_beats_q, beat_col(active_addr_q[10:1], beat_q[1:0])};
+ 						SDRAM_BA <= active_addr_q[25:24];
+ 						{SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 						dq_out_q <= write_beat_data(active_size_q, active_din_q, beat_q[1:0]);
+ 						dq_oe_q <= 1'b1;
++`endif
+ 						if ((beat_q + 3'd1) >= active_beats_q) begin
+ 							client_done_q <= 1'b1;
+ 							close_age_target_q <= max16(T_RC, add16_sat(active_age_q, T_DAL));

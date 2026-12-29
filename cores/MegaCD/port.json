@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/MegaCD_MiSTer",
+  "commit": "a3a3da81d04b22533def34f26eb9d748be9d2d0c"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "bbaea80622e68258ac1457c8375cc5dd39e83402"
+}

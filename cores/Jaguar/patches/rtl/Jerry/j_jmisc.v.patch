@@ -1,0 +1,27 @@
+diff --git a/rtl/Jerry/j_jmisc.v b/rtl/Jerry/j_jmisc.v
+index 8216eb46c1d5e15344dcc1c409a352e65e6f37f1..3c5172a4ad5c2b8ff5945acfbe6419f047a881b9 100644
+--- a/rtl/Jerry/j_jmisc.v
++++ b/rtl/Jerry/j_jmisc.v
+@@ -159,6 +159,10 @@ assign iip = i2int & ie[5];
+ // JMISC.NET (75) - i[3] : fjk2
+ // JMISC.NET (76) - i[4] : fjk2
+ // JMISC.NET (77) - i[5] : fjk2
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [5:0] ip;
++`endif
+ always @(posedge sys_clk)
+ begin
+ 	if ((~old_clk && clk) | (old_resetl && ~resetl)) begin
+@@ -169,7 +173,11 @@ begin
+ 		end
+ 	end
+ end
++`ifdef MISTER_DE25
++assign ip = {iip,uip,tip[1:0],dip,eip};
++`else
+ wire [5:0] ip = {iip,uip,tip[1:0],dip,eip}; //j ; k=ack[]]
++`endif
+ 
+ // JMISC.NET (83) - int : nd6
+ assign _int = ~(i[5:0]==6'b0);

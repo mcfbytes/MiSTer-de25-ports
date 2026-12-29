@@ -1,0 +1,1064 @@
+diff --git a/Jaguar.sv b/Jaguar.sv
+index 734a637f0d986b68a9bb16d4893230c52d4c6bd9..e26a3c0bfe04e1bc748423bcd2784c46f96d9da6 100644
+--- a/Jaguar.sv
++++ b/Jaguar.sv
+@@ -32,6 +32,10 @@ module emu
+ 
+ assign ADC_BUS  = 'Z;
+ assign {UART_RTS, UART_DTR} = 0;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire        gamedrive_uart_txd;
++`endif
+ assign UART_TXD = gamedrive_uart_txd;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ 
+@@ -42,6 +46,10 @@ assign USER_OUT[4] = 1'b1;
+ assign USER_OUT[5] = 1'b1;
+ assign USER_OUT[6] = 1'b1;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg vga_field = 0;
++`endif
+ assign VGA_F1 = vga_field;
+ assign VGA_SCALER = 0;
+ assign VGA_DISABLE = 0;
+@@ -55,11 +63,31 @@ assign BUTTONS = 0;
+ 
+ wire save_busy;
+ wire save_pending;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire        ioctl_download;
++wire        gamedrive_led;
++`endif
+ assign LED_USER = ioctl_download | save_busy | save_pending | gamedrive_led;
+ 
+ `define FAST_CLOCK
+ `include "rtl/defines.vh"
+ 
++`ifdef MISTER_DE25
++wire clk_106m, clk_ram_ph;
++
++// de25/rtl/pll.sv: clk_ram_ph is clk_106m 4006 ps later, for SDRAM_CLK. FAST_CLOCK is also in the .qsf, for the
++// other files.
++wire pll_locked;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(1'b0),
++	.outclk_0(clk_106m),
++	.outclk_1(clk_ram_ph),
++	.locked(pll_locked)
++);
++`else
+ wire clk_106m, clk_26m, clk_53m;
+ 
+ wire pll_locked;
+@@ -72,6 +100,7 @@ pll pll
+ 	.outclk_2(clk_53m),
+ 	.locked(pll_locked)
+ );
++`endif
+ 
+ `ifdef FAST_CLOCK
+ wire clk_sys = clk_106m;
+@@ -83,6 +112,10 @@ localparam SYS_CLK_HZ = 53181818;
+ 
+ wire clk_ram = clk_106m;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [127:0] status;
++`endif
+ wire [2:0] scan_fx = status[97:95];
+ wire [2:0] scanlines = scan_fx ? (scan_fx - 3'd1) : 3'd0;
+ wire [1:0] ar = status[8:7];
+@@ -104,6 +137,10 @@ reg  [4:0] voff = 0;
+ 
+ assign VGA_SL = scanlines[1:0];
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire        forced_scandoubler;
++`endif
+ always @(posedge CLK_VIDEO) begin
+ 	en216p <= (HDMI_WIDTH == 12'd1920) && (HDMI_HEIGHT == 12'd1080) &&
+ 	           !forced_scandoubler && !scan_fx;
+@@ -123,7 +160,11 @@ end
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Jaguar;", `SYS_LW_CAPS ";",
++`else
+ 	"Jaguar;;",
++`endif
+ 	"-;",
+ 	"FS1,JAGJ64ROMBIN;",
+ 	"S1,CDI,Stream CD;",
+@@ -180,10 +221,12 @@ localparam CONF_STR = {
+ 	"P4O[55],Force Music CD,Off,On;",
+ 	"P4O[82],CD Timing,Accurate,Fast;",
+ 	"P4-;",
++`ifndef MISTER_DE25   // no FastRAM: one SDRAM has the timing of two (de25/rtl/jag_sdram.sv)
+ 	`ifndef MISTER_DUAL_SDRAM
+ 	"P4O[36:34],FastRAM1,0,1,2,3,4,5,6,7;",
+ 	"P4O[39:37],FastRAM2,7,6,5,4,3,2,1,0;",
+ 	`endif
++`endif
+ 	"-;",
+ 	"R0,Reset;",
+ 	"J1,A,B,C,Option,Pause,1,2,3,4,5,6,7,8,9,0,Star,Hash;",
+@@ -195,7 +238,9 @@ localparam CONF_STR = {
+ 	"V,v",`BUILD_DATE
+ };
+ 
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [1:0] buttons;
+ 
+ wire [31:0] joystick_0; // Bit Order: Hash, Star, 0, 9, 8, 7, 6, 5, 4, 3, 2, 1, Option, Pause, A, B, C, Down, Left, Right, Up
+@@ -204,7 +249,9 @@ wire [31:0] joystick_2;
+ wire [31:0] joystick_3;
+ wire [31:0] joystick_4;
+ wire [11:0] numstick_keypad;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_data;
+@@ -219,8 +266,10 @@ wire        gamedrive_sd_wr;
+ wire        gamedrive_sd_ack;
+ wire [15:0] gamedrive_sd_buff_din;
+ wire        gamedrive_img_mounted;
++`ifndef MISTER_DE25
+ wire        gamedrive_uart_txd;
+ wire        gamedrive_led;
++`endif
+ wire        gamedrive_reset_req;
+ wire        gamedrive_rom_we;
+ wire        gamedrive_rom_flat;
+@@ -235,7 +284,9 @@ wire        sd_buff_wr;
+ wire        img_mounted;
+ wire        img_readonly;
+ wire [63:0] img_size;
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
+ wire [10:0] ps2_key;
+ wire [24:0] ps2_mouse;
+ wire [21:0] gamma_bus;
+@@ -319,7 +370,51 @@ wire [15:0] memtrack_hps_addr;
+ wire [15:0] memtrack_hps_q16;
+ wire [31:0] memtrack_fastcache_q;
+ 
++`ifdef MISTER_DE25
++// The CD (slot 1), the GameDrive card (4) and MemoryTrack (2) each through a mux that hands the slot to its OCRAM mailbox
++// ring while the host has it bound (docs/LW_BRIDGE.md, "Hooking the SECTOR block"); else hps_io serves it as stock.
++wire        cd_hps_rd, cd_hps_ack_s, cd_buff_wr;
++wire        gd_hps_rd, gd_hps_wr, gd_hps_ack, gd_buff_wr;
++wire        mt_hps_rd, mt_hps_wr, mt_hps_ack, mt_buff_wr;
++wire [13:0] cd_buff_addr, gd_buff_addr, mt_buff_addr;
++wire [15:0] cd_buff_dout, gd_buff_dout, mt_buff_dout;
++lw_blk_mux cd_lw
++(
++	.HPS_BUS(HPS_BUS), .reset(RESET),
++	.core_req(cd_hps_req), .core_lba(cd_hps_lba), .core_ack(cd_hps_ack), .core_wr(cd_buff_wr),
++	.core_addr(cd_buff_addr), .core_data(cd_buff_dout),
++	.hps_req(cd_hps_rd), .hps_ack(cd_hps_ack_s), .hps_wr(sd_buff_wr), .hps_addr({6'd0, sd_buff_addr}), .hps_data(sd_buff_dout)
++);
++lw_save_mux #(.SAVE(0)) gd_lw
++(
++	.HPS_BUS(HPS_BUS),
++	.core_rd(gamedrive_sd_rd), .core_wr(gamedrive_sd_wr), .core_lba(gamedrive_sd_lba), .core_din(gamedrive_sd_buff_din),
++	.core_ack(gamedrive_sd_ack), .core_write(gd_buff_wr), .core_addr(gd_buff_addr), .core_data(gd_buff_dout),
++	.hps_rd(gd_hps_rd), .hps_wr(gd_hps_wr), .hps_ack(gd_hps_ack), .hps_write(sd_buff_wr), .hps_addr({6'd0, sd_buff_addr}),
++	.hps_data(sd_buff_dout)
++);
++lw_save_mux #(.SAVE(1)) mt_lw
++(
++	.HPS_BUS(HPS_BUS),
++	.core_rd(memtrak_slot_rd), .core_wr(memtrak_slot_wr), .core_lba(memtrak_slot_lba), .core_din(memtrak_save_sd_buff_din),
++	.core_ack(memtrak_slot_ack), .core_write(mt_buff_wr), .core_addr(mt_buff_addr), .core_data(mt_buff_dout),
++	.hps_rd(mt_hps_rd), .hps_wr(mt_hps_wr), .hps_ack(mt_hps_ack), .hps_write(sd_buff_wr), .hps_addr({6'd0, sd_buff_addr}),
++	.hps_data(sd_buff_dout)
++);
++`endif
++
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire j_info_req;
++wire [7:0] j_info;
++reg memtrak_bios_exists = 0;
++wire        gg_available;
++`endif
++`ifdef MISTER_DE25
++hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1), .PS2DIV(1000), .WIDE(1), .VDNUM(5)) hps_io
++`else
+ hps_io #(.CONF_STR(CONF_STR), .PS2DIV(1000), .WIDE(1), .VDNUM(5)) hps_io
++`endif
+ (
+ 	.clk_sys(clk_sys),
+ 	.HPS_BUS(HPS_BUS),
+@@ -369,9 +464,15 @@ hps_io #(.CONF_STR(CONF_STR), .PS2DIV(1000), .WIDE(1), .VDNUM(5)) hps_io
+ 
+ 	.sd_lba('{sd_lba, cd_hps_lba, memtrak_slot_lba, eeprom_lba, gamedrive_sd_lba}),
+ 	.sd_blk_cnt('{6'd0, 6'd0, 6'd0, 6'd0, 6'd0}),
++`ifdef MISTER_DE25
++	.sd_rd({gd_hps_rd, eeprom_rd, mt_hps_rd, cd_hps_rd, sd_rd}),
++	.sd_wr({gd_hps_wr, eeprom_wr, mt_hps_wr, 1'b0, sd_wr}),
++	.sd_ack({gd_hps_ack, eeprom_ack, mt_hps_ack, cd_hps_ack_s, sd_ack}),
++`else
+ 	.sd_rd({gamedrive_sd_rd, eeprom_rd, memtrak_slot_rd, cd_hps_req, sd_rd}),
+ 	.sd_wr({gamedrive_sd_wr, eeprom_wr, memtrak_slot_wr, 1'b0, sd_wr}),
+ 	.sd_ack({gamedrive_sd_ack, eeprom_ack, memtrak_slot_ack, cd_hps_ack, sd_ack}),
++`endif
+ 	.sd_buff_addr(sd_buff_addr),
+ 	.sd_buff_dout(sd_buff_dout),
+ 	.sd_buff_din('{cart_save_sd_buff_din, 16'h0000, memtrak_save_sd_buff_din, eeprom_save_sd_buff_din, gamedrive_sd_buff_din}),
+@@ -389,8 +490,20 @@ hps_io #(.CONF_STR(CONF_STR), .PS2DIV(1000), .WIDE(1), .VDNUM(5)) hps_io
+ 	.gamma_bus(gamma_bus)
+ );
+ 
++`ifdef MISTER_DE25
++assign j_info_req = 0;
++`else
+ wire j_info_req = 0;//joystick_0[4];
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg found_cd = 0;
++`endif
++`ifdef MISTER_DE25
++assign j_info = found_cd ? 8'h2 : 8'h1;
++`else
+ wire [7:0] j_info = found_cd ? 8'h2 : 8'h1;//{5'b00,status[36:34]};//found_cd ? 8'h2 : 8'h1;
++`endif
+ reg [31:0] loader_addr;
+ 
+ //reg [15:0] loader_data;
+@@ -440,6 +553,10 @@ wire code_download = ioctl_download & &ioctl_index;
+ wire cdos_download = ioctl_download && cdos_index;
+ wire nvme_download = ioctl_download && nvme_index;
+ wire override;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire cart_wrack;// = 1'b1;	// TESTING!!
++`endif
+ assign ioctl_wait = suppress_legacy_bios_download ? 1'b0 : !cart_wrack;
+ wire  [7:0] cd_session_count;
+ wire        cd_toc_wr;
+@@ -453,7 +570,9 @@ wire        aud_rd_trig;
+ wire        lcnt;
+ wire        clcnt;
+ reg [22:20] cart_mask;
++`ifndef MISTER_DE25
+ reg found_cd = 0;
++`endif
+ reg bios_overwrote = 0;
+ reg cd_loaded = 0;
+ reg old_cmc = 1'b0;
+@@ -467,9 +586,19 @@ wire cd_mount_start = old_cmc && !cd_media_change;
+ reg [5:0] eep_clear = 6'd0;
+ wire eep_clearing = |eep_clear;
+ 
++`ifndef MISTER_DE25
+ reg vga_field = 0;
++`endif
++`ifdef MISTER_DE25
++reg old_vsync = 0;
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire vga_vs;
++wire interlaced;
++always @(posedge clk_sys) begin
++`else
+ always @(posedge clk_sys) begin
+ 	reg old_vsync = 0;
++`endif
+ 	old_vsync <= vga_vs;
+ 	if (interlaced) begin
+ 		if (old_vsync && !vga_vs) begin
+@@ -480,6 +609,13 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire reset;
++wire [15:0] loader_data_bs;
++reg [15:0] loader_save;
++reg [7:0] be_save;
++`endif
+ always @(posedge clk_sys) begin
+ 	old_cmc <= cd_media_change;
+ 
+@@ -541,6 +677,11 @@ always @(posedge clk_sys) begin
+ 		end
+ 		if (old_download && ~ioctl_download && cart_index) begin
+ 			cd_loaded <= 0;
++`ifdef MISTER_DE25
++			// non-blocking, as this block's other assignment to cart_mask: 1, 2 and 4 MB, else unmasked
++			cart_mask <= (loader_addr[24:0] == 25'h0100000) ? 3'h0 : (loader_addr[24:0] == 25'h0200000) ? 3'h1 :
++				(loader_addr[24:0] == 25'h0400000) ? 3'h3 : 3'h7;
++`else
+ 			cart_mask[22:20] = 3'h7; //not exact=don't modify
+ 			if (loader_addr[19:0]==20'h0) begin
+ 				if (loader_addr[24:20]==5'h1) begin
+@@ -551,6 +692,7 @@ always @(posedge clk_sys) begin
+ 					cart_mask[22:20] = 3'h3; // 4MB
+ 				end
+ 			end
++`endif
+ 			if (loader_addr[23:0]==24'hFE0000) begin //technically should check next address
+ 	//			bios_overwrote <= 1;
+ 			end
+@@ -599,7 +741,15 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire cd_stream_reset;
++`endif
++`ifdef MISTER_DE25
++assign reset = RESET | status[0] | buttons[1] | status[15] | cd_stream_reset | gamedrive_reset_req;
++`else
+ wire reset = RESET | status[0] | buttons[1] | status[15] | cd_stream_reset | gamedrive_reset_req;
++`endif
+ 
+ // MemoryTrack restoration spans 256 HPS block transactions. Keep the Jaguar
+ // stopped until the final sector is in local RAM so the BIOS/game cannot inspect
+@@ -608,8 +758,14 @@ wire xresetlp = !(reset | os_download | cart_download | cdos_download | nvme_dow
+                   (memtrack && (memtrack_reload_pulse || memtrak_save_loading ||
+                                 memtrak_save_reload_waiting)));
+ wire sdram_xresetlp = !(reset | os_download | cart_download | cdos_download | nvme_download);
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [18:0] bootcopy; // 128k_bios+256k_cdbios+128k_nvbios == 512k
++`endif
+ wire xresetl = xresetlp && !(|bootcopy);
++`ifndef MISTER_DE25
+ reg [18:0] bootcopy; // 128k_bios+256k_cdbios+128k_nvbios == 512k
++`endif
+ wire [9:0] dram_a;
+ wire dram_ras_n;
+ wire dram_cas_n;
+@@ -618,6 +774,7 @@ wire [3:0] dram_uw_n;
+ wire [3:0] dram_lw_n;
+ wire [63:0] dram_d;
+ // wire ch1_ready;
++`ifndef MISTER_DE25
+ `ifdef MISTER_DUAL_SDRAM
+ wire ch1_64 = status[16];
+ // wire hide_64 = 0;
+@@ -627,8 +784,15 @@ wire ch1_64 = 1;
+ wire hide_64 = 1;
+ `define FAST_SDRAM
+ `endif
++`endif
+ // From SDRAM to the core.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [63:0] ch1_dout;	// Read data, TO the core.
++wire [63:0] dram_q = ch1_dout;
++`else
+ wire [63:0] dram_q = ch1_64 ? use_fastram ? {fastram[63:32], ch1_dout[31:0]} : ch1_dout[63:0] : {ch1_dout2[63:32], ch1_dout[31:0]};
++`endif
+ 
+ wire [23:0] abus_out;
+ wire [29:0] audbus_out;
+@@ -637,7 +801,9 @@ wire [7:0] os_rom_q;
+ wire hblank;
+ wire vblank;
+ wire vga_hs;
++`ifndef MISTER_DE25
+ wire vga_vs;
++`endif
+ wire vid_ce;
+ wire ar_vsync = vga_vs;
+ 
+@@ -691,31 +857,71 @@ wire cd_drive_en = cd_loaded || status[52];
+ wire cd_inserted = (cd_drive_en);
+ wire cd_latency_en = !status[82];
+ 
++`ifdef MISTER_DE25
++assign cd_stream_reset = cd_drive_en && cd_media_change;
++`else
+ wire cd_stream_reset = cd_drive_en && cd_media_change;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg memtrak_bios_exists = 0;
++`endif
+ 
+ //	"P1O[88:87],Fixed w/Crop,Fixed,Active,Original;",
+ 
+ wire active_video = !status[87];
++`ifndef MISTER_DE25
+ wire interlaced;
++`endif
+ 
+ // The FPGA's chip ID, seed of the GameDrive cart serial. Read on the 50 MHz clock; it settles
+ // once after start, so two flops carry it into clk_sys.
+ wire [63:0] chip_id_50;
+ reg  [63:0] chip_seed_s, chip_seed;
+ 
++`ifdef MISTER_DE25
++// no altchip_id on Agilex 5: one constant for every board, so the cart serial is valid but not unique (de25/NOTES.md)
++assign chip_id_50 = 64'h4445_3235_4E41_4E4F;
++`else
+ chip_id chip_id
+ (
+ 	.clk_50 (CLK_50M),
+ 	.id     (chip_id_50)
+ );
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	chip_seed_s <= chip_id_50;
+ 	chip_seed   <= chip_seed_s;
+ end
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire aud_ce;
++reg p1p2pause_active;
++wire [31:0] joystick_p2;
++wire [15:0] analog_p1_l;
++wire [15:0] analog_p2_l;
++wire [8:0] spinner_p1;
++wire [8:0] spinner_p2;
++wire [31:0] joystick_0_mux;
++wire overflow;
++wire underflow;
++wire errflow;
++wire unhandled;
++wire [3:0] dram_oe;
++wire ram_rdy;
++wire dram_startwep;
++wire dram_go_wr;
++wire dram_go_rd;
++wire [7:0] dram_be;
++wire [23:0] dram_address;
++wire [10:3] dram_addressp;
++wire [63:0] cart_q1;
++wire [63:0] cdg_in;
++wire [23:0] addr_ch3;
++reg [15:0] m68k_data;
++`endif
+ jaguar #(.SYS_CLK_HZ(SYS_CLK_HZ)) jaguar_inst
+ (
+ 	.xresetl_in( xresetl ) ,	// input  xresetl
+@@ -733,7 +939,12 @@ jaguar #(.SYS_CLK_HZ(SYS_CLK_HZ)) jaguar_inst
+ 	.dram_oe( dram_oe ) ,		// input [3:0] dram_oe
+ 	.dram_be( dram_be ),
+ //	.dram_startwe( dram_startwe ),
++`ifdef MISTER_DE25
+ 	.dram_startwep( dram_startwep ),
++	.dram_go_wr( dram_go_wr ),
++`else
++	.dram_startwep( dram_startwep ),
++`endif
+ 	.dram_addr( dram_address ),
+ 	.dram_addrp( dram_addressp ),
+ 	.dram_go_rd( dram_go_rd ),
+@@ -852,10 +1063,19 @@ jaguar #(.SYS_CLK_HZ(SYS_CLK_HZ)) jaguar_inst
+ 	.gamedrive_sd_rd        (gamedrive_sd_rd),
+ 	.gamedrive_sd_wr        (gamedrive_sd_wr),
+ 	.gamedrive_sd_ack       (gamedrive_sd_ack),
++`ifdef MISTER_DE25
++	.gamedrive_sd_buff_addr (gd_buff_addr[7:0]),
++	.gamedrive_sd_buff_dout (gd_buff_dout),
++`else
+ 	.gamedrive_sd_buff_addr (sd_buff_addr),
+ 	.gamedrive_sd_buff_dout (sd_buff_dout),
++`endif
+ 	.gamedrive_sd_buff_din  (gamedrive_sd_buff_din),
++`ifdef MISTER_DE25
++	.gamedrive_sd_buff_wr   (gd_buff_wr),
++`else
+ 	.gamedrive_sd_buff_wr   (sd_buff_wr),
++`endif
+ 	.gamedrive_img_mounted  (gamedrive_img_mounted),
+ 	.gamedrive_img_readonly (img_readonly),
+ 	.gamedrive_img_size     (img_size),
+@@ -871,25 +1091,58 @@ jaguar #(.SYS_CLK_HZ(SYS_CLK_HZ)) jaguar_inst
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ wire aud_ce;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg p1p2pause_active;
++`endif
+ wire numstick_en = status[85];
+ wire swap_p1p2 = status[86];
+ wire [31:0] joystick_p1 = swap_p1p2 ? joystick_1 : joystick_0;
++`ifdef MISTER_DE25
++assign joystick_p2 = swap_p1p2 ? joystick_0 : joystick_1;
++`else
+ wire [31:0] joystick_p2 = swap_p1p2 ? joystick_0 : joystick_1;
++`endif
++`ifdef MISTER_DE25
++assign analog_p1_l = swap_p1p2 ? analog_1_l : analog_0_l;
++`else
+ wire [15:0] analog_p1_l = swap_p1p2 ? analog_1_l : analog_0_l;
++`endif
+ wire [15:0] analog_p1_r = swap_p1p2 ? analog_1_r : analog_0_r;
++`ifdef MISTER_DE25
++assign analog_p2_l = swap_p1p2 ? analog_0_l : analog_1_l;
++`else
+ wire [15:0] analog_p2_l = swap_p1p2 ? analog_0_l : analog_1_l;
++`endif
+ // wire [15:0] analog_p2_r = swap_p1p2 ? analog_0_r : analog_1_r;
++`ifdef MISTER_DE25
++assign spinner_p1 = swap_p1p2 ? spinner_1 : spinner_0;
++`else
+ wire  [8:0] spinner_p1 = swap_p1p2 ? spinner_1 : spinner_0;
++`endif
++`ifdef MISTER_DE25
++assign spinner_p2 = swap_p1p2 ? spinner_0 : spinner_1;
++`else
+ wire  [8:0] spinner_p2 = swap_p1p2 ? spinner_0 : spinner_1;
++`endif
++`ifdef MISTER_DE25
++assign joystick_0_mux = {
++	joystick_p1[31:21],
++	(numstick_en ? numstick_keypad : joystick_p1[20:9]),
++	(joystick_p1[8] | p1p2pause_active),
++	joystick_p1[7:0]
++};
++`else
+ wire [31:0] joystick_0_mux = {
+ 	joystick_p1[31:21],
+ 	(numstick_en ? numstick_keypad : joystick_p1[20:9]),
+ 	(joystick_p1[8] | p1p2pause_active),
+ 	joystick_p1[7:0]
+ };
++`endif
+ 
+ always @(posedge clk_sys) begin
+   reg status19_old;
+@@ -1001,6 +1254,7 @@ assign AUDIO_R = aud_16_r;
+ 
+ // Legacy cart/loader DDRAM path. Streamed CD data bypasses DDRAM and drives
+ // cart_q1 directly from cd_stream_q while a disc image is mounted.
++`ifndef MISTER_DE25
+ assign DDRAM_CLK = clk_sys;
+ wire [28:3] premixed_addr = loader_en ? boot_addr[28:3] : audbus_out[28:3];
+ wire [28:3] boot_addr;
+@@ -1008,11 +1262,21 @@ assign boot_addr[28:20] = (os_index) ? 9'h1FF : (cdos_index) ? 9'h1FE : 9'h1FC;
+ //assign boot_addr[28:20] = (os_index) ? 9'h01F : (cdos_index) ? 9'h01E : 9'h01D; //nvme_index = default
+ assign boot_addr[19:3] = audbus_out[19:3];
+ 
++`else
++// Not on this board (de25/NOTES.md, "DDR"): the path stores each BIOS word at the address of the audio bus, and only a
++// forced CD drive without a disc reads it.
++assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_RD, DDRAM_DIN, DDRAM_BE, DDRAM_WE} = '0;
++`endif
+ // Byteswap...
+ //
+ // Needs this when loading the ROM on MiSTer, at least under Verilator simulation. ElectronAsh.
+ //
++`ifdef MISTER_DE25
++assign loader_data_bs = {loader_data[7:0], loader_data[15:8]};
++`else
+ wire [15:0] loader_data_bs = {loader_data[7:0], loader_data[15:8]};
++`endif
++`ifndef MISTER_DE25
+ wire [28:0] legacy_ddram_addr = {3'h1,~premixed_addr[28:23],premixed_addr[22:3]};
+ wire        legacy_ddram_rd = (loader_en) ? 1'b0 : (!jagcd_on_cart_bus && aud_rd_trig);
+ wire        legacy_ddram_we = (loader_en) ? loader_wr && (os_index || cdos_index || nvme_index): 1'b0;
+@@ -1024,16 +1288,23 @@ assign DDRAM_RD = legacy_ddram_rd;
+ assign DDRAM_WE = legacy_ddram_we;
+ assign DDRAM_DIN = legacy_ddram_din;
+ assign DDRAM_BE = legacy_ddram_be;
++`endif
+ 
+ //wire cart_wrack = 1'b1;	// TESTING!!
++`ifndef MISTER_DE25
+ reg [15:0] loader_save;
++`endif
+ // reg mismatch;
++`ifndef MISTER_DE25
+ reg [7:0] be_save;
++`endif
+ reg [23:0] old_abus_out;
++`ifndef MISTER_DE25
+ wire overflow;
+ wire underflow;
+ wire errflow;
+ wire unhandled;
++`endif
+ wire [63:0] cd_stream_q;
+ 
+ always @(posedge clk_sys) begin
+@@ -1047,6 +1318,10 @@ end
+ // Keep the top level focused on bus selection and reset policy. All CD image
+ // caching, parsing, TOC synthesis, and stream refill logic now lives in
+ // rtl/cd_stream.sv.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire bk_int;
++`endif
+ jaguar_cd_stream cd_stream_inst
+ (
+ 	.clk_sys(clk_sys),
+@@ -1061,10 +1336,17 @@ jaguar_cd_stream cd_stream_inst
+ 	.cd_stream_start(cd_mount_start),
+ 	.img_size(img_size),
+ 	.cd_hps_ack(cd_hps_ack),
++`ifdef MISTER_DE25
++	.sd_buff_addr(cd_buff_addr[7:0]),
++	.sd_buff_dout(cd_buff_dout),
++	.sd_buff_wr(cd_buff_wr),
++	.cd_hps_lba(cd_hps_lba),
++`else
+ 	.sd_buff_addr(sd_buff_addr),
+ 	.sd_buff_dout(sd_buff_dout),
+ 	.sd_buff_wr(sd_buff_wr),
+ 	.cd_hps_lba(cd_hps_lba),
++`endif
+ 	.cd_hps_req(cd_hps_req),
+ 	.jagcd_on_cart_bus(jagcd_on_cart_bus),
+ 	.cd_session_count(cd_session_count),
+@@ -1083,10 +1365,22 @@ jaguar_cd_stream cd_stream_inst
+ );
+ 
+ // 32-bit cart mode...
++`ifdef MISTER_DE25
++assign cart_q1 = jagcd_on_cart_bus ? cd_stream_q : 64'd0;
++`else
+ assign cart_q1 = jagcd_on_cart_bus ? cd_stream_q : {DDRAM_DOUT[31:00],DDRAM_DOUT[63:32]};
++`endif
+ 
++`ifdef MISTER_DE25
++assign dram_oe = (~dram_cas_n) ? ~dram_oe_n[3:0] : 4'b0000;
++`else
+ wire [3:0] dram_oe = (~dram_cas_n) ? ~dram_oe_n[3:0] : 4'b0000;
++`endif
++`ifdef MISTER_DE25
++assign ram_rdy = 1'b1;
++`else
+ wire ram_rdy = ~ch1_64 || ~ch1_req || use_fastram;// && (ch1_ready);	// Latency kludge.
++`endif
+ wire d3a;
+ wire d3b;
+ 
+@@ -1099,22 +1393,39 @@ wire ch1_rnw = !ram_write_req;
+ 
+ wire ch1_reqr = dram_go_rd;// && !ram_reread;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
+ //wire ch1_reqr = startcas && ~old_startcas && !dram_startwe;// && !ram_reread;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire dram_cas_edge;
++`endif
+ wire ch1_req = dram_cas_edge && ~dram_ras_n && !ram_write_req;// && !ram_reread;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
+ //wire ch1_reqr = dram_cas_edge && ~dram_ras_n && !ram_write_req && !ram_reread;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
+ wire ch1_reqw = dram_cas_edge && ~dram_ras_n && ram_write_req;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
+ //wire ch1_req = dram_read_edge || dram_write_edge || (ram_read_req && dram_cas_nedge);// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
+ wire ch1_ref = dram_cas_edge && dram_ras_n;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire dram_ras_edge;
++`endif
+ wire ch1_act = dram_ras_edge && dram_cas_n;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire dram_ras_nedge;
++`endif
+ wire ch1_pch = dram_ras_nedge && dram_cas_n;// Latency kludge. (ensure ch1_req only pulses for ONE clock cycle.)
+ 
+ wire [63:0] ch1_din = dram_d;	// Write data, from core to SDRAM.
+ 
+ //wire dram_startwe;
++`ifdef MISTER_DE25
++`else
+ wire dram_startwep;
++`endif
++`ifndef MISTER_DE25
+ wire dram_go_rd;
+ wire [7:0] dram_be;
+ wire [23:0] dram_address;
+ wire [10:3] dram_addressp;
++`endif
+ //wire [7:0] ch1_be = ~dram_be[7:0];
+ wire [7:0] ch1_be = ~{
+ 	dram_uw_n[3], dram_lw_n[3], // Byte Enable bits from the core to SDRAM.
+@@ -1123,7 +1434,9 @@ wire [7:0] ch1_be = ~{
+ 	dram_uw_n[0], dram_lw_n[0]
+ };
+ 
++`ifndef MISTER_DE25
+ wire [63:0] ch1_dout;	// Read data, TO the core.
++`endif
+ wire [63:0] ch1_dout2;	// Read data, TO the core.
+ reg [9:0] ras_latch;
+ reg old_cas_n;
+@@ -1131,9 +1444,25 @@ reg old_ram_read_req;
+ // reg old_ram_write_req;
+ // reg old_startcas;
+ 
++`ifdef MISTER_DE25
++assign dram_cas_edge = old_cas_n && ~dram_cas_n;
++`else
+ wire dram_cas_edge = old_cas_n && ~dram_cas_n;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg old_ras_n;
++`endif
++`ifdef MISTER_DE25
++assign dram_ras_edge = old_ras_n && ~dram_ras_n;
++`else
+ wire dram_ras_edge = old_ras_n && ~dram_ras_n;
++`endif
++`ifdef MISTER_DE25
++assign dram_ras_nedge = ~old_ras_n && dram_ras_n;
++`else
+ wire dram_ras_nedge = ~old_ras_n && dram_ras_n;
++`endif
+ // wire dram_cas_nedge = ~old_cas_n && dram_cas_n;
+ // wire dram_read_edge = ram_read_req && ~old_ram_read_req;
+ // wire dram_write_edge = ram_write_req && ~old_ram_write_req;
+@@ -1144,9 +1473,21 @@ wire ch1a_ready, ch1b_ready;
+ 
+ // assign ch1_ready = ch1a_ready || ch1b_ready;
+ 
++`ifndef MISTER_DE25
+ wire [63:0] cart_q1;
++`endif
++`ifdef MISTER_DE25
++assign cdg_in = cd_stream_q;
++`else
+ wire [63:0] cdg_in = cd_stream_q;
++`endif
++`ifndef MISTER_DE25
+ wire cart_wrack;// = 1'b1;	// TESTING!!
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire        sdram_ch2_ready;
++`endif
+ assign cart_wrack = sdram_ch2_ready;
+ reg cart_diff;
+ 
+@@ -1162,6 +1503,11 @@ reg [1:0] bios_b = 0;
+ reg [1:0] nvme_b = 0;
+ reg [1:0] addr_b = 0;
+ reg bios_m = 0;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire memtrack_rd_trig;
++wire cart_rd_trig;
++`endif
+ always @(posedge clk_sys)
+ begin
+ 	if (cart_rd_trig || memtrack_rd_trig)
+@@ -1188,7 +1534,9 @@ begin
+ 		nvme_b <= (rom_width(loader_data_bs) == nvme_b) ? nvme_b : 2'b00;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [23:0] addr_ch3;
++`endif
+ wire [3:0] use_b;
+ // The 0x900000-0x91FFFF Memory Track backing RAM is a 16-bit data window even
+ // though the nvram.rom cart image itself is tagged as 8-bit in its loader
+@@ -1196,8 +1544,16 @@ wire [3:0] use_b;
+ // through the 8-bit cart_q steering path, which duplicates one byte (for
+ // example A55A -> A5A5 on the low halfword). Keep the cart/probe path on
+ // nvme_b, but force the local RAM window to the 16-bit steering path.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire memtrack_ram;
++`endif
+ assign use_b[3:2] = override ? bios_b : memtrack_ram ? 2'b01 : memtrack ? nvme_b : cart_b;
+ assign use_b[1:0] = addr_b;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [31:0] cart_qs;
++`endif
+ assign cart_q[31:16] = cart_qs[31:16];
+ assign cart_q[15:8] = (use_b[2] && ~use_b[1]) ? cart_qs[31:24] : cart_qs[15:8]; // 16bit high or default
+ assign cart_q[7:0] = (use_b==4'b1000) ? cart_qs[31:24] // 8 bit
+@@ -1217,6 +1573,10 @@ assign cart_q[7:0] = (use_b==4'b1000) ? cart_qs[31:24] // 8 bit
+ //wire os_rom_oe_n;
+ //wire os_rom_oe = (~os_rom_ce_n & ~os_rom_oe_n);	// os_rom_oe feeds back TO the core, to enable the internal drivers.
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg os_lsb = 1;
++`endif
+ wire [16:0] os_rom_addr = (os_download) ? {ioctl_addr[16:1],os_lsb} : abus_out[16:0];
+ //wire [16:0] os_rom_addr = (nvme_download) ? {ioctl_addr[16:1],os_lsb} : o_abus_out[16:0];
+ // reg [16:0] o_abus_out;
+@@ -1227,12 +1587,19 @@ reg os_wren;
+ wire [7:0] os_rom_dout;
+ 
+ //assign os_rom_q = (abus_out[16:0]==17'h0136E && patch_checksums) ? 8'h60 : os_rom_dout; // Patch the BEQ instruction to a BRA, to skip the cart checksum fail.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [63:32] fastram2;
++wire [31:0] cart_qsc;
++`endif
+ assign os_rom_q = (((abus_out[16:0]==17'h0136E && !bios_m) || (abus_out[16:0]==17'h019C6 && bios_m)) && patch_checksums) ? 8'h60 : bios_overwrote ? fastram2[8*(3-abus_out[1:0]) +:8] : cart_qsc[8*(3-abus_out[1:0]) +:8]; // Patch the BEQ instruction to a BRA, to skip the cart checksum fail.
+ // kbios 136e
+ // mbios 19c6
+ // 67->60 = beq->bra
+ 
++`ifndef MISTER_DE25
+ reg os_lsb = 1;
++`endif
+ always @(posedge clk_sys) begin
+ 	os_wren <= 1'b0;
+ 
+@@ -1251,6 +1618,9 @@ always @(posedge clk_sys) begin
+ end
+ 
+ //`define FAST_SDRAM
++`ifdef MISTER_DE25
++assign fastram2 = 32'd0;
++`else
+ `ifdef FAST_SDRAM
+ reg [7:0] cas_latch;
+ wire [17:0] sdram_addr;
+@@ -1348,6 +1718,8 @@ spram_byte_32x15 fastcache2
+ );
+ `endif
+ 
++`endif
++
+ assign memtrack = (status[56] || cd_loaded) && memtrak_bios_exists;
+ reg old_memtrack = 1'b0;
+ always @(posedge clk_sys) old_memtrack <= memtrack;
+@@ -1355,20 +1727,48 @@ wire memtrack_enable = memtrack && !old_memtrack;
+ assign memtrack_reload_pulse = (cd_mount_start && memtrack) ||
+                                (memtrack_enable && !cd_media_change);
+ wire memtrack_wr = memtrack && ram_write_req;
++`ifdef MISTER_DE25
++assign memtrack_ram = memtrack && abus_out[23:20]==4'h9;
++`else
+ wire memtrack_ram = memtrack && abus_out[23:20]==4'h9;
++`endif
+ wire memtrack_wrram = memtrack_wr && memtrack_ram;
+ //wire memtrack_wro0 = memtrack_wr && abus_out[23:0]==24'h815554;
+ wire memtrack_wro1 = memtrack_wr && abus_out[23:0]==24'h80AAA8;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg memtrack_override1;
++`endif
+ wire memtrack_rdo1 = memtrack && !ram_write_req && abus_out[23:0]==24'h80AAA8 && memtrack_override1;
++`ifndef MISTER_DE25
+ reg memtrack_override1;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg old_memtrack_wrram;
++`endif
+ wire cart_wr_trig = !cart_ce_n && memtrack_wrram && (!old_memtrack_wrram || abus_out[23:0]!=old_abus_out[23:0]);
+ wire debug_wrram = memtrack && ram_write_req && abus_out[23:12] == 12'hA00;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg old_debug_wrram;
++`endif
+ wire debug_wr_trig = !cart_ce_n && debug_wrram && (!old_debug_wrram || abus_out[23:0] != old_abus_out[23:0]);
++`ifdef MISTER_DE25
++assign memtrack_rd_trig = !cart_ce_n && ram_read_req && memtrack_ram && (!old_ram_read_req || (abus_out != old_abus_out));
++`else
+ wire memtrack_rd_trig = !cart_ce_n && ram_read_req && memtrack_ram && (!old_ram_read_req || (abus_out != old_abus_out));
++`endif
++`ifdef MISTER_DE25
++assign cart_rd_trig = !cart_ce_n && ram_read_req && !memtrack_ram && (!old_ram_read_req || (abus_out != old_abus_out));
++`else
+ wire cart_rd_trig = !cart_ce_n && ram_read_req && !memtrack_ram && (!old_ram_read_req || (abus_out != old_abus_out));
++`endif
+ wire os_rd_trig = !os_ce_n && ram_read_req && (!old_ram_read_req || (abus_out != old_abus_out));
++`ifndef MISTER_DE25
+ reg old_memtrack_wrram;
+ reg old_debug_wrram;
++`endif
+ always @(posedge clk_sys)
+ begin
+ 	// sequence1 == 815554=00AA, 80AAA8=0055, 815554=0090 override memtrack flash in place of cart rom
+@@ -1406,10 +1806,18 @@ end
+ wire memtrack_wr_valid = cart_wr_trig && cd_drive_en && memtrack;
+ assign memtrack_wr_be = abus_out[1] ? ch1_be[1:0] : ch1_be[3:2];
+ assign memtrack_dirty = memtrack_wr_valid && |memtrack_wr_be;
++`ifdef MISTER_DE25
++assign memtrack_fastcache_hps_wr = mt_buff_wr & memtrak_slot_ack;
++`else
+ assign memtrack_fastcache_hps_wr = sd_buff_wr & memtrak_slot_ack;
++`endif
+ assign memtrack_fastcache_addr = abus_out[16:1];
+ wire [15:0] memtrack_wr_data = dram_d[15:0];
++`ifdef MISTER_DE25
++assign memtrack_hps_addr = {memtrak_slot_lba[7:0], mt_buff_addr[7:0]};
++`else
+ assign memtrack_hps_addr = {memtrak_slot_lba[7:0], sd_buff_addr};
++`endif
+ assign memtrack_fastcache_q = addr_b[1] ? {16'h0000, memtrack_fastcache_q16} : {memtrack_fastcache_q16, 16'h0000};
+ 
+ `ifndef FAST_SDRAM
+@@ -1432,12 +1840,22 @@ spram_byte_32x15 fastcache1
+ 	.wr_16      ( memtrack_wr_valid ? memtrack_wr_be : 2'b00 ),
+ 	.addr_b_16  ( memtrack_hps_addr ),
+ 	.dout_b_16  ( memtrack_hps_q16 ),
++`ifdef MISTER_DE25
++	.din_b_16   ( mt_buff_dout ),
++`else
+ 	.din_b_16   ( sd_buff_dout ),
++`endif
+ 	.wr_b_16    ( memtrack_fastcache_hps_wr ? 2'b11 : 2'b00 )
+ );
+ `endif
++`ifdef MISTER_DE25
++assign cart_qs = memtrack_rdo1 ? 32'h00550055 : memtrack_ram ? memtrack_fastcache_q : (!os_rd_trig && !override && memtrack && !memtrack_ram) ? {cart_qsc[31:24],cart_qsc[23:16],cart_qsc[15:8],cart_qsc[7:0]} : cart_qsc;
++`else
+ wire [31:0] cart_qs = memtrack_rdo1 ? 32'h00550055 : memtrack_ram ? memtrack_fastcache_q : (!os_rd_trig && !override && memtrack && !memtrack_ram) ? {cart_qsc[31:24],cart_qsc[23:16],cart_qsc[15:8],cart_qsc[7:0]} : cart_qsc;
++`endif
++`ifndef MISTER_DE25
+ wire [31:0] cart_qsc;
++`endif
+ 
+ // GameDrive cart writes, allowed by GD_ROMWriteEnable. Each 16-bit half of a cart
+ // write becomes one SDRAM write, issued once the controller has taken the last one.
+@@ -1495,7 +1913,56 @@ wire [15:0] cart_ch2_din = (loader_en) ? loader_data_bs : gd_wr_go ? gd_wr_word
+ wire        cart_ch2_req = (loader_en) ? loader_wr & (cart_index || os_index || cdos_index || nvme_index) : cart_rd_any | gd_wr_go;
+ wire        cart_ch2_rnw = (loader_en) ? !loader_wr & (cart_index || os_index || cdos_index || nvme_index) : !(memtrack_wrram || gd_wr_go);
+ wire  [1:0] cart_ch2_be = (loader_en) ? 2'b11 : gd_wr_go ? gd_wr_word_be : abus_out[1] ? ch1_be[1:0] : ch1_be[3:2];
++`ifndef MISTER_DE25
+ wire        sdram_ch2_ready;
++`endif
++`ifdef MISTER_DE25
++reg [1:0] sdram_lock = 2'b00;   // pll_locked is asynchronous to clk_ram
++always @(posedge clk_ram) sdram_lock <= {sdram_lock[0], pll_locked};
++
++sdram sdram
++(
++	.init               (~sdram_lock[1] || (~old_ramreset && status[15])),
++	.clk                (clk_ram),
++	.clk_ph             (clk_ram_ph),
++
++	.SDRAM_DQ           (SDRAM_DQ),
++	.SDRAM_A            (SDRAM_A),
++	.SDRAM_DQML         (SDRAM_DQML),
++	.SDRAM_DQMH         (SDRAM_DQMH),
++	.SDRAM_BA           (SDRAM_BA),
++	.SDRAM_nCS          (SDRAM_nCS),
++	.SDRAM_nWE          (SDRAM_nWE),
++	.SDRAM_nRAS         (SDRAM_nRAS),
++	.SDRAM_nCAS         (SDRAM_nCAS),
++	.SDRAM_CKE          (SDRAM_CKE),
++	.SDRAM_CLK          (SDRAM_CLK),
++
++	.ch1_addr           (dram_addressp[10:3]),
++	.ch1_caddr          (dram_a),
++	.ch1_dout           (ch1_dout),
++	.ch1_din            (ch1_din),
++	.ch1_reqr           (ch1_reqr),
++	.ch1_reqw           (dram_go_wr),       // one clock before the DE10's ch1_reqw, with the ungated byte enables
++	.ch1_ref            (ch1_ref),
++	.ch1_act            (ch1_act),
++	.ch1_pch            (ch1_pch),
++	.ch1_be             (dram_be),
++
++	.ch2_addr           (cart_ch2_addr),
++	.ch2_addr_ext       (cart_ch2_addr_ext),
++	.ch2_dout           (cart_qsc),
++	.ch2_din            (cart_ch2_din),
++	.ch2_req            (cart_ch2_req),
++	.ch2_rnw            (cart_ch2_rnw),
++	.ch2_be             (cart_ch2_be),
++	.ch2_ready          (sdram_ch2_ready),
++	.ch2_busy           (sdram_ch2_busy),
++	.ch2_page           (addr_ch3),
++
++	.self_refresh       (loader_en || !sdram_xresetlp)
++);
++`else
+ sdram sdram
+ (
+ 	.init               (~pll_locked || (~old_ramreset && status[15])),
+@@ -1550,6 +2017,7 @@ sdram sdram
+ 
+ 	.self_refresh       (loader_en || !sdram_xresetlp)
+ );
++`endif
+ 
+ `ifdef MISTER_DUAL_SDRAM
+ sdram sdram2
+@@ -1602,7 +2070,9 @@ sdram sdram2
+ );
+ `endif
+ 
++`ifndef MISTER_DE25
+ reg old_ras_n;
++`endif
+ 
+ always @(posedge clk_ram)
+ if (reset) begin
+@@ -1626,7 +2096,11 @@ else begin
+ 		bootcopy <= bootcopy - 19'h1;
+ end
+ 
++`ifdef MISTER_DE25
++assign bk_int = 1'b1;
++`else
+ wire        bk_int = 1'b1;
++`endif
+ wire [15:0] cart_save_int_dout;
+ wire [15:0] cd_eeprom_int_dout;
+ wire [15:0] cd_eeprom_raw_dout;
+@@ -1677,6 +2151,7 @@ wire debug_trig = abus_out[23:12] == 12'hA00 && memtrack;
+ wire debug_wr = debug_trig && debug_wr_trig;
+ wire [15:0] debug_q;
+ 
++`ifndef MISTER_DE25   // debug_q has no reader
+ spram #(.ADDR_WIDTH(11), .DATA_WIDTH(16), .MEM_NAME("DBG")) debug_rom
+ (
+ 	.clock(clk_sys),
+@@ -1685,6 +2160,7 @@ spram #(.ADDR_WIDTH(11), .DATA_WIDTH(16), .MEM_NAME("DBG")) debug_rom
+ 	.wren(debug_wr),
+ 	.q(debug_q)
+ );
++`endif
+ 
+ //`define DEBUG_TOC
+ `ifdef DEBUG_TOC
+@@ -1906,7 +2382,9 @@ jaguar_save_slot #(
+ ///////////////////////////////////////////////////
+ // Cheat codes loading for WIDE IO (16 bit)
+ reg [128:0] gg_code;
++`ifndef MISTER_DE25
+ wire        gg_available;
++`endif
+ 
+ // Code layout:
+ // {clock bit, code flags,     32'b address, 32'b compare, 32'b replace}
+@@ -1934,11 +2412,19 @@ always_ff @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ reg [15:0] m68k_data;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [15:0] m68k_genie_data;
++`endif
+ always @(posedge clk_sys)
+ 	if (m68k_clk) m68k_data <= m68k_genie_data;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] m68k_genie_data;
++`endif
+ CODES #(.ADDR_WIDTH(24), .DATA_WIDTH(16), .BIG_ENDIAN(1)) codes_68k
+ (
+ 	.clk(clk_sys),

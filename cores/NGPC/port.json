@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/NGPC_MiSTer",
+  "commit": "238299fd4c128406d506daa787e5b6abf92915ad"
+ },
+ "framework": "424dffe8726b8a0dda49f5582af81b02cfdc238b",
+ "removed": [],
+ "tree": "5ee356cb081d13f94f94936e66e7b4b61220f5ec"
+}

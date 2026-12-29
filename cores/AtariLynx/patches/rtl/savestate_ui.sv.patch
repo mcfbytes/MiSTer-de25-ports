@@ -1,0 +1,20 @@
+diff --git a/rtl/savestate_ui.sv b/rtl/savestate_ui.sv
+index bfdb5223fb77ad95662f67b29d9f90e857302872..18b595d78adb8abfb94d5d7a5872c0a76759a40a 100644
+--- a/rtl/savestate_ui.sv
++++ b/rtl/savestate_ui.sv
+@@ -37,9 +37,15 @@ assign selected_slot = ss_base;
+ 
+ wire pressed = ps2_key[9];
+ 
++`ifdef MISTER_DE25
++reg alt = 0;
++`endif
++
+ always @(posedge clk) begin
+ 	reg old_state;
++`ifndef MISTER_DE25
+ 	reg alt = 0;
++`endif
+ 	reg [1:0] old_st;
+ 
+ 	old_state <= ps2_key[10];

@@ -1,0 +1,116 @@
+diff --git a/rtl/chip/SGB/GB/gb.v b/rtl/chip/SGB/GB/gb.v
+index 1aa8b548c37555f7bf895dede2ebb54c2e69523b..69105a5aed2f5a8c764e8c4db00388707b771f6e 100644
+--- a/rtl/chip/SGB/GB/gb.v
++++ b/rtl/chip/SGB/GB/gb.v
+@@ -107,6 +107,12 @@ module gb (
+ 	output  [7:0] Savestate_RAMReadData_ZRAM
+ 
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++wire hdma_rd;
++wire hdma_read_wram_bus;
++wire hdma_read_ext_bus;
++`endif
+ 
+ // savestates
+ localparam SAVESTATE_MODULES    = 8;
+@@ -266,17 +272,25 @@ wire cpu_mreq_n;
+ wire cpu_halt_n;
+ wire [2:0] cpu_tstate;
+ 
++`ifndef MISTER_DE25
+ wire clk = clk_sys & ce;
++`endif
+ 
+ wire ce_cpu = cpu_speed ? ce_2x:ce;
++`ifndef MISTER_DE25
+ wire clk_cpu = clk_sys & ce_cpu;
++`endif
+ 
+ wire cpu_clken = !(isGBC && hdma_active) && ce_cpu;  //when hdma is enabled stop CPU (GBC)
+ reg reset_r  = 1;
+ wire reset_ss = reset_r | SaveStateBus_load;
+ 
+ //sync reset with clock
++`ifdef MISTER_DE25
++always @(posedge clk_sys) if (ce) begin
++`else
+ always  @ (posedge clk) begin
++`endif
+ 	reset_r <= reset;
+ end
+ 
+@@ -753,7 +767,9 @@ video video (
+ // total 8k/16k (CGB) vram from $8000 to $9fff
+ wire cpu_wr_vram = sel_vram && !cpu_wr_n && vram_cpu_allow;
+ 
++`ifndef MISTER_DE25
+ wire hdma_rd;
++`endif
+ 
+ wire [7:0] vram_di = (hdma_read_wram_bus) ? wram_do :
+                         (hdma_read_ext_bus) ? ext_bus_di :
+@@ -766,7 +782,12 @@ wire [15:0] hdma_target_addr;
+ wire [12:0] vram_addr = video_rd?video_addr:(hdma_rd&&isGBC)?hdma_target_addr[12:0]:(dma_rd&&dma_sel_vram)?dma_addr[12:0]:cpu_addr[12:0];
+ 
+ dpram_difclk #(13,8, 13,8) vram0 (
++`ifdef MISTER_DE25
++	.clock0    (clk_sys),
++	.enable_a  (ce_cpu),
++`else
+ 	.clock0    (clk_cpu  ),
++`endif
+ 	.address_a (vram_addr),
+ 	.wren_a    (vram_wren),
+ 	.data_a    (vram_di  ),
+@@ -832,7 +853,12 @@ hdma hdma(
+ wire cpu_wr_zpram = sel_zpram && !cpu_wr_n;
+ 
+ dpram_difclk #(7,8, 7,8) zpram (
++`ifdef MISTER_DE25
++	.clock0    (clk_sys),
++	.enable_a  (ce_cpu),
++`else
+ 	.clock0    (clk_cpu      ),
++`endif
+ 	.address_a (cpu_addr[6:0]),
+ 	.wren_a    (cpu_wr_zpram ),
+ 	.data_a    (cpu_do       ),
+@@ -850,7 +876,11 @@ dpram_difclk #(7,8, 7,8) zpram (
+ // --------------------------------------------------------------------
+ 
+ // Separate WRAM bus on GBC.
++`ifdef MISTER_DE25
++assign hdma_read_wram_bus = (isGBC & hdma_rd & hdma_sel_wram);
++`else
+ wire hdma_read_wram_bus = (isGBC & hdma_rd & hdma_sel_wram);
++`endif
+ wire dma_read_wram_bus = (dma_rd & dma_sel_wram);
+ 
+ wire wram_wren = ~isGBC ? (ext_bus_wram_sel & ext_bus_wr) :
+@@ -862,7 +892,12 @@ wire [12:0] wram_addr_i = ~isGBC ? ext_bus_addr[12:0] :
+                                 cpu_addr[12:0];
+ 
+ dpram_difclk #(13,8, 13,8) wram (
++`ifdef MISTER_DE25
++	.clock0    (clk_sys),
++	.enable_a  (ce_cpu),
++`else
+ 	.clock0    (clk_cpu),
++`endif
+ 	.address_a (wram_addr_i),
+ 	.wren_a    (wram_wren),
+ 	.data_a    (cpu_do),
+@@ -961,7 +996,11 @@ end
+ 
+ assign cart_di = cpu_do;
+ 
++`ifdef MISTER_DE25
++assign hdma_read_ext_bus = (isGBC & hdma_rd & hdma_sel_ext_bus);
++`else
+ wire hdma_read_ext_bus = (isGBC & hdma_rd & hdma_sel_ext_bus);
++`endif
+ wire dma_read_ext_bus = (dma_rd & dma_sel_ext_bus);
+ 
+ assign nCS = ~( hdma_read_ext_bus ? hdma_sel_cram : dma_read_ext_bus ? dma_sel_ext_ram : (sel_cram | sel_wram) );

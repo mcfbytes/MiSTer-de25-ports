@@ -1,0 +1,20 @@
+diff --git a/rtl/cheatcodes.sv b/rtl/cheatcodes.sv
+index 2487792924513520ce60f43e69f33f792ad088ea..64155edf1787afa9e2b1995c7e204dc94ecf6bf8 100644
+--- a/rtl/cheatcodes.sv
++++ b/rtl/cheatcodes.sv
+@@ -22,11 +22,15 @@ module CODES(
+ 
+ parameter ADDR_WIDTH   = 16; // Not more than 32
+ parameter DATA_WIDTH   = 8;  // Not more than 32
++`ifdef MISTER_DE25
++parameter MAX_CODES    = 32;   // as the DE10 build with two SDRAM modules
++`else
+ `ifndef MISTER_DUAL_SDRAM
+ parameter MAX_CODES    = 16;
+ `else
+ parameter MAX_CODES    = 32;
+ `endif
++`endif
+ parameter BIG_ENDIAN   = 0;
+ 
+ localparam NO_ADDR_LSB = (DATA_WIDTH == 16) ? 1 : 0;

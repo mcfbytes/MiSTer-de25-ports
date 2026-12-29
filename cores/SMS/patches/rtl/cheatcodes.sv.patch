@@ -1,0 +1,18 @@
+diff --git a/rtl/cheatcodes.sv b/rtl/cheatcodes.sv
+index f0485eb6a1bbce91b36962f7d72f5b6e6bc8c91e..6e536fe9ac0e045cb4d54092448f4c36f5a5d7ec 100644
+--- a/rtl/cheatcodes.sv
++++ b/rtl/cheatcodes.sv
+@@ -15,8 +15,13 @@ module CODES(
+ 	input  [ADDR_WIDTH - 1:0] addr_in,
+ 	input  [DATA_WIDTH - 1:0] data_in,
+ 	input  [128:0] code,
++`ifdef MISTER_DE25
++	output logic genie_ovr,
++	output logic [DATA_WIDTH - 1:0] genie_data
++`else
+ 	output genie_ovr,
+ 	output [DATA_WIDTH - 1:0] genie_data
++`endif
+ );
+ 
+ parameter ADDR_WIDTH   = 16; // Not more than 32

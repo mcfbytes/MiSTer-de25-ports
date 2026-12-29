@@ -1,0 +1,37 @@
+diff --git a/rtl/Tom/vid.v b/rtl/Tom/vid.v
+index 8bf89bf90ab00aec2e917d72da113ffdfd6d84c8..d71a9d7a2291e26ea8413d411c98edca19088bb2 100644
+--- a/rtl/Tom/vid.v
++++ b/rtl/Tom/vid.v
+@@ -506,7 +506,15 @@ begin
+ 		heq_[9:0] <= din[9:0];
+ 	end
+ end
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [10:0] hbb_fixed;
++`endif
+ assign hbbeq = hbb_fixed == hc[10:0]; // Modified to use fixed
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [10:0] hbe_fixed;
++`endif
+ assign hbeeq = hbe_fixed == hc[10:0]; // Modified to use fixed original below
+ //assign hbeeq = hbb_ == hc[10:0];
+ //assign hbeeq = hbe_ == hc[10:0];
+@@ -656,8 +664,16 @@ wire [10:0] ve_real = ((vde < (vbb + 2'd2)) ? vde : (vbb - 4'd4)); // 2
+ 
+ wire [10:0] vbb_fixed = active_video ? ve_real : vbb[10:0];
+ wire [10:0] vbe_fixed = active_video ? vb_real : vbe[10:0];
++`ifdef MISTER_DE25
++assign hbb_fixed = active_video ? he_real : hbb_[10:0];
++`else
+ wire [10:0] hbb_fixed = active_video ? he_real : hbb_[10:0];
++`endif
++`ifdef MISTER_DE25
++assign hbe_fixed = active_video ? hb_real : hbe_[10:0];
++`else
+ wire [10:0] hbe_fixed = active_video ? hb_real : hbe_[10:0];
++`endif
+ 
+ assign vbbeq = vbb_fixed == vc[10:0];
+ assign vbeeq = vbe_fixed == vc[10:0];

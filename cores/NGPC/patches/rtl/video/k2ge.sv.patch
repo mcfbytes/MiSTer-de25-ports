@@ -1,0 +1,27 @@
+diff --git a/rtl/video/k2ge.sv b/rtl/video/k2ge.sv
+index cadd9022ae7eca7c995904efb9ecbd7933226307..377f12f2e4f63820f48da74d033b066659684f75 100644
+--- a/rtl/video/k2ge.sv
++++ b/rtl/video/k2ge.sv
+@@ -207,6 +207,10 @@ module k2ge
+ 	// 199 lines is odd, so vline[0] does not alternate across the frame wrap;
+ 	// the displayed half is a toggle flipped at every line start.
+ 	reg buf_half_q;
++`ifdef MISTER_DE25
++	// declared here, ahead of its first use, for Quartus Prime Pro (16788)
++	wire w0_wren;
++`endif
+ 
+ 	always @(posedge clk_sys) begin
+ 		if (rst)             buf_half_q <= 1'b0;
+@@ -291,7 +295,11 @@ module k2ge
+ 	wire s2_ss_wren = ss_wr && (ss_addr == 5'd18);
+ 	wire ob_ss_wren = ss_wr && (ss_addr == 5'd19);
+ 	wire p13_wren   = ss_wr && (ss_addr == 5'd13);
++`ifdef MISTER_DE25
++	assign w0_wren  = ss_wr && (ss_addr == 5'd0);
++`else
+ 	wire w0_wren    = ss_wr && (ss_addr == 5'd0);
++`endif
+ 	wire w20_wren   = ss_wr && (ss_addr == 5'd20);
+ 
+ 	wire [127:0] s1_ss_wdata = {s1_hi_q, ss_wdata};

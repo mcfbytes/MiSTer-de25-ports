@@ -1,0 +1,12 @@
+diff --git a/rtl/jaguar_common/pc.v b/rtl/jaguar_common/pc.v
+index 5141e12cfe9b1ec81cc5756dd46e158ee4bdce83..4630be5f53c59fd27521a8f5aa2c95bf78913eae 100644
+--- a/rtl/jaguar_common/pc.v
++++ b/rtl/jaguar_common/pc.v
+@@ -109,5 +109,7 @@ begin
+ end
+ 
+ // PREFETCH.NET (353) - pc : join
++`ifndef MISTER_DE25   // driven above
+ assign pc[22:0] = pc_obuf[22:0];
++`endif
+ endmodule

@@ -1,0 +1,313 @@
+diff --git a/rtl/jaguar.v b/rtl/jaguar.v
+index f104d1ea0455a4d4c51da9e84ee3d142a502986c..f8418b21edfd2e74de4420961e80ddc0ba07f1db 100644
+--- a/rtl/jaguar.v
++++ b/rtl/jaguar.v
+@@ -22,6 +22,9 @@ module jaguar #(
+ 	output      [23:0]  dram_addr,
+ 	output      [7:0]   dram_be,
+ 	output              dram_startwep,
++`ifdef MISTER_DE25
++	output              dram_go_wr,    // a DRAM write, one clock before CAS falls
++`endif
+ //	output              dram_startwe,
+ 	output      [10:3]  dram_addrp,
+ 
+@@ -155,6 +158,10 @@ module jaguar #(
+ 	input               active_video,
+ 	input               ntsc
+ );
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire xvclk;                         // Video Clock.
++`endif
+ assign xvclk_o = xvclk;
+ 
+ 	wire [1:0] cart_oe_n;
+@@ -167,10 +174,24 @@ wire d3b;
+ wire [7:0] we;
+ wire startwe;
+ wire startwep;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire tlw;                           // Transparent Latch Write?
++`endif
+ assign dram_go_rd = d3a && !startwep && tlw;
+ //assign dram_go_rd = d3a && !ram_rdy && xrw_in;
+ //assign dram_go_wr = d3b && !xrw_in;
++`ifdef MISTER_DE25
++wire startcas0;
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire            xrw_in;
++assign dram_go_wr = startcas0 && tlw && startwe && !dram_ras_n;
++`endif
+ assign dram_rw = xrw_in;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire    [23:0]  xa_in;
++`endif
+ assign dram_addr[23:0] = xa_in[23:0];
+ assign dram_be[7:0] = we[7:0];
+ assign dram_startwep = startwep;
+@@ -179,7 +200,15 @@ assign dram_startwep = startwep;
+ wire os_rom_oe_n;
+ wire os_rom_oe = (~os_rom_ce_n & ~os_rom_oe_n);	// os_rom_oe feeds back TO the core, to enable the internal drivers.
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire            j_xserin;
++`endif
+ assign j_xserin = comlynx_rx;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire            j_xserout;
++`endif
+ assign comlynx_tx = j_xserout;
+ 
+ // Note: Turns out the custom chips use synchronous resets.
+@@ -188,8 +217,10 @@ assign comlynx_tx = j_xserout;
+ reg [1:0] clkdiv = 2'd3;               // with ce_26_6_p3 set, p0 comes next
+ 
+ wire xpclk;                         // Processor (Tom & Jerry) Clock.
++`ifndef MISTER_DE25
+ wire xvclk;                         // Video Clock.
+ wire tlw;                           // Transparent Latch Write?
++`endif
+ 
+ reg xresetl = 1'b1;
+ reg rst_req = 1'b1;                 // a reset was asked for since the last release
+@@ -255,7 +286,9 @@ wire    [63:0]  xd_oe;
+ wire    [63:0]  xd_in;
+ wire    [23:0]  xa_out;
+ wire    [23:0]  xa_oe;
++`ifndef MISTER_DE25
+ wire    [23:0]  xa_in;
++`endif
+ wire    [10:0]  xma_out;
+ wire    [10:0]  xma_oe;
+ wire    [10:0]  xma_in;
+@@ -273,7 +306,9 @@ wire    [2:0]   xfc_oe;
+ wire    [2:0]   xfc_in;
+ wire            xrw_out;
+ wire            xrw_oe;
++`ifndef MISTER_DE25
+ wire            xrw_in;
++`endif
+ wire            xdreql_out;
+ wire            xdreql_oe;
+ wire            xdreql_in;
+@@ -320,7 +355,9 @@ wire            j_xpclkin;
+ wire            j_xdbgl;
+ wire            j_xoel_0;
+ wire            j_xwel_0;
++`ifndef MISTER_DE25
+ wire            j_xserin;
++`endif
+ wire            j_xdtackl;
+ wire            j_xi2srxd;
+ wire    [1:0]   j_xeint;
+@@ -364,7 +401,9 @@ wire            j_xdreql_in;
+ // JERRY - Outputs
+ wire    [1:0]   j_xdbrl;
+ wire            j_xint;
++`ifndef MISTER_DE25
+ wire            j_xserout;
++`endif
+ wire            j_xgpiol_4;
+ wire            j_xgpiol_5;
+ wire            j_xvclkdiv;
+@@ -476,6 +515,10 @@ assign j_xwel_0 = xwel[0];              // Write Enable
+ assign j_xdtackl = xdtackl;             // Data Acknowledge from Tom (also goes to the 68K)
+ //assign j_xi2srxd = 1'b1;                // (Async?) I2S receive
+ // External interrupt 0 is the cart slot's: Butch's or the GameDrive's.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_eint;
++`endif
+ assign j_xeint[0] = b_eint | gamedrive_irq;
+ assign j_xeint[1] = 1'b1;               // External Interrupt
+ assign j_xtest = 1'b0;                  // "test" pins on both Tom and Jerry are tied to GND on the Jag
+@@ -488,6 +531,10 @@ wire adc_oe = ~j_xgpiol_5 & ~j_xiordl;
+ wire adc_we = ~j_xgpiol_5 & ~j_xiowrl;
+ reg [7:0] adc_data = 8'd0;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [31:0] e_dbus;
++`endif
+ always @(posedge sys_clk) begin
+ 	if (adc_we) begin
+ 		case (e_dbus[3:2])
+@@ -646,6 +693,10 @@ gamedrive #(.CLK_HZ(SYS_CLK_HZ)) gamedrive_inst
+ assign addr_ch3 = gamedrive_rom_pages;
+ 
+ // The external data bus (ED) is driven when RW is high and XEXPL is low.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire [31:0] cart_qt;
++`endif
+ wire [7:0] e_dbus_7_0 =
+ 	(os_rom_oe)         ? os_rom_q[7:0]     : // BIOS.
+ 	(gamedrive_oe)      ? gamedrive_rdata[7:0] : // GameDrive emu.
+@@ -667,7 +718,11 @@ wire [15:0] e_dbus_31_16 =
+ 	(cart_oe[1])        ? cart_qt[31:16]    : // Cart ROM.
+ 	16'hFFFF;                                 // External bus is pulled up.
+ 
++`ifdef MISTER_DE25
++assign e_dbus = (e_dbus_we) ? dbus[31:0] : {e_dbus_31_16, e_dbus_15_8, e_dbus_7_0};
++`else
+ wire [31:0] e_dbus = (e_dbus_we) ? dbus[31:0] : {e_dbus_31_16, e_dbus_15_8, e_dbus_7_0}; // Internal data bus writing.
++`endif
+ 
+ // Primary Data Bus
+ wire [7:0] dbus_7_0 =
+@@ -766,7 +821,17 @@ assign j_xgpiol_in[1] = (j_xgpiol_oe[1]) ? j_xgpiol_out[1] : 1'b1;
+ assign j_xgpiol_in[2] = (j_xgpiol_oe[2]) ? j_xgpiol_out[2] : 1'b1;
+ assign j_xgpiol_in[3] = (j_xgpiol_oe[3]) ? j_xgpiol_out[3] : 1'b1;
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_xsck_oe;
++wire b_xsck_out;
++`endif
+ assign j_xsck_in = j_xsck_oe ? j_xsck_out : b_xsck_oe ? b_xsck_out : 1'b1;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_xws_oe;
++wire b_xws_out;
++`endif
+ assign j_xws_in = j_xws_oe ? j_xws_out : b_xws_oe ? b_xws_out : 1'b1;
+ assign j_xvclk_in = j_xvclk_oe ? j_xvclk_out : j_xchrdiv;
+ 
+@@ -1100,6 +1165,10 @@ wire [5:0] joy2_row_n;
+ wire [5:0] joy1_row_n;
+ 
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [1:0] sp_out0;
++`endif
+ jag_controller_mux controller_mux_1
+ (
+ 	.col_n      (~j_xjoy_in[3] ? u374_reg[3:0] : 4'b1111),
+@@ -1128,6 +1197,10 @@ jag_controller_mux controller_mux_1
+ 	.but_hash   (joystick_0[20])
+ );
+ 
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++reg [1:0] sp_out1;
++`endif
+ jag_controller_mux controller_mux_2
+ (
+ 	.col_n      (~j_xjoy_in[3] ? joy2_col_reversed : 4'b1111),
+@@ -1156,8 +1229,10 @@ jag_controller_mux controller_mux_2
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ reg [1:0] sp_out0;
+ reg [1:0] sp_out1;
++`endif
+ wire [7:0] spthresh = spinner_speed[1] ? 8'h8<<spinner_speed : 8'h8>>spinner_speed;
+ 
+ always @(posedge sys_clk) begin
+@@ -1307,9 +1382,25 @@ wire cart_ee_gpio0_wr = e_dbus_we & ~j_xgpiol_in[0];
+ reg cart_ee_di_latched = 1'b0;
+ assign cart_ee_di = cart_ee_di_latched;
+ // The CD-side 93C46 DO pin is pulled down on the board when the device is deselected.
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_ee_dout;
++`endif
+ assign b_ee_dout = cd_ee_do_oe ? cd_ee_do : 1'b0;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_ee_cs;
++`endif
+ assign cd_ee_cs = b_ee_cs;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_ee_sk;
++`endif
+ assign cd_ee_sk = b_ee_sk;
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire b_ee_din;
++`endif
+ assign cd_ee_di = b_ee_din;
+ 
+ // DI is only valid on the external bus during a GPIO_0 write cycle.
+@@ -1464,6 +1555,9 @@ _tom tom_inst
+ 	.den             (den[2:0]),
+ 	.sys_clk         (sys_clk),
+ 	.startcas        (startcas),
++`ifdef MISTER_DE25
++	.startcas0       (startcas0),
++`endif
+ 	.d3a             (d3a),
+ 	.d3b             (d3b),
+ 	.we              (we[7:0]),
+@@ -1562,12 +1656,29 @@ wire b_eoe0l = xoel[0];
+ wire b_eoe1l = xoel[1];
+ wire [31:0] b_dout;
+ wire b_doe;
++`ifndef MISTER_DE25
+ wire b_ee_cs;
+ wire b_ee_sk;
+ wire b_ee_dout;
+ wire b_ee_din;
+ wire b_eint;
++`endif
++`ifdef MISTER_DE25
++assign cart_qt = b_doe ? b_dout : cart_q;
++`else
+ wire [31:0] cart_qt = b_doe ? b_dout : cart_q;
++`endif
++`ifdef MISTER_DE25
++// declared before its first use (Quartus Prime Pro; de25/NOTES.md)
++wire hackbus;
++wire hackbus1;
++wire hackbus2;
++`endif
++`ifdef MISTER_DE25
++// a write's data is on the bus a clock before its strobe (de25/NOTES.md, "Timing"): the same command on the same clock
++reg [31:0] b_din_q;
++always @(posedge sys_clk) b_din_q <= xd_in[31:0];
++`endif
+ _butch butch_inst
+ (
+ 	.resetl          (xresetl),
+@@ -1581,7 +1692,11 @@ _butch butch_inst
+ 	.ewe0l           (b_ewe0l),
+ 	.ewe2l           (b_ewe2l),
+ 	.ain             (abus_out[23:0]),
++`ifdef MISTER_DE25
++	.din             (b_din_q),
++`else
+ 	.din             (xd_in[31:0]), // e_dbus[31:0]?
++`endif
+ 	.dout            (b_dout[31:0]),
+ 	.doe             (b_doe),
+ 	.audbus_out      (audbus_out[29:0]),
+@@ -1619,13 +1734,21 @@ _butch butch_inst
+ 	.cd_sector2448   (cd_sector2448),
+ 	.sys_clk         (sys_clk)
+ );
++`ifndef MISTER_DE25
+ wire b_xsck_oe;
+ wire b_xsck_out;
++`endif
++`ifdef MISTER_DE25
++assign b_xws_oe = b_xsck_oe;
++`else
+ wire b_xws_oe = b_xsck_oe;
++`endif
++`ifndef MISTER_DE25
+ wire b_xws_out;
+ wire hackbus;
+ wire hackbus1;
+ wire hackbus2;
++`endif
+ // Motorola 68000
+ wire fx68k_reset_pull, fx68k_halt_pull;
+ assign fx68k_halt      = ~fx68k_halt_pull & fx68k_rst;

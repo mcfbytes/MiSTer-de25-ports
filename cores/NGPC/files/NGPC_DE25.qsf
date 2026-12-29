@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The DE25-Nano (Agilex 5) revision, Quartus Prime Pro 26.3 only: de25/tools/build.sh NGPC_DE25 after
+# de25/tools/fetch-baseline.sh. Files go in de25/files_de25.qip (core) and de25/de25.qip (framework), not the IDE.
+
+set_global_assignment -name TOP_LEVEL_ENTITY de25_top
+set_global_assignment -name LAST_QUARTUS_VERSION "26.3.0 Pro Edition"
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 4
+# the assembler runs as its own step (de25/tools/build.sh), as in Altera's baseline
+set_global_assignment -name FLOW_DISABLE_ASSEMBLER ON
+set_global_assignment -name FLOW_ENABLE_INTERACTIVE_TIMING_ANALYZER OFF
+# a pin without a location assignment is an error
+set_global_assignment -name PROMOTE_WARNING_TO_ERROR 12677
+# de25/rtl/ngpc_ram_a5.sv zeroes 32768-word RAMs in a loop; the default limit is 5000 iterations (13356)
+set_global_assignment -name VERILOG_CONSTANT_LOOP_LIMIT 2000000
+# Power-up values are kept, never don't-care: NGPC.qsf's ALLOW_POWER_UP_DONT_CARE ON is not carried, the core has
+# registers that rely on theirs (de25/NOTES.md, "Power-up values"). build.sh lists every ignored one in <rev>.powerup.txt.
+set_global_assignment -name ALLOW_POWER_UP_DONT_CARE OFF
+set_global_assignment -name DISABLE_REGISTER_POWER_UP_INITIALIZATION OFF
+set_global_assignment -name SIZE_OF_IGNORED_POWER_UP_REPORT 100000
+
+# Device, HPS-first boot, HPS I/O and EMIF pins and IP: Altera's baseline, unchanged (de25/tools/fetch-baseline.sh).
+# Nothing here touches an HPS or EMIF pin or IP, or a PLL in an HPS I/O bank.
+set_global_assignment -name SOURCE_TCL_SCRIPT_FILE de25/baseline_hps.tcl
+# the fabric pins the shell uses (manual-checked; de25/tools/lint-a5.sh lists their banks)
+set_global_assignment -name SOURCE_TCL_SCRIPT_FILE de25/de25_pins.tcl
+
+# The core's own macros, as files.qip sets them for the DE10. NGPC_DOT_BURST and NGPC_BURST_START choose the released
+# scan-out timing: after the first synthesis P_DOT_BURST must read 1 on k2ge_scanout:u_scanout.
+set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
+set_global_assignment -name VERILOG_MACRO "TV80_REFRESH=1"
+set_global_assignment -name VERILOG_MACRO "NGPC_DOT_BURST=1"
+set_global_assignment -name VERILOG_MACRO "NGPC_BURST_START=60"
+
+# The board and the LW link: every DE25 core builds the LW floor (the pair is its link to the HPS).
+set_global_assignment -name VERILOG_MACRO "MISTER_DE25=1"
+set_global_assignment -name VERILOG_MACRO "MISTER_LW=1"
+# LW pads. Not MISTER_LW_EVT: no host serves it, and status goes over the serial link.
+set_global_assignment -name VERILOG_MACRO "MISTER_LW_PAD=1"
+# Video, audio and DDR (ascal, the scan-out block, de25_hdmi_out, audio_out, ddr_axi4, the PLLs)
+set_global_assignment -name VERILOG_MACRO "MISTER_DE25_VIDEO=1"
+# The Si5332 on CAM_I2C: route A's guarded V16 trim (pll_pix only; no core clock takes V16) and vsync_adjust=2
+set_global_assignment -name VERILOG_MACRO "MISTER_DE25_SI5332=1"
+# The OCRAM mailbox: the OSD image, and the cartridge, BIOS and cheat downloads on ring 1. GAP 5: ioctl_wait rises
+# one clk_sys after the strobe, and GAP - 3 = 2 are allowed.
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM=1"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_OSD=1"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_FIO=1"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_FIO_GAP=5"
+# Fit levers, off for fit 1, in this order (de25/NOTES.md, "Size"):
+# 1 set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_ADAPTIVE=1"  (also _DOWNSCALE, _VGA_SCALER)
+# 2 set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_SPI_PAD=1"  (also _OSD)
+# Not set, on purpose: MISTER_DE25_DDRAM2 (no DDR read while a game runs), the sector and mount slots, MISTER_LW_EVT and
+# MISTER_OCRAM_EVT (status is polled) and MISTER_DUAL_SDRAM (it stops the build).
+
+# The shell's clocks first, before any IP's SDC: each IOPLL's SDC derives its clocks from a clock already on its
+# pad (BF23's or V16's), and creates one of its own there only if there is none (de25/de25.sdc). de25.qip lists the other two SDC files.
+set_global_assignment -name SDC_FILE de25/de25.sdc
+# the shell's clock gate (de25/ip/make-ip.sh writes the variant, quartus_ipgenerate its RTL); a qip may not list it
+set_global_assignment -name IP_FILE de25/ip/de25_clkgate.ip
+# the IOPLLs, by hand outside bank 3A (route A): pll_pix alone at V16's site; pll_ddr in bank 6F as in NES, away from
+# the SDRAM pads; pll_audio, pll_up and the core's pll at bank 2A's IO96B sites, the layout MemTest was fitted with.
+set_global_assignment -name IP_FILE de25/ip/de25_pll_ddr.ip
+set_global_assignment -name IP_FILE de25/ip/de25_pll_pix.ip
+set_global_assignment -name IP_FILE de25/ip/de25_pll_audio.ip
+set_global_assignment -name IP_FILE de25/ip/de25_pll_core.ip
+# de25/core_up: the core's pll cascaded from pll_up on BF23 (49.152 and 98.304 MHz, 0 ppm)
+set_global_assignment -name VERILOG_MACRO "MISTER_DE25_UP=1"
+set_global_assignment -name IP_FILE de25/ip/de25_pll_up.ip
+set_location_assignment IOPLL_X121_Y6_N846  -to "sys_top|pll_ddr|de25_pll_ddr|tennm_ph2_iopll"
+set_location_assignment IOPLL_X106_Y53_N346 -to "sys_top|pll_pix|de25_pll_pix|tennm_ph2_iopll"
+set_location_assignment IOPLL_X63_Y0_N0     -to "sys_top|pll_audio|de25_pll_audio|tennm_ph2_iopll"
+set_location_assignment IOPLL_X63_Y0_N84    -to "sys_top|pll_up|de25_pll_up|tennm_ph2_iopll"
+set_location_assignment IOPLL_X63_Y0_N91    -to "sys_top|emu|pll|pll_core|de25_pll_core|tennm_ph2_iopll"
+# Quartus Prime Pro reads .v strictly as Verilog-2001 (no [N] array ranges, 16959); the shared sys/ text and most
+# cores rely on the Standard edition's leniency, which SystemVerilog-2005 parsing gives back
+set_global_assignment -name VERILOG_INPUT_VERSION SYSTEMVERILOG_2005
+# the framework, then the core
+set_global_assignment -name QIP_FILE de25/de25.qip
+set_global_assignment -name QIP_FILE de25/files_de25.qip

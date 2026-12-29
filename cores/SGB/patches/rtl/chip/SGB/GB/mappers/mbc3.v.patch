@@ -1,0 +1,36 @@
+diff --git a/rtl/chip/SGB/GB/mappers/mbc3.v b/rtl/chip/SGB/GB/mappers/mbc3.v
+index 65000c803769b36401cee41e0ce97caf5c8eba16..c9305813ee405c4ac53cdca9e00c8f6aa524f766 100644
+--- a/rtl/chip/SGB/GB/mappers/mbc3.v
++++ b/rtl/chip/SGB/GB/mappers/mbc3.v
+@@ -46,6 +46,11 @@ module mbc3 (
+ 	inout             ram_enabled_b,
+ 	inout             has_battery_b
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++reg [2:0] rtc_index;
++wire [7:0] rtc_return;
++`endif
+ 
+ wire [22:0] mbc_addr;
+ wire [7:0] cram_do;
+@@ -146,7 +151,9 @@ assign has_battery = (cart_mbc_type == 8'h0F || cart_mbc_type == 8'h10 || cart_m
+ assign ram_enabled = mbc_ram_enable & ~mbc3_mode & has_ram;
+ 
+ /////////////////////////////  RTC  ///////////////////////////////
++`ifndef MISTER_DE25
+ reg [2:0]  rtc_index;
++`endif
+ 
+ reg [15:0] rtc_subseconds;
+ reg [5:0]  rtc_seconds, rtc_seconds_latch;
+@@ -156,7 +163,9 @@ reg [9:0]  rtc_days, rtc_days_latch;
+ reg        rtc_overflow, rtc_overflow_latch;
+ reg        rtc_halt;
+ 
++`ifndef MISTER_DE25
+ wire [7:0] rtc_return;
++`endif
+ wire       rtc_subseconds_end = (rtc_subseconds >= 32768-1);
+ 
+ wire        RTC_timestampNew = RTC_time[32];

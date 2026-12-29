@@ -1,0 +1,119 @@
+--- rtl/s2650/sgs2637.vhd
++++ de25/rtl/sgs2637_a5.vhd
+@@ -1,3 +1,5 @@
++-- The DE25-Nano's copy of rtl/s2650/sgs2637.vhd: same entity, listed in its place by de25/files_de25.qip.
++-- Each change and its reason: de25/NOTES.md, "VHDL copies". Checked by tb/de25/arcadia_copies.sh.
+ --------------------------------------------------------------------------------
+ -- Signetics 2637 UVI Universal Video Interface
+ --------------------------------------------------------------------------------
+@@ -66,8 +68,6 @@
+ USE ieee.std_logic_1164.ALL;
+ USE ieee.numeric_std.ALL;
+ 
+-USE std.textio.ALL;
+-
+ LIBRARY work;
+ USE work.base_pack.ALL;
+ 
+@@ -176,12 +176,11 @@
+       x"00",x"00",x"00",x"00",x"00",x"00",x"00",x"00"); -- User char
+   
+   SIGNAL wreq : std_logic;
+-  SIGNAL ram : arr_uv8(0 TO 1023);
+-  ATTRIBUTE ramstyle : string;
+-  ATTRIBUTE ramstyle OF ram : SIGNAL IS "no_rw_check";
++  SIGNAL ram_wr : std_logic;
++  SIGNAL ram_qa,ram_qb : std_logic_vector(7 DOWNTO 0);
+ 
+   SIGNAL adi : uv12;
+-  SIGNAL ram_ad,xxx_ad : uv10;
++  SIGNAL ram_ad : uv10;
+   SIGNAL ram_dr,rom_dr,ch : uv8;
+   SIGNAL dr_reg,dr_mem : uv8;
+   SIGNAL drreg_sel : std_logic;
+@@ -331,14 +330,6 @@
+       
+     ELSIF rising_edge(clk) THEN
+       --------------------------------------------
+-      -- RAM
+-      dr_mem<=ram(to_integer(adi(9 DOWNTO 0)));
+-
+-      IF wreq='1' THEN
+-        ram(to_integer(adi(9 DOWNTO 0)))<=dw;
+-      END IF;
+-      
+-      --------------------------------------------
+       -- Registers
+       drreg_sel<='0';
+       dr_reg<=x"00";
+@@ -426,33 +417,24 @@
+       rom_ad <= (ram_dr(5 DOWNTO 0) & "000") + ((vpos - voffset)/2 MOD 8);
+     END IF;
+     
+-    IF (vpos) < 13*8  + to_integer(voffset) THEN
+-      xxx_ad <=to_unsigned(
+-        (hpos - HOFFSET - to_integer(hshift)) / 8
+-        + ((vpos - to_integer(voffset)) / 8) * 16,10);
+-    ELSE
+-      xxx_ad <=to_unsigned(512 +
+-         (hpos - HOFFSET - to_integer(hshift)) / 8
+-         + ((vpos - to_integer(voffset)) / 8 - 13) * 16,10);
+-    END IF;
+-    
+     CASE cyc IS
+       WHEN 1 | 7 | 0 => -- Read text image
++        -- negative left of and above the window: to_signed keeps the 10 bits of Quartus 17 (NOTES.md)
+         IF r_csize='1' THEN -- Small chars
+           IF vpos < 13*8 + to_integer(voffset) THEN
+-            ram_ad <=to_unsigned(
++            ram_ad <=unsigned(to_signed(
+               (hpos - HOFFSET - to_integer(hshift)) / 8
+-              + ((vpos - to_integer(voffset)) / 8) * 16,10);
++              + ((vpos - to_integer(voffset)) / 8) * 16,10));
+           ELSE
+-            ram_ad <=to_unsigned(512 +
++            ram_ad <=unsigned(to_signed(512 +
+               (hpos - HOFFSET - to_integer(hshift)) / 8
+-              + ((vpos - to_integer(voffset)) / 8 - 13) * 16,10);
++              + ((vpos - to_integer(voffset)) / 8 - 13) * 16,10));
+           END IF;
+           
+         ELSE -- High chars
+-          ram_ad <=to_unsigned(
++          ram_ad <=unsigned(to_signed(
+             (hpos - HOFFSET - to_integer(hshift)) / 8
+-            + ((vpos - to_integer(voffset)) / 16) * 16,10);
++            + ((vpos - to_integer(voffset)) / 16) * 16,10));
+         END IF;
+         
+       WHEN 2 => -- Read user character shape
+@@ -484,12 +466,23 @@
+   
+   rom_dr<=CHARS(to_integer(rom_ad)) WHEN rising_edge (clk);
+  
+-  Madar:PROCESS(clk) IS
+-  BEGIN
+-    IF rising_edge(clk) THEN
+-      ram_dr<=ram(to_integer(ram_ad));
+-    END IF;
+-  END PROCESS Madar;
++  -- 1K x 8, port A the CPU's, port B the picture's: each answers one clock after its address
++  ram_wr<=wreq AND reset_na;
++
++  i_ram: ENTITY work.dpram
++    GENERIC MAP (widthad_a => 10, width_a => 8)
++    PORT MAP (
++      clock_a   => clk,
++      clock_b   => clk,
++      address_a => std_logic_vector(adi(9 DOWNTO 0)),
++      data_a    => std_logic_vector(dw),
++      wren_a    => ram_wr,
++      q_a       => ram_qa,
++      address_b => std_logic_vector(ram_ad),
++      q_b       => ram_qb);
++
++  dr_mem<=unsigned(ram_qa);
++  ram_dr<=unsigned(ram_qb);
+   
+   ------------------------------------------------------------------------------
+ 

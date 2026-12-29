@@ -1,0 +1,25 @@
+diff --git a/rtl/MCD/CDDA_FIFO.v b/rtl/MCD/CDDA_FIFO.v
+index 55f15828425b0b92775f096bf8c34dcf7800e225..7c2eb37c8cb843867aeb44d1489eb80ea95dfb89 100644
+--- a/rtl/MCD/CDDA_FIFO.v
++++ b/rtl/MCD/CDDA_FIFO.v
+@@ -27,6 +27,10 @@ assign FULL = (FILLED_COUNT == BUFFER_AMOUNT);
+ assign EMPTY = ~|FILLED_COUNT;
+ assign WRITE_READY = (FILLED_COUNT <= (BUFFER_AMOUNT - SECTOR_SIZE)); // Ready to receive sector
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/NOTES.md)
++reg [31:0] BUFFER_Q;
++`endif
+ always @(posedge CLK or negedge nRESET) begin
+ 	if (~nRESET) begin
+ 		OLD_WRITE <= 0;
+@@ -60,7 +64,9 @@ always @(posedge CLK or negedge nRESET) begin
+ end
+ 
+ reg [31:0] BUFFER[BUFFER_AMOUNT];
++`ifndef MISTER_DE25
+ reg [31:0] BUFFER_Q;
++`endif
+ always @(posedge CLK) begin
+ 	BUFFER_Q <= BUFFER[READ_ADDR];
+ 	if (WRITE_REQ) begin

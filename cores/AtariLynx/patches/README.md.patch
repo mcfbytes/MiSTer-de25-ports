@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index 240767e6c5913fb28ed87efdd632ad913e402ca0..becdad4692eeb0e5cbfca998a9fa7445f0d202d2 100644
+--- a/README.md
++++ b/README.md
+@@ -64,4 +64,13 @@ Rewind capture is not compatible to "Pause when OSD is open", so pause is disabl
+ Custom external EEPROM not supported(not used in official games, only homebrew)
+ 
+ # ComLynx
+-Uses USER_IO[0] for the data line.
+\ No newline at end of file
++Uses USER_IO[0] for the data line.
++
++# DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported, not built, not run on a board.** The core's own DE10-Nano sources are unchanged; `sys/` is the framework's, taken from a newer Template than upstream's release.
++
++- Quartus Prime Pro 26.3 project: `AtariLynx_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, risks, the checks still owed and the board test plan: `de25/NOTES.md`.
++- ComLynx has no way out of the board: it has no user port, and the core's UART does not reach the HPS. A single console plays as on the DE10-Nano.
++- The picture and sound go out over HDMI only. The board has no analog video (VGA, composite, S-Video), no direct video and no S/PDIF or analog audio, so the two CRT sync adjustments are not in the menu. All other features and options are kept.
++- Same 64 MHz clock as on the DE10-Nano. The SDRAM is on the board.
++- Checks: `tb/de25/lynx_*.sh`: `de25_top` elaborates, and the SDRAM controller and the RAM pass their simulations. The console itself has not been simulated.

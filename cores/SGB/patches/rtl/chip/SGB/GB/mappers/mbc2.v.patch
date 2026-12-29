@@ -1,0 +1,25 @@
+diff --git a/rtl/chip/SGB/GB/mappers/mbc2.v b/rtl/chip/SGB/GB/mappers/mbc2.v
+index 1eee3b10e59921c919d7c441766a0608af5369c5..ba92a63b2b31d4777fe3f821cc8d112b8317b798 100644
+--- a/rtl/chip/SGB/GB/mappers/mbc2.v
++++ b/rtl/chip/SGB/GB/mappers/mbc2.v
+@@ -27,6 +27,10 @@ module mbc2 (
+ 	inout        ram_enabled_b,
+ 	inout        has_battery_b
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++reg [3:0] mbc_rom_bank_reg;
++`endif
+ 
+ wire [22:0] mbc_addr;
+ wire [7:0] cram_do;
+@@ -51,7 +55,9 @@ wire [3:0] mbc2_rom_bank = mbc_rom_bank & rom_mask[3:0];  //16
+ 
+ // --------------------- CPU register interface ------------------
+ 
++`ifndef MISTER_DE25
+ reg [3:0] mbc_rom_bank_reg;
++`endif
+ reg mbc_ram_enable;
+ 
+ assign savestate_back[ 3: 0] = mbc_rom_bank_reg;

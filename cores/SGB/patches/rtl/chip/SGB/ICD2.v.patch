@@ -1,0 +1,61 @@
+diff --git a/rtl/chip/SGB/ICD2.v b/rtl/chip/SGB/ICD2.v
+index 952192026c0ab41064bd2ee8ddcd95a53db4533b..715f6a90e2527a4dffd710995e1736fdb9563faa 100644
+--- a/rtl/chip/SGB/ICD2.v
++++ b/rtl/chip/SGB/ICD2.v
+@@ -26,6 +26,10 @@ module ICD2(
+ 	input             ss_gb_paused
+ 
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++wire [7:0] joystick;
++`endif
+ 
+ reg  [7:0] packet_data[0:15];
+ reg  [7:0] data;
+@@ -42,7 +46,12 @@ reg  [1:0] joypad_id;
+ reg  [3:0] gb_clk_cnt;
+ 
+ reg  [7:0] pix_x, pix_y;
++`ifdef MISTER_DE25
++reg  [7:0] trn_temp_h, trn_temp_l;
++wire [7:0] trn_data_q; // instance outputs drive these two
++`else
+ reg  [7:0] trn_temp_h, trn_temp_l, trn_data_q;
++`endif
+ reg  [8:0] trn_read_index;
+ reg  [7:0] trn_write_index;
+ reg  [1:0] trn_read_buffer, trn_write_buffer, trn_write_buf_l;
+@@ -53,7 +62,11 @@ reg        cpurd_n_old, cpuwr_n_old;
+ 
+ reg [31:0] gb_out_clk;
+ reg        gb_ce, gb_ce_n;
++`ifdef MISTER_DE25
++wire       gb_2x_ce;
++`else
+ reg        gb_2x_ce;
++`endif
+ 
+ // The ICD chip only has A22,A15-A11 and A3-A0 connected
+ wire icd2_sel = ~ca[22] & (ca[15:13] == 3'b011); // 00-3F,80-BF:6xxN/7xxN
+@@ -310,12 +323,20 @@ wire [3:0] joy_dir     = { joystick[3], joystick[2], joystick[1], joystick[0] }
+ wire [3:0] joy_buttons = { joystick[7], joystick[6], joystick[5], joystick[4] } | {4{p15}};
+ wire [3:0] joy_data = joy_dir & joy_buttons;
+ 
++`ifdef MISTER_DE25
++assign joystick = (~num_controllers[0]) ? buttons1 :
++				(joypad_id == 2'd0) ? buttons1 :
++				(joypad_id == 2'd1) ? buttons2 :
++				(joypad_id == 2'd2) ? buttons3 :
++				                      buttons4;
++`else
+ wire [7:0] joystick =
+ 				(~num_controllers[0]) ? buttons1 :
+ 				(joypad_id == 2'd0) ? buttons1 :
+ 				(joypad_id == 2'd1) ? buttons2 :
+ 				(joypad_id == 2'd2) ? buttons3 :
+ 				                      buttons4;
++`endif
+ 
+ assign joy_do = (p15 & p14) ? ~{2'b00,joypad_id} : joy_data;
+ 

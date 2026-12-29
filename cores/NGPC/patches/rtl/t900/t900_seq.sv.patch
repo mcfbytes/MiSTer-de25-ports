@@ -1,0 +1,29 @@
+diff --git a/rtl/t900/t900_seq.sv b/rtl/t900/t900_seq.sv
+index 20f30cc1c92479a902afc5534fed65333b515780..312fa70d9a242d41d8243f46d6c3b0a1b3684f46 100644
+--- a/rtl/t900/t900_seq.sv
++++ b/rtl/t900/t900_seq.sv
+@@ -1974,6 +1974,10 @@ module t900_seq
+ 	// the register clear below wins over the increment.
+ 	wire [3:0] insn_bytes_now = insn_bytes +
+ 	                            ((q_pop && !insn_bytes[3]) ? 4'd1 : 4'd0);
++`ifdef MISTER_DE25
++	// declared here, ahead of their first use, for Quartus Prime Pro (16788)
++	wire       iss_rd, iss_wr;
++`endif
+ 	wire       insn_mem_now   = insn_mem || iss_rd || iss_wr;
+ 
+ 	// ceil(bytes/2) + data-access, computed wide and truncated EXPLICITLY with
+@@ -2313,8 +2317,13 @@ module t900_seq
+ 
+ 	wire iss_rst = mem_free && rst_rd_want;
+ 	wire iss_mp  = mem_free && !rst_rd_want && mp_want;
++`ifdef MISTER_DE25
++	assign iss_rd = mem_free && !rst_rd_want && !mp_want && op_rd_want;
++	assign iss_wr = mem_free && !rst_rd_want && !mp_want && !op_rd_want && store_now;
++`else
+ 	wire iss_rd  = mem_free && !rst_rd_want && !mp_want && op_rd_want;
+ 	wire iss_wr  = mem_free && !rst_rd_want && !mp_want && !op_rd_want && store_now;
++`endif
+ 
+ 	assign iss_req = iss_rst || iss_mp || iss_rd || iss_wr;
+ 	assign iss_we  = iss_wr || (iss_mp && mp_we);

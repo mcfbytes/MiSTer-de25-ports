@@ -1,0 +1,61 @@
+diff --git a/rtl/GEN/teamplayer.sv b/rtl/GEN/teamplayer.sv
+index 919a433ae4fae4a24e37b046c7bf14ed33948753..d38d141d2e291d9fee10d4c6d76d087a98523592 100644
+--- a/rtl/GEN/teamplayer.sv
++++ b/rtl/GEN/teamplayer.sv
+@@ -118,6 +118,48 @@ module teamplayer
+ 	output reg       DTACK_N
+ );
+ 
++`ifdef MISTER_DE25
++wire [3:0] pad1qp_i[3];
++wire [3:0] pad2qp_i[3];
++wire [3:0] pad3qp_i[3];
++wire [3:0] pad4qp_i[3];
++wire [3:0] pad5qp_i[3];
++assign pad1qp_i[0] = {P1_RIGHT,P1_LEFT,P1_DOWN,P1_UP};
++assign pad1qp_i[1] = {P1_START,P1_A,P1_B,P1_C};
++assign pad1qp_i[2] = {P1_MODE,P1_X,P1_Y,P1_Z};
++assign pad2qp_i[0] = {P2_RIGHT,P2_LEFT,P2_DOWN,P2_UP};
++assign pad2qp_i[1] = {P2_START,P2_A,P2_B,P2_C};
++assign pad2qp_i[2] = {P2_MODE,P2_X,P2_Y,P2_Z};
++assign pad3qp_i[0] = {P3_RIGHT,P3_LEFT,P3_DOWN,P3_UP};
++assign pad3qp_i[1] = {P3_START,P3_A,P3_B,P3_C};
++assign pad3qp_i[2] = {P3_MODE,P3_X,P3_Y,P3_Z};
++assign pad4qp_i[0] = {P4_RIGHT,P4_LEFT,P4_DOWN,P4_UP};
++assign pad4qp_i[1] = {P4_START,P4_A,P4_B,P4_C};
++assign pad4qp_i[2] = {P4_MODE,P4_X,P4_Y,P4_Z};
++assign pad5qp_i[0] = {P5_RIGHT,P5_LEFT,P5_DOWN,P5_UP};
++assign pad5qp_i[1] = {P5_START,P5_A,P5_B,P5_C};
++assign pad5qp_i[2] = {P5_MODE,P5_X,P5_Y,P5_Z};
++
++wire [3:0] pad1qp[3];
++wire [3:0] pad2qp[3];
++wire [3:0] pad3qp[3];
++wire [3:0] pad4qp[3];
++assign pad1qp[0] = PORT ? pad2qp_i[0] : pad1qp_i[0]; assign pad1qp[1] = PORT ? pad2qp_i[1] : pad1qp_i[1]; assign pad1qp[2] = PORT ? pad2qp_i[2] : pad1qp_i[2];
++assign pad2qp[0] = PORT ? pad3qp_i[0] : pad2qp_i[0]; assign pad2qp[1] = PORT ? pad3qp_i[1] : pad2qp_i[1]; assign pad2qp[2] = PORT ? pad3qp_i[2] : pad2qp_i[2];
++assign pad3qp[0] = PORT ? pad4qp_i[0] : pad3qp_i[0]; assign pad3qp[1] = PORT ? pad4qp_i[1] : pad3qp_i[1]; assign pad3qp[2] = PORT ? pad4qp_i[2] : pad3qp_i[2];
++assign pad4qp[0] = PORT ? pad5qp_i[0] : pad4qp_i[0]; assign pad4qp[1] = PORT ? pad5qp_i[1] : pad4qp_i[1]; assign pad4qp[2] = PORT ? pad5qp_i[2] : pad4qp_i[2];
++
++wire [3:0] pad_3btn[8];
++assign pad_3btn[0] = pad1qp[0]; assign pad_3btn[1] = pad1qp[1];
++assign pad_3btn[2] = pad2qp[0]; assign pad_3btn[3] = pad2qp[1];
++assign pad_3btn[4] = pad3qp[0]; assign pad_3btn[5] = pad3qp[1];
++assign pad_3btn[6] = pad4qp[0]; assign pad_3btn[7] = pad4qp[1];
++wire [3:0] pad_6btn[12];
++assign pad_6btn[0] = pad1qp[0]; assign pad_6btn[1] = pad1qp[1]; assign pad_6btn[2] = pad1qp[2];
++assign pad_6btn[3] = pad2qp[0]; assign pad_6btn[4] = pad2qp[1]; assign pad_6btn[5] = pad2qp[2];
++assign pad_6btn[6] = pad3qp[0]; assign pad_6btn[7] = pad3qp[1]; assign pad_6btn[8] = pad3qp[2];
++assign pad_6btn[9] = pad4qp[0]; assign pad_6btn[10] = pad4qp[1]; assign pad_6btn[11] = pad4qp[2];
++`else
+ wire [3:0] pad1qp_i[3] = '{{P1_RIGHT,P1_LEFT,P1_DOWN,P1_UP}, {P1_START,P1_A,P1_B,P1_C}, {P1_MODE,P1_X,P1_Y,P1_Z}};
+ wire [3:0] pad2qp_i[3] = '{{P2_RIGHT,P2_LEFT,P2_DOWN,P2_UP}, {P2_START,P2_A,P2_B,P2_C}, {P2_MODE,P2_X,P2_Y,P2_Z}};
+ wire [3:0] pad3qp_i[3] = '{{P3_RIGHT,P3_LEFT,P3_DOWN,P3_UP}, {P3_START,P3_A,P3_B,P3_C}, {P3_MODE,P3_X,P3_Y,P3_Z}};
+@@ -131,6 +173,7 @@ wire [3:0] pad4qp[3] = PORT ? pad5qp_i : pad4qp_i;
+ 
+ wire [3:0] pad_3btn[8]  = '{pad1qp[0],pad1qp[1],pad2qp[0],pad2qp[1],pad3qp[0],pad3qp[1],pad4qp[0],pad4qp[1]};
+ wire [3:0] pad_6btn[12] = '{pad1qp[0],pad1qp[1],pad1qp[2],pad2qp[0],pad2qp[1],pad2qp[2],pad3qp[0],pad3qp[1],pad3qp[2],pad4qp[0],pad4qp[1],pad4qp[2]};
++`endif
+ 
+ reg  [7:0] DAT;
+ reg  [7:0] CTL;

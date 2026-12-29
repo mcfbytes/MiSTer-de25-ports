@@ -1,0 +1,19 @@
+diff --git a/.gitignore b/.gitignore
+index d4ae7f2517ed47be485a38c6dec19669c9365069..a33b6f51cbf96d809a1196ff0326582d5ec57d46 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -37,4 +37,12 @@ c5_pin_model_dump.txt
+ *.xml
+ *_netlist
+ *.cdf
+-**/.DS_Store
+\ No newline at end of file
++**/.DS_Store
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/
++/de25/tools/__pycache__/

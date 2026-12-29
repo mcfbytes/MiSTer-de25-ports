@@ -1,0 +1,24 @@
+diff --git a/rtl/MC8123.v b/rtl/MC8123.v
+index 48f35aeae464bb9f70b31a0b2ef0e1def4c4cafb..c08038524d0569b35d527a36244b4c36dba91664 100644
+--- a/rtl/MC8123.v
++++ b/rtl/MC8123.v
+@@ -20,6 +20,9 @@ module MC8123_rom_decrypt
+ 
+ assign key_a = {~m1,a[15:10],a[8],a[6],a[4],a[2:0]};
+ 
++`ifdef MISTER_DE25
++reg [7:0] v;
++`endif
+ wire [7:0] key = ~key_d;
+ 
+ wire [2:0] decrypt_type = {key[4]^key[5],
+@@ -49,7 +52,9 @@ end
+ 
+ `define bitswap8(a,b,c,d,e,f,g,h) {v[a],v[b],v[c],v[d],v[e],v[f],v[g],v[h]}
+ 
++`ifndef MISTER_DE25
+ reg [7:0] v;
++`endif
+ reg s;
+ reg t;
+ 

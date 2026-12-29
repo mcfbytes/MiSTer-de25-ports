@@ -1,0 +1,22 @@
+diff --git a/Readme.md b/Readme.md
+index c796dbdc21c04239f2a8648e41b97159201856b6..488f18fe58be5e74c9c8b805c5af6c84e5d76023 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -11,4 +11,15 @@ This core requires a 4kb bootrom to work, which should be named boot0.rom in the
+ You may also copy a game to boot1.rom in order to have it boot to that game when the core loads.
+ 
+ ## Special Thanks
+-Thanks to Moondandy for thorough testing and bug hunting.
+\ No newline at end of file
++Thanks to Moondandy for thorough testing and bug hunting.
++
++## DE25-Nano
++Status: **ported, not built, not run on a board.** The project is `Gamate_DE25`; the core's own DE10-Nano HDL is unchanged, but `sys/` is newer.
++
++- Every feature and OSD option of the DE10-Nano core, at the same clock rates.
++- **For now `vsync_adjust=2` cannot match the console's 60.81 Hz at standard 1080p**: that needs a 150.5 MHz pixel clock and the
++  board's video output stops at 148.5 MHz. Use 720p, or 1080p with shorter blanking. At a plain 60 Hz about one frame in 75 is dropped.
++- It needs `boot0.rom`, as on the DE10-Nano, and Main v0.7.8 or later if `boot1.rom` is there too.
++- Drop shadows are right in the last 10 columns of the picture, where the DE10-Nano core reads an undefined value.
++
++The decisions, clocks, memories, estimates, risks, owed checks and the board test plan are in [de25/NOTES.md](de25/NOTES.md).

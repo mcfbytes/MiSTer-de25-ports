@@ -1,0 +1,24 @@
+diff --git a/rtl/Mem/cart_sdram.sv b/rtl/Mem/cart_sdram.sv
+index 1ab5a80694ca0b10f66de84b66968e062bc8acae..8847d97d2b12ab9b0013ce669ec35e0b47a99452 100644
+--- a/rtl/Mem/cart_sdram.sv
++++ b/rtl/Mem/cart_sdram.sv
+@@ -30,6 +30,9 @@ module cart_sdram
+ (
+ 	input  wire        clk_sys,
+ 	input  wire        clk_ram,
++`ifdef MISTER_DE25
++	input  wire        clk_ph,
++`endif
+ 	input  wire        reset_i,
+ 
+ 	input  wire        read_req_i,
+@@ -614,6 +617,9 @@ module cart_sdram
+ 		.AUTO_REFRESH(1'b1)
+ 	) u_core (
+ 		.clk(clk_ram),
++`ifdef MISTER_DE25
++		.clk_ph(clk_ph),
++`endif
+ 		.reset(reset_ram_w),
+ 		.refresh(1'b0),
+ 		.p0_req(read_offer_ram_w),

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The DE25-Nano (Agilex 5) revision, for Quartus Prime Pro 26.3 (README.MD, "DE25-Nano"). The DE10-Nano revision is
+# MegaCD.qpf; the two never share a build directory's output.
+QUARTUS_VERSION = "26.3"
+PROJECT_REVISION = "MegaCD_DE25"

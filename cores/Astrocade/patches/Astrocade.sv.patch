@@ -1,0 +1,238 @@
+diff --git a/Astrocade.sv b/Astrocade.sv
+index 8972e6d3d61cb3f7180f418324a20cd191e08db8..fb8a1f0e9ce35013d60851389e4eeb241dd2a63a 100644
+--- a/Astrocade.sv
++++ b/Astrocade.sv
+@@ -44,13 +44,50 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared here because the DE10 text uses them before it declares them (Quartus Prime Pro: Warnings 16746, 16788).
++wire        clk_sys;
++wire        reset;
++wire [31:0] status;
++wire        forced_scandoubler;
++wire        ioctl_download;
++wire [10:0] ps2_key;
++wire  [7:0] audio;
++wire  [3:0] R, G, B;
++wire        hs, vs;
++wire  [2:0] scale;
++wire  [2:0] sl;
++reg  [15:0] vsync_ct;
++reg  [15:0] hsync_ct;
++wire [12:0] cart_addr;
++wire  [7:0] cart_di;
++wire  [7:0] cart_do;
++wire        cart_rd;
++wire [12:0] bios_addr;
++wire  [7:0] bios_do;
++wire        bios_rd;
++wire  [7:0] col_select;
++wire  [7:0] row_data;
++wire  [3:0] pot_select;
++wire  [7:0] pot_data;
++`endif
++
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// not used: chip 0 deselected and CKE low (the shell drives chip 1's select from ~SDRAM_nCS)
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CKE, SDRAM_CLK, SDRAM_DQML, SDRAM_DQMH} = '0;
++assign {SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CKE, SDRAM_CLK, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = 0;
++`ifndef MISTER_DE25
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ 
+ assign AUDIO_S   = 0;
+ assign AUDIO_MIX = 0;
+@@ -91,7 +128,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"Astrocade;", `SYS_LW_CAPS ";",
++`else
+ 	"Astrocade;;",
++`endif
+ 	"-;",
+ 	"F,BIN;",
+ 	"-;",
+@@ -110,11 +151,15 @@ parameter CONF_STR = {
+ };
+ 
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [31:0] status;
+ wire        forced_scandoubler;
++`endif
+ wire [21:0] gamma_bus;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+ wire        ioctl_wr;
+@@ -123,7 +168,9 @@ wire [31:0] joystick_0,joystick_1,joyc,joyd;
+ wire [15:0] joystick_la0,joystick_la1,joystick_la2,joystick_la3;
+ wire [15:0] joystick_ra0,joystick_ra1,joystick_ra2,joystick_ra3;
+ wire  [7:0] pd_0,pd_1,pd_2,pd_3;
++`ifndef MISTER_DE25
+ wire [24:0] ps2_mouse;
++`endif
+ wire  [7:0] ioctl_index;
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+@@ -172,7 +219,11 @@ wire       joy_swap = status[7];
+ wire [31:0] joya = joy_swap ? joystick_1 : joystick_0;
+ wire [31:0] joyb = joy_swap ? joystick_0 : joystick_1;
+ 
++`ifdef MISTER_DE25
++logic [7:0] pd0,pd1,pd2,pd3;
++`else
+ wire  [7:0] pd0,pd1,pd2,pd3;
++`endif
+ 
+ always_comb begin
+ 	case(status[19:17])
+@@ -223,7 +274,9 @@ wire  [7:0] pdd  = pd3;
+ // The original uses a 7.159090 MHz clock
+ // give us 14.2857MHz (7.1428)
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ 
+ pll pll
+ (
+@@ -244,7 +297,11 @@ end
+ 
+ wire clk_cpu_en = clk_cpu_ct[0];
+ 
++`ifdef MISTER_DE25
++assign reset = RESET | buttons[1] | status[0] | ioctl_download;
++`else
+ wire reset = RESET | buttons[1] | status[0] | ioctl_download;
++`endif
+ 
+ ////////////////////////////  SYSTEM  ///////////////////////////////////
+ 
+@@ -278,8 +335,13 @@ BALLY bally
+ 
+ 	// Expansion cart
+ 	.O_EXP_ADDR     (), //    : out   std_logic_vector(15 downto 0);
++`ifdef MISTER_DE25
++	.O_EXP_DATA     (), //    : out   std_logic_vector( 7 downto 0);
++	.I_EXP_DATA     (8'hFF), //    : in    std_logic_vector( 7 downto 0);
++`else
+ 	.O_EXP_DATA     (8'hFF), //    : out   std_logic_vector( 7 downto 0);
+ 	.I_EXP_DATA     (), //    : in    std_logic_vector( 7 downto 0);
++`endif
+ 	.I_EXP_OE_L     (1'b1), //    : in    std_logic; -- expansion slot driving data bus
+ 	.O_EXP_M1_L     (), //    : out   std_logic;
+ 	.O_EXP_MREQ_L   (), //    : out   std_logic;
+@@ -302,9 +364,11 @@ BALLY bally
+ 
+ ////////////////////////////  SOUND  ////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [7:0] audio;
+ wire cart_wr_n;
+ wire [7:0] cart_di;
++`endif
+ 
+ wire [15:0] audio_out = {audio, audio};
+ 
+@@ -315,8 +379,10 @@ assign AUDIO_R = audio_out;
+ ////////////////////////////  VIDEO  ////////////////////////////////////
+ 
+ 
++`ifndef MISTER_DE25
+ wire [3:0] R, G, B;
+ wire hs,vs;
++`endif
+ 
+ reg  HSync;
+ reg  VSync;
+@@ -328,11 +394,16 @@ assign VGA_F1 = 0;
+ 
+ //actual: 0-225, 0-238
+ //quoted: 160/320, 102/204
++`ifdef MISTER_DE25
++assign scale = status[11:9];
++assign sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] scale = status[11:9];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+ 
+ reg [15:0] vsync_ct;
+ reg [15:0] hsync_ct;
++`endif
+ 
+ reg ce_pix;
+ always @(posedge CLK_VIDEO) begin
+@@ -368,12 +439,18 @@ video_mixer #(455, 1, 1) video_mixer
+ 
+ ////////////////////////////  INPUT  ////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [10:0] ps2_key;
+ wire  [7:0] col_select;
+ wire  [7:0] row_data;
+ wire  [3:0] pot_select;
++`endif
+ 
++`ifdef MISTER_DE25
++assign pot_data = 
++`else
+ wire [7:0] pot_data = 
++`endif
+    (pot_select[0] ? pda : 8'hFF) & 
+    (pot_select[1] ? pdb : 8'hFF) & 
+    (pot_select[2] ? pdc : 8'hFF) & 
+@@ -384,6 +461,7 @@ bally_input bally_input (.*);
+ ////////////////////////////  MEMORY  ///////////////////////////////////
+ 
+ 
++`ifndef MISTER_DE25
+ wire [12:0] cart_addr;
+ wire [7:0] cart_do;
+ wire cart_rd;
+@@ -396,6 +474,7 @@ wire cart_bank_0;
+ wire cart_bank_1;
+ wire cart_rd_n;
+ reg [15:0] cart_size;
++`endif
+ 
+ dpram #(13) rom
+ (
+@@ -403,6 +482,10 @@ dpram #(13) rom
+ 	.address_a(ioctl_download ? ioctl_addr[12:0] : cart_addr),
+ 	.data_a(ioctl_dout),
+ 	.wren_a(ioctl_wr && (ioctl_index == 8'd1)),
++`ifdef MISTER_DE25
++	// the VHDL port defaults, written out: q_a is FF while cs_a is low
++	.enable_a(1'b1), .cs_a(1'b1), .address_b(13'd0), .data_b(8'd0), .enable_b(1'b1), .wren_b(1'b0), .cs_b(1'b1), .q_b(),
++`endif
+ 	.q_a(cart_do)
+ );
+ 
+@@ -412,6 +495,10 @@ dpram #(13) bios
+ 	.address_a(ioctl_download ? ioctl_addr[12:0] : bios_addr),
+ 	.data_a(ioctl_dout),
+ 	.wren_a(ioctl_wr && (ioctl_index == 8'd0)),
++`ifdef MISTER_DE25
++	// the VHDL port defaults, written out: q_a is FF while cs_a is low
++	.enable_a(1'b1), .cs_a(1'b1), .address_b(13'd0), .data_b(8'd0), .enable_b(1'b1), .wren_b(1'b0), .cs_b(1'b1), .q_b(),
++`endif
+ 	.q_a(bios_do)
+ );
+ 

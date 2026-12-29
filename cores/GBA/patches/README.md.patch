@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index c0e3cfa74fa936fcd9a59be4139d0eea4d3002c2..5a7d33fdabbed34b9e17f9165b90e051f0512557 100644
+--- a/README.md
++++ b/README.md
+@@ -102,3 +102,15 @@ https://github.com/MiSTer-devel/GBA_MiSTer/tree/master/sim
+ 
+ How to implement a GPIO module:
+ https://github.com/MiSTer-devel/GBA_MiSTer/blob/master/gpio_readme.md
++
++## DE25-Nano
++
++A port to the Terasic DE25-Nano (Agilex 5) lives beside the DE10-Nano core: `GBA_DE25.qpf`, `de25/` and `sys/de25/`.
++
++**Status: ported, not built, not run on a board.** The DE10-Nano core is unchanged.
++
++- Every feature above is kept. Cartridges of all sizes, 64 MB ones too, run from the board's 128 MB SDRAM, so the "Storage" option is hidden.
++- Analog video does not exist on this board.
++- The two-player build (upstream's `GBA2P` branch) is not ported: two consoles do not fit this chip.
++- Build: Quartus Prime Pro 26.3, `de25/tools/fetch-baseline.sh`, then `de25/tools/build.sh GBA_DE25` ([de25/README.md](de25/README.md)).
++- Decisions, clocks, memory plan, size, risks and the test plan: [de25/NOTES.md](de25/NOTES.md).

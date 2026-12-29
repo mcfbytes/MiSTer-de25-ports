@@ -1,0 +1,19 @@
+diff --git a/README.md b/README.md
+index 13c56f6f8fec888f4148e66007e5bf84ba5ed3ed..222714e67513a070f9b19bc278db06292fa1ee45 100644
+--- a/README.md
++++ b/README.md
+@@ -17,3 +17,14 @@ No cart expansions are implemented at this time.
+ 
+ ## Known Issues
+ The video timings of the Astrocade seem to create problems with the first and last lines of each field. This seems to work okay on actual CRTs, but scandoublers like OSSC may be confused by it.
++
++
++## DE25-Nano
++Status: **ported, elaborated and simulated, not built, not run on a board** (branch `de25`).
++
++The core also has a project for the Terasic DE25-Nano (Agilex 5, Quartus Prime Pro 26.3): `Astrocade_DE25.qpf`. See [de25/README.md](de25/README.md) for the build and [de25/NOTES.md](de25/NOTES.md) for the decisions, the open checks and the test plan. The core's own DE10-Nano files are unchanged, but `sys/` is a newer version than in release 20260603, so a DE10-Nano build from this branch is a `sys` update and needs its own test ([de25/NOTES.md](de25/NOTES.md), "The DE10-Nano build").
++
++ * Every feature and menu option of the DE10-Nano core is there. The core uses no SDRAM and no DDR memory.
++ * The clocks are 14.318182 and 57.272727 MHz, 0.13 ppm from the DE10-Nano's.
++ * The noise channel uses only the lowest of its four volume bits, which is what the DE10-Nano build is believed to do. This has not been measured yet (de25/NOTES.md, "Noise volume").
++ * The board has no analog video and no user port.

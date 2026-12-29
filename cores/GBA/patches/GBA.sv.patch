@@ -1,0 +1,547 @@
+diff --git a/GBA.sv b/GBA.sv
+index 56e13701adfa5db0f0ee0bcf32668fd934522591..0b15d8cc89bda517a72f454f3d87b256535feea8 100644
+--- a/GBA.sv
++++ b/GBA.sv
+@@ -25,6 +25,86 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Every net the text below uses before upstream declares it: Quartus Prime Pro makes a one-bit or an undriven net of
++// one it meets first in a port map (Warnings 16746, 16788). The declarations below are upstream's, for the DE10.
++wire  [1:0] buttons;
++wire [63:0] status;
++reg         code_download, bios_download, cart_download;
++reg   [1:0] cart_type;
++reg         cart_loaded = 0;
++wire        force_turbo = |cart_type;
++wire  [1:0] ss_slot;
++wire  [7:0] ss_info;
++wire        ss_save, ss_load, ss_info_req;
++wire        statusUpdate;
++reg         sram_quirk = 0, memory_remap_quirk = 0, gpio_quirk = 0, tilt_quirk = 0, solar_quirk = 0, sprite_quirk = 0;
++wire [26:2] sdram_addr;
++wire        sdram_req;
++wire [25:2] bus_addr;
++wire [31:0] bus_din;
++wire        bus_rd, bus_req;
++wire [31:0] sdr_sdram_dout1, sdr_sdram_dout2, sdr_bus_dout;
++wire [15:0] sdr_bram_din;
++wire        sdr_sdram_ack, sdr_bus_ack, sdr_bram_ack;
++wire [31:0] ddr_sdram_dout1, ddr_sdram_dout2, ddr_bus_dout;
++wire [15:0] ddr_bram_din;
++wire        ddr_sdram_ack, ddr_bus_ack, ddr_bram_ack;
++wire [27:2] fb_addr;
++wire [63:0] fb_din;
++wire        fb_req;
++wire        fb_ack;
++wire [63:0] ss_dout, ss_din;
++wire [27:2] ss_addr;
++wire  [7:0] ss_be;
++wire        ss_rnw, ss_req, ss_ack;
++reg  [63:0] fb_gamma_din;
++reg         fb_ddr3_req;
++reg         romcopy_active = 0;
++reg  [26:0] romcopy_readpos;
++reg         romcopy_ddrreq = 0;
++reg   [1:0] romcopysd_state = 0;
++reg  [26:0] romcopy_writepos;
++reg         romcopysd_active = 0;
++reg         romcopysd_req = 0;
++reg  [31:0] romcopy_data;
++reg  [26:0] rom_addr;
++reg  [15:0] rom_dout;
++reg         rom_wr = 0;
++wire [15:0] bram_dout;
++wire [15:0] bram_buff_out;
++reg   [7:0] bram_addr;
++reg         bram_req;
++wire [15:0] pixel_addr;
++wire [17:0] pixel_data;
++wire        pixel_we;
++reg  [15:0] px_addr;
++reg  [17:0] rgb;
++reg         hold_reset, force_pause;
++reg   [2:0] shadercolors;
++reg   [1:0] desatcolors;
++reg         bk_ena = 0, bk_pending = 0, bk_loading = 0;
++reg         bk_state = 0;
++reg   [8:0] save_sz;
++reg [127:0] gg_code;
++reg         gg_valid;
++reg         gg_reset;
++reg         ioctl_download_1;
++wire        gg_active;
++wire        extra_data_addr;
++wire        gamma_en;
++wire  [2:0] sl;
++
++// The board's 128 MB SDRAM is always there: cartridges of every size and the work RAM are in it, never in DDR3,
++// whose single reads take 2.7 times as long here as on the DE10 (de25/NOTES.md, "Memory plan").
++localparam  sdram_en = 1'b1;
++wire [31:0] sdram_dout1 = sdr_sdram_dout1;
++wire [31:0] sdram_dout2 = sdr_sdram_dout2;
++wire        sdram_ack   = sdr_sdram_ack;
++wire [31:0] bus_dout    = sdr_bus_dout;
++wire        bus_ack     = sdr_bus_ack;
++`endif
++
+ assign ADC_BUS  = 'Z;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign USER_OUT = '1;
+@@ -56,6 +136,9 @@ assign FB_FORCE_BLANK = 0;
+ 
+ wire pll_locked;
+ wire clk_sys;
++`ifdef MISTER_DE25
++wire clk_sdram;
++`endif
+ 
+ pll pll
+ (
+@@ -63,9 +146,18 @@ pll pll
+ 	.rst(0),
+ 	.outclk_0(clk_sys),
+ 	.outclk_1(CLK_VIDEO),
++`ifdef MISTER_DE25
++	.outclk_2(clk_sdram),
++`endif
+ 	.locked(pll_locked)
+ );
+ 
++`ifdef MISTER_DE25
++// de25/core_mhz: clk_sys, CLK_VIDEO (clk_sys / 2, edges aligned) and clk_sys at SDRAM_CLK's phase
++reg  [1:0] sdram_init_sr = 0;
++always @(posedge clk_sys) sdram_init_sr <= {sdram_init_sr[0], pll_locked};
++`endif
++
+ wire reset = RESET | buttons[1] | status[0] | cart_download | bk_loading | hold_reset;
+ 
+ ////////////////////////////  HPS I/O  //////////////////////////////////
+@@ -78,7 +170,11 @@ wire reset = RESET | buttons[1] | status[0] | cart_download | bk_loading | hold_
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"GBA;", `SYS_LW_CAPS "SS3E000000:80000;",
++`else
+ 	"GBA;SS3E000000:80000;",
++`endif
+ 	"FS,GBA,Load,300C0000;",
+ 	"-;",
+ 	"C,Cheats;",
+@@ -118,7 +214,9 @@ parameter CONF_STR = {
+ 
+ 	"P3,Miscellaneous;",
+ 	"P3-;",
++`ifndef MISTER_DE25
+ 	"P3O[15:14],Storage,Auto,SDRAM,DDR3;",
++`endif
+ 	"D5P3O[5],Pause when OSD is open,Off,On;",
+ 	"P3O[27],Rewind Capture,Off,On;",
+ 	"P3-;",
+@@ -148,8 +246,10 @@ parameter CONF_STR = {
+ 	"V,v",`BUILD_DATE
+ };
+ 
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
+ wire [63:0] status;
++`endif
+ wire [15:0] status_menumask = {~solar_quirk, status[27], cart_loaded, |cart_type, force_turbo, ~gg_active, ~bk_ena};
+ wire        forced_scandoubler;
+ reg  [31:0] sd_lba;
+@@ -184,7 +284,11 @@ wire [32:0] RTC_time;
+ 
+ wire [63:0] status_in = cart_download ? {status[63:39],ss_slot,status[36:19],3'b000,status[15:0]} : {status[63:39],ss_slot,status[36:19],2'b00,status[16:0]};
+ 
++`ifdef MISTER_DE25
++hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1), .WIDE(1)) hps_io
++`else
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
++`endif
+ (
+ 	.clk_sys(clk_sys),
+ 	.HPS_BUS(HPS_BUS),
+@@ -235,7 +339,9 @@ assign joy = joy_unmod[12] ? 16'b0 : joy_unmod;
+ 
+ //////////////////////////  ROM DETECT  /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg code_download, bios_download, cart_download;
++`endif
+ always @(posedge clk_sys) begin
+ 	code_download <= ioctl_download & &ioctl_index;
+ 	bios_download <= ioctl_download & !ioctl_index;
+@@ -244,8 +350,10 @@ end
+ 
+ reg [26:0] last_addr;
+ reg        flash_1m;
++`ifndef MISTER_DE25
+ reg  [1:0] cart_type;
+ reg        cart_loaded = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [63:0] str;
+ 	reg old_download;
+@@ -267,8 +375,10 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire force_turbo = |cart_type;
+ 
++`endif
+ reg [11:0] bios_wraddr;
+ reg [31:0] bios_wrdata;
+ reg        bios_wr;
+@@ -286,10 +396,12 @@ end
+ 
+ ///////////////////////////  SAVESTATE  /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
+ wire [7:0] ss_info;
+ wire ss_save, ss_load, ss_info_req;
+ wire statusUpdate;
++`endif
+ 
+ savestate_ui savestate_ui
+ (
+@@ -379,8 +491,16 @@ gba_top
+ 	.Softmap_GBA_WRam_ADDR   (131072),              //  65536 (32bit) -- 256 Kbyte Data for GBA WRam Large
+ 	.Softmap_GBA_Gamerom_ADDR(65536+131072),        //   32MB of ROM
+ 	.Softmap_SaveState_ADDR  (58720256),            // 65536 (64bit) -- ~512kbyte Data for SaveState (separate memory)
++`ifdef MISTER_DE25
++	.Softmap_Rewind_ADDR     (41943040),            // 0x3A000000: upstream's is where the 2x picture is
++`ifdef GBA_BUS_REG
++	.bus_reg(1),                                    // a timing lever (GBA_DE25.qsf)
++`endif
++	.turbosound(3)                                  // '1': Quartus Prime Pro reads a value as std_logic's position
++`else
+ 	.Softmap_Rewind_ADDR     (33554432),            // 65536 qwords*64 -- 64*512 Kbyte Data for Savestates
+ 	.turbosound('1)                                 // sound buffer to play sound in turbo mode without sound pitched up
++`endif
+ )
+ gba
+ (
+@@ -410,7 +530,16 @@ gba
+ 	.tilt(tilt_quirk),
+    .rewind_on(status[27]),
+    .rewind_active(status[27] & joy[11]),
++`ifdef MISTER_DE25
++   .savestate_number({30'd0, ss_slot}),
++   .GBA_BusAddr(28'd0),               // the debug bus: unconnected on the DE10, which reads as 0
++   .GBA_BusRnW(1'b0),
++   .GBA_BusACC(2'd0),
++   .GBA_BusWriteData(32'd0),
++   .GBA_Bus_written(1'b0),
++`else
+    .savestate_number(ss_slot),
++`endif
+ 
+    .RTC_timestampNew(RTC_time[32]),
+    .RTC_timestampIn(RTC_time[31:0]),
+@@ -492,12 +621,14 @@ assign AUDIO_R = (fast_forward && status[19]) ? 16'd0 : GBA_AUDIO_R;
+ 
+ ////////////////////////////  QUIRKS  //////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg sram_quirk = 0;            // game tries to use SRAM as emulation detection. This bit forces to pretent we have no SRAM
+ reg memory_remap_quirk = 0;    // game uses memory mirroring, e.g. access 4Mbyte but is only 1 Mbyte. 
+ reg gpio_quirk = 0;            // game exchanges some addresses to be GPIO lines for e.g. Solar or RTC
+ reg tilt_quirk = 0;            // game exchanges some addresses to be Tilt module
+ reg solar_quirk = 0;           // game has solar module
+ reg sprite_quirk = 0;          // game depends on using max sprite pixels per line, otherwise glitches appear
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [31:0] cart_id;
+ 
+@@ -593,6 +724,7 @@ end
+ 
+ localparam ROM_START = (65536+131072)*4;
+ 
++`ifndef MISTER_DE25
+ reg sdram_en;
+ always @(posedge clk_sys) begin
+    if(reset) sdram_en <= (!status[15:14]) ? |sdram_sz[2:0] : status[14];
+@@ -624,10 +756,16 @@ wire [63:0] fb_din;
+ wire        fb_req;
+ wire        fb_ack;
+ 
++`endif
+ sdram sdram
+ (
+ 	.*,
++`ifdef MISTER_DE25
++	.init(~sdram_init_sr[1]),
++	.clk_ph(clk_sdram),
++`else
+ 	.init(~pll_locked),
++`endif
+ 	.clk(clk_sys),
+ 
+ 	.ch1_addr({sdram_addr, 1'b0}),
+@@ -660,15 +798,19 @@ always @(posedge clk_sys) begin
+ 	else ioctl_wait <= 0;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [31:0] ddr_sdram_dout1, ddr_sdram_dout2, ddr_bus_dout;
+ wire [15:0] ddr_bram_din;
+ wire        ddr_sdram_ack, ddr_bus_ack, ddr_bram_ack;
++`endif
+ wire [27:1] ddram_ch1_addr = romcopy_active ? {1'b0, romcopy_readpos[26:1]+ROM_START[26:1]} : {1'b0, sdram_addr, 1'b0};
+ 
++`ifndef MISTER_DE25
+ wire [63:0] ss_dout, ss_din;
+ wire [27:2] ss_addr;
+ wire [7:0]  ss_be;
+ wire        ss_rnw, ss_req, ss_ack;
++`endif
+ 
+ assign DDRAM_CLK = clk_sys;
+ ddram ddram
+@@ -719,13 +861,19 @@ ddram ddram
+ (* ramstyle="no_rw_check" *) reg [7:0] gamma_curve_g2[256];
+ (* ramstyle="no_rw_check" *) reg [7:0] gamma_curve_b2[256];
+ 
++`ifdef MISTER_DE25
++assign     gamma_en = gamma_bus[19];
++`else
+ wire       gamma_en = gamma_bus[19];
++`endif
+ wire       gamma_wr = gamma_bus[18];
+ wire [9:0] gamma_wr_addr = gamma_bus[17:8];
+ wire [7:0] gamma_value = gamma_bus[7:0];
+ 
++`ifndef MISTER_DE25
+ reg [63:0] fb_gamma_din;
+ reg        fb_ddr3_req;
++`endif
+ 
+ wire [7:0] gamma_index_r1 = fb_din[ 7: 0];
+ wire [7:0] gamma_index_g1 = fb_din[15: 8];
+@@ -764,10 +912,14 @@ localparam STATE_ROMCOPY_READ = 1;
+ localparam STATE_ROMCOPY_WAIT = 2;
+ localparam STATE_ROMCOPY_ACK  = 3;
+ reg[1:0]  romcopy_state = 0;
++`ifndef MISTER_DE25
+ reg       romcopy_active = 0;
++`endif
+ reg[26:0] romcopy_size;
++`ifndef MISTER_DE25
+ reg[26:0] romcopy_readpos; 
+ reg       romcopy_ddrreq = 0; 
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 
+@@ -811,19 +963,27 @@ end
+ localparam STATE_ROMCOPYSD_IDLE   = 0;
+ localparam STATE_ROMCOPYSD_WAIT1  = 1;
+ localparam STATE_ROMCOPYSD_WAIT2  = 2;
++`ifndef MISTER_DE25
+ reg[1:0]   romcopysd_state = 0;
+ reg[26:0]  romcopy_writepos; 
+ reg        romcopysd_active = 0;
+ reg        romcopysd_req = 0; 
+ reg[31:0]  romcopy_data; 
++`endif
+ reg[31:0]  romcopy_datanext; 
+ 
+ reg [2:0]  rom_state;
++`ifndef MISTER_DE25
+ reg [26:0] rom_addr;
++`endif
+ reg [26:0] rom_addrnext;
++`ifndef MISTER_DE25
+ reg [15:0] rom_dout;
++`endif
+ reg [63:0] rom_data;
++`ifndef MISTER_DE25
+ reg        rom_wr = 0;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 
+@@ -880,12 +1040,33 @@ end
+ /////////////////
+ 
+ wire [127:0] time_din_h = {32'd0, time_din, "RT"};
++`ifndef MISTER_DE25
+ wire [15:0] bram_dout;
++`endif
+ wire [15:0] bram_din = sdram_en ? sdr_bram_din : ddr_bram_din;
+ wire        bram_ack = sdram_en ? sdr_bram_ack : ddr_bram_ack;
+ assign sd_buff_din = extra_data_addr ? (time_din_h[{sd_buff_addr[2:0], 4'b0000} +: 16]) : bram_buff_out;
++`ifndef MISTER_DE25
+ wire [15:0] bram_buff_out;
++`endif
+ 
++`ifdef MISTER_DE25
++// the sector buffer: port A is the memory side, port B the host's; each reads its own new data, as on the DE10
++a5_tdp #(.ABITS(8), .BYTES(1), .BSIZE(16)) sector_buf
++(
++	.clock     (clk_sys),
++	.address_a (bram_addr),
++	.data_a    (bram_din),
++	.wren_a    (~bk_loading & bram_ack),
++	.byteena_a (1'b1),
++	.q_a       (bram_dout),
++	.address_b (sd_buff_addr),
++	.data_b    (sd_buff_dout),
++	.wren_b    (sd_buff_wr && ~extra_data_addr),
++	.byteena_b (1'b1),
++	.q_b       (bram_buff_out)
++);
++`else
+ altsyncram	altsyncram_component
+ (
+ 	.address_a (bram_addr),
+@@ -931,11 +1112,16 @@ defparam
+ 	altsyncram_component.width_byteena_a = 1,
+ 	altsyncram_component.width_byteena_b = 1,
+ 	altsyncram_component.wrcontrol_wraddress_reg_b = "CLOCK1";
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [7:0] bram_addr;
++`endif
+ reg bram_tx_start;
+ reg bram_tx_finish;
++`ifndef MISTER_DE25
+ reg bram_req;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg state;
+@@ -961,9 +1147,11 @@ end
+ 
+ ////////////////////////////  VIDEO  ////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [15:0] pixel_addr;
+ wire [17:0] pixel_data;
+ wire        pixel_we;
++`endif
+ 
+ reg vsync;
+ always @(posedge clk_sys) begin
+@@ -979,13 +1167,17 @@ reg [17:0] vram[38400];
+ always @(posedge clk_sys) if(pixel_we) vram[pixel_addr] <= pixel_data;
+ always @(posedge CLK_VIDEO) rgb <= vram[px_addr];
+ 
++`ifndef MISTER_DE25
+ wire [15:0] px_addr;
+ reg  [17:0] rgb;
++`endif
+ wire sync_core = ~status[39];
+ 
+ reg hs, vs, hbl, vbl, ce_pix;
+ reg [5:0] r,g,b;
++`ifndef MISTER_DE25
+ reg hold_reset, force_pause;
++`endif
+ reg [13:0] force_pause_cnt;
+ 
+ always @(posedge CLK_VIDEO) begin
+@@ -1067,7 +1259,11 @@ assign VGA_F1 = 0;
+ assign VGA_SL = sl[1:0];
+ 
+ wire [2:0] scale = status[4:2];
++`ifdef MISTER_DE25
++assign     sl = scale ? scale - 1'd1 : 3'd0;
++`else
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`endif
+ wire       scandoubler = (scale || forced_scandoubler);
+ 
+ wire [7:0] r_in = {r,r[5:4]};
+@@ -1077,7 +1273,11 @@ wire [7:0] b_in = {b,b[5:4]};
+ //wire [7:0] luma = r_in[7:3] + g_in[7:1] + g_in[7:2] + b_in[7:3];
+ wire [7:0] luma = r_in[7:2] + g_in[7:1] + g_in[7:3] + b_in[7:3];
+ 
++`ifdef MISTER_DE25
++logic [7:0] r_out, g_out, b_out;
++`else
+ wire [7:0] r_out, g_out, b_out;
++`endif
+ always_comb begin
+ 	case(desatcolors)
+ 		0: begin
+@@ -1103,8 +1303,10 @@ always_comb begin
+ 	endcase
+ end
+ 
++`ifndef MISTER_DE25
+ reg [2:0] shadercolors;
+ reg [1:0] desatcolors;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(status[26:24] < 5) begin
+       shadercolors = status[26:24];
+@@ -1151,20 +1353,28 @@ wire bk_save     = status[13];
+ wire bk_autosave = status[23];
+ wire bk_write    = (save_eeprom|save_sram|save_flash) && bus_req;
+ 
++`ifndef MISTER_DE25
+ reg  bk_ena      = 0;
+ reg  bk_pending  = 0;
+ reg  bk_loading  = 0;
++`endif
+ 
+ reg bk_record_rtc = 0;
+ 
++`ifdef MISTER_DE25
++assign extra_data_addr = sd_lba[8:0] > save_sz;
++`else
+ wire extra_data_addr = sd_lba[8:0] > save_sz;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if (bk_write)      bk_pending <= 1;
+ 	else if (bk_state) bk_pending <= 0;
+ end
+ reg use_img;
++`ifndef MISTER_DE25
+ reg [8:0] save_sz;
++`endif
+ 
+ always @(posedge clk_sys) begin : size_block
+ 	reg old_downloading;
+@@ -1189,11 +1399,20 @@ always @(posedge clk_sys) begin : size_block
+ 	bk_ena <= |save_sz;
+ end
+ 
++`ifndef MISTER_DE25
+ reg  bk_state  = 0;
++`endif
+ wire bk_save_a = OSD_STATUS & bk_autosave;
+ 
++`ifdef MISTER_DE25
++reg old_load = 0, old_save = 0, old_save_a = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++	reg old_ack;
++`else
+ 	reg old_load = 0, old_save = 0, old_save_a = 0, old_ack;
++`endif
+ 	reg [1:0] state;
+ 
+ 	old_load   <= bk_load;
+@@ -1285,11 +1504,13 @@ end
+ //  127:96          95:64         63:32         31:0
+ // Integer values are in BIG endian byte order, so it up to the loader
+ // or generator of the code to re-arrange them correctly.
++`ifndef MISTER_DE25
+ reg [127:0] gg_code;
+ reg gg_valid;
+ reg gg_reset;
+ reg ioctl_download_1;
+ wire gg_active;
++`endif
+ always_ff @(posedge clk_sys) begin
+ 
+    gg_reset <= 0;

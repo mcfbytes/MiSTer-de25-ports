@@ -1,0 +1,128 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..7ac556ca404c130465949daf121a27c94aa06532 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
++//  pll.sv -- the Mega CD core's clocks on the DE25-Nano (de25/NOTES.md, "Clocks")
+ //
+ //  This program is free software; you can redistribute it and/or modify it
+ //  under the terms of the GNU General Public License as published by the Free
+@@ -18,28 +18,100 @@
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
++// MegaCD.sv's `pll` under MISTER_DE25, after the Minimig port's: two fixed IOPLLs (PAL de25_pll_core, NTSC
++// de25_pll_vid) and three selectors on one select, moved while the SDRAM is parked; the DE10 retunes one PLL instead.
+ 
+ module pll
+ (
+-	input  wire refclk,
+-	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire       refclk,       // PLL_UPCLK: pll_up's output
++	input  wire       permit_cal,   // PLL_UPLOCKED
++	input  wire       refclk_ntsc,  // PLL_REFCLK: BF23 from user mode
++	input  wire       rst_ntsc,     // PLL_REFRST
++	input  wire       clk_fab,      // CLK_50M: the state machine's clock; its first edges are the release
++	input  wire       pal,          // the region (any domain)
++	input  wire       parked,       // sdram: no command until quiesce falls (clk_ram domain)
++	output reg        quiesce,      // to sdram, held across a switch
++	output wire       outclk_0,     // clk_ram, 107.386364 (NTSC) or 106.406856 MHz (PAL)
++	output wire       outclk_1,     // clk_sys, half of it
++	output wire       outclk_2,     // clk_ram at the SDRAM's phase
++	output reg        locked        // rises once the first region's clocks run, and stays: a switch is no unlock here
+ );
+ 
++// the IOPLL leaves reset 15 CLK_50M cycles after the release, pll_up on the third
+ reg [3:0] por = 4'hF;
+-always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
++always @(posedge clk_fab) if (por != 4'd0) por <= por - 4'd1;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++wire p0, p1, p2, n0, n1, n2, lk_pal_a, lk_ntsc_a;
++de25_pll_core pll_core(.refclk(refclk), .rst(por != 4'd0), .permit_cal(permit_cal),
++	.outclk_0(p0), .outclk_1(p1), .outclk_2(p2), .locked(lk_pal_a));
++de25_pll_vid  pll_vid (.refclk(refclk_ntsc), .rst(rst_ntsc), .outclk_0(n0), .outclk_1(n1), .outclk_2(n2),
++	.locked(lk_ntsc_a));
++
++// 0 = PAL: that PLL has no edge before the release, so nothing in the core is clocked before it
++reg sel = 1'b0;
++mm_clkmux mux_ram(.inclk0x(p0), .inclk1x(n0), .clkselect(sel), .outclk(outclk_0));
++mm_clkmux mux_sys(.inclk0x(p1), .inclk1x(n1), .clkselect(sel), .outclk(outclk_1));
++mm_clkmux mux_sdr(.inclk0x(p2), .inclk1x(n2), .clkselect(sel), .outclk(outclk_2));
++
++// a slow toggle in each output domain, seen on clk_fab: a clock that runs toggles again within 16 cycles
++reg [3:0] t0 = 4'd0, t1 = 4'd0, t2 = 4'd0;
++always @(posedge outclk_0) t0 <= t0 + 4'd1;
++always @(posedge outclk_1) t1 <= t1 + 4'd1;
++always @(posedge outclk_2) t2 <= t2 + 4'd1;
++
++reg [2:0] ts0 = 3'd0, ts1 = 3'd0, ts2 = 3'd0;
++reg [5:0] q0 = 6'h3F, q1 = 6'h3F, q2 = 6'h3F;
++reg [1:0] s_pal = 2'd0, s_ntsc = 2'd0, s_park = 2'd0;
++reg [2:0] s_want = 3'd0;
++always @(posedge clk_fab) begin
++	ts0 <= {ts0[1:0], t0[3]};
++	ts1 <= {ts1[1:0], t1[2]};
++	ts2 <= {ts2[1:0], t2[3]};
++	q0 <= (ts0[2] ^ ts0[1]) ? 6'd0 : q0 + {5'd0, ~&q0};
++	q1 <= (ts1[2] ^ ts1[1]) ? 6'd0 : q1 + {5'd0, ~&q1};
++	q2 <= (ts2[2] ^ ts2[1]) ? 6'd0 : q2 + {5'd0, ~&q2};
++	s_pal  <= {s_pal[0], lk_pal_a};
++	s_ntsc <= {s_ntsc[0], lk_ntsc_a};
++	s_park <= {s_park[0], parked};
++	s_want <= {s_want[1:0], ~pal};
++end
++wire running = ~|q0[5:4] & ~|q1[5:4] & ~|q2[5:4];
++
++// the region asked for: equal over two samples, as MegaCD.sv's pll_cfg block takes it on the DE10
++wire want = s_want[2];
++wire want_ok = (s_want[2] == s_want[1]) && s_pal[1] && s_ntsc[1];
++
++localparam ST_BOOT = 3'd0, ST_IDLE = 3'd1, ST_PARK = 3'd2, ST_SEL = 3'd3, ST_RUN = 3'd4, ST_SETTLE = 3'd5;
++reg [2:0] st = ST_BOOT;
++reg [6:0] cnt = 7'd0;
++
++initial begin
++	quiesce = 1'b1;
++	locked = 1'b0;
++end
++
++always @(posedge clk_fab) begin
++	cnt <= cnt + 7'd1;
++	case (st)
++		// both PLLs locked and the PAL clocks running: the region register then says which it wants
++		ST_BOOT:   if (want_ok && running) begin
++				if (&cnt) st <= ST_IDLE;
++			end
++			else cnt <= 7'd0;
++		ST_IDLE:   if (want_ok) begin
++				if (want != sel) begin quiesce <= 1'b1; cnt <= 7'd0; st <= ST_PARK; end
++				else begin locked <= 1'b1; quiesce <= 1'b0; end
++			end
++		// parked, and the parked level is older than this quiesce
++		ST_PARK:   if (!s_park[1]) cnt <= 7'd0;
++			else if (cnt == 7'd31) begin sel <= want; cnt <= 7'd0; st <= ST_SEL; end
++		// the old clock stops and the new one starts, some three cycles of each
++		ST_SEL:    if (cnt == 7'd63) st <= ST_RUN;
++		ST_RUN:    if (running) begin cnt <= 7'd0; st <= ST_SETTLE; end
++		ST_SETTLE: if (cnt == 7'd31) st <= ST_IDLE;
++		default:   st <= ST_BOOT;
++	endcase
++end
+ 
+ endmodule
+ 

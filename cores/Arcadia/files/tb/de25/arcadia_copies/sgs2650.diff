@@ -1,0 +1,277 @@
+--- rtl/s2650/sgs2650.vhd
++++ de25/rtl/sgs2650_a5.vhd
+@@ -1,3 +1,5 @@
++-- The DE25-Nano's copy of rtl/s2650/sgs2650.vhd: same entity, listed in its place by de25/files_de25.qip.
++-- Each change and its reason: de25/NOTES.md, "VHDL copies". Checked by tb/de25/arcadia_copies.sh.
+ --------------------------------------------------------------------------------
+ -- Signetics 2650A CPU
+ --------------------------------------------------------------------------------
+@@ -55,8 +57,6 @@
+ USE ieee.std_logic_1164.ALL;
+ USE ieee.numeric_std.ALL;
+ 
+-USE std.textio.ALL;
+-
+ LIBRARY work;
+ USE work.base_pack.ALL;
+ USE work.sgs2650_pack.ALL;
+@@ -141,14 +141,6 @@
+   SIGNAL ru,ru_c : uv8;   -- Holding Register : Second instruction byte
+   SIGNAL dec,dec_c : type_deco; -- Decoded opcode
+ 
+-  SIGNAL xxx_rs_v : uv8;
+-  SIGNAL xxx_ph   : string(1 TO 4);
+-  SIGNAL xxx_indirect : std_logic;
+-  SIGNAL ccnt : natural;
+-  
+-  ------------------------------------------------
+-  FILE fil : text OPEN write_mode IS "trace.log";
+-  
+ BEGIN
+   
+   Comb:PROCESS(dr,psl,psu,iar,state,req_i,ack,
+@@ -209,8 +201,6 @@
+       nrd_c<=ri(1 DOWNTO 0);
+     END IF;
+ 
+-    xxx_rs_v<=rs_v;
+-    
+     cond_v:=(ri(1 DOWNTO 0)=psl_cc OR ri(1 DOWNTO 0)="11");
+     psl_v:=psl;
+     
+@@ -817,16 +807,6 @@
+       psu_sp<="000";
+       psu_ii<='0';
+ 
+---pragma synthesis_off
+-      r0<=x"00";
+-      r1<=x"00";
+-      r2<=x"00";
+-      r3<=x"00";
+-      r1b<=x"00";
+-      r2b<=x"00";
+-      r3b<=x"00";
+---pragma synthesis_on
+-            
+     ELSIF rising_edge(clk) THEN
+       
+       --------------------------------------------
+@@ -916,218 +896,5 @@
+ 
+   flag<=psu(6);
+ 
+-  xxx_ph<="CODE" WHEN ph_c=phCODE ELSE
+-          "DATA" WHEN ph_c=phDATA ELSE
+-          "INDI" WHEN ph_c=phINDIRECT ELSE
+-          "IO  " WHEN ph_c=phIO   ELSE
+-           "XXXX";
+-
+-  xxx_indirect<=to_std_logic(ph_c=phINDIRECT) WHEN rising_edge(clk);
+-  
+-  
+-  --pragma synthesis_off
+-  --############################################################################
+-  -- Instruction trace
+-  Trace:PROCESS IS
+-    VARIABLE rd_v : std_logic :='0';
+-    VARIABLE csa ,csb ,csc,cst : string(1 TO 1000) :=(OTHERS =>NUL);
+-    VARIABLE lout : line;
+-    VARIABLE admem : uv15;
+-    VARIABLE phmem : uv2;
+-    VARIABLE ta,tb : uv8;
+-    CONSTANT COND : string := "=><*";
+-    -----------------------------------------------
+-    PROCEDURE write(cs: INOUT string; s : IN string) IS
+-      VARIABLE j,k : integer;
+-    BEGIN
+-      j:=-1;
+-      FOR i IN 1 TO cs'length LOOP
+-        IF cs(i)=nul THEN j:=i; EXIT; END IF;
+-      END LOOP;
+-      k:=s'length;
+-      FOR i IN 1 TO s'length LOOP
+-        IF s(i)=nul THEN k:=i; EXIT; END IF;
+-      END LOOP;
+-      
+-      IF j>0 THEN
+-        cs(j TO j+k-1):=s(1 TO k);
+-      END IF;
+-    END PROCEDURE write;
+-
+-    FUNCTION strip(s : IN string) RETURN string IS
+-    BEGIN
+-      FOR i IN 1 TO s'length LOOP
+-        IF s(i)=nul THEN RETURN s(1 TO i-1); END IF;
+-      END LOOP;
+-      RETURN s;
+-    END FUNCTION;
+-    
+-    PROCEDURE pad(s : INOUT string; l : natural) IS
+-      VARIABLE j : integer;
+-    BEGIN
+-      j:=-1;
+-      FOR i IN 1 TO s'length LOOP
+-        IF s(i)=nul THEN j:=i; EXIT; END IF;
+-      END LOOP;
+-      IF j>0 THEN
+-        s(j TO l):=(OTHERS =>' ');
+-      END IF;
+-    END PROCEDURE;
+-    -----------------------------------------------
+-    PROCEDURE waitdata IS
+-    BEGIN
+-      LOOP
+-        wure(clk);
+-        EXIT WHEN reqack='1';
+-      END LOOP;
+-      write (csb,to_hstring(dr) & " ");
+-    END PROCEDURE;
+-
+-    TYPE arr_string4 IS ARRAY(natural RANGE <>) OF string(1 TO 4);
+-    CONSTANT ph_txt : arr_string4(0 TO 3):=("CODE","DATA","INDI","IO  ");
+-    VARIABLE dec_v : type_deco;
+-    -----------------------------------------------
+-  BEGIN
+-    WAIT UNTIL reset_na='1';
+-    LOOP
+-      wure(clk);
+-      --IF rd_v='1' THEN
+-      --  write(lout," RD("&to_hstring('0' & admem) &")=" & to_hstring(dr));
+-      --  write(lout," <" & ph_txt(to_integer(phmem)) & ">");
+-      --  write(lout,"  <" & time'image(now));
+-      --  writeline(fil,lout);
+-      --  rd_v:='0';
+-      --END IF;
+-      IF reqack='1' AND reset='0' THEN
+-        IF state=sDATA THEN
+-          IF wr_i='1' THEN
+-            write(lout,";WR("&to_hstring('0' & ad_i) &")=" & to_hstring(dw_i));
+-            write(lout," <" & ph_txt(to_integer(ph_i)) & ">");
+-            write(lout,"  <" & time'image(now));
+-            writeline(fil,lout);
+-          ELSE
+-            rd_v:='1';
+-            admem:=ad_i;
+-            phmem:=ph_i;
+-            write(lout,";RD("&to_hstring('0' & admem) &")=" & to_hstring(dr));
+-            write(lout," <" & ph_txt(to_integer(phmem)) & ">");
+-            write(lout,"  <" & time'image(now));
+-            writeline(fil,lout);
+-            rd_v:='0';
+-          END IF;
+-          
+-        ELSIF state=sINDIRECT OR state=sINDIRECT2 THEN
+-          IF wr_i='1' THEN
+-            write(lout,";WR("&to_hstring('0' & ad_i) &")=" & to_hstring(dw_i));
+-            write(lout," <" & ph_txt(to_integer(ph_i)) & ">");
+-            write(lout,"  <" & time'image(now));
+-            writeline(fil,lout);
+-          ELSE
+-            rd_v:='1';
+-            admem:=ad_i;
+-            phmem:=ph_i;
+-            write(lout,";RD("&to_hstring('0' & admem) &")=" & to_hstring(dr));
+-            write(lout," <" & ph_txt(to_integer(phmem)) & ">");
+-            write(lout,"  <" & time'image(now));
+-            writeline(fil,lout);
+-            rd_v:='0';
+-          END IF;
+-          
+-        ELSIF state=sOPCODE AND int='1' AND psu_ii='0' THEN
+-          write(lout,string'("### INT ###"));
+-          writeline(fil,lout);
+-          waitdata;
+-          
+-        ELSIF state=sOPCODE THEN
+-          csa:=(OTHERS =>nul);
+-          csb:=(OTHERS =>nul);
+-          csc:=(OTHERS =>nul);
+-          write (csa,to_hstring('0' & iar) & " : ");
+-          write (csb,to_hstring(dr) & " ");
+-          dec_v:=opcodes(to_integer(dr));
+-          write (csc,dec_v.dis);
+-          -- New instruction;
+-          CASE dec_v.fmt IS
+-            WHEN  Z  |     -- 1 Register Zero, register in [1:0]
+-                  E  =>    -- 1 Misc, implicit
+-              write(csc,string'(" "));
+-              
+-            WHEN  I  |     -- 2 Immediate, register in [1:0]
+-                  EI =>    -- 2 Immediate, no register
+-              waitdata;
+-              write(csc, " #" & to_hstring(dr));
+-
+-            WHEN  R  |     -- 2 Relative, register in [1:0]
+-                  ER =>    -- 2 Relative, no register
+-              waitdata;
+-              write(csc, " #" & to_hstring(dr));
+-              IF dr(7)='1' THEN write (csc,string'(" <IND> ")); END IF;
+-              
+-            WHEN  A  =>    -- 3 Absolute, non branch, register in [1:0]
+-              waitdata;
+-              ta:=dr;
+-              waitdata;
+-              tb:=dr;
+-              write(csc," >");
+-              IF ta(6 DOWNTO 5)="00" THEN -- Non indexed
+-                write(csc,to_hstring((ta AND x"1F") & tb));
+-              ELSIF ta(6 DOWNTO 5)="01" THEN -- Auto increment
+-                csc:=(OTHERS =>nul);
+-                write(csc,dec_v.dis(1 TO 5) & "R0 " & " , " &
+-                      dec_v.dis(6 TO 7) & "+ + " &
+-                      to_hstring((ta AND x"1F") & tb));
+-              ELSIF ta(6 DOWNTO 5)="10" THEN -- Auto decrement
+-                csc:=(OTHERS =>nul);
+-                write(csc,dec_v.dis(1 TO 5) & "R0 " & " , " &
+-                      dec_v.dis(6 TO 7) & "- + " &
+-                      to_hstring((ta AND x"1F") & tb));
+-              ELSE -- Indexed
+-                csc:=(OTHERS =>nul);
+-                write(csc,dec_v.dis(1 TO 5) & "R0 " & " , " &
+-                      dec_v.dis(6 TO 7) & "  + " &
+-                      to_hstring((ta AND x"1F") & tb));
+-              END IF;
+-              IF ta(7)='1' THEN write (csc,string'(" <IND> ")); END IF;
+-              
+-            WHEN  B  |     -- 3 Absolute, branch instruction
+-                  C  |     -- 3 (LDPL/STPL)
+-                  EB =>    -- 3 Absolute =>  branch, no register
+-              waitdata;
+-              ta:=dr;
+-              write(csc," >" & to_hstring(dr));
+-              waitdata;
+-              write(csc,to_hstring(dr) & ' ');
+-              IF ta(7)='1' THEN write (csc,string'(" <IND> ")); END IF;
+-              
+-          END CASE;
+-          
+-          pad(csc,22);
+-          write(csc," ; PSU=" & to_hstring(psu) & " PSL=" & to_hstring(psl) &
+-                    " " & COND(to_integer(psl(7 DOWNTO 6))+1) &
+-                    " | R0=" & to_hstring(r0) & " | " & to_hstring(r1) &
+-                    "," & to_hstring(r2) & "," & to_hstring(r3) &
+-                    " | " & to_hstring(r1b) &
+-                    "," & to_hstring(r2b) & "," & to_hstring(r3b));
+-          write(csc,"  " & integer'image(ccnt/8/12));
+-          write(csc,"  " & time'image(now));
+-          pad(csb,16);
+-          
+-          cst:=(OTHERS =>nul);
+-          write(cst,csa); -- PC :
+-          write(cst,csb); -- opcodes
+-          write(cst,csc); -- Disas
+-          write(lout,strip(cst));
+-          writeline(fil,lout);
+-        END IF;
+-      END IF;
+-    END LOOP;
+-  END PROCESS Trace;
+-
+-
+-  ccnt<=0 WHEN reset_na='0' ELSE ccnt+1 WHEN rising_edge(clk);
+-  
+---pragma synthesis_on
+-  
+-  
+ END ARCHITECTURE rtl;
+ 

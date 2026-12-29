@@ -1,0 +1,27 @@
+diff --git a/rtl/chip/SGB/GB/sprites_extra_store.v b/rtl/chip/SGB/GB/sprites_extra_store.v
+index 5f562bbeeab153fe62be4ba223e2235fca36726c..5058099260f03095276959b367c645ded70abc05 100644
+--- a/rtl/chip/SGB/GB/sprites_extra_store.v
++++ b/rtl/chip/SGB/GB/sprites_extra_store.v
+@@ -58,11 +58,21 @@ end
+ 
+ assign x_match = (xpos == x);
+ 
++`ifdef MISTER_DE25
++// idle 0, joined with OR in sprites_extra.v: no tri-state nets inside the device
++assign tile0_o   = x_match ? tile0   : 8'd0;
++assign tile1_o   = x_match ? tile1   : 8'd0;
++assign pal_o     = x_match ? pal     : 1'b0;
++assign prio_o    = x_match ? prio    : 1'b0;
++assign cgb_pal_o = x_match ? cgb_pal : 3'd0;
++assign index_o   = x_match ? index   : 4'd0;
++`else
+ assign tile0_o   = x_match ? tile0   : 8'hZZ;
+ assign tile1_o   = x_match ? tile1   : 8'hZZ;
+ assign pal_o     = x_match ? pal     : 1'bZ;
+ assign prio_o    = x_match ? prio    : 1'bZ;
+ assign cgb_pal_o = x_match ? cgb_pal : 3'hZ;
+ assign index_o   = x_match ? index   : 4'hZ;
++`endif
+ 
+ endmodule
+\ No newline at end of file

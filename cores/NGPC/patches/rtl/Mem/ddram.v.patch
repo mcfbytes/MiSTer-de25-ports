@@ -1,0 +1,37 @@
+diff --git a/rtl/Mem/ddram.v b/rtl/Mem/ddram.v
+index 769caa5664f2e23ba42197040a80bb327df883c1..daca124574dce72579a7c7b2a8685464348e9f7b 100644
+--- a/rtl/Mem/ddram.v
++++ b/rtl/Mem/ddram.v
+@@ -69,6 +69,16 @@ module ddram
+ 		ch1_ready_q <= 1'b0;
+ 		ch2_ready_q <= 1'b0;
+ 
++`ifdef MISTER_DE25
++		// this board's DDR port returns data whether or not BUSY is high: take it outside the BUSY test
++		if ((state_q == STATE_WAIT_READ) && DDRAM_DOUT_READY) begin
++			read_data_q <= DDRAM_DOUT;
++			if (active_ch2_q) ch2_ready_q <= 1'b1;
++			else ch1_ready_q <= 1'b1;
++			state_q <= STATE_IDLE;
++		end
++`endif
++
+ 		if (!DDRAM_BUSY) begin
+ 			write_q <= 1'b0;
+ 			read_q <= 1'b0;
+@@ -105,6 +115,7 @@ module ddram
+ 				end
+ 
+ 				STATE_WAIT_READ: begin
++`ifndef MISTER_DE25
+ 					if (DDRAM_DOUT_READY) begin
+ 						read_data_q <= DDRAM_DOUT;
+ 						if (active_ch2_q) begin
+@@ -114,6 +125,7 @@ module ddram
+ 						end
+ 						state_q <= STATE_IDLE;
+ 					end
++`endif
+ 				end
+ 			endcase
+ 		end

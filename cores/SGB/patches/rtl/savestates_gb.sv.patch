@@ -1,0 +1,16 @@
+diff --git a/rtl/savestates_gb.sv b/rtl/savestates_gb.sv
+index 0565a1464c88206ca826e1eb45992a55fa42bf2c..83b7cb2772d6f9f0164054fd155a2fe4def70411 100644
+--- a/rtl/savestates_gb.sv
++++ b/rtl/savestates_gb.sv
+@@ -20,7 +20,11 @@ module savestates_gb
+ 	output reg [63:0] gb_state_dout,
+ 	output reg  [9:0] gb_state_adr,
+ 	output reg        gb_state_wren,
++`ifdef MISTER_DE25
++	output reg        gb_state_load,
++`else
+ 	output            gb_state_load,
++`endif
+ 	input      [63:0] gb_state_din,
+ 
+ 	output reg [19:0] gb_ram_addr,

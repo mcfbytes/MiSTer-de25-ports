@@ -1,0 +1,665 @@
+diff --git a/SMS.sv b/SMS.sv
+index dc76d08cf8e03837858fa8f6548ce52e4d15bf84..6fc0acb50d72fd9c6b9deff02a75c04981f32fbe 100644
+--- a/SMS.sv
++++ b/SMS.sv
+@@ -24,6 +24,9 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++`include "de25/rtl/sms_decl.vh"
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign VGA_F1 = 0;
+@@ -108,7 +111,11 @@ wire video_rotated;
+ wire no_rotate = ~status[41];
+ wire flip = status[42];
+ wire rotate_ccw = 1'b0;
++`ifdef MISTER_DE25
++reg [5:0] arx, ary;
++`else
+ wire [5:0] arx, ary;
++`endif
+ 
+ always_comb begin
+ 	if (no_rotate) begin
+@@ -164,7 +171,11 @@ screen_rotate screen_rotate (
+ 	.FB_VBL        (FB_VBL),
+ 	.FB_LL         (FB_LL),
+ 	.DDRAM_CLK     (sr_ddram_clk),
++`ifdef MISTER_DE25
++	.DDRAM_BUSY    (DDRAM_BUSY | ss_freeze),   // its write queue waits while a savestate has the port
++`else
+ 	.DDRAM_BUSY    (DDRAM_BUSY),
++`endif
+ 	.DDRAM_BURSTCNT(sr_ddram_burstcnt),
+ 	.DDRAM_ADDR    (sr_ddram_addr),
+ 	.DDRAM_DIN     (sr_ddram_din),
+@@ -193,7 +204,11 @@ video_freak video_freak
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"SMS;", `SYS_LW_CAPS "SS3E000000:18000;",
++`else
+ 	"SMS;SS3E000000:18000;",
++`endif
+ 	"-;",
+ 	"H8FS1,SMSSG SC ;",
+ 	"H8FS2,GG;",
+@@ -248,8 +263,10 @@ parameter CONF_STR = {
+ 	"P2O[65:64],P1 Controller,SMS 2B,MD 3B,MD 6B;",
+ 	"P2O[67:66],P2 Controller,SMS 2B,MD 3B,MD 6B;",
+ 	"P2OE,Multitap,Disabled,Port1;",
++`ifndef MISTER_DE25
+ 	"P2oNO,USERIO,Off,SNAC,Gear2Gear;",
+ 	"D3P2OH,Pause Btn Combo,No,Yes;",
++`endif
+ 	"P2-;",
+ 	"D2P2OIJ,Gun Control,Disabled,Joy1,Joy2,Mouse;",
+ 	"D4P2OK,Gun Fire,Joy,Mouse;",
+@@ -293,8 +310,28 @@ parameter CONF_STR = {
+ ////////////////////   CLOCKS   ///////////////////
+ 
+ wire locked;
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ 
++`ifdef MISTER_DE25
++// PAL and NTSC are two fixed PLLs here; a switch pauses the clock enables and moves both clocks (de25/rtl/pll.sv)
++wire clk_sdram, clk_hold, clk_hold_s, sdram_parked;
++pll pll
++(
++	.refclk_pal(PLL_UPCLK),
++	.permit_cal(PLL_UPLOCKED),
++	.refclk_ntsc(PLL_REFCLK),
++	.rst_ntsc(PLL_REFRST),
++	.clk_fab(CLK_50M),
++	.pal(pal),
++	.hold(clk_hold),
++	.parked(sdram_parked),
++	.outclk_0(clk_sys),
++	.outclk_1(clk_sdram),
++	.locked(locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -361,6 +398,7 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
+ 
+ // BIOS and System Reset Control
+ reg        ext_bios_loaded = 0;
+@@ -416,7 +454,11 @@ wire evolution_md6_combo =
+ 	((p2_controller_type == 2'd2) & (&p2_joy[15:13]));
+ wire evolution_reset_combo = evolution_mode & (evolution_sms_combo | evolution_md6_combo);
+ 
++`ifdef MISTER_DE25
++assign raw_reset = RESET | status[0] | buttons[1] | cart_download | bios_download | gg_bios_download | bios_config_reset | bk_loading | eject_rom | evolution_reset_combo;
++`else
+ wire raw_reset = RESET | status[0] | buttons[1] | cart_download | bios_download | gg_bios_download | bios_config_reset | bk_loading | eject_rom | evolution_reset_combo;
++`endif
+ 
+ reg [13:0] ram_clr_addr;
+ reg        ram_clr_run = 0;
+@@ -434,13 +476,19 @@ end
+ wire reset_active = raw_reset | ram_clr_run;
+ 
+ //////////////////   HPS I/O   ///////////////////
++`ifndef MISTER_DE25
+ wire [31:0] joy_0, joy_1, joy_2, joy_3;
++`endif
+ wire  [7:0] joy[4];
+ wire  [7:0] joy0_x,joy0_y,joy1_x,joy1_y;
+ wire  [7:0] paddle_0, paddle_1;
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
++`endif
+ wire [10:0] ps2_key;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ reg  [127:0] status_in = 0;
+ reg          status_set = 0;
+ reg         sc3000_auto = 0;
+@@ -454,7 +502,11 @@ wire  [7:0] ioctl_dout;
+ wire        ioctl_download;
+ wire  [7:0] ioctl_index;
+ wire [31:0] ioctl_file_ext;
++`ifdef MISTER_DE25
++reg         ioctl_wait = 0;
++`else
+ wire        ioctl_wait;
++`endif
+ 
+ reg  [31:0] sd_lba;
+ reg         sd_rd = 0;
+@@ -469,7 +521,9 @@ wire        img_mounted;
+ wire        img_readonly;
+ wire [63:0] img_size;
+ 
++`ifndef MISTER_DE25
+ wire        forced_scandoubler;
++`endif
+ wire [21:0] gamma_bus;
+ 
+ wire [24:0] ps2_mouse;
+@@ -535,9 +589,15 @@ wire        ram_rd;
+ 
+ wire code_index = &ioctl_index;
+ wire code_download = ioctl_download & code_index;
++`ifdef MISTER_DE25
++assign bios_download = ioctl_download & (ioctl_index[4:0] == 3);
++assign gg_bios_download = ioctl_download & (ioctl_index[4:0] == 4);
++assign cart_download = ioctl_download & ~code_index & (ioctl_index[4:0]!=3) & (ioctl_index[4:0]!=4) & (ioctl_index!=254);
++`else
+ wire bios_download = ioctl_download & (ioctl_index[4:0] == 3);
+ wire gg_bios_download = ioctl_download & (ioctl_index[4:0] == 4);
+ wire cart_download = ioctl_download & ~code_index & (ioctl_index[4:0]!=3) & (ioctl_index[4:0]!=4) & (ioctl_index!=254);
++`endif
+ 
+ // Rolling signature of the currently loaded ROM image.
+ // Used by savestates header validation to reject cross-ROM loads.
+@@ -554,7 +614,11 @@ end
+ // BIOS mode: status[44:43] == 2'b00->Disable, 01->Internal, 10->Ext. File
+ wire bios_en      = (status[44:43] != 2'b00) & ~systeme & ~gg;
+ wire ext_bios_sel = (status[44:43] == 2'b10);
++`ifdef MISTER_DE25
++assign eject_rom = status[9];
++`else
+ wire eject_rom    = status[9];
++`endif
+ 
+ // Soft Reset: maps to port $DD bit 4 (active-low) on SMS hardware.
+ // The OSD 'R' item sets status[11]=1 as soon as the cursor lands on it and
+@@ -593,6 +657,10 @@ sdram ram
+ 	.*,
+ 
+ 	.init(~locked),
++`ifdef MISTER_DE25
++	.pause(clk_hold_s),
++	.parked(sdram_parked),
++`endif
+ 	.clk(clk_sys),
+ 	.clkref(systeme ? ce_pix : turbo ? ce_pix : ce_cpu),
+ 
+@@ -607,6 +675,9 @@ sdram ram
+ 	.rd_rdy()
+ );
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -631,10 +702,13 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  rom_wr = 0;
+ wire sd_wrack;
+ reg  [23:0] romwr_a;
++`endif
+ reg  ysj_quirk = 0;
+ 
+ always @(posedge clk_sys) begin
+@@ -678,7 +752,9 @@ assign AUDIO_S = 1;
+ assign AUDIO_MIX = 1;
+ 
+ reg [128:0] gg_code;
++`ifndef MISTER_DE25
+ wire gg_avail;
++`endif
+ 
+ // Code layout:
+ // {clock bit, code flags,     32'b address, 32'b compare, 32'b replace}
+@@ -722,16 +798,22 @@ always @(posedge clk_sys) begin
+ end
+ // [Handled in unified control block above]
+ 
++`ifndef MISTER_DE25
+ reg        gg          = 0;
++`endif
+ wire       gg_bios_en  = status[49] & gg;
++`ifndef MISTER_DE25
+ reg        systeme     = 0;
++`endif
+ reg        palettemode = 0;
+ reg        load_sc     = 0;
+ reg        load_sg     = 0;
+ reg        load_sc_multicart = 0;
+ reg        load_sc_megacart = 0;
++`ifndef MISTER_DE25
+ reg [23:0] cart_mask, cart_mask512;
+ reg        cart_sz512;
++`endif
+ wire [7:0] ioctl_ext_b0 = ioctl_file_ext[7:0];
+ wire [7:0] ioctl_ext_b1 = ioctl_file_ext[15:8];
+ wire [7:0] ioctl_ext_b2 = ioctl_file_ext[23:16];
+@@ -925,7 +1007,9 @@ wire         ss_psg2_set;
+ wire [13:0]  ss_wram_A, ss_wram_WA;
+ wire  [7:0]  ss_wram_WD;
+ wire         ss_wram_WE;
++`ifndef MISTER_DE25
+ wire [1:0]   ss_slot;
++`endif
+ wire         ss_save_raw, ss_load_raw;
+ wire         ss_save, ss_load;
+ wire         ss_bios_mode = bios_en & ~dbr;
+@@ -933,6 +1017,7 @@ wire         ss_state_allowed = dbr | ss_bios_mode;
+ assign ss_save = ss_save_raw & ss_state_allowed;
+ assign ss_load = ss_load_raw & ss_state_allowed;
+ 
++`ifndef MISTER_DE25
+ wire  [7:0]  ss_info;
+ wire         ss_info_req;
+ wire         ss_status;    // one-cycle pulse: push new slot to OSD
+@@ -944,6 +1029,7 @@ wire [63:0] sr_ddram_din;
+ wire [7:0]  sr_ddram_be;
+ wire        sr_ddram_we;
+ wire        sr_ddram_rd;
++`endif
+ 
+ wire [3:0] mapper_sel = status[48:45];
+ wire mapper_force_sega      = (mapper_sel == 4'd1) & ~systeme;
+@@ -970,7 +1056,11 @@ wire [14:0] ss_nvram_WA;   // DMA write address
+ wire  [7:0] ss_nvram_WD;   // DMA write data
+ // nvram_q feeds ss_nvram_D directly (read data back to savestates)
+ 
++`ifdef MISTER_DE25
++system #(.MAX_SPPL(63)) system
++`else
+ system #(63) system
++`endif
+ (
+ 	.clk_sys(clk_sys),
+ 	.fm_state_addr(ss_fm_addr), .fm_state_read(ss_fm_read), .fm_state_write(ss_fm_write),
+@@ -1330,15 +1420,21 @@ assign DDRAM_BE       = ss_freeze ? ss_ddram_be       : sr_ddram_be;
+ assign DDRAM_WE       = ss_freeze ? ss_ddram_we       : sr_ddram_we;
+ assign DDRAM_RD       = ss_freeze ? ss_ddram_rd       : sr_ddram_rd;
+ 
++`ifndef MISTER_DE25
+ wire [12:0] key_a;
+ wire [7:0] key_d;
++`endif
+ 
+ wire [12:0] encrypt_a;
+ 
+ wire encrypt_range = ioctl_addr[24:13]==12'b0_0000_0100_100;
+ assign encrypt_a = (ioctl_download && encrypt_range) ? ioctl_addr[12:0] : key_a;
+ 
++`ifdef MISTER_DE25
++sms_a5_spram #(.AW(13)) encrypt_key
++`else
+ spram #(.widthad_a(13)) encrypt_key
++`endif
+ (
+ 	.clock(clk_sys),
+ 	.wren(ioctl_wr && encrypt_range),
+@@ -1357,19 +1453,43 @@ assign joy[2] = joy_2[7:0];
+ assign joy[3] = joy_3[7:0];
+ 
+ // Controller types belong to console ports; Swap only exchanges input devices.
++`ifdef MISTER_DE25
++assign p1_controller_type = status[65:64];
++assign p2_controller_type = status[67:66];
++assign p1_joy = status[1] ? joy_1 : joy_0;
++assign p2_joy = status[1] ? joy_0 : joy_1;
++`else
+ wire [1:0] p1_controller_type = status[65:64];
+ wire [1:0] p2_controller_type = status[67:66];
+ wire [31:0] p1_joy = status[1] ? joy_1 : joy_0;
+ wire [31:0] p2_joy = status[1] ? joy_0 : joy_1;
++`endif
+ 
+ wire [1:0] userio_mode = status[56:55];
+ wire       userio_snac = userio_mode == 2'd1;
++`ifdef MISTER_DE25
++assign gg_link = 1'b0;       // no user port on this board: neither SNAC nor the link cable
++`else
+ wire       gg_link = (userio_mode == 2'd2) & gg;
+ wire [6:0] gg_link_in;
+ wire [6:0] gg_link_out;
++`endif
+ wire [6:0] gg_user_out;
++`ifdef MISTER_DE25
++assign raw_serial = 1'b0;
++`else
+ wire       raw_serial = userio_snac & ~gg_link;
++`endif
+ wire pause_combo = status[17];
++`ifdef MISTER_DE25
++assign swap = status[1];
++assign sk1100_en = status[57];
++assign sc3000_en = status[58] | sc3000_auto;
++assign sc_cart_ram = status[60:59];
++assign sg_palette = palettemode | sc3000_en;
++assign sc_multicart_en = sg_palette & sc_multicart_auto;
++assign sc_megacart_en = sc_multicart_en & sc_megacart_auto;
++`else
+ wire swap = status[1];
+ wire sk1100_en = status[57];
+ wire sc3000_en = status[58] | sc3000_auto;
+@@ -1380,7 +1500,13 @@ wire sc_megacart_en = sc_multicart_en & sc_megacart_auto;
+ 
+ wire [7:0] joya;
+ wire [7:0] joyb;
++`endif
++`ifdef MISTER_DE25
++reg  [7:0] joyser;
++`else
+ wire [7:0] joyser;
++`endif
++`ifndef MISTER_DE25
+ wire [2:0] sk1100_row_sel;
+ wire [11:0] sk1100_row_data;
+ 
+@@ -1390,13 +1516,22 @@ wire      joyb_tr_out;
+ wire      joyb_th_out;
+ wire      joya_th;
+ wire      joyb_th;
++`endif
++`ifdef MISTER_DE25
++reg       joyser_th;
++reg [6:0] user_out;
++assign    USER_OUT = user_out;
++`else
+ wire      joyser_th;
++`endif
+ reg [1:0] jcnt = 0;
+ 
+ // Accessory routing and non-SMS systems retain their existing pin behavior.
+ // TH is an input to the pad, so the existing TH return path stays untouched.
+ wire md_pad_enable = ~(raw_serial | gun_en | paddle_en | status[14] | gg | systeme);
++`ifndef MISTER_DE25
+ wire [5:0] joya_pins, joyb_pins;
++`endif
+ sega_controller controller_p1
+ (
+ 	.clk(clk_sys), .reset(reset_active),
+@@ -1417,11 +1552,23 @@ sega_controller controller_p2
+ );
+ 
+ wire has_pedal = SYSMODE[0][3];
++`ifdef MISTER_DE25
++assign pedal = paddle_en ? paddle_1 : !joy0_y[7] ? 8'h00: {~joy0_y[6:0],~joy0_y[6]};
++`else
+ wire [7:0] pedal = paddle_en ? paddle_1 : !joy0_y[7] ? 8'h00: {~joy0_y[6:0],~joy0_y[6]};
++`endif
+ wire [7:0] paddlein = paddle_en ? paddle_0 : has_pedal ? {~joy0_x[7],joy0_x[6:0]} : {joy0_x[7],joy0_x[7],joy0_x[7],joy0_x[7],joy0_x[7],joy0_x[7:5]};
++`ifdef MISTER_DE25
++assign paddle2 = paddle_en ? paddle_1 : joy1_x;
++`else
+ wire [7:0] paddle2 = paddle_en ? paddle_1 : joy1_x;
++`endif
+ wire [7:0] pedallimit = paddlein[7:5]==3'b111 ? 8'hE0 : paddlein[7:5]==3'b000 ? 8'h20 : paddlein;
++`ifdef MISTER_DE25
++assign paddle = has_pedal ? pedallimit : paddlein;
++`else
+ wire [7:0] paddle = has_pedal ? pedallimit : paddlein;
++`endif
+ wire [11:0] sk1100_joy_row = {
+ 	joyb[5], joyb[4], joyb[0], joyb[1], joyb[2], joyb[3],
+ 	joya[5], joya[4], joya[0], joya[1], joya[2], joya[3]
+@@ -1468,7 +1615,11 @@ always @(posedge clk_sys) begin
+ 		joya_th <=  swap ? 1'b1 : joyser_th;
+ 		joyb_th <=  swap ? joyser_th : 1'b1;
+ 
++`ifdef MISTER_DE25
++		user_out <= 7'b1111111;
++`else
+ 		USER_OUT <= {swap ? joyb_tr_out : joya_tr_out, 1'b1, swap ? joyb_th_out : joya_th_out, 4'b1111 };
++`endif
+ 
+ 	end else begin
+ 		joya <= ~joy[jcnt];
+@@ -1490,7 +1641,11 @@ always @(posedge clk_sys) begin
+ 
+ 		if(reset_active | ~status[14]) jcnt <= 0;
+ 
++`ifdef MISTER_DE25
++		user_out <= 7'b1111111;
++`else
+ 		USER_OUT <= gg_link ? gg_user_out : 7'b1111111;
++`endif
+ 	end
+ 
+ 	if(gun_en) begin
+@@ -1511,7 +1666,11 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++sms_a5_spram #(.AW(14)) ram_inst
++`else
+ spram #(.widthad_a(14)) ram_inst
++`endif
+ (
+ 	.clock     (clk_sys),
+ 	.address   (ss_freeze ? (ss_wram_WE ? ss_wram_WA : ss_wram_A) :
+@@ -1521,7 +1680,9 @@ spram #(.widthad_a(14)) ram_inst
+ 	.q         (ram_q)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] audio_l, audio_r;
++`endif
+ 
+ assign AUDIO_L=audio_l;
+ assign AUDIO_R=audio_r;
+@@ -1533,6 +1694,9 @@ assign AUDIO_R=audio_r;
+ //	AUDIO_L,       AUDIO_R
+ //);
+ 
++`ifdef MISTER_DE25
++assign pal = status[2];
++`else
+ wire [8:0] x;
+ wire [8:0] y;
+ wire [7:0] vcounter_cpu;
+@@ -1540,12 +1704,19 @@ wire [11:0] color;
+ wire mask_column;
+ wire smode_M1, smode_M2, smode_M3, smode_M4;
+ wire pal = status[2];
++`endif
+ // Evolution's Sonic Drift 2 uses GG CRAM and controls on a TV-sized raster.
+ // Keep the full SMS output, including the original game's off-screen garbage.
+ wire gg_video = gg;
++`ifdef MISTER_DE25
++assign border = status[13] & ~gg_video;
++assign ggres = ~status[39] & gg_video;
++assign turbo = status[40];
++`else
+ wire border = status[13] & ~gg_video;
+ wire ggres = ~status[39] & gg_video;
+ wire turbo = status[40];
++`endif
+ 
+ video video
+ (
+@@ -1572,11 +1743,27 @@ video video
+ 	.vblank(VBlank)
+ );
+ 
++`ifndef MISTER_DE25
+ reg ce_cpu;
++`endif
+ reg ce_snd;
++`ifndef MISTER_DE25
+ reg ce_vdp;
+ reg ce_pix;
+ reg ce_sp;
++`endif
++`ifdef MISTER_DE25
++sms_ce sms_ce
++(
++	.clk_sys(clk_sys),
++	.hold(clk_hold),
++	.hold_s(clk_hold_s),
++	.ce_cpu(ce_cpu),
++	.ce_vdp(ce_vdp),
++	.ce_pix(ce_pix),
++	.ce_sp(ce_sp)
++);
++`else
+ always @(negedge clk_sys) begin
+ 	ce_sp <= clkd[0];
+ 	ce_vdp <= 0;//div5
+@@ -1603,12 +1790,21 @@ always @(negedge clk_sys) begin
+ 		ce_vdp <= 1;
+ 	end
+ end
++`endif
+ 
++`ifndef MISTER_DE25
+ wire HS, VS;
++`endif
+ reg  HSync, VSync;
++`ifndef MISTER_DE25
+ wire HBlank, VBlank;
++`endif
+ 
++`ifdef MISTER_DE25
++assign scale = status[5:3];
++`else
+ wire [2:0] scale = status[5:3];
++`endif
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+ 
+ assign CLK_VIDEO = clk_sys;
+@@ -1639,7 +1835,9 @@ video_mixer #(.HALF_DEPTH(1), .LINE_LENGTH(300), .GAMMA(1)) video_mixer
+ 
+ /////////////////////////  STATE SAVE/LOAD  /////////////////////////////
+ wire bk_save_write = nvram_we;
++`ifndef MISTER_DE25
+ reg bk_pending;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if (~old_downloading & downloading)
+@@ -1650,13 +1848,21 @@ always @(posedge clk_sys) begin
+ 		bk_pending <= 1'b0;
+ end
+ 
++`ifdef MISTER_DE25
++assign downloading = cart_download;
++`else
+ wire downloading = cart_download;
+ reg old_downloading = 0;
+ reg bk_ena = 0;
++`endif
+ 
+ 
+ 
++`ifdef MISTER_DE25
++sms_a5_nvram nvram_inst
++`else
+ dpram #(.widthad_a(15), .init_file("rtl/nvram_ff.mif")) nvram_inst
++`endif
+ (
+ 	.clock_a     (clk_sys),
+ 	.address_a   (ss_freeze ? (ss_nvram_WE ? ss_nvram_WA : ss_nvram_A) : nvram_a),
+@@ -1684,15 +1890,24 @@ end
+ 
+ wire bk_load    = status[6];
+ wire bk_save    = status[7] | (bk_pending & OSD_STATUS && status[25]);
++`ifndef MISTER_DE25
+ reg  bk_loading = 0;
+ reg  bk_state   = 0;
+ 
+ reg osd_btn = 0;
++`endif
++`ifdef MISTER_DE25
++reg     old_load = 0, old_save = 0, old_ack = 0;
++integer timeout = 0;
++reg     last_rst = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 
++`ifndef MISTER_DE25
+ 	reg old_load = 0, old_save = 0, old_ack;
+ 	integer timeout = 0;
+ 	reg     last_rst = 0;
++`endif
+ 
+ 	if (RESET) last_rst = 0;
+ 	if (status[0]) last_rst = 1;
+@@ -1742,12 +1957,18 @@ end
+ 
+ wire [1:0] gun_mode = status[19:18];
+ wire       gun_btn_mode = status[20];
++`ifdef MISTER_DE25
++assign gun_port = status[21];
++assign gun_en = gun_mode && !gg;
++assign gun_crosshair = status[23:22];
++`else
+ wire       gun_port = status[21];
+ wire       gun_en = gun_mode && !gg;
+ wire       gun_target;
+ wire       gun_sensor;
+ wire       gun_trigger;
+ wire [1:0] gun_crosshair = status[23:22];
++`endif
+ 
+ lightgun lightgun
+ (
+@@ -1776,12 +1997,20 @@ lightgun lightgun
+ 
+ // Paddle support
+ wire       jp_region    = status[10];
++`ifdef MISTER_DE25
++assign paddle_en = status[37] | status[38];
++`else
+ wire       paddle_en    = status[37] | status[38];
++`endif
+ wire       paddle_joy   = status[38];
+ 
++`ifndef MISTER_DE25
+ reg  [3:0] paddle_0_nib,   paddle_1_nib;
++`endif
+ reg  [3:0] paddle_0_nib_q, paddle_1_nib_q;
++`ifndef MISTER_DE25
+ reg        paddle_0_tr,    paddle_1_tr;
++`endif
+ 
+ reg        joya_th_out_q,  joyb_th_out_q;
+ wire       joya_th_rise,   joyb_th_rise;
+@@ -1844,7 +2073,9 @@ assign joyb_th_rise = ~joyb_th_out_q &  joyb_th_out;
+ assign joya_th_fall =  joya_th_out_q & ~joya_th_out;
+ assign joyb_th_fall =  joyb_th_out_q & ~joyb_th_out;
+ 
++`ifndef MISTER_DE25
+ wire       en16khz;
++`endif
+ reg [11:0] cnt_en16khz;
+ 
+ always_ff @(posedge clk_sys) begin
+@@ -1853,11 +2084,18 @@ always_ff @(posedge clk_sys) begin
+ end
+ assign en16khz = cnt_en16khz == 0;
+ 
++`ifndef MISTER_DE25
+ reg dbg_menu = 0;
++`endif
++`ifdef MISTER_DE25
++reg old_stb = 0, enter = 0, esc = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg old_stb;
+ 	reg enter = 0;
+ 	reg esc = 0;
++`endif
+ 
+ 	old_stb <= ps2_key[10];
+ 	if(old_stb ^ ps2_key[10]) begin

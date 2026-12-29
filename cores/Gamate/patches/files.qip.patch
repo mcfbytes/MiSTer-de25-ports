@@ -1,0 +1,11 @@
+diff --git a/files.qip b/files.qip
+index f54f0ee3e94e9516f055f39ef9ba906e0c04a541..5f14b6c9d4d0e54a938e99976e2e518e6b3a2c52 100644
+--- a/files.qip
++++ b/files.qip
+@@ -5,5 +5,5 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/gamate_top.sv
+ set_global_assignment -name SYSTEMVERILOG_FILE rtl/YM2149.sv
+ set_global_assignment -name SYSTEMVERILOG_FILE rtl/lcd.sv
+ set_global_assignment -name VHDL_FILE rtl/bram.vhd
+-set_global_assignment -name QIP_FILE rtl/T65/T65.qip
++set_global_assignment -name QIP_FILE rtl/t65/t65.qip
+ 

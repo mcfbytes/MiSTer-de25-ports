@@ -1,0 +1,36 @@
+diff --git a/rtl/chip/SGB/SGBMap.v b/rtl/chip/SGB/SGBMap.v
+index 7a70ecdc434883673a8acd207e02ef9f557ab812..c25e95a9a5194199d8e160c23731523fc405ef24 100644
+--- a/rtl/chip/SGB/SGBMap.v
++++ b/rtl/chip/SGB/SGBMap.v
+@@ -87,6 +87,11 @@ module SGBMap(
+ 	output      [7:0] Savestate_RAMReadData_ZRAM,
+ 	output      [7:0] Savestate_RAMReadData_CRAM
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++wire icd2_oe;
++wire [7:0] icd_do;
++`endif
+ 
+ reg rom_rd;
+ always @(posedge clk or negedge rst_n) begin
+@@ -113,7 +118,9 @@ end
+ 
+ assign sgb_do = ~romsel_n ? rom_q[7:0] : icd2_oe ? icd_do : openbus;
+ 
++`ifndef MISTER_DE25
+ wire        icd2_oe;
++`endif
+ 
+ wire        lcd_clkena;
+ wire  [1:0] lcd_data;
+@@ -124,7 +131,9 @@ wire  [3:0] joy_do;
+ 
+ wire        gb_rst_n;
+ wire        gb_clk_en, gb_clk_en_n;
++`ifndef MISTER_DE25
+ wire  [7:0] icd_do;
++`endif
+ 
+ wire        gb_cpu_act;
+ wire        ss_gb_paused = ss_busy & ~gb_cpu_act;

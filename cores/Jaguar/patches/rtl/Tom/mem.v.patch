@@ -1,0 +1,25 @@
+diff --git a/rtl/Tom/mem.v b/rtl/Tom/mem.v
+index 636a2cd3a89326581ec37d20b5df129aa27d985e..d6b90e572a77955adc76afe32c98b2e5a95a11b5 100644
+--- a/rtl/Tom/mem.v
++++ b/rtl/Tom/mem.v
+@@ -99,6 +99,9 @@ module _mem
+ 	output startwep,
+ 	output startwe_out,
+ 	output startcas_out,
++`ifdef MISTER_DE25
++	output startcas0,    // CAS of DRAM bank 0 falls after this tlw
++`endif
+ 	input turbo
+ );
+ wire notreadt;
+@@ -1103,6 +1106,10 @@ assign pclkl = tlw;
+ // MEM.NET (564) - casd[0] : nd2
+ assign casd[0] = ~(startcas & bs[3]);
+ 
++`ifdef MISTER_DE25
++assign startcas0 = ~casd[0];
++`endif
++
+ // MEM.NET (565) - casd[1] : nd2
+ assign casd[1] = ~(startcas & bs[2]);
+ 

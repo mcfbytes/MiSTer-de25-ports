@@ -1,0 +1,73 @@
+diff --git a/rtl/GEN/fourway.v b/rtl/GEN/fourway.v
+index d94580bb3554175a284b3ad74fab8387be1c61e0..1c0effcd974d806db14d31ae0468299a118bf84d 100644
+--- a/rtl/GEN/fourway.v
++++ b/rtl/GEN/fourway.v
+@@ -103,6 +103,12 @@ module fourway
+    output reg       DTACK_N
+ );
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/NOTES.md)
++wire PAD_SEL;
++wire [7:0] PAD1_DO,PAD2_DO,PAD3_DO,PAD4_DO;
++reg  [2:0] NUM;
++`endif
+ pad_io pad1
+ (
+ 	.RESET(RESET),
+@@ -126,6 +132,9 @@ pad_io pad1
+ 
+ 	.SEL(PAD_SEL && (NUM == 0)),
+ 	.RNW(RNW),
++`ifdef MISTER_DE25
++	.DIR(1'b0), // upstream leaves it open, which the DE10's Quartus reads as 0
++`endif
+ 	.DI(DI[6]),
+ 	.DO(PAD1_DO)
+ );
+@@ -153,6 +162,9 @@ pad_io pad2
+ 
+ 	.SEL(PAD_SEL && (NUM == 1)),
+ 	.RNW(RNW),
++`ifdef MISTER_DE25
++	.DIR(1'b0), // upstream leaves it open, which the DE10's Quartus reads as 0
++`endif
+ 	.DI(DI[6]),
+ 	.DO(PAD2_DO)
+ );
+@@ -180,6 +192,9 @@ pad_io pad3
+ 
+ 	.SEL(PAD_SEL && (NUM == 2)),
+ 	.RNW(RNW),
++`ifdef MISTER_DE25
++	.DIR(1'b0), // upstream leaves it open, which the DE10's Quartus reads as 0
++`endif
+ 	.DI(DI[6]),
+ 	.DO(PAD3_DO)
+ );
+@@ -207,14 +222,25 @@ pad_io pad4
+ 
+ 	.SEL(PAD_SEL && (NUM == 3)),
+ 	.RNW(RNW),
++`ifdef MISTER_DE25
++	.DIR(1'b0), // upstream leaves it open, which the DE10's Quartus reads as 0
++`endif
+ 	.DI(DI[6]),
+ 	.DO(PAD4_DO)
+ );
+ 
++`ifdef MISTER_DE25
++assign PAD_SEL = SEL && (A==1);
++`else
+ wire PAD_SEL = SEL && (A==1); 
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [7:0] PAD1_DO,PAD2_DO,PAD3_DO,PAD4_DO;
++`endif
++`ifndef MISTER_DE25
+ reg  [2:0] NUM;
++`endif
+ 
+ always @(*) begin
+ 	if(A==1) begin

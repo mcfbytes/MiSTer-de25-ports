@@ -1,0 +1,27 @@
+diff --git a/rtl/chip/SGB/GB/mappers/mbc5.v b/rtl/chip/SGB/GB/mappers/mbc5.v
+index 99a3efcd30a47396575e30792694304496b82548..08ceecbf8291a6f0026ab00e8c862741e4c9ffca 100644
+--- a/rtl/chip/SGB/GB/mappers/mbc5.v
++++ b/rtl/chip/SGB/GB/mappers/mbc5.v
+@@ -29,6 +29,11 @@ module mbc5 (
+ 	inout        has_battery_b,
+ 	output       rumbling
+ );
++`ifdef MISTER_DE25
++// declared here because the text below uses them before the DE10's declarations (Quartus Prime Pro: 16746, 16788)
++reg [8:0] mbc_rom_bank_reg;
++reg [3:0] mbc_ram_bank_reg;
++`endif
+ 
+ wire [22:0] mbc_addr;
+ wire ram_enabled;
+@@ -56,8 +61,10 @@ wire [8:0] mbc5_rom_bank = mbc_rom_bank & rom_mask;  //480
+ 
+ // --------------------- CPU register interface ------------------
+ 
++`ifndef MISTER_DE25
+ reg [8:0] mbc_rom_bank_reg;
+ reg [3:0] mbc_ram_bank_reg;
++`endif
+ reg mbc_ram_enable;
+ 
+ assign savestate_back[ 8: 0] = mbc_rom_bank_reg;

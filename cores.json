@@ -89,6 +89,15 @@
   "rbf_sha256": "de30bfb22d7a2186c9f3164627bdb8d9eb1fdee2d76b85636f223e8974e29d27",
   "json_sha256": "f2f9b653c16a667fc80443fc310c04c310339b996798586cb9e1d62964832bc3"
  },
+ "Arcadia": {
+  "name": "Emerson Arcadia 2001",
+  "tag": "de25-arcadia-20261228",
+  "folder": "_Console",
+  "file": "Arcadia_20261228",
+  "revision": "arcadia_DE25",
+  "rbf_sha256": "6b3f46fd79d848e6596461cec8166ac7196b04cff0188e167c84c3fd7f55e788",
+  "json_sha256": "5208f7b56582198bebe80e3a4f4192d7cf77b9c151fd7a37920f6c3a3918d173"
+ },
  "Archie": {
   "name": "Acorn Archimedes",
   "tag": "de25-archie-20261225",
@@ -98,6 +107,15 @@
   "rbf_sha256": "113773646b70bf4b83e0a4d6a349cc4604e2773696060b6051bcfa9c6d1b8778",
   "json_sha256": "a01d02e6fe8dfb17b76e4b4b9720f4af3b1fc9ee93a2aba46b118293e25d9768"
  },
+ "Astrocade": {
+  "name": "Bally Astrocade",
+  "tag": "de25-astrocade-20261228",
+  "folder": "_Console",
+  "file": "Astrocade_20261228",
+  "revision": "Astrocade_DE25",
+  "rbf_sha256": "29e208c3f8cd4ea0976c7b654ddda0416b5c2add7b030c2e5539794edc2dbc10",
+  "json_sha256": "315337a20203e326592544a4aae2c2a4af7b95700fe72faf4b1927aefb8e4bab"
+ },
  "Atari7800": {
   "name": "Atari 7800",
   "tag": "de25-atari7800-20261225",
@@ -106,6 +124,15 @@
   "revision": "Atari7800_DE25",
   "rbf_sha256": "b5415aac5e77526b1981a5a8fea7089fe64940a95b18ffe5c7a679810f87cfb2",
   "json_sha256": "4b291e18e9d337ee7a3d3991f770c68c9098a4e71ac33a75010a7f71ff735266"
+ },
+ "AtariLynx": {
+  "name": "Atari Lynx",
+  "tag": "de25-atarilynx-20261228",
+  "folder": "_Console",
+  "file": "AtariLynx_20261228",
+  "revision": "AtariLynx_DE25",
+  "rbf_sha256": "56e8baa5cd0ab29e56ccf9ba879e2686732f0960de49a39730b88b5bf365c040",
+  "json_sha256": "02ff512011d2f4812b011751cc65ac7cacaee8e573821d25e80d39143d0f4cc2"
  },
  "AtariST": {
   "name": "Atari ST/STe",
@@ -242,6 +269,15 @@
   "rbf_sha256": "14ffd3360dd24e6477ce1de610a4e73b1710430faa16fef61a1fb0db959fcf93",
   "json_sha256": "02486db006fa25adc4c73e5ca1fa6f45e3dcb73910782f762654ff4918fe7b02"
  },
+ "Gamate": {
+  "name": "Bit Corporation Gamate",
+  "tag": "de25-gamate-20261228",
+  "folder": "_Console",
+  "file": "Gamate_20261228",
+  "revision": "Gamate_DE25",
+  "rbf_sha256": "594f330d5d296b3243047ecd92bf2056baafa06bd45febf0c2dc81ef6df4b078",
+  "json_sha256": "b40c346bec16b61b913be89fe16339f649f84248ef912f022422007b6db086d6"
+ },
  "GameAndWatch": {
   "name": "Game & Watch",
   "tag": "de25-gameandwatch-20261225",
@@ -260,6 +296,15 @@
   "rbf_sha256": "8d16b9d9e86fe25fe8bc984f041b6b59bd0c17a338f2be9bd52318748e923fd9",
   "json_sha256": "dead3e7f3d8f06b5bc663d7755bc31a804cffff543f021c1cbedb279845d098b"
  },
+ "GBA": {
+  "name": "Game Boy Advance",
+  "tag": "de25-gba-20261228",
+  "folder": "_Console",
+  "file": "GBA_20261228",
+  "revision": "GBA_DE25",
+  "rbf_sha256": "c3cb37364b8cd17abf7e364c9248e02aa2804d67274f93903083af618e396f59",
+  "json_sha256": "f9b558768e5f99536be6491942027cd4626e5cc54b929ef0c5674a7fe061e16b"
+ },
  "Intv": {
   "name": "Intellivision",
   "tag": "de25-intv-20261225",
@@ -268,6 +313,15 @@
   "revision": "Intv_DE25",
   "rbf_sha256": "b4ed7f35cc6757f3b4604e8f721df59470c8d45251cafd8391d21311231c98f9",
   "json_sha256": "56af52947dd3d643b4ec2f38a1b7f99040f9b65e821f33ee7cca95f93b6a12fa"
+ },
+ "Jaguar": {
+  "name": "Atari Jaguar",
+  "tag": "de25-jaguar-20261228",
+  "folder": "_Console",
+  "file": "Jaguar_20261228",
+  "revision": "Jaguar_DE25",
+  "rbf_sha256": "6159b5af422e0135a977d13d2e4865b608081ed7718d1c306bb5907ee4abd9b0",
+  "json_sha256": "aaca21ebff16b7ed741ba5497d1d4682aa7a4d8b4dcc3e3175fda21b341318b1"
  },
  "Jupiter": {
   "name": "Jupiter Ace",
@@ -305,6 +359,15 @@
   "rbf_sha256": "edf81a07dded1547f835453b92f3fa2a770c6dcf2ad150bee21104572acb0c2a",
   "json_sha256": "acf26500ddb1c02c3f19615c8d76b92b6245695be4436446ce2f2410b708b1f4"
  },
+ "MegaCD": {
+  "name": "Mega CD / Sega CD",
+  "tag": "de25-megacd-20261228",
+  "folder": "_Console",
+  "file": "MegaCD_20261228",
+  "revision": "MegaCD_DE25",
+  "rbf_sha256": "479c2cd6da83764aae7b93d19a966bad8f1d6abd0ec9072a1198c572ae6e41e1",
+  "json_sha256": "31f0992e74ee0cc4ecaac05ed5f25cdd4e65e17b48c6681586958cabb9ec6ffb"
+ },
  "MegaDrive": {
   "name": "Mega Drive / Genesis, Master System",
   "tag": "de25-megadrive-20261226",
@@ -331,6 +394,15 @@
   "revision": "NeoGeo_DE25",
   "rbf_sha256": "3a98f341cd62eb716b46d9f7819785c3fe9e491b81fecd2bddeb200f2a4b8f53",
   "json_sha256": "e34f4b7f0fa27e6a957aa61cb630d92b9b178342d0fe2de5084fb1cfafed334f"
+ },
+ "NGPC": {
+  "name": "Neo Geo Pocket, Neo Geo Pocket Color",
+  "tag": "de25-ngpc-20261228",
+  "folder": "_Console",
+  "file": "NGPC_20261228",
+  "revision": "NGPC_DE25",
+  "rbf_sha256": "989062b9d724c5c3f0b53c3720111db7a6d01a1e7de2a1655f5cd46ad13bfe1f",
+  "json_sha256": "90fd2fec21694ec30618ba73792b73e915024b2e25f69e1d711ac46d32fd5e97"
  },
  "Odyssey2": {
   "name": "Magnavox Odyssey 2 / Videopac",
@@ -422,6 +494,15 @@
   "rbf_sha256": "9f829edda0dc0947196f59f4d169921c659fd03530d80490aa8b7b31c15fe20c",
   "json_sha256": "8537a1b1a2904d65c3eb6b7203577e1c66a837a4f63e4d99fba1efe5f1ab815b"
  },
+ "SGB": {
+  "name": "Super Game Boy",
+  "tag": "de25-sgb-20261228",
+  "folder": "_Console",
+  "file": "SGB_20261228",
+  "revision": "SGB_DE25",
+  "rbf_sha256": "d9faa73c4ce8e13b7b42915ab128110d8689e6bb706556252b68ad414b4b5326",
+  "json_sha256": "9db142a7c21f11c56f50b8244ba59dfb977384839577c7d71b68a043c4936397"
+ },
  "SharpMZ": {
   "name": "Sharp MZ",
   "tag": "de25-sharpmz-20261225",
@@ -430,6 +511,15 @@
   "revision": "SharpMZ_DE25",
   "rbf_sha256": "5a273e34a07d9187e4f5b43877021c58ae0376ebdb167731cac64700a9be7968",
   "json_sha256": "37806a713ef91fa59bf9e217f1d5511e255e2dc2156c30a84ccad918b4ace5ed"
+ },
+ "SMS": {
+  "name": "Master System, Game Gear",
+  "tag": "de25-sms-20261228",
+  "folder": "_Console",
+  "file": "SMS_20261228",
+  "revision": "SMS_DE25",
+  "rbf_sha256": "6558d83918e2a6cdb84d17a61aded992362d5d26c7a4b4fafc60ba0507b09af3",
+  "json_sha256": "065cbc3c2225f9905f0d6bc4fba09b4eaa3a50534e112cfe6a4168b3de5c4451"
  },
  "StudioII": {
   "name": "RCA Studio II",

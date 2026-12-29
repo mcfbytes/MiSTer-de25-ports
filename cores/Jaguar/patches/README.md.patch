@@ -1,0 +1,18 @@
+diff --git a/README.md b/README.md
+index 820ed385a97c1cc00926998027d5304019f83565..d1dbacd19ad3bad9ccaf9da5c2d26b4dffc72b29 100644
+--- a/README.md
++++ b/README.md
+@@ -41,3 +41,13 @@ Remaining tasks (No guarantees to complete)
+ - Clean-up?
+ 
+ updates from Kitrinx and GreyRogue
++
++## DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported, not built, not run on a board.** The core's own DE10-Nano sources are unchanged; `sys/` is a newer copy of MiSTer's Template (its commit d6324f2), so a DE10 build of this branch has that framework.
++
++- Quartus Prime Pro 26.3 project: `Jaguar_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, risks and the board test plan: `de25/NOTES.md`.
++- The board has one SDRAM chip. A new controller gives it the timing of the dual RAM build, so there are no FastRAM options. In simulation, with a home-made test program, the console does the same on every clock and every one of its writes is in the chip. No game was run.
++- No user port, so no JagLink. The serial number of the emulated GameDrive cart is the same on every board.
++- Same clock as on the DE10-Nano, from one fixed PLL.
++- The design may be too large for the device. The first Quartus run has to show it.
++- Checks that need no Quartus: `tb/de25/jag_*.sh`.

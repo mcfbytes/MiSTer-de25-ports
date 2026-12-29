@@ -1,0 +1,20 @@
+diff --git a/README.md b/README.md
+index ed6028323a52574618866be6d63a3cebba5391ff..e3b34d3b20008f515bc2899c41f8f0264bc53e32 100644
+--- a/README.md
++++ b/README.md
+@@ -16,6 +16,15 @@ The `Serial Route` menu option selects the link-cable transport:
+ 
+ That's it! Have Fun!
+ 
++## DE25-Nano
++This branch also holds a port to the Terasic DE25-Nano (Agilex 5). **Status: ported, its benches pass, not built, not run on a board.** The DE10-Nano core is unchanged.
++
++- Quartus Prime Pro 26.3 project: `NGPC_DE25`. How to build: `de25/README.md`. Decisions, clocks, memory plan, size estimate, risks, open checks and the board test plan: `de25/NOTES.md`.
++- **No link cable.** The board's framework has no UART to the HPS and no user port, so the `Serial Route` option is not in the menu.
++- **HDMI picture and sound only.** The board has no analog video, S/PDIF or ALSA lane, so the core's 15.7 kHz raster cannot be shown on a CRT.
++- All other console features and menu options are kept.
++- Same clocks as on the DE10-Nano, to 0 ppm.
++
+ ## Development
+ - This core was made with AI. I let AI do most of the work on this one while I kept it drawing inside the lines and spent my time doing heavy debugging.
+ 

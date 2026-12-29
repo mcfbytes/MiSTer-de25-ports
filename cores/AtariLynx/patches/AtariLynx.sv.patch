@@ -1,0 +1,258 @@
+diff --git a/AtariLynx.sv b/AtariLynx.sv
+index b7b9ff911e75b771ed8e76988b1818a4f835e4fd..27a11f0193a9578fb04b030ab014dede24b07ecb 100644
+--- a/AtariLynx.sv
++++ b/AtariLynx.sv
+@@ -22,6 +22,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -175,8 +178,36 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// Declared before their first use, which Quartus Prime Pro needs; the DE10's text declares them further down.
++wire [63:0] status;
++wire        ioctl_download;
++reg         cart_ready = 0;
++wire        gg_active;
++reg [127:0] gg_code;
++reg         gg_valid, gg_reset;
++wire [63:0] ss_dout, ss_din;
++wire [27:2] ss_addr;
++wire  [7:0] ss_be;
++wire        ss_rnw, ss_req, ss_ack;
++wire  [1:0] ss_slot;
++wire  [7:0] ss_info;
++wire        ss_save, ss_load, ss_info_req;
++wire        statusUpdate;
++reg         new_vmode = 0;
++reg         syncpaused = 0;
++reg         fast_forward;
++wire [13:0] pixel_addr;
++wire [11:0] pixel_data;
++wire        pixel_we;
++reg   [1:0] orientation;
++reg   [8:0] x,y;
++reg  [13:0] px_addr;
++`endif
++
+ assign ADC_BUS  = 'Z;
+ assign VGA_F1 = 0;
+ 
+@@ -206,7 +237,11 @@ assign AUDIO_MIX = status[8:7];
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"AtariLynx;", `SYS_LW_CAPS "SS3E000000:20000;",
++`else
+ 	"AtariLynx;SS3E000000:20000,UART62500;",
++`endif
+ 	"FS,LNXLYX;",
+     "-;",
+ 	"C,Cheats;",
+@@ -231,8 +266,10 @@ localparam CONF_STR = {
+ 	"P1O24,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"P1-;",
+ 	"P1o23,Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
++`ifndef MISTER_DE25
+ 	"P1OGJ,CRT H-Sync Adjust,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
+ 	"P1OKN,CRT V-Sync Adjust,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+ 	"P1-;",
+ 	"P1OO,Sync core to 60 Hz,Off,On;",
+ 	"P1oD,Video Timing for YC,Off,On;",
+@@ -282,13 +319,17 @@ pll pll
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+ wire [21:0] gamma_bus;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire [15:0] ioctl_dout;
+@@ -369,10 +410,12 @@ assign joystick_0 = joy0_unmod[10] ? 16'b0 : joy0_unmod;
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [15:0] cart_addr;
+ wire cart_rd;
+ wire cart_wr;
+ reg cart_ready = 0;
++`endif
+ 
+ wire cart_download = ioctl_download && (filetype == 8'h01 || filetype == 8'h41 || filetype == 8'h80);
+ wire bios_download = ioctl_download && (filetype == 8'h00);
+@@ -392,10 +435,18 @@ sdram sdram
+ 	.*,
+ 	.init(~pll_locked),
+ 	.clk(clk_sys),
++`ifdef MISTER_DE25
++	.clk_sdram(clk_ram),
++`endif
+ 
+ 	.ch1_addr(ioctl_addr[24:1]),
+ 	.ch1_din(ioctl_dout),
++`ifdef MISTER_DE25
++	// a cartridge's writes only: a cheat file's words would each start a read, ahead of the game's own
++	.ch1_req(ioctl_wr & cart_download),
++`else
+ 	.ch1_req(ioctl_wr),
++`endif
+ 	.ch1_rnw(cart_download ? 1'b0 : 1'b1),
+ 	.ch1_ready(sdram_ack),
+    .ch1_dout(),
+@@ -554,9 +605,11 @@ assign AUDIO_S = 1;
+ 
+ ////////////////////////////  VIDEO  ////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [13:0] pixel_addr;
+ wire [11:0] pixel_data;
+ wire        pixel_we;
++`endif
+ 
+ wire buffervideo = status[5] | status[31]; // OSD option for buffer or flickerblend on
+ 
+@@ -567,7 +620,9 @@ reg [1:0] buffercnt_write    = 0;
+ reg [1:0] buffercnt_readnext = 0;
+ reg [1:0] buffercnt_read     = 0;
+ reg [1:0] buffercnt_last     = 0;
++`ifndef MISTER_DE25
+ reg       syncpaused         = 0;
++`endif
+ 
+ always @(posedge clk_sys) begin
+    if (buffervideo) begin
+@@ -608,7 +663,9 @@ always @(posedge CLK_VIDEO) begin
+    rgb2 <= vram3[px_addr];
+ end 
+ 
++`ifndef MISTER_DE25
+ wire [13:0] px_addr;
++`endif
+ 
+ wire [11:0] rgb_last = (buffercnt_last == 0) ? rgb0 :
+                        (buffercnt_last == 1) ? rgb1 :
+@@ -640,9 +697,13 @@ wire [23:0] b3_div24 = b3_mul24 / 16'D16384;
+                   
+ reg hs, vs, hbl, vbl, ce_pix;
+ reg [7:0] r,g,b;
++`ifndef MISTER_DE25
+ reg [1:0] orientation;
++`endif
+ reg [1:0] videomode;
++`ifndef MISTER_DE25
+ reg [8:0] x,y;
++`endif
+ reg [3:0] div;
+ reg signed [3:0] HShift;
+ reg signed [3:0] VShift; 
+@@ -655,7 +716,9 @@ reg evenline;
+ 
+ // If video timing changes, force mode update
+ reg [1:0] video_status;
++`ifndef MISTER_DE25
+ reg new_vmode = 0;
++`endif
+ always @(posedge clk_sys) begin
+     if (video_status != status[45]) begin
+         video_status <= status[45];
+@@ -779,11 +842,16 @@ always @(posedge CLK_VIDEO) begin
+ 
+ end
+ 
++`ifndef MISTER_DE25
+ assign VGA_F1 = 0;
+ assign VGA_SL = sl[1:0];
++`endif
+ 
+ wire [2:0] scale = status[4:2];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
++`ifdef MISTER_DE25
++assign VGA_SL = sl[1:0];
++`endif
+ wire       scandoubler = (scale || forced_scandoubler);
+ 
+ wire [7:0] r_in = r;
+@@ -820,11 +888,15 @@ video_freak video_freak
+ 
+ ///////////////////////////// Fast Forward Latch /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg fast_forward;
++`endif
+ reg ff_latch;
+ 
+ wire fastforward = joystick_0[9] && !ioctl_download && !OSD_STATUS;
++`ifndef MISTER_DE25
+ wire ff_on;
++`endif
+ 
+ always @(posedge clk_sys) begin : ffwd
+ 	reg last_ffw;
+@@ -855,6 +927,7 @@ end
+ 
+ ///////////////////////////// savestates /////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [63:0] SaveStateBus_Din; 
+ wire [9:0]  SaveStateBus_Adr; 
+ wire        SaveStateBus_wren;
+@@ -866,6 +939,7 @@ wire [63:0] ss_dout, ss_din;
+ wire [27:2] ss_addr;
+ wire  [7:0] ss_be;
+ wire        ss_rnw, ss_req, ss_ack;
++`endif
+ 
+ assign DDRAM_CLK = clk_sys;
+ ddram ddram
+@@ -882,10 +956,12 @@ ddram ddram
+ );
+ 
+ // saving with keyboard/OSD/gamepad
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
+ wire [7:0] ss_info;
+ wire ss_save, ss_load, ss_info_req;
+ wire statusUpdate;
++`endif
+ 
+ savestate_ui savestate_ui
+ (
+@@ -918,11 +994,15 @@ defparam savestate_ui.INFO_TIMEOUT_BITS = 27;
+ //  127:96          95:64         63:32         31:0
+ // Integer values are in BIG endian byte order, so it up to the loader
+ // or generator of the code to re-arrange them correctly.
++`ifndef MISTER_DE25
+ reg [127:0] gg_code;
+ reg gg_valid;
+ reg gg_reset;
++`endif
+ reg ioctl_download_1;
++`ifndef MISTER_DE25
+ wire gg_active;
++`endif
+ always_ff @(posedge clk_sys) begin
+ 
+    gg_reset <= 0;

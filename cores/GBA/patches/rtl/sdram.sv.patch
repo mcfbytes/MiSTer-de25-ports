@@ -1,0 +1,223 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index 35222d43b641f36cbca1d77531c08a3018f76472..9babf8df5a388473f104fa3ed4ad9c55ca7660d4 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -23,7 +23,12 @@ module sdram
+ 	input             init,        // reset to initialize RAM
+ 	input             clk,         // clock ~100MHz
+ 
++`ifdef MISTER_DE25
++	input             clk_ph,      // clk at the phase SDRAM_CLK needs (de25/core_mhz)
++	inout      [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`else
+ 	inout  reg [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`endif
+ 	output reg [12:0] SDRAM_A,     // 13 bit multiplexed address bus
+ 	output            SDRAM_DQML,  // two byte masks
+ 	output            SDRAM_DQMH,  // 
+@@ -57,6 +62,11 @@ module sdram
+ 	output reg        ch3_ready
+ );
+ 
++`ifdef MISTER_DE25
++reg  [2:0] command;
++reg        chip;
++`endif
++
+ assign SDRAM_nCS  = chip;
+ assign SDRAM_nRAS = command[2];
+ assign SDRAM_nCAS = command[1];
+@@ -88,8 +98,10 @@ wire [2:0] CMD_AUTO_REFRESH    = 3'b001;
+ wire [2:0] CMD_LOAD_MODE       = 3'b000;
+ 
+ reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++`ifndef MISTER_DE25
+ reg  [2:0] command;
+ reg        chip;
++`endif
+ 
+ localparam STATE_STARTUP = 0;
+ localparam STATE_WAIT    = 1;
+@@ -102,7 +114,21 @@ localparam STATE_IDLE_3  = 7;
+ localparam STATE_IDLE_4  = 8;
+ localparam STATE_IDLE_5  = 9;
+ localparam STATE_RFSH    = 10;
+-
++`ifdef MISTER_DE25
++// The board's IS42VM16320G-6 needs 33 ns from the last WRITE to ACTIVE, precharged banks at a REFRESH and 80 ns
++// after one: a wait after a write, one before the refresh, three after it (de25/NOTES.md, "SDRAM").
++localparam STATE_RFSH0   = 11;
++localparam STATE_IDLE_6  = 12;
++localparam STATE_IDLE_7  = 13;
++localparam STATE_IDLE_8  = 14;
++
++// the output data and its enable are registers of their own: the family has no tri-state register
++reg [15:0] dq_out;
++reg        dq_oe = 0;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'bZ;
++
++reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg [CAS_LATENCY+BURST_LENGTH:0] data_ready_delay1, data_ready_delay2, data_ready_delay3;
+@@ -111,7 +137,9 @@ always @(posedge clk) begin
+ 	reg [12:0] cas_addr;
+ 	reg [31:0] saved_data;
+ 	reg [15:0] dq_reg;
++`ifndef MISTER_DE25
+ 	reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+ 	reg       ch1_rq, ch2_rq, ch3_rq;
+ 	reg [1:0] ch;
+@@ -146,7 +174,12 @@ always @(posedge clk) begin
+ 	if(data_ready_delay3[1]) ch3_dout[15:08] <= dq_reg[7:0];
+ 	if(data_ready_delay3[1]) ch3_ready <= 1;
+ 
++`ifdef MISTER_DE25
++	dq_out <= (state == STATE_RW1) ? saved_data[15:0] : saved_data[31:16];
++	dq_oe  <= (state == STATE_RW1 && saved_wr) || state == STATE_RW2;
++`else
+ 	SDRAM_DQ <= 16'bZ;
++`endif
+ 
+ 	command <= CMD_NOP;
+ 	case (state)
+@@ -158,6 +191,20 @@ always @(posedge clk) begin
+ 			if (refresh_count == (startup_refresh_max-32)) chip <= 1;
+ 
+ 			// All the commands during the startup are NOPS, except these
++`ifdef MISTER_DE25
++			// upstream's sequence, the refreshes 11 clocks apart for a tRFC of 80 ns
++			if (refresh_count == startup_refresh_max-63 || refresh_count == startup_refresh_max-31) begin
++				command     <= CMD_PRECHARGE;
++				SDRAM_A[10] <= 1;  // all banks
++				SDRAM_BA    <= 2'b00;
++			end
++			if (refresh_count == startup_refresh_max-58 || refresh_count == startup_refresh_max-26) command <= CMD_AUTO_REFRESH;
++			if (refresh_count == startup_refresh_max-47 || refresh_count == startup_refresh_max-15) command <= CMD_AUTO_REFRESH;
++			if (refresh_count == startup_refresh_max-36 || refresh_count == startup_refresh_max-4) begin
++				command     <= CMD_LOAD_MODE;
++				SDRAM_A     <= MODE;
++			end
++`else
+ 			if (refresh_count == startup_refresh_max-63 || refresh_count == startup_refresh_max-31) begin
+ 				// ensure all rows are closed
+ 				command     <= CMD_PRECHARGE;
+@@ -176,6 +223,7 @@ always @(posedge clk) begin
+ 				command     <= CMD_LOAD_MODE;
+ 				SDRAM_A     <= MODE;
+ 			end
++`endif
+ 
+ 			if (!refresh_count) begin
+ 				state   <= STATE_IDLE;
+@@ -183,6 +231,16 @@ always @(posedge clk) begin
+ 			end
+ 		end
+ 
++`ifdef MISTER_DE25
++		STATE_IDLE_8: state <= STATE_IDLE_7;
++		STATE_IDLE_7: state <= STATE_IDLE_6;
++		STATE_IDLE_6: state <= STATE_IDLE_5;
++		STATE_RFSH0: begin
++			state    <= STATE_RFSH;
++			command  <= CMD_AUTO_REFRESH;
++			chip     <= 0;
++		end
++`endif
+ 		STATE_IDLE_5: state <= STATE_IDLE_4;
+ 		STATE_IDLE_4: state <= STATE_IDLE_3;
+ 		STATE_IDLE_3: state <= STATE_IDLE_2;
+@@ -195,15 +253,24 @@ always @(posedge clk) begin
+ 				//-- Start the refresh cycle. 
+ 				//-- This tasks tRFC (66ns), so 7 idle cycles are needed @ 120MHz
+ 				//------------------------------------------------------------------------
++`ifdef MISTER_DE25
++				state    <= STATE_RFSH0;
++				refresh_count <= refresh_count - cycles_per_refresh + 1'd1;
++`else
+ 				state    <= STATE_RFSH;
+ 				command  <= CMD_AUTO_REFRESH;
+ 				refresh_count <= refresh_count - cycles_per_refresh + 1'd1;
+ 				chip     <= 0;
++`endif
+ 			end
+ 		end
+ 
+ 		STATE_RFSH: begin
++`ifdef MISTER_DE25
++			state    <= STATE_IDLE_8;
++`else
+ 			state    <= STATE_IDLE_5;
++`endif
+ 			command  <= CMD_AUTO_REFRESH;
+ 			chip     <= 1;
+ 		end
+@@ -250,10 +317,16 @@ always @(posedge clk) begin
+ 			SDRAM_A <= cas_addr;
+ 			if(saved_wr) begin
+ 				command  <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 				SDRAM_DQ <= saved_data[15:0];
++`endif
+ 				if(!ch) begin
+ 					ch1_ready  <= 1;
++`ifdef MISTER_DE25
++					state <= STATE_IDLE_3;
++`else
+ 					state <= STATE_IDLE_2;
++`endif
+ 				end
+ 				else begin
+ 					state <= STATE_RW2;
+@@ -270,19 +343,31 @@ always @(posedge clk) begin
+ 
+ 		STATE_RW2: begin
+ 			if(ch == 1) begin
++`ifdef MISTER_DE25
++				state       <= STATE_IDLE_3;
++`else
+ 				state       <= STATE_IDLE_2;
++`endif
+ 				SDRAM_A[10] <= 1;
+ 				SDRAM_A[0]  <= 1;
+ 				command     <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 				SDRAM_DQ    <= saved_data[31:16];
++`endif
+ 				ch2_ready   <= 1;
+ 			end
+ 			else begin
++`ifdef MISTER_DE25
++				state       <= STATE_IDLE_3;
++`else
+ 				state       <= STATE_IDLE_2;
++`endif
+ 				SDRAM_A[10] <= 1;
+ 				SDRAM_A[1]  <= 1;
+ 				command     <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 				SDRAM_DQ    <= saved_data[31:16];
++`endif
+ 				ch3_ready   <= 1;
+ 			end
+ 		end
+@@ -294,6 +379,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk_out(.clk(clk_ph), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -318,5 +406,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule
