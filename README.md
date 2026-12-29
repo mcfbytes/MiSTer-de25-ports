@@ -16,6 +16,24 @@ names: the `.json` names the `.rbf`. Games are not included, and neither are the
 that the original core loads from the card; they go where that core wants them. Some cores have system ROMs built in, as the
 original MiSTer cores do.
 
+### Automatic updates
+
+The MiSTer Downloader (`Scripts/update.sh`) keeps these cores up to date when `/media/fat/downloader.ini` has this section:
+
+```ini
+[MiSTer]
+filter = !cores !mister-firmware
+update_linux = false
+
+[de25_nano_cores]
+db_url = https://mcfbytes.github.io/MiSTer-de25-ports/g1/db.json
+filter = all
+```
+
+Keep the `[MiSTer]` lines: other MiSTer databases hold files for the DE10-Nano, and without these lines they replace the
+DE25-Nano's own. More, and what to do with a card that has no `Scripts` folder:
+[Updates on the DE25-Nano](https://github.com/mcfbytes/Buildroot_MiSTer/blob/master/docs/user/de25-updates.md).
+
 ## Cores
 
 ### Consoles and handhelds
