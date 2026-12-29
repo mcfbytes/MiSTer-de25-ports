@@ -29,11 +29,31 @@ SHA-256, its manifest and the HPS IO hash of the board's flash image; one wrong 
   that can run these cores.
 - `hps_io_hash`: the hash that every core of this generation carries.
 - `form`: `files` or `zips`, see below.
+- `main`, `games`: see below.
 - `cores`: the cores of other repositories, with `repo`; with `zip` and `member` when the release is one zip.
 
 When cores need another flash image or a newer Main than the cards have: copy the last published `db.json` to
 `old/g1.json`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for
 `/g2/`. The releases that an old database names must stay.
+
+## Main
+
+`main_list.py` makes `g<generation>/main.txt`, which release of Main the cards install. It takes the newest release
+that has the DE25-Nano's file, by itself: the workflow looks twice a day, and also at every push. So a release of Main
+needs no step here. The file, its `.sha256` and GitHub's own digest must agree, and it must be a 64-bit ARM program.
+
+- **Hold one back**: `"hold": "v0.8.8"` under `main` in `channel.json` means "at most this one". Set it *before* you
+  release a Main that needs a newer card, or the cards of this generation get it within 12 hours.
+- The other lines are the older releases. A card replaces only a file that is in the list, so never remove one.
+- A new generation: also copy the last published `main.txt` to `old/g1.txt`.
+
+GitHub stops a schedule after 60 days without activity in the repository; it sends a mail before.
+
+## Games
+
+`games` in `channel.json` lists the databases of the arcade authors. For each core here in the folder `_Arcade/cores`,
+`gen-db.py` takes the MRA files that they tag with this core. The core's file name must therefore be the author's,
+apart from the date. No other game is listed, and no ROM.
 
 ## Two files or one zip
 

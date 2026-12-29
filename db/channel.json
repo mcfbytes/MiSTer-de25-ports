@@ -2,6 +2,17 @@
  "generation": 1,
  "form": "files",
  "hps_io_hash": "DF9589F2122209AF6D453BEE8BA0DD18F3192FA556B0B6E245CD3CB1A8FE4B1F",
+ "main": {
+  "repo": "mcfbytes/Tasty_MiSTer",
+  "file": "tasty-aarch64",
+  "hold": null
+ },
+ "games": [
+  "https://raw.githubusercontent.com/MiSTer-devel/Distribution_MiSTer/main/db.json.zip",
+  "https://raw.githubusercontent.com/jotego/jtcores_mister/main/jtbindb.json.zip",
+  "https://raw.githubusercontent.com/Coin-OpCollection/Distribution-MiSTerFPGA/db/db.json.zip",
+  "https://raw.githubusercontent.com/meathax/meatcores/db/db.json.zip"
+ ],
  "cores": {
   "MemTest": {
    "repo": "mcfbytes/MemTest_MiSTer",

@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths: [cores.json, 'db/**', .github/workflows/db.yml]
+  schedule:
+    - cron: '23 5,17 * * *'   # a new release of Main starts nothing here, so look for one twice a day
   workflow_dispatch:
 
 permissions:
@@ -27,11 +29,23 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Download and check every core, make db.json
+      - name: Is there a new release of Main?
+        id: main
+        if: github.event_name == 'schedule'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: if python3 -I db/main_list.py --check; then echo same=true >> "$GITHUB_OUTPUT"; fi
+      - name: Download and check every core and Main, make db.json and main.txt
+        if: steps.main.outputs.same != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 -I db/gen-db.py _site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        if: steps.main.outputs.same != 'true'
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.main.outputs.same != 'true'
         with:
           path: _site
       - id: deployment
+        if: steps.main.outputs.same != 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
