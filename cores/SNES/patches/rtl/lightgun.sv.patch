@@ -1,0 +1,16 @@
+diff --git a/rtl/lightgun.sv b/rtl/lightgun.sv
+index 2918593fa3e1edc688e87f7201a5c2ff39bd8f08..6c0b83b6e11b0394d7ee617fa929c4a8cdea6e82 100644
+--- a/rtl/lightgun.sv
++++ b/rtl/lightgun.sv
+@@ -19,7 +19,11 @@ module lightgun
+ 
+ 	input        PORT_LATCH,
+ 	input        PORT_CLK,
++`ifdef MISTER_DE25
++	output reg   PORT_P6,
++`else
+ 	output       PORT_P6,
++`endif
+ 	output [1:0] PORT_DO
+ );
+ 

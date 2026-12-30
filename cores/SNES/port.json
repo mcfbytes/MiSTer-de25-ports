@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/SNES_MiSTer",
+  "commit": "03fd65267b8fade7436e4680778dc0ed846985cc"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "378946ee55fc7760d508cb52e2274d41f100e556"
+}

@@ -1,0 +1,13 @@
+diff --git a/.gitignore b/.gitignore
+index ef7febf2e7bbc8ec673153f79ab16fbbffed6a62..46a414275e4df98e3f4632f2f8bbab3284c42256 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -36,3 +36,8 @@ c5_pin_model_dump.txt
+ *~
+ *.xml
+ *.cdf
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

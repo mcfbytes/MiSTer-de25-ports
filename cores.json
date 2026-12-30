@@ -682,5 +682,15 @@
   "revision": "Naomi_DE25",
   "rbf_sha256": "7a7b44bfa518ffe983328d2684d52bb13417f1d75765f6c0ddc912d914d0fbdb",
   "json_sha256": "7f98402f05baf26cd4edc96d6c44f62b39f2c4db6ba8b094cf2f8810198fefe2"
+ },
+ "SNES": {
+  "name": "Super Nintendo / Super Famicom",
+  "repo": "mcfbytes/SNES_MiSTer",
+  "tag": "de25-snes-20261225",
+  "folder": "_Console",
+  "file": "SNES_20261225",
+  "revision": "SNES_DE25",
+  "rbf_sha256": "a367dc2b6ecc7c137e48c2ea823b78093dec2d14b3400d5a62f07b6b61eec9b9",
+  "json_sha256": "1caf0a2af0dde9738a2d65abdbf28e80d075026b0ee6e14251edb97a4e2fe2f3"
  }
 }

@@ -55,6 +55,7 @@ original MiSTer cores do.
 | [Bit Corporation Gamate](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gamate-20261228) | `_Console` | starts, sound, controls | [Gamate](https://github.com/MiSTer-devel/Gamate_MiSTer/tree/8966eaa296e442b1bf5632a0079141807ad669ae) | [notes](cores/Gamate/files/de25/NOTES.md) |
 | [Emerson Arcadia 2001](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-arcadia-20261228) | `_Console` | starts, sound, controls | [Arcadia](https://github.com/MiSTer-devel/Arcadia_MiSTer/tree/b18a02f43b116b21b57f25e0d608e2b321a7f501) | [notes](cores/Arcadia/files/de25/NOTES.md) |
 | [Sega Saturn](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-saturn-20261230) | `_Console` | starts, controls | [Saturn](https://github.com/MiSTer-devel/Saturn_MiSTer/tree/964714a0655ca10321c735da2dfb7d828d9966e0) | [notes](cores/Saturn/files/de25/NOTES.md) |
+| [Super Nintendo / Super Famicom](https://github.com/mcfbytes/SNES_MiSTer/releases/tag/de25-snes-20261225) | `_Console` | starts, sound, controls | [SNES](https://github.com/MiSTer-devel/SNES_MiSTer/tree/03fd65267b8fade7436e4680778dc0ed846985cc) | [notes](cores/SNES/files/de25/ROUTEA-NOTES.md) |
 
 ### Computers
 
@@ -103,10 +104,13 @@ original MiSTer cores do.
 | [Sinclair ZX80/ZX81](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zx81-20261225) | `_Computer` | starts | [ZX81](https://github.com/MiSTer-devel/ZX81_MiSTer/tree/9b24af6d924f9032ddd4a7dee9cd52ba97d41bd2) | [notes](cores/ZX81/files/de25/NOTES.md) |
 | [ZX Spectrum Next](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zxnext-20261225) | `_Computer` | starts | [ZXNext](https://github.com/MiSTer-devel/ZXNext_MISTer/tree/7daebd1983ec4d04f4d22541d2f52d92badbbe5f) | [notes](cores/ZXNext/files/de25/NOTES.md) |
 
-NES, SNES, N64, PlayStation, Amiga and the memory test have their own repositories:
-[NES](https://github.com/mcfbytes/NES_MiSTer/releases), [SNES](https://github.com/mcfbytes/SNES_MiSTer/releases),
-[N64](https://github.com/mcfbytes/N64_MiSTer/releases), [PSX](https://github.com/mcfbytes/PSX_MiSTer/releases),
-[Minimig](https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases), [MemTest](https://github.com/mcfbytes/MemTest_MiSTer/releases).
+### Utilities
+
+| core | folder on the card | tried on the board | original | port |
+|---|---|---|---|---|
+
+The releases of SNES, N64, NES, PlayStation, Amiga, the memory test and the Menu are in repositories of their own, where these
+ports began; the links in the tables go there. Their source is that repository at the release's tag, and the same port is here.
 
 ### Arcade
 

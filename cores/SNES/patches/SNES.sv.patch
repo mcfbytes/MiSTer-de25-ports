@@ -1,0 +1,640 @@
+diff --git a/SNES.sv b/SNES.sv
+index 03183bd080b4e832724d8de41b17f77337c19b51..71de811b6171218fde94931b269d4343f3c66071 100644
+--- a/SNES.sv
++++ b/SNES.sv
+@@ -68,6 +68,21 @@ wire clock_locked;
+ wire clk_mem;
+ wire clk_sys;
+ 
++`ifdef MISTER_DE25
++// de25/core_mhz: clk_mem, CLK_VIDEO (also CX4's 2x RAM clock) at 0 ps, clk_sys, and clk_mem at the SDRAM_CLK phase.
++// No pll_cfg: the DE25's IOPLL has no run-time retune (de25/SPEC.md 3.3).
++wire clk_ph;
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(0),
++	.outclk_0(clk_mem),
++	.outclk_1(CLK_VIDEO),
++	.outclk_2(clk_sys),
++	.outclk_3(clk_ph),
++	.locked(clock_locked)
++);
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -132,6 +147,88 @@ always @(posedge CLK_50M) begin
+ 		endcase
+ 	end
+ end
++`endif
++`ifdef MISTER_DE25
++// nets that port lists connect before the DE10 text declares them (Quartus Prime Pro: Warning 16746, 1-bit)
++reg new_vmode;
++wire HVCNT_ATZERO;
++reg RESET_N = 0;
++reg [128:0] gg_code;
++wire gg_available;
++wire[23:0] ROM_ADDR;
++wire       ROM_OE_N;
++wire       ROM_WE_N;
++wire       ROM_WORD;
++wire[15:0] ROM_D;
++wire[15:0] ROM_Q;
++wire[16:0] WRAM_ADDR;
++wire       WRAM_CE_N;
++wire       WRAM_OE_N;
++wire       WRAM_WE_N;
++wire [7:0] WRAM_Q, WRAM_D;
++wire        VRAM_OE_N;
++wire [15:0] VRAM1_ADDR;
++wire        VRAM1_WE_N;
++wire  [7:0] VRAM1_D;
++wire  [7:0] VRAM1_Q;
++wire [15:0] VRAM2_ADDR;
++wire        VRAM2_WE_N;
++wire  [7:0] VRAM2_D;
++wire  [7:0] VRAM2_Q;
++wire [15:0] ARAM_ADDR;
++wire        ARAM_CE_N;
++wire        ARAM_WE_N;
++wire  [7:0] ARAM_Q, ARAM_D;
++wire [19:0] BSRAM_ADDR;
++wire        BSRAM_CE_N;
++wire        BSRAM_OE_N, BSRAM_WE_N;
++wire  [7:0] BSRAM_Q, BSRAM_D;
++wire [7:0] R_out,G_out,B_out;
++wire HSYNC_out;
++wire VSYNC_out;
++wire HBlank_out;
++wire VBlank_out;
++wire DOTCLK_out;
++wire FIELD,INTERLACE;
++wire HIGH_RES,V224_MODE;
++wire [63:0] SNI_JOY;
++wire       JOY_STRB;
++wire       JOY1_CLK;
++wire       JOY1_P6;
++wire       JOY2_CLK;
++wire       JOY2_P6;
++wire [1:0] JOY1_DI;
++wire JOY2_P6_DI;
++wire msu_enable;
++wire [35:0] EXT_BUS;
++wire        msu_track_mounting;
++wire        msu_track_missing;
++wire [15:0] msu_track_num;
++wire        msu_track_request;
++wire [31:0] msu_audio_size;
++wire  [7:0] msu_volume;
++wire        msu_audio_repeat;
++wire        msu_audio_playing;
++wire        msu_audio_stop;
++wire        msu_audio_resume;
++wire        msu_audio_ack;
++wire        msu_audio_req;
++wire        msu_audio_seek;
++wire [21:0] msu_audio_sector;
++wire [21:0] msu_resume_sector;
++wire [31:0] msu_audio_loop_index;
++wire [31:0] msu_resume_loop_index;
++wire [31:0] msu_data_addr;
++wire  [7:0] msu_data;
++wire        msu_data_ack;
++wire        msu_data_seek;
++wire        msu_data_req;
++wire [31:0] msu_data_base;
++wire [1:0] ss_slot;
++wire [7:0] ss_info;
++wire ss_save, ss_load, ss_info_req;
++wire raw_serial = 1'b0; // no SNAC: USER_IN is tied idle
++`endif
+ 
+ wire reset = RESET | buttons[1] | status[0] | cart_download | spc_download | bk_loading | clearing_ram | msu_data_download;
+ 
+@@ -145,7 +242,11 @@ wire reset = RESET | buttons[1] | status[0] | cart_download | spc_download | bk_
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"SNES;", `SYS_LW_CAPS "SS3F800000:100000;",
++`else
+ 	"SNES;SS3F800000:100000,UART31250,MIDI;",
++`endif
+ 	"FS1,SFCSMCBINBS ;",
+ 	"FS4,SPC;",
+ 	"-;",
+@@ -182,10 +283,14 @@ parameter CONF_STR = {
+ 	"P2,Input Options;",
+ 	"P2-;",
+ 	"P2O7,Swap Joysticks,No,Yes;",
++`ifndef MISTER_DE25
+ 	"P2O8,SNAC,No,Yes;",
++`endif
+ 	"P2O[53],State Ld/Sv,Start+Up/Down,Up/Down;",
+ 	"P2-;",
++`ifndef MISTER_DE25
+ 	"P2oB,Miracle Piano,No,Yes;",
++`endif
+ 	"P2OH,Multitap,Disabled,Port2;",
+ 	"P2O56,Mouse,None,Port1,Port2;",
+ 	"P2-;",
+@@ -260,6 +365,12 @@ wire [64:0] RTC;
+ 
+ wire [21:0] gamma_bus;
+ 
++`ifdef MISTER_DE25
++// hps_io reads these: declared above it, or Quartus Prime Pro leaves cart_download undriven (Warnings 16746, 16788)
++wire cart_download = ioctl_download & ((ioctl_index[5:0] == 6'h01) | (ioctl_index[7:0] == 0));
++reg  status0_fall = 0;
++reg  save_we = 0;
++`endif
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ (
+ 	.clk_sys(clk_sys),
+@@ -276,7 +387,11 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ 	.joystick_2(joy2),
+ 	.joystick_3(joy3),
+ 	.joystick_4(joy4),
++`ifdef MISTER_DE25
++	.joystick_0_rumble(joystick1_rumble),
++`else
+ 	.joystick_0_rumble(status[8] ? 16'h0000 : joystick1_rumble), 
++`endif
+ 	.ps2_mouse(ps2_mouse),
+ 	.ps2_key(ps2_key),
+ 
+@@ -306,6 +421,9 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ 	.img_mounted(img_mounted),
+ 	.img_readonly(img_readonly),
+ 	.img_size(img_size),
++`ifdef MISTER_DE25
++	.save_idle(~save_we),
++`endif
+ 
+ 	.uart_mode(uart_mode),
+ 
+@@ -329,14 +447,18 @@ wire [2:0] LHRom_type = status[3:1];
+ 
+ wire code_index = &ioctl_index;
+ wire code_download = ioctl_download & code_index;
++`ifndef MISTER_DE25
+ wire cart_download = ioctl_download & ((ioctl_index[5:0] == 6'h01) | (ioctl_index[7:0] == 0));
++`endif
+ wire spc_download = ioctl_download & ioctl_index[5:0] == 6'h04;
+ wire msu_audio_download = ioctl_download & ioctl_index[5:0] == 6'h02;
+ wire msu_data_download  = ioctl_download & ioctl_index[5:0] == 6'h03;
+ wire ssbin_download = ioctl_download & ((ioctl_index[5:0] == 6'h00) & (ioctl_index[7:6] == 2'd1));
+ 
+ 
++`ifndef MISTER_DE25
+ reg new_vmode;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_pal;
+ 	int to;
+@@ -358,9 +480,14 @@ reg        PAL;
+ reg  [7:0] rom_type;
+ reg [23:0] rom_mask, ram_mask;
+ reg  [3:0] ram_size;
++`ifdef MISTER_DE25
++reg       rom_region = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [3:0] rom_size;
++`ifndef MISTER_DE25
+ 	reg       rom_region = 0;
++`endif
+ 
+ 	if (cart_download) begin
+ 		if(ioctl_wr) begin
+@@ -412,11 +539,20 @@ always @(posedge clk_sys) begin
+ end
+ 
+ reg osd_btn = 0;
++`ifndef MISTER_DE25
+ reg status0_fall = 0;
++`endif
++`ifdef MISTER_DE25
++integer timeout = 0;
++reg     has_bootrom = 0;
++reg     last_rst = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
+ 	reg     has_bootrom = 0;
+ 	reg     last_rst = 0;
++`endif
+ 	reg     old_status0;
+ 
+ 	if (RESET) last_rst <= 0;
+@@ -458,6 +594,9 @@ main main
+ 
+ 	.MCLK(clk_sys), // 21.47727 / 21.28137
+ 	.ACLK(clk_sys),
++`ifdef MISTER_DE25
++	.CLK2X(CLK_VIDEO),
++`endif
+ 
+ 	.GSU_ACTIVE(GSU_ACTIVE),
+ 	.GSU_TURBO(GSU_TURBO),
+@@ -608,9 +747,13 @@ main main
+ assign AUDIO_L = audio_l;
+ assign AUDIO_R = audio_r;
+ 
++`ifndef MISTER_DE25
+ wire HVCNT_ATZERO;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg RESET_N = 0;
++`endif
+ reg RESET_REFRESH = 0;
+ always @(posedge clk_sys) begin
+ 	reg [1:0] div;
+@@ -629,8 +772,10 @@ end
+ 
+ ////////////////////////////  CODES  ///////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ reg [128:0] gg_code;
+ wire gg_available;
++`endif
+ 
+ // Code layout:
+ // {clock bit, code flags,     32'b address, 32'b compare, 32'b replace}
+@@ -700,18 +845,22 @@ always @* begin
+     endcase
+ end
+ 
++`ifndef MISTER_DE25
+ wire[23:0] ROM_ADDR;
+ wire       ROM_OE_N;
+ wire       ROM_WE_N;
+ wire       ROM_WORD;
+ wire[15:0] ROM_D;
+ wire[15:0] ROM_Q;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire[16:0] WRAM_ADDR;
+ wire       WRAM_CE_N;
+ wire       WRAM_OE_N;
+ wire       WRAM_WE_N;
+ wire [7:0] WRAM_Q, WRAM_D;
++`endif
+ 
+ wire[24:0]  SDRAM_SNI_ADDR;
+ wire[7:0]   SDRAM_SNI_DATA;
+@@ -767,6 +916,12 @@ always @(posedge clk_sys)
+ 	READ_PULSE <= SNES_SYSCLKR_CE;
+ 
+ wire [15:0] sdr_dout1, sdr_sni_dout;
++`ifdef MISTER_DE25
++// locked is asynchronous to clk_mem: two flops before the controller's init (false path to flop 0)
++reg [1:0] sdram_init_sr = 2'b11;
++always @(posedge clk_mem) sdram_init_sr <= {sdram_init_sr[0], !clock_locked};
++wire sdram_init = sdram_init_sr[1];
++`endif
+ sdram sdram
+ (
+ 	.SDRAM_CLK(SDRAM_CLK),
+@@ -781,7 +936,12 @@ sdram sdram
+ 	.SDRAM_nCAS(SDRAM_nCAS),
+ 	.SDRAM_CKE(SDRAM_CKE),
+ 
++`ifdef MISTER_DE25
++	.init(sdram_init),
++	.clk_ph(clk_ph),
++`else
+ 	.init(0), //~clock_locked),
++`endif
+ 	.clk(clk_mem),
+ 	
+ 	.addr0(sdram_download_en ? sdram_download_addr : ROM_ADDR),
+@@ -814,14 +974,18 @@ sdram sdram
+ assign WRAM_Q = sdr_dout1[7:0];
+ assign SDRAM_SNI_Q = sdr_sni_dout[7:0];
+ 
++`ifndef MISTER_DE25
+ wire        VRAM_OE_N;
++`endif
+ reg         VRAM_OE_N_DELAYED;
+ always @(posedge clk_sys)
+ 	VRAM_OE_N_DELAYED <= VRAM_OE_N;
+ 	
++`ifndef MISTER_DE25
+ wire [15:0] VRAM1_ADDR;
+ wire        VRAM1_WE_N;
+ wire  [7:0] VRAM1_D;
++`endif
+ wire  [7:0] vram1_q;
+ dpram #(15)	vram1
+ (
+@@ -835,11 +999,17 @@ dpram #(15)	vram1
+ 	.address_b(mem_fill_addr[14:0]),
+ 	.wren_b(mem_fill_we)
+ );
++`ifdef MISTER_DE25
++assign VRAM1_Q = !VRAM_OE_N && !VRAM_OE_N_DELAYED ? vram1_q : '1;
++`else
+ wire  [7:0] VRAM1_Q = !VRAM_OE_N && !VRAM_OE_N_DELAYED ? vram1_q : '1;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] VRAM2_ADDR;
+ wire        VRAM2_WE_N;
+ wire  [7:0] VRAM2_D;
++`endif
+ wire  [7:0] vram2_q;
+ dpram #(15) vram2
+ (
+@@ -853,12 +1023,18 @@ dpram #(15) vram2
+ 	.address_b(mem_fill_addr[14:0]),
+ 	.wren_b(mem_fill_we)
+ );
++`ifdef MISTER_DE25
++assign VRAM2_Q = !VRAM_OE_N && !VRAM_OE_N_DELAYED ? vram2_q : '1;
++`else
+ wire  [7:0] VRAM2_Q = !VRAM_OE_N && !VRAM_OE_N_DELAYED ? vram2_q : '1; 
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] ARAM_ADDR;
+ wire        ARAM_CE_N;
+ wire        ARAM_WE_N;
+ wire  [7:0] ARAM_Q, ARAM_D;
++`endif
+ dpram_dif #(16,8,15,16) aram
+ (
+ 	.clock(clk_sys),
+@@ -874,10 +1050,12 @@ dpram_dif #(16,8,15,16) aram
+ );
+ 
+ localparam  BSRAM_BITS = 18; // 256Kbyte
++`ifndef MISTER_DE25
+ wire [19:0] BSRAM_ADDR;
+ wire        BSRAM_CE_N;
+ wire        BSRAM_OE_N, BSRAM_WE_N;
+ wire  [7:0] BSRAM_Q, BSRAM_D;
++`endif
+ wire [19:0] BSRAM_SNI_ADDR;
+ wire        BSRAM_SNI_RD, BSRAM_SNI_WR;
+ wire [7:0]  BSRAM_SNI_D;
+@@ -899,14 +1077,22 @@ dpram_dif #(BSRAM_BITS,8,BSRAM_BITS-1,16) bsram
+ 	.q_b(sd_buff_din)
+ );
+ 
++`ifdef MISTER_DE25
++// for the host: a write to the save RAM, by either port of it (bsram's wren_a and wren_b)
++always @(posedge clk_sys)
++	save_we <= (clearing_ram ? mem_fill_we : BSRAM_SNI_READY ? BSRAM_SNI_WR : ~BSRAM_CE_N & ~BSRAM_WE_N) | (sd_buff_wr & sd_ack);
++
++`endif
+ ////////////////////////////  VIDEO  ////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [7:0] R_out,G_out,B_out;
+ wire HSYNC_out;
+ wire VSYNC_out;
+ wire HBlank_out;
+ wire VBlank_out;
+ wire DOTCLK_out;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	DOTCLK <= DOTCLK_out;
+@@ -922,12 +1108,16 @@ always @(posedge clk_sys) begin
+ end
+ 
+ reg  [7:0] R,G,B;
++`ifndef MISTER_DE25
+ wire FIELD,INTERLACE;
++`endif
+ reg  HSync, HSYNC;
+ reg  VSync, VSYNC;
+ reg  HBlank;
+ reg  VBlank;
++`ifndef MISTER_DE25
+ wire HIGH_RES,V224_MODE;
++`endif
+ reg  DOTCLK;
+ 
+ reg interlace;
+@@ -962,6 +1152,10 @@ assign VGA_SL = {~interlace,~interlace}&sl[1:0];
+ wire [2:0] scale = status[11:9];
+ wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+ wire       scandoubler = ~interlace && (scale || forced_scandoubler);
++`ifdef MISTER_DE25
++// video_mixer's ports read LG_T: declared above them, or Quartus Prime Pro leaves it undriven (Warning 16788)
++wire       LG_T = ((GUN_MODE[0]&joy0[6]) | (GUN_MODE[1]&joy1[6])); // always from joysticks
++`endif
+ 
+ video_mixer #(.LINE_LENGTH(520), .GAMMA(1)) video_mixer
+ (
+@@ -978,7 +1172,11 @@ video_mixer #(.LINE_LENGTH(520), .GAMMA(1)) video_mixer
+ 
+ assign {UART_RTS, UART_DTR} = 1;
+ 
++`ifdef MISTER_DE25
++wire piano = 1'b0; // no UART on this board
++`else
+ wire piano = status[43] & (uart_mode == 3);
++`endif
+ reg last_piano = 1'b0;
+ always @(posedge clk_sys) last_piano <= piano;
+ reg piano_tdata_i;
+@@ -1019,10 +1217,16 @@ miraclepiano miracle(
+ 	.rdata_m(data_o)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [63:0] SNI_JOY;
++`endif
+ sni sni(
+ 	.clk(clk_sys),
++`ifdef MISTER_DE25
++	.reset(1'b1),
++`else
+ 	.reset(reset || uart_mode != 6),
++`endif
+ 	.vblank(VBlank),
+ 
+ 	.sdram_addr(SDRAM_SNI_ADDR),
+@@ -1050,11 +1254,15 @@ sni sni(
+ );
+ wire [1:0] JOY1_DO = piano ? {1'b1,piano_joypad_do} : JOY1_DO_t;
+ 
++`ifndef MISTER_DE25
+ wire       JOY_STRB;
++`endif
+ 
+ wire [1:0] JOY1_DO_t;
++`ifndef MISTER_DE25
+ wire       JOY1_CLK;
+ wire       JOY1_P6;
++`endif
+ ioport port1
+ (
+ 	.CLK(clk_sys),
+@@ -1072,8 +1280,10 @@ ioport port1
+ );
+ 
+ wire [1:0] JOY2_DO;
++`ifndef MISTER_DE25
+ wire       JOY2_CLK;
+ wire       JOY2_P6;
++`endif
+ ioport port2
+ (
+ 	.CLK(clk_sys),
+@@ -1097,7 +1307,9 @@ ioport port2
+ wire       LG_P6_out;
+ wire [1:0] LG_DO;
+ wire [2:0] LG_TARGET;
++`ifndef MISTER_DE25
+ wire       LG_T = ((GUN_MODE[0]&joy0[6]) | (GUN_MODE[1]&joy1[6])); // always from joysticks
++`endif
+ 
+ lightgun lightgun
+ (
+@@ -1141,7 +1353,9 @@ lightgun lightgun
+ // 5  IN    P1D0        RX-
+ // 6  IN    P2D0        TX+
+ 
++`ifndef MISTER_DE25
+ wire raw_serial = status[8];
++`endif
+ reg snac_p2 = 0;
+ 
+ assign USER_OUT[2] = 1'b1;
+@@ -1149,9 +1363,13 @@ assign USER_OUT[5] = 1'b1;
+ assign USER_OUT[6] = 1'b1;
+ 
+ // JOYX_DO[0] is P4, JOYX_DO[1] is P5
++`ifndef MISTER_DE25
+ wire [1:0] JOY1_DI;
++`endif
+ wire [1:0] JOY2_DI;
++`ifndef MISTER_DE25
+ wire JOY2_P6_DI;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	if (raw_serial) begin
+@@ -1162,6 +1380,16 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// no SNAC (raw_serial 0): the block's else branch; Quartus Prime Pro refuses procedural writes to wires
++assign USER_OUT[0] = 1'b1;
++assign USER_OUT[1] = 1'b1;
++assign USER_OUT[3] = 1'b1;
++assign USER_OUT[4] = 1'b1;
++assign JOY1_DI = JOY1_DO;
++assign JOY2_DI = JOY2_DO;
++assign JOY2_P6_DI = (LG_P6_out | !GUN_MODE);
++`else
+ always_comb begin
+ 	if (raw_serial) begin
+ 		USER_OUT[0] = JOY_STRB;
+@@ -1188,6 +1416,7 @@ always_comb begin
+ 		JOY2_P6_DI = (LG_P6_out | !GUN_MODE);
+ 	end
+ end
++`endif
+ 
+ /////////////////////////  STATE SAVE/LOAD  /////////////////////////////
+ 
+@@ -1222,8 +1451,14 @@ wire bk_save    = status[13] | (bk_pending & OSD_STATUS && status[23]);
+ reg  bk_loading = 0;
+ reg  bk_state   = 0;
+ wire [31:0] sd_lba_end = rom_type[7:4] == 4'h2 && rom_type[3] ? {ram_mask[23:9],1'b1} : ram_mask[23:9];//For Sufami with B cart, it's double size
++`ifdef MISTER_DE25
++reg old_load = 0, old_save = 0, old_clearing = 0;
++reg old_ack;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg old_load = 0, old_save = 0, old_ack, old_clearing = 0;
++`endif
+ 
+ 	old_load <= bk_load & bk_ena;
+ 	old_save <= bk_save & bk_ena;
+@@ -1289,10 +1524,14 @@ end
+ 
+ ///////////////////////////  MSU1  ///////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire msu_enable;
++`endif
+ 
+ // EXT bus is used to communicate with the HPS for MSU functionality
++`ifndef MISTER_DE25
+ wire [35:0] EXT_BUS;
++`endif
+ hps_ext hps_ext
+ (
+ 	.reset(reset),
+@@ -1316,18 +1555,23 @@ hps_ext hps_ext
+ 	.msu_data_base(msu_data_base)
+ );
+ 
++`ifndef MISTER_DE25
+ wire        msu_track_mounting;
+ wire        msu_track_missing;
+ wire [15:0] msu_track_num;
+ wire        msu_track_request;
+ wire [31:0] msu_audio_size;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] msu_volume;
+ wire        msu_audio_repeat;
+ wire        msu_audio_playing;
+ wire        msu_audio_stop;
+ wire        msu_audio_resume;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        msu_audio_ack;
+ wire        msu_audio_req;
+ wire        msu_audio_seek;
+@@ -1335,6 +1579,7 @@ wire [21:0] msu_audio_sector;
+ wire [21:0] msu_resume_sector;
+ wire [31:0] msu_audio_loop_index;
+ wire [31:0] msu_resume_loop_index;
++`endif
+ 
+ wire [15:0] msu_l;
+ wire [15:0] msu_r;
+@@ -1383,12 +1628,14 @@ always @(posedge clk_sys) begin
+ 	audio_r <= (^mix_r[16:15]) ? {mix_r[16], {15{mix_r[15]}}} : mix_r[15:0];
+ end
+ 
++`ifndef MISTER_DE25
+ wire [31:0] msu_data_addr;
+ wire  [7:0] msu_data;
+ wire        msu_data_ack;
+ wire        msu_data_seek;
+ wire        msu_data_req;
+ wire [31:0] msu_data_base;
++`endif
+ 
+ wire [31:3] msu_ram_addr;
+ wire        msu_ram_req;
+@@ -1448,9 +1695,11 @@ ddram ddram
+ 
+ 
+ // saving with keyboard/OSD/gamepad
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
+ wire [7:0] ss_info;
+ wire ss_save, ss_load, ss_info_req;
++`endif
+ wire ss_status;
+ wire ss_allow = ss_avail & cart_ready & ssbin_ready;
+ wire ss_joy_start = joy0[11] | status[53];
