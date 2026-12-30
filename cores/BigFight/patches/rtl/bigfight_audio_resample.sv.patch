@@ -1,0 +1,16 @@
+diff --git a/rtl/bigfight_audio_resample.sv b/rtl/bigfight_audio_resample.sv
+index ad9fe4ad060d744d8e84a6ba45b2b0c9cf0536cf..4392784fec9e611754a6786bda615ee74477bffa 100644
+--- a/rtl/bigfight_audio_resample.sv
++++ b/rtl/bigfight_audio_resample.sv
+@@ -24,7 +24,11 @@ module bigfight_audio_resample #(
+     wire [6:0] read_address = snapshot_head + {1'b0,tap};
+     // Synchronous M10K output occupies the former xl/xr pipeline stage.
+     // Mask/forward decisions travel beside it into xl_delay/xr_delay.
++`ifdef MISTER_DE25
++    (* ramstyle="M20K, no_rw_check" *) reg [2*WIDTH-1:0] history[0:127];
++`else
+     (* ramstyle="M10K, no_rw_check" *) reg [2*WIDTH-1:0] history[0:127];
++`endif
+     reg [2*WIDTH-1:0] history_data;
+     reg history_zero_q,history_forward_q;
+     reg [12:0] remainder;

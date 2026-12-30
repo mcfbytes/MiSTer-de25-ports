@@ -1,0 +1,122 @@
+diff --git a/rtl/emu.sv b/rtl/emu.sv
+index a53cdbfb684a9f3252c40feb0d24deefa3bf0812..62a676a4339e6bcb0c60cc17260b0298c1dc10bf 100644
+--- a/rtl/emu.sv
++++ b/rtl/emu.sv
+@@ -41,7 +41,11 @@ assign BUTTONS   = 0;
+ //////////////////////////////   CONF_STR   //////////////////////////////////
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Arcade-Tumble;", `SYS_LW_CAPS ";",
++`else
+ 	"Arcade-Tumble;;",
++`endif
+ 	"-;",
+ 	"P1,Video Settings;",
+ 	"P1O[14:13],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -67,6 +71,14 @@ localparam CONF_STR = {
+ wire clk48, clk48sh, clk24, clk96, clk96sh;
+ wire pll_locked;
+ 
++`ifdef MISTER_DE25
++pll pll(.refclk(CLK_50M), .rst(1'b0), .outclk_0(clk48), .outclk_1(clk48sh), .locked(pll_locked));
++// clk24 and clk96 go to reset registers that nothing reads (de25/NOTES.md, "Clocks")
++assign clk24 = clk48, clk96 = clk48, clk96sh = 1'b0;
++// lock and RESET through two flops: the resets below are synchronous here
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk48) pll_lock_s <= {pll_lock_s[0], pll_locked & ~RESET};
++`else
+ tumble_pll pll
+ (
+ 	.refclk   ( CLK_50M    ),
+@@ -79,15 +91,24 @@ tumble_pll pll
+ 	.outclk_4 ( clk96      ),
+ 	.outclk_5 ( clk96sh    )
+ );
++`endif
+ 
+ wire clk_sys = clk48;       // clk_sys == clk_rom == SDRAM clock domain
+ 
+ // SDRAM_CLK: jtframe's exact config for cninja (180SHIFT=0) — the PLL's
+ // phase-shifted 48 MHz output drives the SDRAM clock pin directly. Constrained
+ // as a generated clock in jtframe_sdram.sdc.
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clk(.clk(clk48sh), .SDRAM_CLK(SDRAM_CLK));
++`else
+ assign SDRAM_CLK = clk48sh;
++`endif
+ 
+ //////////////////////////////   HPS IO   ////////////////////////////////////
++`ifdef MISTER_DE25
++reg  [7:0] core_profile = 8'd0;   // above their first use
++wire       video_rotated;
++`endif
+ wire [127:0] status;
+ wire pm102_profile = core_profile == tumble_profiles::CFG_TUMBLEB ||
+                      core_profile == tumble_profiles::CFG_TUMBLEB2;
+@@ -174,7 +195,11 @@ wire dwnld_busy;                       // from game_sdram (ROM download in progr
+ // sequence and service the ROM download, so it must NOT be gated on sdram_init
+ // (its own output -> deadlock) or dwnld_busy.
+ wire rst_sd;
++`ifdef MISTER_DE25
++sync_rst u_rst_sd(.clk(clk48), .arst(~pll_lock_s[1]), .rst(rst_sd));
++`else
+ sync_rst u_rst_sd(.clk(clk48), .arst(RESET | ~pll_locked), .rst(rst_sd));
++`endif
+ 
+ // Game reset: also held through SDRAM init, the ROM download and soft reset.
+ // Restart after a CPU-clock selection change so wait recovery and CPU state
+@@ -182,7 +207,11 @@ sync_rst u_rst_sd(.clk(clk48), .arst(RESET | ~pll_locked), .rst(rst_sd));
+ reg pm102_cpu_12_d = 1'b0;
+ always @(posedge clk48) pm102_cpu_12_d <= pm102_cpu_12;
+ wire cpu_clock_changed = pm102_cpu_12 != pm102_cpu_12_d;
++`ifdef MISTER_DE25
++wire core_reset = ~pll_lock_s[1] | status[0] | buttons[1] | sdram_init | dwnld_busy | cpu_clock_changed;
++`else
+ wire core_reset = RESET | status[0] | buttons[1] | ~pll_locked | sdram_init | dwnld_busy | cpu_clock_changed;
++`endif
+ wire rst48, rst24, rst96;
+ sync_rst u_rst48(.clk(clk48), .arst(core_reset), .rst(rst48));
+ sync_rst u_rst24(.clk(clk24), .arst(core_reset), .rst(rst24));
+@@ -245,7 +274,9 @@ wire        ioctl_rom = ioctl_download & (ioctl_index[15:0]==16'd0);
+ 
+ // The first bytes of the MRA index-0 stream form JTFRAME's game header.
+ // Byte 5 is the Tumble profile ID used by the generated SDRAM wrapper.
++`ifndef MISTER_DE25
+ reg [7:0] core_profile = 8'd0;
++`endif
+ always @(posedge clk48)
+ 	if (ioctl_rom && ioctl_wr && ioctl_addr[25:0]==26'd5)
+ 		core_profile <= ioctl_dout;
+@@ -428,6 +459,9 @@ jtframe_board_sdram #(.SDRAMW(22), .MISTER(1)) u_sdram
+ (
+ 	.rst        ( rst_sd     ),
+ 	.clk        ( clk48      ),
++`ifdef MISTER_DE25
++	.clk_dq     ( clk48sh    ),
++`endif
+ 	.init       ( sdram_init ),
+ 	.prog_en    ( dwnld_busy ),
+ 
+@@ -547,7 +581,9 @@ assign rot_ccw  = (rot_mode == 2'd2);
+ assign rot_180  = (rot_mode == 2'd3) & ~direct_video;
+ assign no_rotate = ~((rot_cw | rot_ccw) & ~direct_video);
+ wire rotate_ccw = rot_ccw;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ 
+ assign FB_FORCE_BLANK = 1'b0;
+ 
+@@ -600,7 +636,11 @@ endmodule
+ //----------------------------------------------------------------------------
+ module sync_rst(input clk, input arst, output reg rst);
+ 	reg r;
++`ifdef MISTER_DE25
++	always @(posedge clk)
++`else
+ 	always @(posedge clk or posedge arst)
++`endif
+ 		if (arst) {rst, r} <= 2'b11;
+ 		else      {rst, r} <= {r, 1'b0};
+ endmodule

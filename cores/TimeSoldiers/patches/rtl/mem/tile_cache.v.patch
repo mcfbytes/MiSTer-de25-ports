@@ -1,0 +1,64 @@
+diff --git a/rtl/mem/tile_cache.v b/rtl/mem/tile_cache.v
+index 1e04775a7920ef57267c7dabebcf3b99bb267d65..a163a76031e10998c574d734984b13a12b6f6fc6 100644
+--- a/rtl/mem/tile_cache.v
++++ b/rtl/mem/tile_cache.v
+@@ -109,16 +109,24 @@ always @(posedge clk) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(512), .DW(11)) tag_ram (.clk(clk), .we(state == FILL && !reset), .wa(idx_r), .wd(rom_addr[19:9]), .re(1'b1), .ra(idx), .q(tag_dout));
++`else
+ dual_port_ram #(.LEN(512), .DATA_WIDTH(11)) tag_ram (
+     .clock_a(clk), .address_a(idx_r), .wren_a(state == FILL && !reset),
+     .data_a(rom_addr[19:9]), .q_a(),
+     .clock_b(clk), .address_b(idx), .wren_b(1'b0), .q_b(tag_dout)
+ );
++`endif
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(512), .DW(32)) cache_ram (.clk(clk), .we(state == FILL && !reset), .wa(idx_r), .wd(cache_din), .re(1'b1), .ra(idx), .q(cache_dout));
++`else
+ dual_port_ram #(.LEN(512), .DATA_WIDTH(32)) cache_ram (
+     .clock_a(clk), .address_a(idx_r), .wren_a(state == FILL && !reset),
+     .data_a(cache_din), .q_a(),
+     .clock_b(clk), .address_b(idx), .wren_b(1'b0), .q_b(cache_dout)
+ );
++`endif
+ endmodule
+ 
+ 
+@@ -139,6 +147,11 @@ module sound_cache
+     output reg rom_req,
+     output reg [18:0] rom_addr
+ );
++`ifdef MISTER_DE25
++// declared here: Quartus Prime Pro makes a net of its own of a name used above its declaration
++reg [7:0] cache_din;
++wire [7:0] cache_dout;
++`endif
+ 
+ 
+ reg [18:9]   tag   [511:0];
+@@ -204,9 +217,14 @@ always @ (posedge clk) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg  [7:0] cache_din;
+ wire [7:0] cache_dout;
++`endif
+ 
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(512), .DW(8)) cache_ram (.clk(clk), .we(state == 3), .wa(idx_r), .wd(cache_din), .re(1'b1), .ra(idx), .q(cache_dout));
++`else
+ dual_port_ram #(.LEN(512), .DATA_WIDTH(8)) cache_ram (
+     .clock_a ( clk ),
+     .address_a ( idx_r ),
+@@ -219,6 +237,7 @@ dual_port_ram #(.LEN(512), .DATA_WIDTH(8)) cache_ram (
+     .wren_b ( 0 ),
+     .q_b ( cache_dout )
+     );
++`endif
+ 
+ 
+ endmodule

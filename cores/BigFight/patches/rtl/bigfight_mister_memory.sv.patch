@@ -1,0 +1,27 @@
+diff --git a/rtl/bigfight_mister_memory.sv b/rtl/bigfight_mister_memory.sv
+index f1d314d5021353fb02d31fe05776546f9b4ec910..6e9145551acbcd29b4fb871b9ae4d133c9016ff6 100644
+--- a/rtl/bigfight_mister_memory.sv
++++ b/rtl/bigfight_mister_memory.sv
+@@ -23,6 +23,10 @@ module bigfight_mister_memory #(
+ ) (
+     input  logic        clk_sys,
+     input  logic        clk_mem,
++`ifdef MISTER_DE25
++    input  logic        clk_ram,           // clk_mem at the SDRAM clock pin's phase
++    input  logic        clk_cap,           // clk_mem half a period later: samples SDRAM_DQ
++`endif
+     input  logic        mem_init,          // PLL not locked; controller power-up only
+     input  logic        sys_reset,         // PLL lock synchronized to clk_sys
+     input  logic        user_reset,        // OSD/button reset request (level)
+@@ -83,7 +87,11 @@ module bigfight_mister_memory #(
+     wire         chip_busy = chip_req != chip_ack;
+ 
+     sdram sdram_i (
++`ifdef MISTER_DE25
++        .init(mem_init), .clk(clk_mem), .clk_ram(clk_ram), .clk_cap(clk_cap), .doRefresh(1'b0),
++`else
+         .init(mem_init), .clk(clk_mem), .doRefresh(1'b0),
++`endif
+         .SDRAM_DQ, .SDRAM_A, .SDRAM_DQML, .SDRAM_DQMH, .SDRAM_BA, .SDRAM_nCS,
+         .SDRAM_nWE, .SDRAM_nRAS, .SDRAM_nCAS, .SDRAM_CKE, .SDRAM_CLK,
+         .ch1_addr(27'd0), .ch1_dout(), .ch1_req(1'b0), .ch1_ack(),

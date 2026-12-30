@@ -1,0 +1,27 @@
+diff --git a/rtl/framework/daikaiju_video_mixer.sv b/rtl/framework/daikaiju_video_mixer.sv
+index a938dc515e137738de97cc5906f2f7f27463b39e..cfa2f4a681bed974d91a17202a77f37578737e67 100644
+--- a/rtl/framework/daikaiju_video_mixer.sv
++++ b/rtl/framework/daikaiju_video_mixer.sv
+@@ -20,7 +20,12 @@ module daikaiju_video_mixer
+ #(
+ 	parameter LINE_LENGTH  = 768,
+ 	parameter HALF_DEPTH   = 0,
++`ifdef MISTER_DE25
++	parameter GAMMA        = 0,
++	localparam DWIDTH      = HALF_DEPTH ? 3 : 7
++`else
+ 	parameter GAMMA        = 0
++`endif
+ )
+ (
+ 	input            CLK_VIDEO, // should be multiple by (ce_pix*4)
+@@ -59,7 +64,9 @@ module daikaiju_video_mixer
+ 	output reg       VGA_DE
+ );
+ 
++`ifndef MISTER_DE25
+ localparam DWIDTH = HALF_DEPTH ? 3 : 7;
++`endif
+ localparam DWIDTH_SD = GAMMA ? 7 : DWIDTH;
+ localparam HALF_DEPTH_SD = GAMMA ? 0 : HALF_DEPTH;
+ 

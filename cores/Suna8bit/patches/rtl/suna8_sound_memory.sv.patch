@@ -1,0 +1,40 @@
+diff --git a/rtl/suna8_sound_memory.sv b/rtl/suna8_sound_memory.sv
+index da0d2a0f73103ede7d09065ad2548c411ba8910b..95e24bbac1b1114f8acabc8db2a06bbb0fb1d78a 100644
+--- a/rtl/suna8_sound_memory.sv
++++ b/rtl/suna8_sound_memory.sv
+@@ -85,7 +85,11 @@ module suna8_sound_memory
+     // extra raw-clk cycle of latency resolves well before its next sample
+     // point -- see suna8_sprite_ram.sv for the same fix and fuller
+     // rationale.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [7:0] work_ram [0:2047];
++`else
+     logic [7:0] work_ram [0:2047];
++`endif
+     logic [7:0] work_ram_q;
+     logic [7:0] soundlatch_reg;
+     logic [7:0] soundlatch2_reg;
+@@ -121,6 +125,12 @@ module suna8_sound_memory
+ 
+     always_ff @(posedge clk)
+         work_ram_q <= work_ram[ram_addr];
++`ifdef MISTER_DE25
++    // the write port on its own, for RAM inference
++    always_ff @(posedge clk)
++        if (!reset && cpu_write && ram_selected)
++            work_ram[ram_addr] <= cpu_dout;
++`endif
+ 
+     always_comb begin
+         rom_selected = 1'b0;
+@@ -157,8 +167,10 @@ module suna8_sound_memory
+             soundlatch_reg <= 8'd0;
+             soundlatch2_reg <= 8'd0;
+         end else begin
++`ifndef MISTER_DE25
+             if (cpu_write && ram_selected)
+                 work_ram[ram_addr] <= cpu_dout;
++`endif
+             if (cpu_write && cpu_addr == latch2_addr)
+                 soundlatch2_reg <= cpu_dout;
+             if (soundlatch2_clear)

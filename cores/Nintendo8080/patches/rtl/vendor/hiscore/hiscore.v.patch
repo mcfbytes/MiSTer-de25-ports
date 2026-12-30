@@ -1,0 +1,24 @@
+diff --git a/rtl/vendor/hiscore/hiscore.v b/rtl/vendor/hiscore/hiscore.v
+index a65365df1ad9747937cf58d13cbcf11a4dc89269..0b0efdfd7fac1805e49d2bc67203e4a518d331f8 100644
+--- a/rtl/vendor/hiscore/hiscore.v
++++ b/rtl/vendor/hiscore/hiscore.v
+@@ -192,7 +192,9 @@ assign downloading_dump = ioctl_download && (ioctl_index==HS_DUMPINDEX);
+ assign uploading_dump = ioctl_upload && (ioctl_index==HS_DUMPINDEX);
+ assign ram_intent_read = reading_scores | checking_scores;
+ assign ram_intent_write = writing_scores;
++`ifndef MISTER_DE25
+ assign ram_address = ram_addr[HS_ADDRESSWIDTH-1:0];
++`endif
+ 
+ reg	[(SM_STATEWIDTH-1):0]		state = SM_INIT_RESTORE;			// Current state machine index
+ reg	[(SM_STATEWIDTH-1):0]		next_state = SM_INIT_RESTORE;		// Next state machine index to move to after wait timer expires
+@@ -213,6 +215,9 @@ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`ifdef MISTER_DE25
++assign ram_address = ram_addr[HS_ADDRESSWIDTH-1:0];
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;

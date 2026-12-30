@@ -1,0 +1,19 @@
+diff --git a/rtl/snd/hc55516.sv b/rtl/snd/hc55516.sv
+index 3c54e1568e0c9ac402a7d66c8c75a68548e616c4..c191325f8f8c8b24cf8356c31aecfa0c10bc6d0e 100644
+--- a/rtl/snd/hc55516.sv
++++ b/rtl/snd/hc55516.sv
+@@ -76,8 +76,14 @@ module hc55516 (
+       sum = sext10(($signed({{22{1'b0}}, ~intfilter}) >>> 4) + 32'sd1);
+     end else begin
+       // inactive transition: step from the syllabic level, min magnitude 2
++`ifdef MISTER_DE25
++      automatic logic [11:0] lvl, mag;
++      lvl = sylfilter >> 6;
++      mag = (lvl < 12'd2) ? 12'd2 : lvl;
++`else
+       automatic logic [11:0] lvl = (sylfilter >> 6);
+       automatic logic [11:0] mag = (lvl < 12'd2) ? 12'd2 : lvl;
++`endif
+       if (shiftreg[0]) sum = sext10((~$signed({20'd0, mag})) + 32'sd1);
+       else             sum = sext10($signed({20'd0, mag}));
+     end

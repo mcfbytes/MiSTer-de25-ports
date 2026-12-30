@@ -1,0 +1,16 @@
+diff --git a/rtl/suna8_rom_shadow.sv b/rtl/suna8_rom_shadow.sv
+index 8729328f17b41a05d3261a243c20df2f48ee68b8..e692f95ecc145afc499dbeba9dcd58ebc36503d0 100644
+--- a/rtl/suna8_rom_shadow.sv
++++ b/rtl/suna8_rom_shadow.sv
+@@ -28,7 +28,11 @@ module suna8_rom_shadow
+     output logic [AW-1:0] rd_addr_q
+ );
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [7:0] mem [0:DEPTH-1];
++`else
+     logic [7:0] mem [0:DEPTH-1];
++`endif
+     // An address below BASE wraps to far above DEPTH, so one unsigned
+     // compare checks both edges of the window.
+     wire [24:0] wr_offset = wr_addr - BASE;

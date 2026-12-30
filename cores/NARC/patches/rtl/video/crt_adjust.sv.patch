@@ -1,0 +1,16 @@
+diff --git a/rtl/video/crt_adjust.sv b/rtl/video/crt_adjust.sv
+index 33bb61c2d086e5fcf2b674c50c0d84eb3fe61e5a..48b32a3ef5a63a0c12cce1002e2dfa4c44422c90 100644
+--- a/rtl/video/crt_adjust.sv
++++ b/rtl/video/crt_adjust.sv
+@@ -212,7 +212,11 @@ module crt_adjust #(
+     //  read/write collisions: write current line into `bank`, read the
+     //  previous line (`~bank`) which is already complete.
+     // ------------------------------------------------------------------
++`ifdef MISTER_DE25
++    (* ramstyle = "no_rw_check, M20K" *) reg [23:0] mem [0:(1<<AW)-1];
++`else
+     (* ramstyle = "no_rw_check, M10K" *) reg [23:0] mem [0:(1<<AW)-1];
++`endif
+     integer ii;
+     initial for (ii = 0; ii < (1<<AW); ii = ii + 1) mem[ii] = 24'd0;
+ 

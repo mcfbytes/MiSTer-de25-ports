@@ -1,0 +1,26 @@
+diff --git a/rtl/bigfight_rom_cache64.sv b/rtl/bigfight_rom_cache64.sv
+index 881bafc94739f434dfa3248d06760544add2b5b1..1362d24a1c858fcc026b0571bf03a37b24b959c4 100644
+--- a/rtl/bigfight_rom_cache64.sv
++++ b/rtl/bigfight_rom_cache64.sv
+@@ -46,7 +46,11 @@ module bigfight_rom_cache64 #(
+ 
+     // Data is not reset. The accepted hit reads this array synchronously;
+     // misses write it only when the matching backend reply is accepted.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [63:0] data_ram [0:ENTRY_COUNT-1];
++`else
+     (* ramstyle = "M10K" *) logic [63:0] data_ram [0:ENTRY_COUNT-1];
++`endif
+ 
+     // A bounded reset sweep clears stale MLAB validity before admission.
+     // The first fill initializes all four per-way valid flags atomically;
+@@ -161,6 +165,9 @@ module bigfight_rom_cache64 #(
+         // Data is meaningful only when metadata_commit is true. Keeping
+         // valid/mode/reset controls on write enable avoids routing them
+         // through every tag/rank data mux.
++`ifdef MISTER_DE25
++        old_rank = 2'd0;   // a value in the arms that do not use it, so no latch
++`endif
+         accept_hit = state_q == ST_IDLE && request_hit;
+         accept_fill = state_q == ST_WAIT_ROM;
+         tag_we = '0;

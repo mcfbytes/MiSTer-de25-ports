@@ -1,0 +1,34 @@
+diff --git a/rtl/8088/biu_min.v b/rtl/8088/biu_min.v
+index ce7346b1e55efcde77acf8525f0af121439c652e..4f5f00a0d7a0d7fd0b73c9f669b1a4d89d1646a1 100644
+--- a/rtl/8088/biu_min.v
++++ b/rtl/8088/biu_min.v
+@@ -59,6 +59,9 @@ module biu_min
+     output reg          ALE,
+     output reg          RD_n,
+     output reg          WR_n,
++`ifdef MISTER_DE25
++    output              WR_END,                 // WR_n rises at this edge of the clock
++`endif
+     output reg          IOM,
+     output reg          DTR,
+     output reg          DEN,
+@@ -125,6 +128,9 @@ reg   word_cycle;
+ wire  eu_biu_req;
+ wire  eu_prefix_seg;
+ wire  pfq_empty;
++`ifdef MISTER_DE25
++wire  pfq_full;
++`endif
+ reg  [7:0]  ad_in_int;
+ reg  [19:0] addr_out_temp;
+ reg  [7:0]  biu_state;
+@@ -191,6 +197,9 @@ assign BIU_REGISTER_RM          = biu_register_rm_d2;
+ assign BIU_REGISTER_REG         = biu_register_reg_d2;
+ assign BIU_RETURN_DATA          = biu_return_data_int_d2;
+ assign BIU_NMI_CAUGHT           = nmi_caught;
++`ifdef MISTER_DE25
++assign WR_END                   = ~WR_n & (RESET_INT | biu_state == 8'h45);
++`endif
+ 
+ 
+ 

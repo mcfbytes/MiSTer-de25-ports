@@ -1,0 +1,72 @@
+diff --git a/rtl/steel_sdram_chip.sv b/rtl/steel_sdram_chip.sv
+index 2abecea954af1cd641331d887ac88bef03bec716..9beaea77e130e4a08985290e6cf2fa2a3041142c 100644
+--- a/rtl/steel_sdram_chip.sv
++++ b/rtl/steel_sdram_chip.sv
+@@ -47,12 +47,23 @@ module steel_sdram_chip #(parameter integer CLK_HZ=45600000, REFRESH_MS=56)(
+   localparam [3:0] COMMAND_WRITE      = 4'h4;
+   localparam [3:0] COMMAND_READ       = 4'h5;
+   localparam [3:0] COMMAND_NOP        = 4'h7;
++`ifdef MISTER_DE25
++  // chip 1's select is ~CS: with 4'h8 it would take a LOAD MODE REGISTER, with 4'hF a NOP
++  localparam [3:0] COMMAND_DESELECT   = 4'hF;
++`else
+   localparam [3:0] COMMAND_DESELECT   = 4'h8;
++`endif
+ 
+   localparam [14:0] INIT_PRECHARGE_AT = 15'h4AFF;
+   localparam [14:0] INIT_REFRESH0_AT  = 15'h4B01;
+   localparam [14:0] INIT_REFRESH1_AT  = 15'h4B07;
++`ifdef MISTER_DE25
++  // eight refreshes, six clocks apart, as this board's chip wants before its mode register
++  localparam [14:0] INIT_REFRESH7_AT  = 15'h4B2B;
++  localparam [14:0] INIT_MODE_AT      = 15'h4B31;
++`else
+   localparam [14:0] INIT_MODE_AT      = 15'h4B0D;
++`endif
+   localparam [12:0] ADDR_PRECHARGE    = 13'h400;
+   localparam [12:0] ADDR_MODE         = 13'h222;
+ 
+@@ -94,7 +105,13 @@ module steel_sdram_chip #(parameter integer CLK_HZ=45600000, REFRESH_MS=56)(
+ 
+   wire        initDeselect = waitCounter == 15'h0000;
+   wire        initPrecharge = waitCounter == INIT_PRECHARGE_AT;
++`ifdef MISTER_DE25
++  reg  [2:0]  initPhase = 3'd0;
++  always @(posedge clock) initPhase <= (waitCounter == INIT_PRECHARGE_AT || initPhase == 3'd5) ? 3'd0 : initPhase + 3'd1;
++  wire        initRefresh = waitCounter >= INIT_REFRESH0_AT && waitCounter <= INIT_REFRESH7_AT && initPhase == 3'd1;
++`else
+   wire        initRefresh = waitCounter == INIT_REFRESH0_AT || waitCounter == INIT_REFRESH1_AT;
++`endif
+   wire        initMode = waitCounter == INIT_MODE_AT;
+   wire        modeDone = waitCounter == MODE_DONE_AT;
+   wire        readDone = waitCounter == READ_DONE_AT;
+@@ -283,8 +300,14 @@ module steel_sdram_chip #(parameter integer CLK_HZ=45600000, REFRESH_MS=56)(
+   // output-enable and DQM drivers in the I/O cells (FAST_OUTPUT_ENABLE_REGISTER).
+   // Strobes are latched only on entry to STATE_ACTIVE, so they are stable when
+   // WRITE issues; pin values are cycle-identical to the former combinational decode.
++`ifdef MISTER_DE25
++  // No register in these I/O cells may have a clock enable: a cell has one for all (14996).
++  (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg oeNReg;
++  (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg [1:0] dqmReg;
++`else
+   reg         oeNReg;
+   reg  [1:0]  dqmReg;
++`endif
+   always @(posedge clock) begin
+     if (reset) begin oeNReg <= 1'b1; dqmReg <= 2'b00; end
+     else begin
+@@ -295,6 +318,14 @@ module steel_sdram_chip #(parameter integer CLK_HZ=45600000, REFRESH_MS=56)(
+   assign io_sdram_oe_n = oeNReg;
+   assign io_sdram_bank = bankReg;
+   assign io_sdram_addr = addrReg;
++`ifdef MISTER_DE25
++  // The pin's own copy of requestReg_data, equal on every clock: an I/O cell has one clock enable, and
++  // oeNReg there needs none (14996).
++  (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF", preserve, dont_merge *) reg [15:0] dqOutReg;
++  always @(posedge clock) dqOutReg <= reset ? 16'd0 : latchRequest ? io_mem_din : requestReg_data;
++  assign io_sdram_din = dqOutReg;
++`else
+   assign io_sdram_din = requestReg_data;
++`endif
+   assign io_sdram_dqm = dqmReg;
+ endmodule

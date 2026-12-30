@@ -1,0 +1,17 @@
+diff --git a/rtl/heavyunit_reference_framebuffer.sv b/rtl/heavyunit_reference_framebuffer.sv
+index 63a9082c8223be8262266b2418d2235b599da5a0..97ddc0488f7e9e9db19ebe5b40d683908c5000e4 100644
+--- a/rtl/heavyunit_reference_framebuffer.sv
++++ b/rtl/heavyunit_reference_framebuffer.sv
+@@ -106,7 +106,12 @@ module heavyunit_reference_framebuffer (
+  wire [11:0] donor_fb_width,donor_fb_height;
+  assign fb_width =mode[1] ? 12'd256 : 12'd224;
+  assign fb_height=mode[1] ? 12'd224 : 12'd256;
++`ifdef MISTER_DE25
++ // this board's screen_rotate holds a write while BUSY is high; the DE10's gives a pulse of one clock whatever BUSY is
++ assign write_valid=active && warm_frames>=2 && donor_write && !ddram_busy;
++`else
+  assign write_valid=active && warm_frames>=2 && donor_write;
++`endif
+  screen_rotate rotate (
+   .CLK_VIDEO(clk),.CE_PIXEL(reference_ce),
+   .VGA_R(pixel_rgb[23:16]),.VGA_G(pixel_rgb[15:8]),.VGA_B(pixel_rgb[7:0]),

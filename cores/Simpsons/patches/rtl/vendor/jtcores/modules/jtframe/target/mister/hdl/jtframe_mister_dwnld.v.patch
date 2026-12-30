@@ -1,0 +1,16 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v
+index c2ad94c29f52d25bf18c577a6997a8f1e3075dca..33058d02b26a18853c2019603a3741859bf34e0d 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v
++++ b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v
+@@ -207,7 +207,11 @@ always @(posedge clk, posedge rst) begin
+             if( wr_latch )
+                 ioctl_rom <= 0;   // regular download
+             else begin
++`ifdef MISTER_DE25
++                ddr_len  <= hps_addr-27'd1; // this framework's hps_io adds one at the end
++`else
+                 ddr_len  <= hps_addr; // the ROM length is notified here
++`endif
+                 ddr_dwn  <= 1;
+             end
+         end

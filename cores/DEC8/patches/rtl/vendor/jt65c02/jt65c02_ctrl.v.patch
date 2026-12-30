@@ -1,0 +1,86 @@
+diff --git a/rtl/vendor/jt65c02/jt65c02_ctrl.v b/rtl/vendor/jt65c02/jt65c02_ctrl.v
+index 83682b4c80d5e0a6b3d1e0fd3a9c05e1a4017d34..dcce9ec9db90dda3cc6bb94c7d45a38b36b598ad 100644
+--- a/rtl/vendor/jt65c02/jt65c02_ctrl.v
++++ b/rtl/vendor/jt65c02/jt65c02_ctrl.v
+@@ -71,8 +71,31 @@ always @(posedge clk) begin
+     if(enable | rst) nmi_l <= nmi;
+ end
+ 
++`ifdef MISTER_DE25
++// the next uaddr, in the order of the assignments below: the last one counts
++reg [11:0] uaddr_next;
++always @* begin
++    uaddr_next = { uaddr[11:4], nx_ualo };
++    if( next_instruction ) begin
++        uaddr_next = { md, 4'd0 };
++        if( (~i & irq) | nmi_pnd ) uaddr_next = ISRV_SEQA;
++    end
++    if( jsr_en ) uaddr_next = jsr_ua;
++    if( d && bcd_sel==DAA_BCD ) uaddr_next = DAA_SEQA;
++    if( d && bcd_sel==DAS_BCD ) uaddr_next = DAS_SEQA;
++    if( nobr && !brok ) uaddr_next = NOBRANCH_SEQA;
++    if( rst ) uaddr_next = IVRD_SEQA;
++end
++always @(posedge clk) if( rst | enable ) begin
++    uaddr      <= uaddr_next;
++    ucode_data <= ucode_rom[uaddr_next];
++end
++
++`endif
+ task jump_subroutine(input [11:0]jmp); begin
++`ifndef MISTER_DE25
+     uaddr        <= jmp;
++`endif
+     jsr_ret      <= uaddr;
+     jsr_ret[3:0] <= nx_ualo;
+ end
+@@ -89,7 +112,9 @@ end
+ 
+ always @(posedge clk) begin
+     if( rst ) begin
++`ifndef MISTER_DE25
+         uaddr      <= IVRD_SEQA;
++`endif
+         jsr_ret    <= 0;
+         iv         <= RESET_VECTOR;
+         ir         <= 0;
+@@ -97,21 +122,29 @@ always @(posedge clk) begin
+         nmi_served <= 0;
+     end else if(enable) begin
+         nmi_served <= 0;
++`ifndef MISTER_DE25
+         uaddr[3:0] <= nx_ualo;
++`endif
+         if( swi ) iv <= BRK_VECTOR;
+         if( next_instruction ) begin
+             ir         <= md;
++`ifndef MISTER_DE25
+             uaddr      <= { md, 4'd0 };
++`endif
+             stack_busy <= 0;
+             if( ~i & irq ) begin
+                 iv     <= BRK_VECTOR; // same one for IRQ and BRK
++`ifndef MISTER_DE25
+                 uaddr  <= ISRV_SEQA; // irq service
++`endif
+                 stack_busy <= 1;
+             end
+             if( nmi_pnd ) begin
+                 nmi_served <= 1;
+                 iv         <= NMI_VECTOR; // same one for IRQ and BRK
++`ifndef MISTER_DE25
+                 uaddr      <= ISRV_SEQA; // irq service
++`endif
+                 stack_busy <= 1;
+             end
+         end
+@@ -125,7 +158,9 @@ always @(posedge clk) begin
+         endcase
+         // special jumps to comply with extra clock cycles
+         if( nobr && !brok ) begin
++`ifndef MISTER_DE25
+             uaddr <= NOBRANCH_SEQA;
++`endif
+         end
+     end
+ end

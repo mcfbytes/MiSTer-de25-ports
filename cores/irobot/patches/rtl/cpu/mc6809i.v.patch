@@ -1,0 +1,67 @@
+diff --git a/rtl/cpu/mc6809i.v b/rtl/cpu/mc6809i.v
+index acd478a80506632e966061b7c3486b819d1f22d3..02c3b427b7fa845911391fd335ecd31f0d3112e0 100644
+--- a/rtl/cpu/mc6809i.v
++++ b/rtl/cpu/mc6809i.v
+@@ -44,6 +44,11 @@ module mc6809i
+ ) 
+ (
+ 
++`ifdef MISTER_DE25
++    input   clk,    // E and Q are levels here; CE_E and CE_Q are high in the clock before each falls
++    input   CE_E,
++    input   CE_Q,
++`endif
+     input   [7:0]  D,
+     output  [7:0]  DOut,
+     output  [15:0] ADDR,
+@@ -190,6 +195,9 @@ reg     [15:0] ea_p1;
+ // NMI is supposed to be masked - despite the name - until the 6809 loads a value into S.
+ // Frankly, I'm cheating slightly.  If someone does a LDS #$0, it won't disable the mask.  Pretty much anything else 
+ // that changes the value of S from the default (which is currently $0) will clear the mask.  A reset will set the mask again.
++`ifdef MISTER_DE25
++reg     rnRESET;   // declared before its first use
++`endif
+ reg     NMIMask;
+ 
+ reg     NMILatched;
+@@ -536,7 +544,13 @@ endgenerate
+ ///////////////////////////////////////////////////////////////////////
+ 
+ 
++`ifdef MISTER_DE25
++// the same falling edge of NMISample2, seen in the clock that makes it
++always @(posedge clk)
++if (wNMIClear || (CE_E && rnRESET && NMISample2 && !NMISample))
++`else
+ always @(negedge NMISample2 or posedge wNMIClear)
++`endif
+ begin
+     if (wNMIClear == 1)
+         NMILatched <= 1;
+@@ -565,7 +579,11 @@ end
+ // analyzer on the 6809 to determine how many cycles before a new instruction an interrupt (or /HALT & /DMABREQ)
+ // had to be asserted to be noted instead of the next instruction running start to finish.  
+ // 
++`ifdef MISTER_DE25
++always @(posedge clk) if (CE_Q)
++`else
+ always @(negedge Q)
++`endif
+ begin
+     NMISample <= nNMI;
+     
+@@ -581,8 +599,14 @@ begin
+ end
+ 
+ 
++`ifndef MISTER_DE25
+ reg rnRESET; // The latched version of /RESET, useful 1 clock after it's latched
++`endif
++`ifdef MISTER_DE25
++always @(posedge clk) if (CE_E)
++`else
+ always @(negedge E)
++`endif
+ begin
+     rnRESET <= nRESET;
+     

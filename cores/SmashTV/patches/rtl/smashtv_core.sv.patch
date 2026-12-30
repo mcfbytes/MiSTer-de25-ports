@@ -1,0 +1,150 @@
+diff --git a/rtl/smashtv_core.sv b/rtl/smashtv_core.sv
+index 353d14205127b7114b7ec3aa14dfa1dc6005a1f6..9da2879cafd7b19961fe0ff4216be9efb8ae7bbe 100644
+--- a/rtl/smashtv_core.sv
++++ b/rtl/smashtv_core.sv
+@@ -51,6 +51,9 @@ module smashtv_core #(
+   // and the 0x01C00060 security chip (protection_r / cmos_enable_w) is active.
+   parameter bit TOTCARN = 1'b0
+ )(
++`ifdef MISTER_DE25
++  input  wire        clk_ram,         // four times clk, for the frame buffer
++`endif
+   input  wire        clk,
+   input  wire        rst,             // game/CPU reset (held during ROM load)
+   input  wire        video_rst,       // video-timing reset (runs during ROM load)
+@@ -135,6 +138,11 @@ module smashtv_core #(
+   wire [15:0] hcount_w;     // live HCOUNT from video → I/O register reads
+   wire [15:0] vcount_w;     // live VCOUNT from video → I/O register reads
+   wire        dint_pulse;   // display-interrupt pulse (from smashtv_video)
++`ifdef MISTER_DE25
++  // declared before their first use
++  reg pause_halt;
++  wire blit_busy, blit_irq, blit_irq_line;
++`endif
+ 
+   tms34010_core #(.RESET_VECTOR_FETCH(1'b1), .PACE_CLKS(CPU_PACE_CLKS)) u_cpu (
+     .clk(clk), .rst(rst),
+@@ -186,6 +194,10 @@ module smashtv_core #(
+     .main_ext_din(main_ext_din), .main_ext_be(main_ext_be),
+     .main_ext_dout(main_ext_dout), .main_ext_ack(main_ext_ack),
+     .miss_stb());
++`ifdef MISTER_DE25
++  // declared before their first use
++  reg periph_ack, periph_busy;
++`endif
+ 
+   // ==========================================================================
+   // Control register (0x1F00000). Y-Unit form: bit5 = video bank select,
+@@ -309,17 +321,29 @@ module smashtv_core #(
+   // corrupt each other (found via the attract-sim game-code trace diff: the
+   // CMOS entry-index bounds check at 0xFFEA9080 read garbage and crashed).
+   // ==========================================================================
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K" *) reg [15:0] cmosram [0:16383];
++`else
+   (* ramstyle = "M10K" *) reg [15:0] cmosram [0:16383];
++`endif
+   wire [1:0]  cmos_page = control_reg[7:6];
+   wire [13:0] cmos_wi   = {cmos_page, paddr[15:4]};  // page*0x1000 + window word (paddr: wide-read high half)
+   reg  [15:0] cmos_rd;
+   wire [13:0] cmos_wi2 = {cmos_page, pw2_addr[15:4]};   // wide-write high half
++`ifdef MISTER_DE25
++  wire [13:0] cmos_wa  = pw2_cmos ? cmos_wi2 : cmos_wi;
++`endif
+   always_ff @(posedge clk) begin
+     if (mem_req && is_cmos) cmos_rd <= cmosram[cmos_wi];
++`ifdef MISTER_DE25
++    // the same write through one address, so that it stays one port
++    if (pw2_cmos || (pw && is_cmos)) cmosram[cmos_wa] <= pw2_cmos ? pw2_data : mem_wdata[15:0];
++`else
+     // one write port, muxed: the wide-write second beat (pw2, the cycle after
+     // pw -- never coincident with a pw) or the normal low-half/16-bit write.
+     if (pw2_cmos)           cmosram[cmos_wi2] <= pw2_data;
+     else if (pw && is_cmos) cmosram[cmos_wi]  <= mem_wdata[15:0];
++`endif
+   end
+ 
+   // ==========================================================================
+@@ -327,6 +351,10 @@ module smashtv_core #(
+   // ==========================================================================
+   wire [2:0] in_sel = paddr[6:4];   // paddr: wide-read high half
+   reg [15:0] in_rd;
++`ifdef MISTER_DE25
++  // declared before their first use
++  wire [15:0] yprot_result;
++`endif
+   always_comb begin
+     case (in_sel)
+       3'd0: in_rd = in0;
+@@ -349,7 +377,9 @@ module smashtv_core #(
+   // Multi-game Y-Unit protection chip (Trog/HiImpact/SuperHiImpact), keyed by
+   // game_id. Fed by writes to 0x01C00060-7F (cmos_enable_w). Distinct from the
+   // TOTCARN-only inline engine above (different selection: game_id vs build param).
++`ifndef MISTER_DE25
+   wire [15:0] yprot_result;
++`endif
+   wire        yprot_we = pw && is_in && (in_sel[2] & in_sel[1]);  // word offset 6/7
+   yunit_protection u_yprot (
+     .clk(clk), .rst(rst), .game_id(game_id),
+@@ -404,7 +434,9 @@ module smashtv_core #(
+   // Instead: disable autoerase immediately (above) and let the game render two
+   // more full frames -- the solid-fill floor overwrites cleanly with no
+   // blanking -- THEN halt. The frozen frame is complete.
++`ifndef MISTER_DE25
+   reg  pause_halt;
++`endif
+   reg  vb_d_pause;
+   reg [1:0] pause_frames;
+   always_ff @(posedge clk) begin
+@@ -420,6 +452,9 @@ module smashtv_core #(
+   end
+ 
+   smashtv_vram u_vram (
++`ifdef MISTER_DE25
++    .clk_ram(clk_ram),
++`endif
+     .clk(clk),
+     .cpu_req(vram_start), .cpu_we(mem_we),
+     .cpu_pbase(vram_pbase), .cpu_nbytes(vram_nbytes), .cpu_wdata(mem_wdata),
+@@ -459,7 +494,11 @@ module smashtv_core #(
+   if (!EXTERNAL_GFX) begin : g_gfxrom
+     // Simulation / stand-alone: internal BRAM window, loaded via ld_region==1.
+     // gfx_valid rises the cycle after gfx_addr is stable (matches BRAM latency).
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) reg [7:0] gfxrom [0:GFX_WORDS-1];
++`else
+     (* ramstyle = "M10K" *) reg [7:0] gfxrom [0:GFX_WORDS-1];
++`endif
+     reg [22:0] gfx_addr_r;
+     always_ff @(posedge clk) begin
+       gfx_data   <= gfxrom[gfx_addr[GFX_AW-1:0]];
+@@ -487,6 +526,9 @@ module smashtv_core #(
+     smashtv_gfx_reader #(.GFX_WORD_BASE(TOTCARN ? 24'h40000 : 24'h20000)) u_gfxrd (
+       .clk(clk), .rst(rst),
+       .gfx_addr(gfx_addr), .gfx_data(gfx_data), .gfx_word(gfx_word),
++`ifdef MISTER_DE25
++      .gfx_row_last(22'd0), .gfx_row_next(22'd0),   // open on the DE10, where Quartus 17 reads 0
++`endif
+       .gfx_valid(gfx_valid),
+       .gfx_ext_req(gfx_ext_req), .gfx_ext_addr(gfx_ext_addr),
+       .gfx_ext_dout(gfx_ext_dout), .gfx_ext_ack(gfx_ext_ack));
+@@ -510,7 +552,9 @@ module smashtv_core #(
+   // ==========================================================================
+   wire [3:0] blit_reg_addr = mem_addr[7:4];
+   wire [15:0] blit_reg_rdata;
++`ifndef MISTER_DE25
+   wire        blit_busy, blit_irq, blit_irq_line;
++`endif
+   smashtv_blitter u_blit (
+     .clk(clk), .rst(rst),
+     // wide-write second beat (pw2_blit) delivers the high 16 bits to the next
+@@ -577,7 +621,9 @@ module smashtv_core #(
+   // cycle since the CPU holds req across both.
+   // VRAM has its own variable-latency handshake (vram_ready); the 2-cycle
+   // peripheral path covers the register-like targets only.
++`ifndef MISTER_DE25
+   reg periph_ack, periph_busy;
++`endif
+   reg [15:0] periph_rd;
+   // Wide (32-bit) peripheral READS: the symmetric case of the pw2 wide write.
+   // A 32-bit MOVE from CMOS/inputs/blitter must return BOTH 16-bit words

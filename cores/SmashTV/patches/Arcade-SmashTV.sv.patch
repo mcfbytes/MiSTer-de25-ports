@@ -1,0 +1,175 @@
+diff --git a/Arcade-SmashTV.sv b/Arcade-SmashTV.sv
+index c4c1e1bd15d975bdc529af19b96f088b0fba7130..dadf060d0b7e714070dbd56b5219b7007449b1ae 100644
+--- a/Arcade-SmashTV.sv
++++ b/Arcade-SmashTV.sv
+@@ -11,6 +11,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++    `include "sys/emu_ports.vh"
++`else
+     input         CLK_50M,
+     input         RESET,
+     inout  [45:0] HPS_BUS,
+@@ -90,6 +93,7 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
+ 
+ assign VGA_F1 = 0;
+@@ -100,18 +104,35 @@ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ assign AUDIO_S = 1;
+ assign AUDIO_MIX = 0;
++`ifdef MISTER_DE25
++// declared before their first use
++wire signed [15:0] snd_audio_l, snd_audio_r;
++`endif
+ assign AUDIO_L = snd_audio_l;         // Williams CVSD sound board (below)
+ assign AUDIO_R = snd_audio_r;
++`ifdef MISTER_DE25
++// declared before their first use
++wire ioctl_download, ioctl_wr, ioctl_wait;
++`endif
+ assign LED_USER = ioctl_download;
+ assign LED_POWER = 0;
+ assign LED_DISK = 0;
+ assign BUTTONS = 0;
++`ifdef MISTER_DE25
++// declared before their first use
++wire clk_sys, clk_ram, pll_locked, rom_loaded;
++`endif
+ assign DDRAM_CLK = clk_ram;
+ assign DDRAM_BURSTCNT = 0; assign DDRAM_ADDR = 0; assign DDRAM_RD = 0;
+ assign DDRAM_DIN = 0; assign DDRAM_BE = 0; assign DDRAM_WE = 0;
+ assign USER_OUT = '1;
+ assign UART_RTS = 0; assign UART_TXD = 0; assign UART_DTR = 0;
+ assign SD_SCK = 0; assign SD_MOSI = 0; assign SD_CS = 1;
++`ifdef MISTER_DE25
++// declared before their first use
++wire [1:0] buttons;
++wire [63:0] status;
++`endif
+ 
+ // The cabinet is a 4:3 CRT: 410x256 anamorphic pixels fill the 4:3 tube
+ // (410:256 raw would be a wrong 1.6:1 stretch). OSD Aspect honors the
+@@ -125,7 +146,11 @@ assign VIDEO_ARY = (!ar) ? 13'd3 : 13'd0;
+ `endif
+ 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "SmashTV;", `SYS_LW_CAPS ";",
++`else
+     "SmashTV;;",
++`endif
+     "-;",
+     "O[2:1],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+     "O[5:3],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -138,15 +163,32 @@ localparam CONF_STR = {
+ };
+ 
+ ////////////////////////   CLOCKS   ////////////////////////
++`ifndef MISTER_DE25
+ wire clk_sys, clk_ram, pll_locked, rom_loaded;
++`endif
++`ifdef MISTER_DE25
++wire clk_sdram, pll_lock;
++`endif
+ pll pll (
+     .refclk_clk(CLK_50M),
+     .reset_reset(1'b0),
+     .outclk0_clk(clk_ram),    // 96.648 MHz  (SDRAM engine)
+     .outclk1_clk(clk_sys),    // 24.162 MHz  (game core)
++`ifdef MISTER_DE25
++    .outclk2_clk(clk_sdram),  // the phase is in de25/core_mhz
++    .locked_export(pll_lock)
++`else
+     .outclk2_clk(SDRAM_CLK),  // 96.648 MHz, 180 deg: centred SDRAM interface (s32 method)
+     .locked_export(pll_locked)
++`endif
+ );
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clock_pin(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++// the lock through two flops: everything it resets is synchronous
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock};
++assign pll_locked = pll_lock_s[1];
++`endif
+ // CLK_VIDEO / CE_PIXEL are driven by arcade_video below.
+ 
+ // Split reset like the proven Sega System 32 core: the video timing generator
+@@ -167,9 +209,11 @@ always @(posedge clk_sys) begin
+ end
+ 
+ ////////////////////////   HPS IO   ////////////////////////
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
+ wire [63:0] status;
+ wire        ioctl_download, ioctl_wr, ioctl_wait;
++`endif
+ wire [15:0] ioctl_index;
+ wire [26:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+@@ -305,12 +349,21 @@ wire [15:0] in_dsw = cfg_ctrl_trog ? 16'hdfff : 16'hffff;
+ 
+ ////////////////////////   GAME CORE   ////////////////////////
+ wire [7:0] r8, g8, b8; wire hs, vs, hbl, vbl, core_ce;
++`ifdef MISTER_DE25
++// declared before their first use
++wire [9:0] snd_cmd_w;
++wire snd_cmd_stb_w;
++wire [31:0] dbg_pc;
++`endif
+ 
+ smashtv_core #(.EXTERNAL_PROG(1'b1), .EXTERNAL_GFX(1'b1), .EXTERNAL_MAIN(1'b1),
+                .GFX_WORDS(262144),
+                // pace the CPU to the real 34010's ~1.56M instr/s (~15 clks per
+                // instruction at 24.162 MHz) so game speed matches the arcade
+                .CPU_PACE_CLKS(15)) core (
++`ifdef MISTER_DE25
++    .clk_ram(clk_ram),                 // the frame buffer's RAM runs at four times clk_sys
++`endif
+     .clk(clk_sys), .rst(reset), .video_rst(video_reset), .ce_pix(ce_pix),
+     .pause(status[6]),                 // OSD "Pause" -> freeze game, keep video
+     .game_id(game_id), .cfg_4bpp(cfg_4bpp), .cfg_has_prot(cfg_has_prot),
+@@ -333,8 +386,10 @@ smashtv_core #(.EXTERNAL_PROG(1'b1), .EXTERNAL_GFX(1'b1), .EXTERNAL_MAIN(1'b1),
+ // The main TMS34010 writes sound commands (0x01E00000); they latch here. The
+ // 6809 sound board's ROM lives in SDRAM (word base 0x500000), read via the
+ // wait-stated snd channel. Audio is signed 16-bit -> MiSTer AUDIO_L/R.
++`ifndef MISTER_DE25
+ wire  [9:0] snd_cmd_w;  wire snd_cmd_stb_w;
+ wire signed [15:0] snd_audio_l, snd_audio_r;
++`endif
+ // Y-Unit CVSD command mapping (MAME midyunit cvsd_sound_w):
+ //   reset_write(BIT(~data,8));  write((data & 0xff) | ((data & 0x200) >> 1));
+ // i.e. bit 8 LOW asserts the sound-board RESET (boot: 0xFE00 assert, 0x01FF
+@@ -347,6 +402,10 @@ always @(posedge clk_sys) begin
+     if (reset)              snd_soft_rst <= 1'b1;
+     else if (snd_cmd_stb_w) snd_soft_rst <= ~snd_cmd_w[8];
+ end
++`ifdef MISTER_DE25
++// declared before their first use
++wire snd_dbg_run, snd_dbg_stall;
++`endif
+ williams_cvsd #(.CLK_SYS_HZ(24_162_000),   // the HALVED clk_sys -- drives the E-clock
+                                            // divider and the YM2151 cen accumulator
+                 .EXTERNAL_SND_ROM(1), .SND_WORD_BASE(24'h500000)) sndbrd (
+@@ -359,11 +418,15 @@ williams_cvsd #(.CLK_SYS_HZ(24_162_000),   // the HALVED clk_sys -- drives the E
+     .snd_rom_dout(snd_rom_dout), .snd_rom_ack(snd_rom_ack),
+     .dbg_run(snd_dbg_run), .dbg_stall(snd_dbg_stall)
+ );
++`ifndef MISTER_DE25
+ wire snd_dbg_run, snd_dbg_stall;
++`endif
+ // command-activity toggle: flips on every sound write the core issues
+ reg snd_dbg_cmdtgl;
+ always @(posedge clk_sys) if (snd_cmd_stb_w) snd_dbg_cmdtgl <= ~snd_dbg_cmdtgl;
++`ifndef MISTER_DE25
+ wire [31:0] dbg_pc;
++`endif
+ 
+ ////////////////////////   VIDEO OUT   ////////////////////////
+ // Boot indicator (like the Sega System 32 core): while the game core is held in

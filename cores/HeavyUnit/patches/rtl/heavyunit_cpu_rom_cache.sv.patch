@@ -1,0 +1,16 @@
+diff --git a/rtl/heavyunit_cpu_rom_cache.sv b/rtl/heavyunit_cpu_rom_cache.sv
+index 9329b5dc7c6a2363b81514497e71e097c61223ec..d55e89cdf16fafd74abb8cbc75bcfc966ec23a53 100644
+--- a/rtl/heavyunit_cpu_rom_cache.sv
++++ b/rtl/heavyunit_cpu_rom_cache.sv
+@@ -78,7 +78,11 @@ module heavyunit_cpu_rom_cache (
+  end
+  genvar bank;
+  generate for(bank=0;bank<3;bank=bank+1) begin: cache_bank
++`ifdef MISTER_DE25
++  (* ramstyle="M20K" *) logic [39:0] memory [0:255];
++`else
+   (* ramstyle="M10K" *) logic [39:0] memory [0:255];
++`endif
+   always_ff @(posedge clk) begin
+    if(write_enable[bank]) memory[write_index[bank]]<=write_word[bank];
+    cache_q[bank]<=memory[read_index[bank]];

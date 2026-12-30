@@ -1,0 +1,50 @@
+diff --git a/rtl/audio/madmotor_sound.v b/rtl/audio/madmotor_sound.v
+index 4a92f2be302b98b87c08fafb41e3a9468cc41874..ffb444e696913c4553857b5cb136f293b622279c 100644
+--- a/rtl/audio/madmotor_sound.v
++++ b/rtl/audio/madmotor_sound.v
+@@ -23,7 +23,11 @@
+     YM2151 IRQ -> H6280 IRQ2.
+ */
+ module madmotor_sound(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     output [20:0] debug_address,
+     output [7:0] debug_data,
+     output debug_chip_write,
+@@ -84,6 +88,14 @@ wire signed [15:0] huc_opml,huc_opmr,opl_sound;
+ wire [1:0] huc_sample;
+ wire opl_sample;
+ assign A=bandit?{5'd0,bandit_A}:huc_A;
++`ifdef MISTER_DE25
++wire [ 7:0] dout, opn_dout, opm_dout, oki1_dout, oki2_dout;
++reg  [ 7:0] din;
++wire        wrn, rdn, SX;
++reg         ram_cs, opn_cs, opm_cs, oki1_dev, oki2_dev, latch_cs;
++wire        opn_irqn, opm_irqn;
++reg         irq1;
++`endif
+ assign dout=bandit?bandit_dout:huc_dout;
+ assign wrn=bandit?~bandit_wr:huc_wrn;
+ assign rdn=bandit?~bandit_rd:huc_rdn;
+@@ -98,14 +110,18 @@ jtopl2 bandit_opl(
+     .rst(rst || !bandit),.clk(clk),.cen(cen_opm && bandit),
+     .din(dout),.addr(A[0]),.cs_n(!(bandit && opm_cs)),.wr_n(wrn),
+     .dout(opl_dout),.irq_n(opl_irqn),.snd(opl_sound),.sample(opl_sample));
++`ifndef MISTER_DE25
+ wire [ 7:0] dout, opn_dout, opm_dout, oki1_dout, oki2_dout;
+ reg  [ 7:0] din;
+ wire        wrn, rdn, SX;
++`endif
+ wire        ce, cek_n, ce7_n, cer_n;
+ reg         rom_good;
++`ifndef MISTER_DE25
+ reg         ram_cs, opn_cs, opm_cs, oki1_dev, oki2_dev, latch_cs;
+ wire        opn_irqn, opm_irqn;
+ reg         irq1;
++`endif
+ wire        oki1_wrn = ~(oki1_dev & ~wrn);
+ wire        oki2_wrn = ~(oki2_dev & ~wrn);
+ 

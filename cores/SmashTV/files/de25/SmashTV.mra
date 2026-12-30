@@ -1,0 +1,52 @@
+<!-- Smash T.V. for the project SmashTV_DE25 (rtl/smashtv_rom_loader.sv, williams_cvsd.sv). tb/de25/smashtv_mra.py checks the layout
+     against the loader and MAME's; the game starts with it on a DE25-Nano. The core has no right analog stick: it fires with the four face buttons. -->
+<misterromdescription>
+    <name>Smash T.V. (rev 8.00)</name>
+    <setname>smashtv</setname>
+    <mameversion>0289</mameversion>
+    <year>1990</year>
+    <manufacturer>Williams</manufacturer>
+    <category>Shooter</category>
+    <rotation>horizontal</rotation>
+    <rbf>Arcade-SmashTV</rbf>
+    <rom index="0" zip="smashtv.zip" md5="none">
+        <!-- header, 16 bytes: byte 2 is the game, 0 = Smash T.V. -->
+        <part>59 55 00 00 00 00 00 00 00 00 00 00 00 00 00 00</part>
+        <!-- program, 0x40000, low byte first -->
+        <interleave output="16">
+            <part name="la8_smash_tv_game_rom_u105.u105" crc="48cd793f" map="01"/>
+            <part name="la8_smash_tv_game_rom_u89.u89" crc="8e7fe463" map="10"/>
+        </interleave>
+        <!-- graphics, 0x180000: planes 0-1, 2-3, 4-5; the loader drops the fourth byte, so any chip fills it -->
+        <interleave output="32">
+            <part name="la1_smash_tv_game_rom_u111.u111" crc="72f0ba84" map="0001"/>
+            <part name="la1_smash_tv_game_rom_u95.u95" crc="e864a44b" map="0010"/>
+            <part name="la1_smash_tv_game_rom_u106.u106" crc="5c718361" map="0100"/>
+            <part name="la1_smash_tv_game_rom_u106.u106" crc="5c718361" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="la1_smash_tv_game_rom_u112.u112" crc="436f0283" map="0001"/>
+            <part name="la1_smash_tv_game_rom_u96.u96" crc="15555ea7" map="0010"/>
+            <part name="la1_smash_tv_game_rom_u107.u107" crc="0fba1e36" map="0100"/>
+            <part name="la1_smash_tv_game_rom_u107.u107" crc="0fba1e36" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="la1_smash_tv_game_rom_u113.u113" crc="4a4b8110" map="0001"/>
+            <part name="la1_smash_tv_game_rom_u97.u97" crc="ccac9d9e" map="0010"/>
+            <part name="la1_smash_tv_game_rom_u108.u108" crc="cb0a092f" map="0100"/>
+            <part name="la1_smash_tv_game_rom_u108.u108" crc="cb0a092f" map="1000"/>
+        </interleave>
+    </rom>
+    <rom index="1" zip="smashtv.zip" md5="none">
+        <!-- the 6809's region, 0x90000: each chip twice from 0x10000 on; no chip in the fourth place -->
+        <part repeat="0x10000">FF</part>
+        <part name="sl2_smash_tv_sound_rom_u4.u4" crc="29d3f6c8"/>
+        <part name="sl2_smash_tv_sound_rom_u4.u4" crc="29d3f6c8"/>
+        <part name="sl2_smash_tv_sound_rom_u19.u19" crc="ac5a402a"/>
+        <part name="sl2_smash_tv_sound_rom_u19.u19" crc="ac5a402a"/>
+        <part name="sl2_smash_tv_sound_rom_u20.u20" crc="875c66d9"/>
+        <part name="sl2_smash_tv_sound_rom_u20.u20" crc="875c66d9"/>
+        <part repeat="0x20000">FF</part>
+    </rom>
+    <buttons names="Fire Up,Fire Down,Fire Left,Fire Right,Start,Coin" default="X,B,Y,A,Start,Select" count="4"/>
+</misterromdescription>

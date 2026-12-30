@@ -1,0 +1,50 @@
+diff --git a/rtl/esckids/escape_kids_emu.sv b/rtl/esckids/escape_kids_emu.sv
+index d52a01952e0fa6c1f2af6850fc87725a9f85a38a..7eab27c43a01a74024ba1d0f0732e19a81816eb0 100644
+--- a/rtl/esckids/escape_kids_emu.sv
++++ b/rtl/esckids/escape_kids_emu.sv
+@@ -4,6 +4,7 @@
+ `ifndef ESCAPE_KIDS_JTFRAME_EMU_INCLUDED
+ `define ESCAPE_KIDS_JTFRAME_EMU_INCLUDED
+ 
++`ifndef MISTER_DE25
+ `include "vendor/jtcores/modules/jtframe/target/mister/hdl/sys/hps_io.sv"
+ `include "vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_emu.sv"
+ 
+@@ -55,11 +56,17 @@ module jtframe_core_pll(
+     );
+ `endif
+ endmodule
++`endif
+ 
+ `endif
+ 
+-module emu(`include "sys/emu_ports.vh");
++module emu(
++    `include "sys/emu_ports.vh"
++);
+ 
++`ifdef MISTER_DE25
++    wire jtframe_vga_de;
++`else
+     // JTFRAME reserves the leading framebuffer/scanline capability bits.
+     tri [48:0] jt_hps_bus;
+     wire jtframe_vga_de;
+@@ -79,10 +86,17 @@ module emu(`include "sys/emu_ports.vh");
+ `endif
+     assign jt_hps_bus[48:46] = 3'b000;
+ 
++`endif
++
+     wire jt_db15_en, jt_uart_en, jt_gun_border_en, jt_show_osd;
+ 
+     escape_kids_jtframe_emu u_jtframe (
+-        .CLK_50M(CLK_50M), .RESET(RESET), .HPS_BUS(jt_hps_bus),
++        .CLK_50M(CLK_50M), .RESET(RESET),
++`ifdef MISTER_DE25
++        .HPS_BUS(HPS_BUS),
++`else
++        .HPS_BUS(jt_hps_bus),
++`endif
+         .CLK_VIDEO(CLK_VIDEO), .CE_PIXEL(CE_PIXEL),
+         .VGA_R(VGA_R), .VGA_G(VGA_G), .VGA_B(VGA_B),
+         .VGA_HS(VGA_HS), .VGA_VS(VGA_VS), .VGA_DE(jtframe_vga_de),

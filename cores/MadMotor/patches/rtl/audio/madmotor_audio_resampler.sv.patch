@@ -1,0 +1,28 @@
+diff --git a/rtl/audio/madmotor_audio_resampler.sv b/rtl/audio/madmotor_audio_resampler.sv
+index 8f9762685bc2cbd809be9ea880ae8a51ab96a9af..5e4f11f8e8a3e9cdb07566d7ca8c956992346243 100644
+--- a/rtl/audio/madmotor_audio_resampler.sv
++++ b/rtl/audio/madmotor_audio_resampler.sv
+@@ -5,7 +5,11 @@
+ module madmotor_audio_resampler #(
+     parameter integer SYS_HZ=48000000
+ )(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input wire clk,reset,source_reset,output_ce,
+     input wire [3:0] source_ce,
+     input wire signed [15:0] source_data [4],
+@@ -142,7 +146,11 @@ module madmotor_lofi_rom(input wire clk,input wire [11:0] address,output wire [7
+             expand={c3,c2,c1,c0};
+         end
+     endfunction
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) reg [42:0] coefficients[0:4095];
++`else
+     (* ramstyle = "M10K" *) reg [42:0] coefficients[0:4095];
++`endif
+     reg [71:0] initial_image[0:4095]; // elaboration input only, no runtime reads
+     integer index;
+     initial begin

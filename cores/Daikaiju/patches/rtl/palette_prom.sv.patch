@@ -1,0 +1,15 @@
+diff --git a/rtl/palette_prom.sv b/rtl/palette_prom.sv
+index f2b3d634ffe332af18285573f4c260dae68de845..6ecd1c9e462400a0623e3838662a7ad48fafedf3 100644
+--- a/rtl/palette_prom.sv
++++ b/rtl/palette_prom.sv
+@@ -1,7 +1,10 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Copyright (c) 2026 Daikaiju no Gyakushu MiSTer core contributors
+ 
++// Quartus Pro refuses untyped ports under "none" (17440).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module a74_palette_prom (
+     input  logic        clk_sys,

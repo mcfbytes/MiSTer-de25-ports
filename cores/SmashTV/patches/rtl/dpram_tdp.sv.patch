@@ -1,0 +1,47 @@
+diff --git a/rtl/dpram_tdp.sv b/rtl/dpram_tdp.sv
+index e81bbff445fcf2e46bed5f47bc59ad990f0fc53e..3fc70ca87f7ef1d4e827124f4d072cd8e6f5407d 100644
+--- a/rtl/dpram_tdp.sv
++++ b/rtl/dpram_tdp.sv
+@@ -16,6 +16,9 @@ module dpram_tdp #(
+   parameter int AW = 18,
+   parameter int DW = 12
+ ) (
++`ifdef MISTER_DE25
++  input  wire            clk_ram,  // four times clk
++`endif
+   input  wire            clk,
+   input  wire [AW-1:0]   addr_a,
+   input  wire [DW-1:0]   din_a,
+@@ -26,6 +29,25 @@ module dpram_tdp #(
+   input  wire            we_b,
+   output wire [DW-1:0]   q_b
+ );
++`ifdef MISTER_DE25
++  // The low ten bits fill M20Ks of 2048 x 10; the other two of four words share a row: 160 blocks, not 256.
++  wire slot1, slot2, slot3, slot4;
++  a5_slot_phase phase(.clk(clk), .fclk(clk_ram), .slot1(slot1), .slot2(slot2), .slot3(slot3), .slot4(slot4));
++  a5_slot_ram #(.AW(AW), .N(1), .W(10)) low(
++    .clk(clk), .fclk(clk_ram), .slot1(slot1), .slot2(slot2), .slot3(slot3), .slot4(slot4),
++    .a_addr(addr_a), .a_we(we_a), .a_d(din_a[9:0]), .a_q(q_a[9:0]),
++    .b_addr(addr_b), .b_we(we_b), .b_d(din_b[9:0]), .b_q(q_b[9:0]));
++  localparam int HW = DW - 10;
++  wire [4*HW-1:0] ha, hb;
++  reg  [1:0] la, lb;
++  always @(posedge clk) begin la <= addr_a[1:0]; lb <= addr_b[1:0]; end
++  a5_slot_ram #(.AW(AW-2), .N(4), .W(HW)) high(
++    .clk(clk), .fclk(clk_ram), .slot1(slot1), .slot2(slot2), .slot3(slot3), .slot4(slot4),
++    .a_addr(addr_a[AW-1:2]), .a_we({3'd0, we_a} << addr_a[1:0]), .a_d({4{din_a[DW-1:10]}}), .a_q(ha),
++    .b_addr(addr_b[AW-1:2]), .b_we({3'd0, we_b} << addr_b[1:0]), .b_d({4{din_b[DW-1:10]}}), .b_q(hb));
++  assign q_a[DW-1:10] = ha[la*HW +: HW];
++  assign q_b[DW-1:10] = hb[lb*HW +: HW];
++`else
+ `ifdef VERILATOR
+   // Behavioral true dual-port (simulation only)
+   reg [DW-1:0] mem [0:(1<<AW)-1];
+@@ -87,5 +109,6 @@ module dpram_tdp #(
+     .eccstatus(), .rden_a(1'b1), .rden_b(1'b1)
+   );
+ `endif
++`endif
+ endmodule
+ `default_nettype wire

@@ -1,0 +1,16 @@
+diff --git a/rtl/bigfight_crt_size.sv b/rtl/bigfight_crt_size.sv
+index 245a1c5f561d014f797bd3d149f95bc4acd89f34..9322a5786c142f952251f39abed6b64e41c47d0d 100644
+--- a/rtl/bigfight_crt_size.sv
++++ b/rtl/bigfight_crt_size.sv
+@@ -22,7 +22,11 @@ module bigfight_crt_size(
+     // after the RAMs preserves the first pixel when line parity changes.
+     // source_x changes only at CE8, so these pre-reads settle before the next
+     // consumed pixel. Full 24-bit RGB and the original output tuple remain.
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) reg [23:0] even_line[0:319],odd_line[0:319];
++`else
+     (* ramstyle="M10K" *) reg [23:0] even_line[0:319],odd_line[0:319];
++`endif
+     reg [23:0] even_q,odd_q;
+     assign line_rgb=y[0]?even_q:odd_q;
+     always @(posedge clk)begin

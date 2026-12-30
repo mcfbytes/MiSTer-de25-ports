@@ -1,0 +1,21 @@
+diff --git a/rtl/madmotor_game_rom.sv b/rtl/madmotor_game_rom.sv
+index 0eb5e54defa410d4990a8b5a41da269c07d243aa..0808907b6be928f18b66fb1a8374e9e5e4f267cb 100644
+--- a/rtl/madmotor_game_rom.sv
++++ b/rtl/madmotor_game_rom.sv
+@@ -5,8 +5,16 @@ module madmotor_game_rom #(
+ )(
+ 
+     input logic bandit,
++`ifdef MISTER_DE25
++    input wire [31:0] joystick_0,joystick_1,
++`else
+     input tri0 [31:0] joystick_0,joystick_1,
++`endif
++`ifdef MISTER_DE25
++    input wire [15:0] right_stick_0,right_stick_1,
++`else
+     input tri0 [15:0] right_stick_0,right_stick_1,
++`endif
+     output wire [23:0] rgb24,
+     input logic clk,reset,pause,
+     input logic [15:0] controls,dips,

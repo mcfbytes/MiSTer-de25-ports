@@ -1,0 +1,79 @@
+diff --git a/rtl/d8_sdram.sv b/rtl/d8_sdram.sv
+index 9b20be68571b5e2423048b05aa45c5ffd6fd3581..590293b06229a1552da50241ccd9ad010a2c7fb6 100644
+--- a/rtl/d8_sdram.sv
++++ b/rtl/d8_sdram.sv
+@@ -67,7 +67,13 @@ module d8_sdram #(
+         assign SDRAM_DQ[lane]=dq_oe_io[lane]?dq_out[lane]:1'bz;
+     end endgenerate
+     reg[15:0] dq_in;
++`ifdef MISTER_DE25
++    // SDRAM_CLK is 7 ns after clk here: the word of READ R is at the pins at R+3T. Taken there, it is used at R+4T as below.
++    // No reset and no enable on either register: only then do they fit in the pins' I/O cells.
++    always @(posedge clk)dq_in<=SDRAM_DQ;
++`else
+     always @(negedge i_capture_clk)dq_in<=SDRAM_DQ;
++`endif
+ 
+     typedef enum logic[2:0] {J_NONE,J_CPU,J_SUB,J_GFX,J_WRITE,J_REFRESH} job_t;
+     typedef enum logic[2:0] {R_NONE,R_CPU,R_SUB,R_GFX_HI,R_GFX_LO} ret_t;
+@@ -78,6 +84,12 @@ module d8_sdram #(
+     reg[15:0] job_data;
+     reg[31:0] job_epoch,epoch;
+     reg run_q,next_gfx_bank;
++`ifdef MISTER_DE25
++    always @(posedge clk)dq_out<=job_data;   // counts only with dq_oe_io; job_data is there from ACT on
++    ret_t ret_kind[0:4];                     // declared before their first use
++    reg[18:0] cpu_return_word,sub_return_word;
++    reg[2:0] init_ref;                       // the chip's start wants 8 refreshes
++`endif
+     reg[3:0] bank_wait[0:3];
+     wire banks_free=(bank_wait[0]==0)&&(bank_wait[1]==0)&&
+                     (bank_wait[2]==0)&&(bank_wait[3]==0);
+@@ -158,8 +170,10 @@ module d8_sdram #(
+ 
+     // READ metadata stays on the command master. The R+3.5 falling-edge input capture
+     // (CL3 D0) is consumed at R+4 from ret_kind[3]. Earlier unconditionally captured words are ignored.
++`ifndef MISTER_DE25
+     ret_t ret_kind[0:4];
+     reg[18:0] cpu_return_word,sub_return_word;
++`endif
+     reg[3:0] read_turnaround;
+     reg[15:0] gfx_high;
+     reg[7:0] cpu_age,sub_age;
+@@ -208,7 +222,11 @@ module d8_sdram #(
+         if(!rst_n)begin
+             cpu_return_word<=0;sub_return_word<=0;read_turnaround<=0;
+             o_ready<=0;command<=NOP;SDRAM_A<=0;SDRAM_BA<=0;
++`ifdef MISTER_DE25
++            dq_oe_io<=0;init_ref<=0;
++`else
+             dq_out<=0;dq_oe_io<=0;
++`endif
+             cold_count<=0;init_step<=0;init_wait<=0;
+             job<=J_NONE;phase<=0;job_bank<=0;job_word<=0;job_data<=0;
+             job_epoch<=0;epoch<=0;run_q<=0;next_gfx_bank<=0;
+@@ -263,8 +281,12 @@ module d8_sdram #(
+                 else if(init_wait!=0)init_wait<=init_wait-4'd1;
+                 else case(init_step)
+                     0:begin command<=PALL;SDRAM_A<=13'h400;init_wait<=2;init_step<=1;end
++`ifdef MISTER_DE25
++                    1:begin command<=REF;init_wait<=6;init_ref<=init_ref+3'd1;if(init_ref==3'd7)init_step<=3;end
++`else
+                     1:begin command<=REF;init_wait<=6;init_step<=2;end
+                     2:begin command<=REF;init_wait<=6;init_step<=3;end
++`endif
+                     3:begin command<=MODE;SDRAM_BA<=0;SDRAM_A<=MODE_CL3_BL2_SINGLE_WRITE;init_wait<=1;init_step<=4;end
+                     4:o_ready<=1;
+                     default:;
+@@ -308,7 +330,11 @@ module d8_sdram #(
+                     phase<=phase+4'd1;
+                     if(job!=J_REFRESH&&phase==2)begin
+                         SDRAM_BA<=job_bank;SDRAM_A<=column(job_word,1'b1);
++`ifdef MISTER_DE25
++                        if(job==J_WRITE)begin command<=WRITE;dq_oe_io<=16'hffff;end
++`else
+                         if(job==J_WRITE)begin command<=WRITE;dq_out<=job_data;dq_oe_io<=16'hffff;end
++`endif
+                         else begin
+                             command<=READ;read_turnaround<=6;
+                             if(job_epoch==epoch&&i_cpu_run)begin

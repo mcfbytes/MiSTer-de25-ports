@@ -1,0 +1,6 @@
+the 68000's enable high for the whole of a pause|TOP|s/^(assign ce_18M = |wire      ce_18M = )\(clk18_count == 0\) .*;/\1(clk18_count == 0);/
+the sound CPU's RAM never written|TOP|s/z80_ram_cs \& ~z80_wr_n\)/1'b0)/
+the FM chip an enable late|TOP|s/^    \.ce\(ce_4M\),/    .ce(clk_4M),/
+a CPU's read during its own write gives the old word|de25/rtl/snk_ram_a5.sv|s/assign q_a = wrote \? word : old;/assign q_a = old;/
+a REFRESH that takes a clock more|de25/rtl/snk_sdram_a5.sv|s/REFRESH_WAIT = 5/REFRESH_WAIT = 6/
+the bytes of a sample's word changed over|de25/rtl/snk_rom_a5.sv|s/line\[\{~rom_addr/line[{rom_addr/

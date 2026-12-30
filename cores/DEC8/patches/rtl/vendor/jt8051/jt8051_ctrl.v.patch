@@ -1,0 +1,49 @@
+diff --git a/rtl/vendor/jt8051/jt8051_ctrl.v b/rtl/vendor/jt8051/jt8051_ctrl.v
+index 941a0c5b3c72c260944a1868d0abf44685a1865d..6572e0f98795b1d258d69f5ebf4cfcbf3ce446e8 100644
+--- a/rtl/vendor/jt8051/jt8051_ctrl.v
++++ b/rtl/vendor/jt8051/jt8051_ctrl.v
+@@ -39,9 +39,24 @@ reg          irq_pending;
+ assign irq_take = ni && irq_pending;
+ assign instruction_end = ni;
+ 
++`ifdef MISTER_DE25
++reg [14:0] uaddr_next;
++always @* begin
++    uaddr_next = uaddr+1'd1;
++    if (ni)     uaddr_next = irq_take ? ISR_SEQA : {1'b0,ir,6'd0};
++    if (jsr_en) uaddr_next = jsr_ua;
++    if (rst)    uaddr_next = FETCH0_SEQA;
++end
++always @(posedge clk) if (rst || cen) begin
++    uaddr      <= uaddr_next;
++    ucode_data <= ucode_rom[uaddr_next];
++end
++`endif
+ always @(posedge clk) begin
+     if (rst) begin
++`ifndef MISTER_DE25
+         uaddr            <= FETCH0_SEQA;
++`endif
+         jsr_ret          <= 0;
+         next_instruction <= 0;
+         irq_pending      <= 0;
+@@ -52,13 +67,19 @@ always @(posedge clk) begin
+         if (irq_take) irq_pending <= 0;
+         if (ni) begin
+             next_instruction <= 1;
++`ifndef MISTER_DE25
+             uaddr <= irq_take ? ISR_SEQA : {1'b0,ir,6'd0};
++`endif
+         end else begin
++`ifndef MISTER_DE25
+             uaddr <= uaddr+1'd1;
++`endif
+         end
+         if (jsr_en) begin
+             jsr_ret <= uaddr+1'd1;
++`ifndef MISTER_DE25
+             uaddr   <= jsr_ua;
++`endif
+         end
+     end
+ end

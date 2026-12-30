@@ -1,0 +1,17 @@
+diff --git a/rtl/heavyunit_video_platform.sv b/rtl/heavyunit_video_platform.sv
+index 57a868637636adc7f85c97c9ca9cd5ecc05e17cb..b8638149295aae5b51cef2358d94144fc5fa2abb 100644
+--- a/rtl/heavyunit_video_platform.sv
++++ b/rtl/heavyunit_video_platform.sv
+@@ -69,7 +69,12 @@ module heavyunit_video_platform #(
+  wire std_ce,std_hs,std_vs,std_de;
+  wire [7:0] std_r,std_g,std_b;
+  wire [1:0] std_sl;
++`ifdef MISTER_DE25
++ // rtl/video_vendor/ holds renamed copies of these framework files: the framework's own have the forms for this board
++ arcade_video #(.WIDTH(256),.DW(24),.GAMMA(1)) standard (
++`else
+  heavyunit_arcade_video #(.WIDTH(256),.DW(24),.GAMMA(1)) standard (
++`endif
+   .clk_video(clk),.ce_pix(crt_ce),.RGB_in(crt_rgb),
+   .HBlank(crt_hb),.VBlank(crt_vb),.HSync(crt_hs),.VSync(crt_vs),
+   .CLK_VIDEO(),.CE_PIXEL(std_ce),.VGA_R(std_r),.VGA_G(std_g),.VGA_B(std_b),

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What docastle_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+Universal_DoCastle.sv|PINMISSING|_ffb'|no force feedback: FFB is 0 and hps_io does not read them. New in the framework's hps_io
+Universal_DoCastle.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Universal_DoCastle.sv|PINMISSING|_rumble'|no rumble. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'ioctl_upload|the core saves nothing. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'ioctl_din'|as above
+Universal_DoCastle.sv|PINMISSING|'ioctl_wait'|the core takes a byte on every clock. Open upstream too, 0
+Universal_DoCastle.sv|PINMISSING|'EXT_BUS'|hps_io's port for a core's own commands, unused, as in the Template
+rtl/|PINCONNECTEMPTY|'HALT_n'|an output of the VHDL Z80, which docastle_top.py does not read
+rtl/|PINCONNECTEMPTY|'BUSAK_n'|as above

@@ -1,0 +1,26 @@
+diff --git a/rtl/d8_board.sv b/rtl/d8_board.sv
+index 9caebd73c4f4c18e4253c743d773448961bf3bde..b564834df2a8eaafefb5500eb898d9ba2fdb75f0 100644
+--- a/rtl/d8_board.sv
++++ b/rtl/d8_board.sv
+@@ -166,6 +166,9 @@ module d8_board #(
+   assign gfx_addr = (srdb && spr_blk) ? {rom_addr[21:4], rom_addr[2], rom_addr[3], rom_addr[1:0]}
+                                       : rom_addr;
+ 
++`ifdef MISTER_DE25
++  wire pwr_rst_n;              // declared before its first use
++`endif
+   d8_sdram #(.P_SHORT_INIT(SHORT_INIT)) u_sdram (
+     .clk(clk), .i_capture_clk(i_capture_clk), .rst_n(pwr_rst_n), .o_ready(sd_ready),
+     .i_dl_wr(rom_wr), .i_dl_addr(i_ioctl_addr[23:0]), .i_dl_data(i_ioctl_dout),
+@@ -189,7 +192,11 @@ module d8_board #(
+     if (!i_sdram_rst_n) pwr_reset_pipe <= 2'b00;
+     else pwr_reset_pipe <= {pwr_reset_pipe[0],1'b1};
+   end
++`ifdef MISTER_DE25
++  assign pwr_rst_n = pwr_reset_pipe[1];
++`else
+   wire pwr_rst_n = pwr_reset_pipe[1];
++`endif
+ 
+   // ------------------------------------------------------------------ core
+   wire boot_download = i_ioctl_download && (i_ioctl_index[7:0] == 8'd0 || i_ioctl_index[7:0] == 8'd1);

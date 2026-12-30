@@ -1,0 +1,16 @@
+diff --git a/rtl/audio/madmotor_audio_mix.sv b/rtl/audio/madmotor_audio_mix.sv
+index 43f222117a20845d2c0b3038f91d46efa70653fb..2e8bbec054c7fc73237a51cf4fa251f9eda6b178 100644
+--- a/rtl/audio/madmotor_audio_mix.sv
++++ b/rtl/audio/madmotor_audio_mix.sv
+@@ -2,7 +2,11 @@
+ // Exact MAME route arithmetic, pipelined without timing exceptions.
+ // Capture at sample_ce; publish the same signed/saturated result14clocks later.
+ module madmotor_audio_mix(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input logic clk, reset, sample_ce,
+     input logic signed [15:0] opn,
+     input logic signed [20:0] opm_left,opm_right,pcm1,pcm2, // Q4

@@ -1,0 +1,89 @@
+diff --git a/MadMotor.sv b/MadMotor.sv
+index 34a5dd21608e5c95443c00b38a043e75aa714159..f3fee9fe5c07ff6d90fad0e7e7466d46549f2792 100644
+--- a/MadMotor.sv
++++ b/MadMotor.sv
+@@ -8,7 +8,11 @@ localparam integer CRT_VPOS_MIN = -1, CRT_VPOS_MAX = 1;
+ `include "rtl/framework/heavyunit_crt_menu.vh"
+ 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "Mad Motor / Bandit;", `SYS_LW_CAPS ";",
++`else
+     "Mad Motor / Bandit;;",
++`endif
+     "P1,Video Settings;",
+     "P1O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ `ifdef MISTER_FB
+@@ -19,7 +23,9 @@ localparam CONF_STR = {
+     "H3P1O[54],CRT Adjust,Off,On;",
+     "H3H4P1O[59:55],CRT H-Size,", CRT_HSIZE_OPTIONS, ";",
+     "H3H4P1O[66:60],CRT H-Position,", CRT_HPOS_OPTIONS, ";",
++`ifndef MISTER_DE25
+     "H3H4P1O[71:67],CRT V-Shift,", CRT_VPOS_OPTIONS, ";",
++`endif
+     "P2,Game Settings;",
+     "P2O[72],OSD Pause,Off,On;",
+     "-;",
+@@ -33,11 +39,24 @@ localparam CONF_STR = {
+ wire clk_sys;
+ wire pll_locked;
+ wire reset_sys;
++`ifdef MISTER_DE25
++wire sdram_clk_sh;                       // the SDRAM's clock (de25/NOTES.md, "SDRAM")
++reg [1:0] pll_lock_s = 2'b00;            // lock and RESET, two flops
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_locked & ~RESET};
++wire async_platform_reset = ~pll_lock_s[1];
++`else
+ wire async_platform_reset = RESET || !pll_locked;
++`endif
+ madmotor_pll platform_pll (
+     .refclk(CLK_50M),
++`ifdef MISTER_DE25
++    .reset(1'b0),
++    .outclk_1(sdram_clk_sh),
++    .outclk(clk_sys),
++`else
+     .reset(RESET),
+     .outclk(clk_sys),
++`endif
+     .locked(pll_locked)
+ );
+ madmotor_reset platform_reset (
+@@ -45,11 +64,15 @@ madmotor_reset platform_reset (
+     .async_reset(async_platform_reset),
+     .sync_reset(reset_sys)
+ );
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clk(.clk(sdram_clk_sh), .SDRAM_CLK(SDRAM_CLK));
++`else
+ madmotor_sdram_clock platform_sdram_clock (
+     .clk(clk_sys),
+     .reset(reset_sys),
+     .outclk(SDRAM_CLK)
+ );
++`endif
+ 
+ wire [127:0] status;
+ wire [1:0] buttons;
+@@ -66,7 +89,11 @@ wire [26:0] ioctl_addr;
+ wire [7:0] ioctl_dout;
+ wire [4:0] crt_hsize_code = status[59:55];
+ wire [6:0] crt_hposition_code = status[66:60];
++`ifdef MISTER_DE25
++wire [4:0] crt_vposition_code = 5'd0;   // moves the sync pulse alone: no analog video here
++`else
+ wire [4:0] crt_vposition_code = status[71:67];
++`endif
+ wire signed [4:0] crt_hsize = 5'(crt_menu_decode(int'(crt_hsize_code), CRT_HSIZE_MIN, CRT_HSIZE_MAX, 5));
+ wire signed [6:0] crt_hposition = 7'(crt_menu_decode(int'(crt_hposition_code), CRT_HPOS_MIN, CRT_HPOS_MAX, 7));
+ wire signed [4:0] crt_vposition = 5'(crt_menu_decode(int'(crt_vposition_code), CRT_VPOS_MIN, CRT_VPOS_MAX, 5));
+@@ -306,6 +333,9 @@ madmotor_board #(.SYS_HZ(60000000)) board (
+     .audio_right(audio_right),
+     .audio_sample_ce(audio_sample_ce),
+     .audio_clipped(audio_clipped),
++`ifdef MISTER_DE25
++    .clk_dq(sdram_clk_sh),
++`endif
+     .sdram_dq(SDRAM_DQ),
+     .sdram_a(SDRAM_A),
+     .sdram_ba(SDRAM_BA),

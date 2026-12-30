@@ -1,0 +1,24 @@
+diff --git a/rtl/suna8_sprite_render.sv b/rtl/suna8_sprite_render.sv
+index c6afbe4c66d8a385c88e712f2e215efb3e4ead32..d61de6da4e0d66a54d637760df3c3bd7ba914e61 100644
+--- a/rtl/suna8_sprite_render.sv
++++ b/rtl/suna8_sprite_render.sv
+@@ -198,6 +198,9 @@ module suna8_sprite_render
+     logic [63:0] line_in;
+     logic line_in_ready;
+     logic row_transparent;
++`ifdef MISTER_DE25
++    logic [7:0] plane_byte [0:3][0:1];   // used here, declared below upstream
++`endif
+     logic [20:0] prefetch_addr;
+     logic [22:0] plane_bit_addr [0:3];
+     logic [20:0] plane_byte_addr [0:3];
+@@ -313,7 +316,9 @@ module suna8_sprite_render
+         end
+     endgenerate
+ 
++`ifndef MISTER_DE25
+     logic [7:0] plane_byte [0:3][0:1];
++`endif
+     logic [3:0] plane_bit;
+     integer pb;
+     always_comb begin

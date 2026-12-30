@@ -1,0 +1,56 @@
+diff --git a/rtl/features/hiscore_upstream.v b/rtl/features/hiscore_upstream.v
+index b618116529ec719eb5927dfe7aef4a4eec666f5b..a7f506566152533f94c30877b1b3a0eb5cd428d8 100644
+--- a/rtl/features/hiscore_upstream.v
++++ b/rtl/features/hiscore_upstream.v
+@@ -308,7 +308,11 @@ enddata_table(
+ );
+ 
+ // RAM chunk used to store valid hiscore data 
+-dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8))
++dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8)
++`ifdef MISTER_DE25
++	,.DE25_TDP(1)
++`endif
++)
+ hiscore_data (
+ 	.clk(clk),
+ 	.addr_a(ioctl_addr[(HS_SCOREWIDTH-1):0]),
+@@ -851,6 +855,9 @@ endmodule
+ 
+ // Simple dual-port RAM module used by hiscore module
+ module dpram_hs #(
++`ifdef MISTER_DE25
++	parameter DE25_TDP=0, // 1: both ports write
++`endif
+ 	parameter dWidth=8,
+ 	parameter aWidth=8
+ )(
+@@ -867,6 +874,20 @@ module dpram_hs #(
+ 	output reg	[dWidth-1:0]	q_b
+ );
+ 
++`ifdef MISTER_DE25
++wire [dWidth-1:0] tdp_a, tdp_b;
++generate if( DE25_TDP ) begin : g_tdp
++	jtframe_de25_tdp #(.DW(dWidth),.AW(aWidth)) u_ram(
++		.clk(clk),
++		.addr0(addr_a), .data0(d_a), .we0(we_a), .q0(tdp_a),
++		.addr1(addr_b), .data1(d_b), .we1(we_b), .q1(tdp_b)
++	);
++	always @(*) begin
++		q_a = tdp_a;
++		q_b = tdp_b;
++	end
++end else begin : g_plain
++`endif
+ reg [dWidth-1:0] ram [2**aWidth-1:0];
+ 
+ always @(posedge clk) begin
+@@ -889,4 +910,7 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++end endgenerate
++`endif
+ endmodule

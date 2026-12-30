@@ -1,0 +1,29 @@
+diff --git a/rtl/vendor/jt65c02/65c02.vh b/rtl/vendor/jt65c02/65c02.vh
+index e9b4503df924c0e94b4dcf1d649bb36297c3b50a..37873503982d3dce1dd519a42a67722918c798d2 100644
+--- a/rtl/vendor/jt65c02/65c02.vh
++++ b/rtl/vendor/jt65c02/65c02.vh
+@@ -25,8 +25,14 @@ reg [11:0] jsr_ua, jsr_ret, uaddr;
+ // wire       branch_lo;
+ // wire       inc_pc;
+ 
++`ifdef MISTER_DE25
++// a block RAM reads with a clock here: jt65c02_ctrl.v reads the word with the next uaddr, on the same edge as uaddr
++(* romstyle = "M20K" *) reg [41:0] ucode_rom[0:2**12-1];
++reg  [41:0] ucode_data;
++`else
+ reg  [41:0] ucode_rom[0:2**12-1];
+ wire [41:0] ucode_data;
++`endif
+ 
+ initial begin
+ `ifndef JT65C02_UCFILE
+@@ -35,7 +41,9 @@ initial begin
+     $readmemb(`JT65C02_UCFILE,ucode_rom);
+ end
+ 
++`ifndef MISTER_DE25
+ assign ucode_data = ucode_rom[uaddr];
++`endif
+ 
+ assign wait4cy    = ucode_data[ 0+:1];
+ assign swi        = ucode_data[11+:1];

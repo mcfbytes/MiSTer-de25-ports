@@ -1,0 +1,59 @@
+<!-- Total Carnage for the project TotalCarnage_DE25 (rtl/smashtv_rom_loader.sv with TOTCARN, williams_adpcm.sv). tb/de25/smashtv_mra.py checks
+     the layout against the loader and MAME's; the game starts with it on a DE25-Nano. The core has no right analog stick: it fires with the four face
+     buttons. Start is the bomb in the game. -->
+<misterromdescription>
+    <name>Total Carnage (rev LA1 03/10/92)</name>
+    <setname>totcarn</setname>
+    <mameversion>0289</mameversion>
+    <year>1992</year>
+    <manufacturer>Midway</manufacturer>
+    <category>Shooter</category>
+    <rotation>horizontal</rotation>
+    <rbf>Arcade-TotalCarnage</rbf>
+    <rom index="0" zip="totcarn.zip" md5="none">
+        <!-- no header; program, 0x80000, low byte first -->
+        <interleave output="16">
+            <part name="la1_total_carnage_game_rom_u105.u105" crc="7c651047" map="01"/>
+            <part name="la1_total_carnage_game_rom_u89.u89" crc="6761daf3" map="10"/>
+        </interleave>
+        <!-- graphics, 0x400000: planes 0-1, 2-3, 4-5; the loader drops the fourth byte, so any chip fills it -->
+        <interleave output="32">
+            <part name="la1_total_carnage_game_rom_u111.u111" crc="13f3f231" map="0001"/>
+            <part name="la1_total_carnage_game_rom_u95.u95" crc="579caeba" map="0010"/>
+            <part name="la1_total_carnage_game_rom_u106.u106" crc="146e3863" map="0100"/>
+            <part name="la1_total_carnage_game_rom_u106.u106" crc="146e3863" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="la1_total_carnage_game_rom_u112.u112" crc="72e45007" map="0001"/>
+            <part name="la1_total_carnage_game_rom_u96.u96" crc="f43f1ffe" map="0010"/>
+            <part name="la1_total_carnage_game_rom_u107.u107" crc="95323320" map="0100"/>
+            <part name="la1_total_carnage_game_rom_u107.u107" crc="95323320" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="la1_total_carnage_game_rom_u113.u113" crc="2c8ec753" map="0001"/>
+            <part name="la1_total_carnage_game_rom_u97.u97" crc="1675e50d" map="0010"/>
+            <part name="la1_total_carnage_game_rom_u108.u108" crc="ed152acc" map="0100"/>
+            <part name="la1_total_carnage_game_rom_u108.u108" crc="ed152acc" map="1000"/>
+        </interleave>
+        <interleave output="32">
+            <part name="la1_total_carnage_game_rom_u114.u114" crc="6210c36c" map="0001"/>
+            <part name="la1_total_carnage_game_rom_u98.u98" crc="ab06c885" map="0010"/>
+            <part name="la1_total_carnage_game_rom_u109.u109" crc="80715252" map="0100"/>
+            <part name="la1_total_carnage_game_rom_u109.u109" crc="80715252" map="1000"/>
+        </interleave>
+    </rom>
+    <rom index="1" zip="totcarn.zip" md5="none">
+        <!-- the 6809's region, 0x50000 -->
+        <part repeat="0x10000">FF</part>
+        <part name="sl1_total_carnage_sound_rom_u3.u3" crc="5bdb4665"/>
+        <part name="sl1_total_carnage_sound_rom_u3.u3" crc="5bdb4665"/>
+    </rom>
+    <rom index="2" zip="totcarn.zip" md5="none">
+        <!-- OKI samples, 0x100000 -->
+        <part name="sl1_total_carnage_sound_rom_u12.u12" crc="d0000ac7"/>
+        <part name="sl1_total_carnage_sound_rom_u12.u12" crc="d0000ac7"/>
+        <part name="sl1_total_carnage_sound_rom_u13.u13" crc="e48e6f0c"/>
+        <part name="sl1_total_carnage_sound_rom_u13.u13" crc="e48e6f0c"/>
+    </rom>
+    <buttons names="Fire Up,Fire Down,Fire Left,Fire Right,Start,Coin" default="X,B,Y,A,Start,Select" count="4"/>
+</misterromdescription>

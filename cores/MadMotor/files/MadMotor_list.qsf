@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Not a project: the macros and SDC files of MadMotor.qsf, for de25/tools/port-check.py, which cannot follow that project's file list.
+set_global_assignment -name VERILOG_MACRO "MISTER_FB=1"
+set_global_assignment -name SDC_FILE constraints/madmotor_hps_affinity.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_sdram.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_user_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_hdmi_modes.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_video_status_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_video_metrics_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_video_measurement_input_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_platform_ram_reset_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_mcp_led_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_scaler_read_cdc.sdc
+set_global_assignment -name SDC_FILE constraints/madmotor_pll_config_cdc.sdc

@@ -1,0 +1,39 @@
+diff --git a/rtl/mem/tile_cache.v b/rtl/mem/tile_cache.v
+index 0d96ca01253c042e042be204b8052f049412129c..6d145341b7dbc0b9c3dc5afc95d30698ea22c14d 100644
+--- a/rtl/mem/tile_cache.v
++++ b/rtl/mem/tile_cache.v
+@@ -40,6 +40,11 @@ module tile_cache
+     output reg rom_req,
+     output reg [19:0] rom_addr
+ );
++`ifdef MISTER_DE25
++// declared here: Quartus Prime Pro makes a net of its own of a name used above its declaration
++reg [31:0] cache_din;
++wire [31:0] cache_dout;
++`endif
+ 
+ 
+ reg [19:9]   tag   [511:0];
+@@ -105,9 +110,14 @@ always @ (posedge clk) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg  [31:0] cache_din;
+ wire [31:0] cache_dout;
++`endif
+ 
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(512), .DW(32)) cache_ram (.clk(clk), .we(state == 3), .wa(idx_r), .wd(cache_din), .re(1'b1), .ra(idx), .q(cache_dout));
++`else
+ dual_port_ram #(.LEN(512), .DATA_WIDTH(32)) cache_ram (
+     .clock_a ( clk ),
+     .address_a ( idx_r ),
+@@ -120,6 +130,7 @@ dual_port_ram #(.LEN(512), .DATA_WIDTH(32)) cache_ram (
+     .wren_b ( 0 ),
+     .q_b ( cache_dout )
+     );
++`endif
+ 
+ 
+ endmodule

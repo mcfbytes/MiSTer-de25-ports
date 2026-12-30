@@ -1,0 +1,96 @@
+diff --git a/AirBuster.sv b/AirBuster.sv
+index d9b9894ff423e0cbc8672de1d993c772f04958a7..d6e3028ccce2c4ae26908e6075024ddb95037a3f 100644
+--- a/AirBuster.sv
++++ b/AirBuster.sv
+@@ -33,6 +33,20 @@ module emu #(
+ 
+     `include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++wire clk_sys, pll_locked, clk_sdram;
++wire sync_qualified, presentation_video_rotated;   // declared before their first use
++airbustr_pll pll(.refclk(CLK_50M), .rst(1'b0), .clk(clk_sys), .sdram_clk(clk_sdram), .locked(pll_locked));
++de25_sdram_clk ram_clock_pin(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++// lock and RESET through two flops, then a synchronous reset: no asynchronous clear in front of the SDRAM pads
++reg [1:0] pll_lock_s = 2'b00;
++reg [2:0] reset_sync = 3'b111;
++always @(posedge clk_sys) begin
++    pll_lock_s <= {pll_lock_s[0], pll_locked && !RESET};
++    if(!pll_lock_s[1]) reset_sync <= 3'b111;
++    else reset_sync <= {reset_sync[1:0],1'b0};
++end
++`else
+ wire clk_sys, pll_locked;
+ airbustr_pll clock_source(.refclk(CLK_50M), .rst(RESET), .clk(clk_sys),
+     .sdram_clk(SDRAM_CLK), .locked(pll_locked));
+@@ -41,6 +55,7 @@ reg [2:0] reset_sync = 3'b111;
+ always @(posedge clk_sys or posedge power_reset)
+     if(power_reset) reset_sync <= 3'b111;
+     else reset_sync <= {reset_sync[1:0],1'b0};
++`endif
+ wire cold_reset = reset_sync[2];
+ wire [127:0] status;
+ wire [1:0] buttons;
+@@ -48,7 +63,11 @@ wire warm_reset = status[0] || buttons[1];
+ `include "build_id.v"
+ `include "rtl/airbustr_crt_menu.vh"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "AirBuster;", `SYS_LW_CAPS ";",
++`else
+     "AirBuster;;",
++`endif
+     // Layout: Video Settings / Game Settings pages, DIP Switches, Credits, Reset.
+     // Status bit allocation is unchanged; only grouping and labels differ.
+     "P1,Video Settings;",
+@@ -57,11 +76,13 @@ localparam CONF_STR = {
+     "H2P1O[53],Rotation,Normal,180;",
+     "H1P1O[47:46],Scaling,Normal,V-Integer,HV-Integer;",
+     "H0P1O[52:50],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
++`ifndef MISTER_DE25
+     "H3P1-;",
+     "H3P1O[54],CRT Adjust,Off,On;",
+     "H3H4P1O[59:55],CRT H-Size,",CRT_HSIZE_OPTIONS,";",
+     "H3H4P1O[66:60],CRT H-Position,",CRT_HPOS_OPTIONS,";",
+     "H3H4P1O[71:67],CRT V-Shift,",CRT_VPOS_OPTIONS,";",
++`endif
+     "P2,Game Settings;",
+     "P2O[41],OSD Pause,Off,On;",
+     "P2O[42],Autosave Scores,On,Off;",
+@@ -165,7 +186,11 @@ wire ram_ready,game_ready,game_reset,memory_idle,initialized,drained,transfer_ac
+ wire [2:0] loaded_set,error_code;
+ wire main_event_64,main_event_240,sub_vblank,eof,vis_start,prepare_line,line_commit;
+ wire [7:0] prepare_y,scan_x,scan_y;
++`ifdef MISTER_DE25
++wire scan_valid,raw_ce_pixel,raw_hs,raw_vs,raw_hb,raw_vb,raw_de;
++`else
+ wire scan_valid,raw_ce_pixel,raw_hs,raw_vs,raw_hb,raw_vb,raw_de,sync_qualified;
++`endif
+ wire line_ready,line_pending,tile_busy,object_busy,object_hold,object_completed;
+ wire [31:0] frame_number,missed_lines,blocked_preparations,object_pass_cycles;
+ wire [15:0] object_late_swaps;
+@@ -282,7 +307,11 @@ wire [1:0] presentation_orientation=presentation_rotate_180 ? 2'd3 :
+     ((fb_supported && !direct_video) ? status[45:44] : 2'd0);
+ // The donor reports configured no_rotate, even while publication is disabled.
+ // HPS metadata instead describes the actually enabled quarter-turn path.
++`ifdef MISTER_DE25
++assign presentation_video_rotated=fb_supported && !direct_video && platform_fb_enable &&
++`else
+ wire presentation_video_rotated=fb_supported && !direct_video && platform_fb_enable &&
++`endif
+     (presentation_orientation==2'd1 || presentation_orientation==2'd2);
+ // Only quarter turns use the DDR framebuffer. Normal/180 must feed the scaler
+ // native video: with FB_EN the scaler free-runs at the HDMI mode rate, so
+@@ -310,7 +339,12 @@ airbustr_video_platform #(
+     .clk(clk_sys),.reset(cold_reset),.rgb(credits_rgb),
+     .ce_pixel(credits_ce),.hs(credits_hs),.vs(credits_vs),.hb(credits_hb),.vb(credits_vb),.de(credits_de),
+     .pixel_x(credits_pixel_x),.reference_profile(!NATIVE_PROFILE),.native_sync_qualified(sync_qualified),
++`ifdef MISTER_DE25
++    // it re-times the lines for an analog screen, which this board has not: a value saved on a DE10 must not act
++    .native_frame_boundary(credits_eof),.crt_enable(1'b0),.crt_hsize(5'sd0),.crt_hposition(7'sd0),.crt_vposition(5'sd0),.crt_active(),.crt_available(crt_available),.crt_range_clamped(),
++`else
+     .native_frame_boundary(credits_eof),.crt_enable(status[54] && CRT_CONTROLS_VALIDATED && CRT_MENU_RANGES_VALID),.crt_hsize($signed(5'(crt_menu_decode(int'(status[59:55]),CRT_HSIZE_MIN,CRT_HSIZE_MAX,5)))),.crt_hposition($signed(7'(crt_menu_decode(int'(status[66:60]),CRT_HPOS_MIN,CRT_HPOS_MAX,7)))),.crt_vposition($signed(5'(crt_menu_decode(int'(status[71:67]),CRT_VPOS_MIN,CRT_VPOS_MAX,5)))),.crt_active(),.crt_available(crt_available),.crt_range_clamped(),
++`endif
+     .direct_video,.forced_scandoubler,.effect(status[52:50]),.gamma_bus,
+     .hdmi_width(HDMI_WIDTH),.hdmi_height(HDMI_HEIGHT),.aspect_x,.aspect_y,.scale_mode(status[47:46]),
+     .orientation(presentation_orientation),.rotation_enable(framebuffer_required && game_ready),.rotation_pause,

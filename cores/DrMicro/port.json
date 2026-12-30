@@ -1,0 +1,10 @@
+{
+ "upstream": {
+  "url": "https://github.com/meathax/meatsauce",
+  "commit": "00383ea96e0ba72af8039b32b895a952eec2d832",
+  "folder": "cores/drmicro"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "75f5b9e2f4f3ea978232ac7fe8fdf97ba80748df"
+}

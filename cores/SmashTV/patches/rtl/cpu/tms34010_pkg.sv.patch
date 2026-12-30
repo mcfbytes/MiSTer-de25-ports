@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_pkg.sv b/rtl/cpu/tms34010_pkg.sv
+index 036800988d6381e69f889b2e1b7d6a99eea323a1..cd9985f75e51e02d68b1dccd66c86be390a05e66 100644
+--- a/rtl/cpu/tms34010_pkg.sv
++++ b/rtl/cpu/tms34010_pkg.sv
+@@ -16,7 +16,9 @@
+ // layout, register file indices, instruction word fields) land in Phase 1+.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ package tms34010_pkg;
+ 
+   // ---------------------------------------------------------------------------

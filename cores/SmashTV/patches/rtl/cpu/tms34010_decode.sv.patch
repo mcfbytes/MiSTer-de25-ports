@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_decode.sv b/rtl/cpu/tms34010_decode.sv
+index 458d4998bee5b68a12e84f92d5199c37d661aa08..ca3a955d97f9c359a5a6f4fb1eb9ce1229a61973 100644
+--- a/rtl/cpu/tms34010_decode.sv
++++ b/rtl/cpu/tms34010_decode.sv
+@@ -39,7 +39,9 @@
+ //   - No `/`, no `%`, no loops, no `initial`.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_decode
+   import tms34010_pkg::*;
+ (

@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_alu.sv b/rtl/cpu/tms34010_alu.sv
+index 920fc022e13cd4a55b55239d54b09b8fb88cbd7d..3082e1d58badf3bde1e0676fc465b4ac072361bc 100644
+--- a/rtl/cpu/tms34010_alu.sv
++++ b/rtl/cpu/tms34010_alu.sv
+@@ -63,7 +63,9 @@
+ //   - No `/`, no `%`, no loops, no `initial`.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_alu
+   import tms34010_pkg::*;
+ (

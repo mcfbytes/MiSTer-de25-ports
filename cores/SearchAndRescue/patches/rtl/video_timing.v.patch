@@ -1,0 +1,36 @@
+diff --git a/rtl/video_timing.v b/rtl/video_timing.v
+index 76ec1007de874d91c0e5f642d6da5b155776317c..0cbb33e436c978783254d94a2c14869642cb0a29 100644
+--- a/rtl/video_timing.v
++++ b/rtl/video_timing.v
+@@ -22,6 +22,10 @@ module video_timing
+     output reg  hbl=0,
+     output reg  vbl=0
+ );
++`ifdef MISTER_DE25
++// declared here: Quartus Prime Pro makes a net of its own of a name used above its declaration
++wire [8:0] VBL_START, VTOTAL;
++`endif
+ 
+ wire [8:0] h_ofs = 0;
+ wire [8:0] HBL_START  = 256 ;
+@@ -34,12 +38,20 @@ wire [8:0] v_ofs = 0;
+ wire [8:0] vs_start_calc = VBL_START + 16 + $signed(vs_offset) ;
+ wire [8:0] vs_end_calc   = VBL_START + 24 + $signed(vs_offset) + $signed(vs_width);
+ 
++`ifdef MISTER_DE25
++assign VBL_START = 241;
++`else
+ wire [8:0] VBL_START  = 241 ;
++`endif
+ wire [8:0] VBL_END    = 17 ;
+ // if sync wraps around substract the v total
+ wire [8:0] VS_START   = ( vs_start_calc <= VTOTAL ) ? vs_start_calc : ( vs_start_calc - VTOTAL );
+ wire [8:0] VS_END     = ( vs_end_calc   <= VTOTAL ) ? vs_end_calc   : ( vs_end_calc   - VTOTAL );
++`ifdef MISTER_DE25
++assign VTOTAL = 263;
++`else
+ wire [8:0] VTOTAL     = 263 ;
++`endif
+ 
+ 
+ reg [8:0] v=0;

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What appoooh_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+Arcade-Appoooh.sv|PINMISSING|_ffb'|no force feedback: FFB is 0 and hps_io does not read them. New in the framework's hps_io
+Arcade-Appoooh.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+emu|LATCH|\is_cc_true.|the arguments of a function of upstream's, which no call reads before it writes them: this front end keeps them

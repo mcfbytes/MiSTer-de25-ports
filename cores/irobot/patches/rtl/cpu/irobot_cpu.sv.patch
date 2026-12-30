@@ -1,0 +1,24 @@
+diff --git a/rtl/cpu/irobot_cpu.sv b/rtl/cpu/irobot_cpu.sv
+index 1f0b54b0441967ea75d072a02c26961f017f22f4..5ee97207ffdb6374b479dfa4181ed4e09e440727 100644
+--- a/rtl/cpu/irobot_cpu.sv
++++ b/rtl/cpu/irobot_cpu.sv
+@@ -2,6 +2,9 @@
+ // Board-specific wrapper. E and Q are explicit phase signals; no read-cycle
+ // AVMA override is applied.
+ module irobot_cpu (
++`ifdef MISTER_DE25
++	input logic clk, input logic ce_e, input logic ce_q,
++`endif
+ 	input logic reset, input logic e, input logic q, input logic e_fall,
+ 	input logic irq_n, input logic firq_n, input logic halt_n,
+ 	input logic [7:0] din,
+@@ -12,6 +15,9 @@ module irobot_cpu (
+ );
+ 	/* verilator lint_off PINCONNECTEMPTY */
+ 	mc6809e cpu(
++`ifdef MISTER_DE25
++		.clk(clk), .CE_E(ce_e), .CE_Q(ce_q),
++`endif
+ 		.D(din), .DOut(dout), .ADDR(addr), .RnW(rw), .E(e), .Q(q),
+ 		.BS(bs), .BA(ba), .nIRQ(irq_n), .nFIRQ(firq_n), .nNMI(1'b1),
+ 		.AVMA(avma), .BUSY(), .LIC(lic), .nHALT(halt_n), .nRESET(~reset),

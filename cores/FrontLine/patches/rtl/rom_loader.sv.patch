@@ -1,0 +1,88 @@
+diff --git a/rtl/rom_loader.sv b/rtl/rom_loader.sv
+index b671a6572bf03dd65967835d1007e96903b50fc1..9f0b191fa3408b76fd68af21c8f0db954b960aa0 100644
+--- a/rtl/rom_loader.sv
++++ b/rtl/rom_loader.sv
+@@ -73,7 +73,11 @@ module eprom_0 //Main Program ROM
+ 	output logic [7:0] DATA
+ );
+ 
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(15)) eprom_0
++`else
+ 	dpram_dc #(.widthad_a(15)) eprom_0
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[14:0]),
+@@ -99,7 +103,11 @@ module eprom_1  //Banked Program ROM
+ 	output logic [7:0] DATA
+ );
+ 	
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(15)) eprom_1
++`else
+ 	dpram_dc #(.widthad_a(15)) eprom_1
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[14:0]),
+@@ -123,7 +131,11 @@ module eprom_2 //Graphics ROM
+ 	output logic [7:0] DATA
+ );
+ 
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(15)) eprom_2
++`else
+ 	dpram_dc #(.widthad_a(15)) eprom_2
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[14:0]),
+@@ -147,7 +159,11 @@ module eprom_3 //sound ROM
+ 	output logic [7:0] DATA
+ );
+ 
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(14)) eprom_3
++`else
+ 	dpram_dc #(.widthad_a(14)) eprom_3
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[13:0]),
+@@ -172,7 +188,11 @@ module eprom_4 //layer ROM
+ 	input logic        WR,
+ 	output logic [7:0] DATA
+ );
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(8)) eprom_4
++`else
+ 	dpram_dc #(.widthad_a(8)) eprom_4
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[7:0]),
+@@ -196,7 +216,11 @@ module eprom_mcu
+ 	input logic        WR,
+ 	output logic [7:0] DATA
+ );
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(11)) eprom_mcu
++`else
+ 	dpram_dc #(.widthad_a(11)) eprom_mcu
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[10:0]),
+@@ -221,7 +245,11 @@ module extra_rom
+ 	input logic        WR,
+ 	output logic [7:0] DATA
+ );
++`ifdef MISTER_DE25
++	rom_a5 #(.widthad_a(12)) extra_rom
++`else
+ 	dpram_dc #(.widthad_a(12)) extra_rom
++`endif
+ 	(
+ 		.clock_a(CLK),
+ 		.address_a(ADDR[11:0]),

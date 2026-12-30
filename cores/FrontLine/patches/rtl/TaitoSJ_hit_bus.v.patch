@@ -1,0 +1,90 @@
+diff --git a/rtl/TaitoSJ_hit_bus.v b/rtl/TaitoSJ_hit_bus.v
+index af91b8e85eb0d052caa056815390f34efc147e77..35b7b90a1e40acec3b19e5594604ee2bacdc9670 100644
+--- a/rtl/TaitoSJ_hit_bus.v
++++ b/rtl/TaitoSJ_hit_bus.v
+@@ -1,14 +1,23 @@
+ module hit_bus(
++`ifdef MISTER_DE25
++	input clk,		// 48 MHz
++	input ce6, ceb6,	// before clkm_6MHZ and clkb_6MHZ rise
++`else
+ 	input clkm_6MHZ,	
+ 	input clkb_6MHZ,
++`endif
+ 	input OBJ,
+ 	input SCN1,
+ 	input SCN2,
+ 	input SCN3,
+ 	input HTCLR,
++`ifdef MISTER_DE25
++	input [2:0] HLP_EN, HLP_EN_NX,	// HLP2..0 without the clock in them: now, and after this clock
++`else
+ 	input HLP0,
+ 	input HLP1,
+ 	input HLP2,	
++`endif
+ 	input HITOB,
+ 	input HTRRQ,
+ 	input [4:0] syncbus_HM,  //HBL=[4],128HM=[3],64HM=[2],32HM=[1],16HM=[0]
+@@ -26,21 +35,49 @@ wire HITCLEAR;
+ wire [7:0] HD;
+ reg  [7:0] H0X, H1X, H2X, HOBJ;
+ reg  [15:0] HITREG;
++`ifdef MISTER_DE25
++wire HITON_nx = !(&HITREG[14:0]);
++`endif
+ 
++`ifdef MISTER_DE25
++always @(posedge clk) if (ce6) begin
++	HITREG<={HITREG[14:0],HITOB};
++	HITON<=HITON_nx;
++end
++`else
+ always @(posedge clkm_6MHZ) begin
+ 	HITREG<={HITREG[14:0],HITOB};
+ 	HITON<=!(&HITREG[14:0]);
+ end
++`endif
+ 
+ assign HD = HITON ? (8'h01 << syncbus_HM[2:0]) : 8'h00; 
+ 	
+ assign HITCLEAR=!HTCLR;
+ 
++`ifdef MISTER_DE25
++// upstream clears these at once: here in the next clock, and the gates below show it at once
++wire [7:0] HD_nx = HITON_nx ? (8'h01 << syncbus_HM[2:0]) : 8'h00;
++always @(posedge clk)
++	if (HITCLEAR) HOBJ <= 8'd0;
++	else if (ceb6) HOBJ <= HOBJ|({2'b00,!(SCN2|SCN3),!(SCN3|SCN1),!(SCN2|SCN1),!(OBJ|SCN3),!(OBJ|SCN2),!(OBJ|SCN1)});
++
++// HLP is a gate behind clkm_6MHZ: it rises when its select opens, and once more at the edge that closes it (de25/NOTES.md)
++always @(posedge clk)
++	if (HITCLEAR) begin
++		H0X <= 8'd0; H1X <= 8'd0; H2X <= 8'd0;
++	end else if (ce6) begin
++		H0X <= H0X | ({8{HLP_EN[0]}} & HD) | ({8{HLP_EN_NX[0]}} & HD_nx);
++		H1X <= H1X | ({8{HLP_EN[1]}} & HD) | ({8{HLP_EN_NX[1]}} & HD_nx);
++		H2X <= H2X | ({8{HLP_EN[2]}} & HD) | ({8{HLP_EN_NX[2]}} & HD_nx);
++	end
++`else
+ always @(posedge clkb_6MHZ or posedge HITCLEAR) HOBJ<=(HITCLEAR) ? 8'b00000000:HOBJ|({2'b00,!(SCN2|SCN3),!(SCN3|SCN1),!(SCN2|SCN1),!(OBJ|SCN3),!(OBJ|SCN2),!(OBJ|SCN1)});
+ 
+ always @(posedge HLP0 or posedge HITCLEAR)      H0X <=(HITCLEAR) ? 8'b00000000:H0X|HD;
+ always @(posedge HLP1 or posedge HITCLEAR)      H1X <=(HITCLEAR) ? 8'b00000000:H1X|HD;
+ always @(posedge HLP2 or posedge HITCLEAR)      H2X <=(HITCLEAR) ? 8'b00000000:H2X|HD;
++`endif
+ 
+ wire [7:0] hit_data_array [3:0];
+ 
+@@ -49,7 +86,11 @@ assign hit_data_array[1] = H1X;
+ assign hit_data_array[2] = H2X;
+ assign hit_data_array[3] = HOBJ;
+ 
++`ifdef MISTER_DE25
++assign HIT_DATA = HITCLEAR ? 8'd0 : hit_data_array[ADDR_ED[1:0]];
++`else
+ assign HIT_DATA = hit_data_array[ADDR_ED[1:0]];
++`endif
+ 
+ endmodule
+ 

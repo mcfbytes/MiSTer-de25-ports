@@ -1,0 +1,49 @@
+diff --git a/rtl/mem/xybots_sdram.sv b/rtl/mem/xybots_sdram.sv
+index 66a76b96543a4e268de4f890f7bbdaf944e94613..7dc41fd31a2f7ffeb54e62ebd46cea1940b8c25e 100644
+--- a/rtl/mem/xybots_sdram.sv
++++ b/rtl/mem/xybots_sdram.sv
+@@ -103,6 +103,9 @@ module xybots_sdram #(
+ 	parameter int COL_BITS = 9
+ ) (
+ 	input  logic        clk,
++`ifdef MISTER_DE25
++	input  logic        clk_sdram,    // the chip's clock
++`endif
+ 	input  logic        reset,        // MUST be ~pll_locked only (see header)
+ 
+ 	// ---- host word port ----
+@@ -230,11 +233,22 @@ wire cmd_has_addr = (cmd == CMD_PRECHARGE) || (cmd == CMD_LMR)
+ always_ff @(posedge clk) begin
+ 	if (reset) begin cmd_r <= CMD_NOP; dqoe_r <= 1'b0; end
+ 	else       begin cmd_r <= cmd;     dqoe_r <= dq_oe; end
++`ifdef MISTER_DE25
++	a_r <= a_comb; ba_r <= ba_comb;   // no enable, so they fit in the I/O cells; the chip ignores them on NOP
++`else
+ 	if (cmd_has_addr) begin a_r <= a_comb; ba_r <= ba_comb; end
++`endif
+ 	wdata_r <= wdata_l;
+ end
+ 
++`ifdef MISTER_DE25
++assign SDRAM_CKE = 1'b1;
++// the pads on the chip's own clock; rdata takes the word on the DE10's edge
++(* useioff = 1 *) logic [15:0] dq_in;
++always_ff @(posedge clk_sdram) dq_in <= SDRAM_DQ;
++`else
+ assign SDRAM_CKE = ~reset;
++`endif
+ assign {SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = cmd_r;
+ assign SDRAM_A   = a_r;
+ assign SDRAM_BA  = ba_r;
+@@ -287,7 +301,11 @@ always_ff @(posedge clk) begin
+ 		// bcyc CL+1 .. CL+1+blen_l, on consecutive `valid` pulses.
+ 		S_BURST: begin
+ 			bcyc <= bcyc + 3'd1;
++`ifdef MISTER_DE25
++			if (bcyc >= 3'(CL+1)) begin rdata <= dq_in; valid <= 1'b1; end
++`else
+ 			if (bcyc >= 3'(CL+1)) begin rdata <= SDRAM_DQ; valid <= 1'b1; end
++`endif
+ 			if (bcyc == (3'(CL+1) + {1'b0, blen_l})) begin state <= S_RECOV; dly <= tRP[15:0]-1'b1; end
+ 		end
+ 		S_WR:    begin state <= S_RECOV; dly <= tRP[15:0]-1'b1; end

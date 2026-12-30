@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What nintendo8080_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+Nintendo8080.sv|PINMISSING|_ffb'|no force feedback: FFB is 0 and hps_io does not read them. New in the framework's hps_io
+Nintendo8080.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Nintendo8080.sv|PINMISSING|'joystick_|no rumble. Open upstream too, 0
+Nintendo8080.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Nintendo8080.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Nintendo8080.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0
+Nintendo8080.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Nintendo8080.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Nintendo8080.sv|PINMISSING|'ioctl_wait'|the core takes a byte on every clock. Open upstream too, 0
+Nintendo8080.sv|PINCONNECTEMPTY|'EXT_BUS'|hps_io's port for a core's own commands, unused, as in the Template
+Nintendo8080.sv|PINCONNECTEMPTY|'irq'|an output of the board; another module has an input of that name
+Nintendo8080.sv|PINCONNECTEMPTY|'sound|as above
+Nintendo8080.sv|PINCONNECTEMPTY|'flip'|as above
+rtl/vendor/hiscore/hiscore.v|PINMISSING|_b'|tables without a write on this side; the q_b behind them is not used where addr_b is open. Open upstream too, 0
+rtl/n8080_scaling.sv|PINMISSING|'rotated'|an input that its module never reads
+rtl/n8080_scaling.sv|PINMISSING|'remainder'|an output of sys/math.sv nobody reads
+rtl/n8080_video.sv|UNOPTFLAT|configured_gamma|one bus with bit 21 driven by the mixer and the rest by hps_io: no loop, bit by bit

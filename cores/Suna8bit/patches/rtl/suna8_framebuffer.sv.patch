@@ -1,0 +1,18 @@
+diff --git a/rtl/suna8_framebuffer.sv b/rtl/suna8_framebuffer.sv
+index 3f01f6c9d6210d833c4d2c449f1712c69b338919..1256b4bf83bc727125f109c587deef2525b06224 100644
+--- a/rtl/suna8_framebuffer.sv
++++ b/rtl/suna8_framebuffer.sv
+@@ -74,8 +74,13 @@ module suna8_framebuffer
+     // M10K explicitly: 9 bits wide x 65536 deep is far past MLAB
+     // territory, and an MLAB fallback would waste 11 of every 20 bits
+     // per row (see the byte-wide-MLAB note in the build guidelines).
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [8:0] bank0 [0:65535];
++    (* ramstyle = "M20K" *) logic [8:0] bank1 [0:65535];
++`else
+     (* ramstyle = "M10K" *) logic [8:0] bank0 [0:65535];
+     (* ramstyle = "M10K" *) logic [8:0] bank1 [0:65535];
++`endif
+ 
+     logic active_display;      // 1 => bank1 is front (displayed), bank0 is back
+     logic clearing;

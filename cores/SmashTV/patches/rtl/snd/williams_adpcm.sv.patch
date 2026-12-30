@@ -1,0 +1,71 @@
+diff --git a/rtl/snd/williams_adpcm.sv b/rtl/snd/williams_adpcm.sv
+index 8b06c6c3258432d71ee76f277455be4cf71e4607..13b09924f8b9bba6ab731fa30f2688190c4b18b2 100644
+--- a/rtl/snd/williams_adpcm.sv
++++ b/rtl/snd/williams_adpcm.sv
+@@ -83,8 +83,12 @@ module williams_adpcm #(
+   // Board reset: system rst OR the host-controlled reset line (~cmd[8]). Held
+   // reset at power-on until the host releases it (first command with bit8=1).
+   // ---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++  reg cmd_reset = 1'b1;     // 1 = 6809 held in reset (MAME reset_write high)
++`else
+   reg cmd_reset;     // 1 = 6809 held in reset (MAME reset_write high)
+   initial cmd_reset = 1'b1;
++`endif
+   wire snd_rst = rst | cmd_reset;
+ 
+   // ---------------------------------------------------------------------------
+@@ -110,7 +114,17 @@ module williams_adpcm #(
+   wire        cmd_irq_n;     // command IRQ (active-low to 6809 nIRQ)
+   wire        ym_irq_n;      // YM2151 IRQ  (active-low to 6809 nFIRQ)
+ 
++`ifdef MISTER_DE25
++  // E and Q are decoded from ephase and clock the 6809 on the DE10. Here clk does, enabled at the same moments.
++  wire ce_e = (ephase == EDIV/2 - 1) && !rom_stall;
++  reg  q_r = 1'b0;
++  always_ff @(posedge clk) q_r <= Q;
++  wire ce_q = q_r & ~Q;    // one clock late: E, which uses the samples, falls EDIV/4 clocks after Q
++`endif
+   mc6809e u_cpu (
++`ifdef MISTER_DE25
++    .clk(clk), .CE_E(ce_e), .CE_Q(ce_q),
++`endif
+     .D(cpu_din), .DOut(cpu_dout), .ADDR(cpu_addr), .RnW(cpu_rnw),
+     .E(E), .Q(Q),
+     .BS(), .BA(),
+@@ -142,7 +156,11 @@ module williams_adpcm #(
+   // ---------------------------------------------------------------------------
+   // 8 KiB work RAM
+   // ---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++  (* ramstyle="M20K" *) reg [7:0] ram [0:8191];
++`else
+   (* ramstyle="M10K" *) reg [7:0] ram [0:8191];
++`endif
+   reg [7:0] ram_q;
+   always_ff @(posedge clk) begin
+     if (wr && sel_ram(addr_r)) ram[addr_r[12:0]] <= dout_r;
+@@ -196,7 +214,11 @@ module williams_adpcm #(
+ 
+   reg [7:0] crom_q;
+   generate if (EXTERNAL_SND_ROM == 0) begin : g_introm
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) reg [7:0] crom [0:327679];   // 0x50000
++`else
+     (* ramstyle="M10K" *) reg [7:0] crom [0:327679];   // 0x50000
++`endif
+     initial if (SND_ROM_HEX != "") $readmemh(SND_ROM_HEX, crom);
+     always_ff @(posedge clk) crom_q <= crom[crom_addr];
+     assign rom_stall = 1'b0;
+@@ -380,7 +402,11 @@ module williams_adpcm #(
+     end
+     assign oki_rom_ok = hit;
+   end else if (OKI_ROM_HEX != "") begin : g_okirom
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) reg [7:0] okirom [0:1048575];   // 0x100000
++`else
+     (* ramstyle="M10K" *) reg [7:0] okirom [0:1048575];   // 0x100000
++`endif
+     initial $readmemh(OKI_ROM_HEX, okirom);
+     always_ff @(posedge clk) oki_rom_q <= okirom[oki_byte];
+     assign oki_rom_ok = 1'b1;

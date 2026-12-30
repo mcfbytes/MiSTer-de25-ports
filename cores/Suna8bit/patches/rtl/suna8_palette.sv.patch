@@ -1,0 +1,34 @@
+diff --git a/rtl/suna8_palette.sv b/rtl/suna8_palette.sv
+index 2740a29526665293822bb3483e526360a39f75d4..051fdf96fbfc035026fc30c72e46028538562e58 100644
+--- a/rtl/suna8_palette.sv
++++ b/rtl/suna8_palette.sv
+@@ -40,17 +40,29 @@ module suna8_palette
+     // pixel_byte_addr's low byte and the plane holding its high byte are
+     // different planes, so both bytes read out in the same cycle without
+     // either plane needing a 3rd port.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] palette_even [0:511];
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] palette_odd  [0:511];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] palette_even [0:511];
+     (* ramstyle = "M10K" *) logic [7:0] palette_odd  [0:511];
++`endif
+ 
+     // Brick Zone stores the bus bytes unscrambled, then presents a decoded
+     // RGBx444 value to the palette device.  Keep a private raw shadow for
+     // the adjacent byte needed when either half of a colour word is written;
+     // the CPU-facing planes above remain byte-accurate for reads.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] brick_raw_even [0:511];
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] brick_raw_odd  [0:511];
++    (* ramstyle = "M20K" *) logic [7:0] display_even [0:511];
++    (* ramstyle = "M20K" *) logic [7:0] display_odd  [0:511];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] brick_raw_even [0:511];
+     (* ramstyle = "M10K" *) logic [7:0] brick_raw_odd  [0:511];
+     (* ramstyle = "M10K" *) logic [7:0] display_even [0:511];
+     (* ramstyle = "M10K" *) logic [7:0] display_odd  [0:511];
++`endif
+ 
+     logic [9:0] pixel_byte_addr;
+     logic [7:0] even_cpu_q, odd_cpu_q;

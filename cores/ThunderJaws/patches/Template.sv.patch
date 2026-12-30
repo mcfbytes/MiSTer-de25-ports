@@ -1,0 +1,82 @@
+diff --git a/Template.sv b/Template.sv
+index 4d4dcd3e8f292f707ad5000c0e87c2d4055a3c01..cc6dbe711bbaf13021643542d655669b4455ca5c 100644
+--- a/Template.sv
++++ b/Template.sv
+@@ -10,7 +10,11 @@ module emu (
+  `else
+  localparam ROTATION_AVAILABLE=1'b0;
+  `endif
++`ifdef MISTER_DE25
++ localparam CONF_STR={"ThunderJaws;", `SYS_LW_CAPS ";","P1,Video;",
++`else
+  localparam CONF_STR={"ThunderJaws;;","P1,Video;",
++`endif
+  "P1O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+  "H0P1O[47:46],Scaling,Normal,V-Integer,HV-Integer;",
+  "H1P1O[52:50],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -18,8 +22,10 @@ module emu (
+  "P1O[53],Flip screen,Off,On;",
+  "P1O[54],CRT Adjust,Off,On;",
+  "P1O[59:55],H-Size,",CRT_HSIZE_OPTIONS,";",
++`ifndef MISTER_DE25
+  "P1O[66:60],H-Position,",CRT_HPOS_OPTIONS,";",
+  "P1O[71:67],V-Shift,",CRT_VPOS_OPTIONS,";",
++`endif
+  "P2,Game;","P2O[41],Pause when OSD is open,Off,On;",
+  "P2O[42],Autosave high scores,On,Off;","P2O[43],Service test,Off,On;",
+  "P2-,Game settings are in Service test;","-;",
+@@ -27,9 +33,19 @@ module emu (
+  "T[0],Reset;","R[0],Reset and close OSD;","v,1;","V,v",`BUILD_DATE};
+  wire clk_sys,clk_sdram,locked;
+  thunderjaws_pll pll(.refclk(CLK_50M),.rst(1'b0),.outclk_0(clk_sys),.outclk_1(clk_sdram),.locked(locked));
++`ifdef MISTER_DE25
++ // the IOPLL's lock through two flops, then a synchronous reset: no asynchronous clear in front of the SDRAM pads
++ reg [1:0] pll_lock_s=2'b00;
++ reg [2:0] init_pipe=3'b111;
++ always @(posedge clk_sys)begin
++  pll_lock_s<={pll_lock_s[0],locked};
++  if(!pll_lock_s[1])init_pipe<=3'b111;else init_pipe<={init_pipe[1:0],1'b0};
++ end
++`else
+  reg [2:0] init_pipe=3'b111;
+  always @(posedge clk_sys or negedge locked)
+   if(!locked)init_pipe<=3'b111;else init_pipe<={init_pipe[1:0],1'b0};
++`endif
+  wire init_reset=init_pipe[2];
+  wire [127:0] status;wire [1:0] buttons;
+  wire [31:0] joystick_0,joystick_1;wire [10:0] ps2_key;
+@@ -91,6 +107,9 @@ module emu (
+  .SDRAM_DQ(SDRAM_DQ),.SDRAM_A(SDRAM_A),.SDRAM_BA(SDRAM_BA),.SDRAM_CLK(SDRAM_CLK),
+  .SDRAM_DQML(SDRAM_DQML),.SDRAM_DQMH(SDRAM_DQMH),.SDRAM_CKE(SDRAM_CKE),
+  .SDRAM_nCS(SDRAM_nCS),.SDRAM_nRAS(SDRAM_nRAS),.SDRAM_nCAS(SDRAM_nCAS),.SDRAM_nWE(SDRAM_nWE));
++`ifdef MISTER_DE25
++ wire raw_vs;
++`endif
+  thunderjaws_hiscore scores(.clk_sys(clk_sys),.game_reset(game_reset || restore_barrier),
+  .rom_loading(!rom_loaded),.signature_ready(score_signature),.paused(paused),
+  .autosave(!status[42] && !nv_restore_pending),.osd_status(OSD_STATUS && !nv_restore_pending),.v_sync(raw_vs),
+@@ -106,14 +125,24 @@ module emu (
+  .eeprom_modified(ep_modified),.dirty(nv_dirty),.storage_error(nv_error),
+  .hs_upload_request(hs_upload_request),.hs_pause_request(hs_pause),.hs_configured(hs_configured),.signature_ready(score_signature),
+  .hs_upload_data(hs_upload_data),.hs_upload(hs_upload),.hs_download(hs_download),.hs_wr(hs_wr),.hs_address(hs_address),.hs_index(hs_index),.hs_data(hs_data));
++`ifdef MISTER_DE25
++ wire raw_ce,raw_de,raw_hb,raw_vb,raw_hs;wire [7:0] raw_r,raw_g,raw_b;
++`else
+  wire raw_ce,raw_de,raw_hb,raw_vb,raw_hs,raw_vs;wire [7:0] raw_r,raw_g,raw_b;
++`endif
+  wire [8:0] raw_h,raw_v;
+  thunderjaws_video_timing timing(.clk_sys(clk_sys),.init_reset(init_reset),.ce_in(video_ce),.de_in(video_de),
+  .h_in(video_h),.v_in(video_v),.r_in(video_r),.g_in(video_g),.b_in(video_b),
+  .ce_out(raw_ce),.de_out(raw_de),.hblank(raw_hb),.vblank(raw_vb),.hsync(raw_hs),.vsync(raw_vs),.r_out(raw_r),.g_out(raw_g),.b_out(raw_b),.h_out(raw_h),.v_out(raw_v));
+  wire signed [4:0] crt_size=5'(crt_menu_decode(int'(status[59:55]),CRT_HSIZE_MIN,CRT_HSIZE_MAX,5));
++`ifdef MISTER_DE25
++ // they move only the sync pulses, and this board has no analog video: a setting saved on a DE10 must not act
++ wire signed [6:0] crt_horizontal=0;
++ wire signed [4:0] crt_vertical=0;
++`else
+  wire signed [6:0] crt_horizontal=7'(crt_menu_decode(int'(status[66:60]),CRT_HPOS_MIN,CRT_HPOS_MAX,7));
+  wire signed [4:0] crt_vertical=5'(crt_menu_decode(int'(status[71:67]),CRT_VPOS_MIN,CRT_VPOS_MAX,5));
++`endif
+  wire rotation_overflow,fb_enable;wire [4:0] fb_format;wire [11:0] fb_width,fb_height;wire [31:0] fb_base;wire [13:0] fb_stride;
+  wire fb_blank;
+  `ifdef MISTER_FB

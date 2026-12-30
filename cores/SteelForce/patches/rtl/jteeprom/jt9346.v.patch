@@ -1,0 +1,47 @@
+diff --git a/rtl/jteeprom/jt9346.v b/rtl/jteeprom/jt9346.v
+index 0ac9157aaa3a1c0bb8a57cc77ca9113cf665a2c9..37ed24043189ac11bb9293aa8dccf4c4045f2496 100644
+--- a/rtl/jteeprom/jt9346.v
++++ b/rtl/jteeprom/jt9346.v
+@@ -270,6 +270,34 @@ module jt9346_dual_ram #(parameter DW=8, AW=10) (
+     `endif
+ );
+ 
++`ifdef MISTER_DE25
++// both clocks are the core's clk_sys; a write to the word the other port reads goes round the RAM (de25/NOTES.md, "RAMs")
++(* ramstyle = "no_rw_check" *) reg [DW-1:0] mem[0:(2**AW)-1];
++reg [DW-1:0] r0, r1, f0, f1;
++reg          h0 = 1'b0, h1 = 1'b0;
++integer init_index;
++initial for( init_index=0; init_index<2**AW; init_index=init_index+1) mem[init_index] = {DW{1'b1}};
++
++always @(posedge clk0) begin
++    if(we0) begin mem[addr0] <= data0; r0 <= data0; end
++    else r0 <= mem[addr0];
++end
++
++always @(posedge clk0) begin
++    if(we1) begin mem[addr1] <= data1; r1 <= data1; end
++    else r1 <= mem[addr1];
++end
++
++always @(posedge clk0) begin
++    h0 <= !we0 && we1 && addr0 == addr1;
++    h1 <= !we1 && we0 && addr0 == addr1;
++    f0 <= data1;
++    f1 <= data0;
++end
++
++always @(*) q0 = h0 ? f0 : r0;
++always @(*) q1 = h1 ? f1 : r1;
++`else
+ (* ramstyle = "no_rw_check" *) reg [DW-1:0] mem[0:(2**AW)-1];
+ 
+ `ifdef SIMULATION
+@@ -290,4 +318,6 @@ always @(posedge clk1) begin
+     if(we1) mem[addr1] <= data1;
+ end
+ 
++`endif
++
+ endmodule
+\ No newline at end of file

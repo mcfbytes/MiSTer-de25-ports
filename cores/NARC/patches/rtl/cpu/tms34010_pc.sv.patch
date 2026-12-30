@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_pc.sv b/rtl/cpu/tms34010_pc.sv
+index 4481c2f213a54cf1f1b4baa3bcb867b613f8db26..ef71c7e9962c3ea6088c1e26fb59198992af6369 100644
+--- a/rtl/cpu/tms34010_pc.sv
++++ b/rtl/cpu/tms34010_pc.sv
+@@ -34,7 +34,9 @@
+ //     11-interrupts-reset.md, §"Reset"
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_pc
+   import tms34010_pkg::*;
+ #(

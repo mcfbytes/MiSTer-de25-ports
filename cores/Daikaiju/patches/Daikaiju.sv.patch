@@ -1,0 +1,95 @@
+diff --git a/Daikaiju.sv b/Daikaiju.sv
+index d7fea463ae66e7e0505c6d6a6942c71fd51a8234..72fade30e4ce69f1291e25c9ac297273b0f8a21b 100644
+--- a/Daikaiju.sv
++++ b/Daikaiju.sv
+@@ -1,11 +1,22 @@
+ module emu (`include "sys/emu_ports.vh");
++`ifdef MISTER_DE25
++    wire clk_sys;
++`endif
+     assign ADC_BUS = 'z;
+     assign USER_OUT = '1;
+     assign {UART_RTS, UART_TXD, UART_DTR} = '0;
++`ifdef MISTER_DE25
++    assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++    // no SDRAM is used: CKE low, so both chips ignore every command
++    assign SDRAM_DQ = 'z;
++    assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++    assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+     assign {SD_SCK, SD_MOSI, SD_CS} = 'z;
+     assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE,
+             SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS,
+             SDRAM_nCS} = 'z;
++`endif
+     assign DDRAM_CLK = clk_sys;
+     assign DDRAM_RD = 1'b0;
+     assign {VGA_F1, VGA_SCALER, VGA_DISABLE} = '0;
+@@ -36,7 +47,11 @@ module emu (`include "sys/emu_ports.vh");
+     endfunction
+ 
+     localparam CONF_STR = {
++`ifdef MISTER_DE25
++        "DAIKAIJU;",`SYS_LW_CAPS ";",
++`else
+         "DAIKAIJU;;",
++`endif
+         // Layout follows HeavyUnit: Video Settings and Game Settings pages,
+         // then the MRA DIP Switches page (MiSTer shows DIP only at top level).
+         "P1,Video Settings;",
+@@ -76,6 +91,9 @@ module emu (`include "sys/emu_ports.vh");
+     wire [7:0] hiscore_cpu_write_data;
+     wire [35:0] unused_hps_extension;
+     assign unused_hps_extension[32]=1'b0;
++`ifdef MISTER_DE25
++    assign unused_hps_extension[15:0]=16'd0;
++`endif
+     hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io(
+         .clk_sys(clk_sys), .HPS_BUS(HPS_BUS), .EXT_BUS(unused_hps_extension), .gamma_bus(gamma_bus),
+         .forced_scandoubler(forced_scandoubler), .buttons(buttons),
+@@ -88,9 +106,20 @@ module emu (`include "sys/emu_ports.vh");
+         .ioctl_upload_index(8'd8), .ioctl_din(ioctl_din)
+     );
+ 
++`ifndef MISTER_DE25
+     wire clk_sys;
++`endif
++`ifdef MISTER_DE25
++    // The lock comes at any time: two flip-flops before the resets read it.
++    wire pll_locked_a;
++    (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] lock_s = 2'b00;
++    always @(posedge clk_sys) lock_s <= {lock_s[0], pll_locked_a};
++    wire pll_locked = lock_s[1];
++    pll pll(.refclk(CLK_50M), .rst(1'b0), .outclk_0(clk_sys), .locked(pll_locked_a));
++`else
+     wire pll_locked;
+     pll pll(.refclk(CLK_50M), .rst(1'b0), .outclk_0(clk_sys), .locked(pll_locked));
++`endif
+     wire ce_pixel, ce_prepare;
+     wire ce_main_6mhz, ce_osc_3mhz, ce_aux_3mhz;
+     wire [8:0] h_count, v_count;
+@@ -372,7 +401,11 @@ module emu (`include "sys/emu_ports.vh");
+     wire [63:0] rotate_ddram_din;
+     wire [7:0] rotate_ddram_be, rotate_ddram_burst;
+     wire rotate_ddram_we, rotate_ddram_rd;
++`ifdef MISTER_DE25
++    wire [9:0] rotate_fifo_occupancy;
++`else
+     wire [6:0] rotate_fifo_occupancy;
++`endif
+     wire rotate_fifo_overflow;
+ 
+     daikaiju_arcade_video #(.WIDTH(256), .DW(24), .GAMMA(1)) video_mixer (
+@@ -401,7 +434,12 @@ module emu (`include "sys/emu_ports.vh");
+         .DDRAM_BE(rotate_ddram_be), .DDRAM_WE(rotate_ddram_we), .DDRAM_RD(rotate_ddram_rd)
+     );
+ 
++`ifdef MISTER_DE25
++    // as deep as the framework's own: one lost dot stops the turned picture until a reset
++    daikaiju_ddram_write_fifo #(.DEPTH(512)) rotate_write_queue (
++`else
+     daikaiju_ddram_write_fifo #(.DEPTH(64)) rotate_write_queue (
++`endif
+         .clk(CLK_VIDEO), .reset(reset), .in_valid(rotate_ddram_we),
+         .in_address(rotate_ddram_addr), .in_data(rotate_ddram_din),
+         .in_byteenable(rotate_ddram_be), .in_burstcount(rotate_ddram_burst),

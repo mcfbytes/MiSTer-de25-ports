@@ -1,0 +1,10 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..0169176471febd33015cd79b54bcedce0d55ab28 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,5 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# williams_adpcm.sv: the low bits of the 1 MHz enable's counter never change (its steps are multiples of 16), the same as on the DE10
++williams_adpcm.sv ocen_acc[3]

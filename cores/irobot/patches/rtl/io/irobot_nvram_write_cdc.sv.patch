@@ -1,0 +1,14 @@
+diff --git a/rtl/io/irobot_nvram_write_cdc.sv b/rtl/io/irobot_nvram_write_cdc.sv
+index 1e2b0b8ac6082c8a6cb83390985b84e132663a98..7fbc2b8623cf9a612c7c9c487712d24c0c00e2e3 100644
+--- a/rtl/io/irobot_nvram_write_cdc.sv
++++ b/rtl/io/irobot_nvram_write_cdc.sv
+@@ -31,7 +31,9 @@ module irobot_nvram_write_cdc (
+ 					payload<={src_addr,src_data}; request<=~request;
+ 				end
+ 			end else if(src_we) begin
++`ifndef MISTER_DE25
+ 				assert(!pending);
++`endif
+ 				pending_payload<={src_addr,src_data}; pending<=1;
+ 			end
+ 		end

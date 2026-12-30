@@ -1,0 +1,26 @@
+diff --git a/rtl/steel_mister_board.sv b/rtl/steel_mister_board.sv
+index 25f9f3ae92fa41be127c2e4b54741eefe9524dff..6520c08f575f79d24dcb6ad374caf92daef83b8d 100644
+--- a/rtl/steel_mister_board.sv
++++ b/rtl/steel_mister_board.sv
+@@ -46,6 +46,9 @@ module steel_mister_board(
+     wire [7:0] score_din,score_dout;
+     // The OSD does not pause the game (user request 2026-10-15); saves take their own short capture pause.
+     wire external_pause=pause_cpu || persist_pause;
++`ifdef MISTER_DE25
++    wire board_reset;
++`endif
+     steel_persistence persistence(.clk(clk),.reset(power_reset),.new_image(new_image),
+         .mortalr(image_mortalr),.cpu_reset(board_reset),.paused(external_pause),
+         .osd_status(osd_status),.sprite_busy(sprite_busy),.autosave(nv_autosave),.save_button(nv_save_button),
+@@ -68,7 +71,11 @@ module steel_mister_board(
+     wire [63:0] gfx_data;
+     wire [17:0] oki_addr;
+     wire [7:0] oki_data;
++`ifdef MISTER_DE25
++    assign board_reset=power_reset || game_reset || boot_hold || !image_valid || download_active || persist_hold || storage_error;
++`else
+     wire board_reset=power_reset || game_reset || boot_hold || !image_valid || download_active || persist_hold || storage_error;
++`endif
+ 
+     steel_memory_fabric memory(.clk(clk),.reset(power_reset),.mortalr(mortalr),
+         .ioctl_download(ioctl_download),.ioctl_wr(ioctl_wr && ioctl_addr[26:25]==0),.ioctl_index(ioctl_index),

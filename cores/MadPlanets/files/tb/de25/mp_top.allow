@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What mp_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+Arcade-QBert.sv|PINMISSING|'joystick_|no rumble; the other sticks and pads are not read. Open upstream too, 0
+Arcade-QBert.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Arcade-QBert.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Arcade-QBert.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0
+Arcade-QBert.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Arcade-QBert.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Arcade-QBert.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Arcade-QBert.sv|PINMISSING|'HBlank'|outputs of the board nobody reads: HVGEN makes the picture's timing
+Arcade-QBert.sv|PINMISSING|'VBlank'|as above
+Arcade-QBert.sv|PINMISSING|'HSync'|as above
+Arcade-QBert.sv|PINMISSING|'VSync'|as above
+Arcade-QBert.sv|PINMISSING|'OP4740'|an output nobody reads
+Arcade-QBert.sv|PINCONNECTEMPTY|'OP3337'|an output nobody reads
+Arcade-QBert.sv|PINCONNECTEMPTY|'EXT_BUS'|hps_io's optional bus
+rtl/8088/i8088.v|PINCONNECTEMPTY|'BIU_SEGMENT'|an output nobody reads
+de25/rtl/ma216_board_a5.v|PINCONNECTEMPTY|empty reference|outputs nobody reads
+de25/rtl/mylstar_board_a5.v|WIDTHTRUNC|'waddr' expects 13 bits|upstream: a ROM takes the low bits; `we` ends its window
+de25/rtl/mylstar_board_a5.v|WIDTHTRUNC|'waddr' expects 14 bits|as above
+de25/rtl/ma216_board_a5.v|WIDTHTRUNC|'waddr' expects 11 bits|as above
+de25/rtl/mylstar_board_a5.v|WIDTHEXPAND|'waddr' expects 10 bits|upstream: 64 of the 1024 bytes are used
+de25/rtl/mylstar_board_a5.v|WIDTHEXPAND|'FGREG_addr'|as above
+de25/rtl/cpu6502_a5.v|WIDTHEXPAND|CONST '1'bx'|a value upstream does not care about
+Arcade-QBert.sv|WIDTHTRUNC|VARREF 'ar' generates 2 bits|upstream: !ar tests both bits
+Arcade-QBert.sv|WIDTHTRUNC|SEL generates 22 bits|upstream: !ioctl_addr[24:3] tests all its bits
+Arcade-QBert.sv|WIDTHTRUNC|CONST '5'h0' generates 5 bits|cnt1, upstream's sizes
+Arcade-QBert.sv|WIDTHTRUNC|expects 4 bits on the Assign RHS, but Assign RHS's ADD|cnt1, upstream's sizes
+Arcade-QBert.sv|WIDTHTRUNC|expects 25 bits on the Assign RHS, but Assign RHS's SUB|cnt2: the difference is below 715909
+Arcade-QBert.sv|WIDTHEXPAND|VARREF 'cnt1' generates 4 bits|cnt1, upstream's sizes
+Arcade-QBert.sv|WIDTHEXPAND|VARREF 'ar' generates 2 bits|the aspect ratio: zeros above
+Arcade-QBert.sv|WIDTHEXPAND|expects 13 bits on the Conditional|the aspect ratio's constants
+Arcade-QBert.sv|WIDTHEXPAND|CONST '1'h0' generates 1 bits|HVGEN's counters set to 0
+Arcade-QBert.sv|WIDTHEXPAND|Output port connection 'status'|the core reads 32 of the 128 bits
+Arcade-QBert.sv|WIDTHEXPAND|Output port connection 'joystick_|the core reads 16 of the 32 bits
+Arcade-QBert.sv|WIDTHEXPAND|Output port connection 'ioctl_|the core reads 8 of 16 bits of the index, 25 of 27 of the address
+Arcade-QBert.sv|WIDTHEXPAND|'status_menumask'|one bit is used
+emu|CHECK|.ram.\i [|the framework's a5_tdp counts the bytes of both ports with one integer, which is no register; released cores build with it

@@ -1,0 +1,29 @@
+diff --git a/rtl/cpu_vendor/jt8051/jt8051.vh b/rtl/cpu_vendor/jt8051/jt8051.vh
+index faf1d65800b4d4598014a82c8646142705c44f98..b94ef0bfe0b03507bb9b70602d917f7d4fbfb253 100644
+--- a/rtl/cpu_vendor/jt8051/jt8051.vh
++++ b/rtl/cpu_vendor/jt8051/jt8051.vh
+@@ -21,6 +21,16 @@ reg [14:0] jsr_ua, jsr_ret, uaddr;
+ // wire       reti;
+ // wire       wr;
+ 
++`ifdef MISTER_DE25
++// a block RAM reads with a clock here: jt8051_ctrl.v reads the word with the next uaddr, on the same edge as uaddr.
++// The first 20480 words of jt8051.uc; the program never leaves them (tb/de25/heavyunit_ram.sh)
++(* romstyle = "M20K" *) reg [47:0] ucode_rom[0:20479];
++reg  [47:0] ucode_data;
++
++initial begin
++    $readmemh("jt8051_a5.hex",ucode_rom);
++end
++`else
+ reg  [47:0] ucode_rom[0:2**15-1];
+ wire [47:0] ucode_data;
+ 
+@@ -29,6 +39,7 @@ initial begin
+ end
+ 
+ assign ucode_data = ucode_rom[uaddr];
++`endif
+ 
+ assign x_acc      = ucode_data[ 0+:1];
+ assign sp_dec     = ucode_data[15+:1];

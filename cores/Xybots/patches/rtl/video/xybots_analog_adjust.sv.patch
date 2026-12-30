@@ -1,0 +1,16 @@
+diff --git a/rtl/video/xybots_analog_adjust.sv b/rtl/video/xybots_analog_adjust.sv
+index e691da0a3bad837688265999e51fea6bac28572e..528333405ab15510be4765a27a1accd8b35ca585 100644
+--- a/rtl/video/xybots_analog_adjust.sv
++++ b/rtl/video/xybots_analog_adjust.sv
+@@ -165,7 +165,11 @@ module xybots_analog_adjust #(
+ 		.r_in       (r_in), .g_in (g_in), .b_in (b_in),
+ 		.hs_in      (hs_in),        // NATIVE sync in -- the module derives hs_ref itself
+ 		.vs_in      (vs_in),
++`ifdef MISTER_DE25
++		.hb_in      (hb_in | (vb_in & active)),   // Off: a line blank in every line, or the scandoubler makes no VSync
++`else
+ 		.hb_in      (hb_in | vb_in),
++`endif
+ 		.vb_in      (vb_in),        // TRUE vertical blank, not the combined blank
+ 		.r_out      (str_r), .g_out (str_g), .b_out (str_b),
+ 		.hs_out     (str_hs), .vs_out (str_vs),

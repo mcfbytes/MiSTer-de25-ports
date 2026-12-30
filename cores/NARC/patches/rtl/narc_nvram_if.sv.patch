@@ -1,0 +1,37 @@
+diff --git a/rtl/narc_nvram_if.sv b/rtl/narc_nvram_if.sv
+index cabe630581169426ab5f50c671f8f3c5ce76715b..383f5c5e8bca2aafa69e3e0f7cbfbab13fda9652 100644
+--- a/rtl/narc_nvram_if.sv
++++ b/rtl/narc_nvram_if.sv
+@@ -1,5 +1,7 @@
+ `timescale 1ns/1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // MiSTer persistence adapter for the 16Kx16 Williams CMOS image in SDRAM.
+ // Upload reads share the main-RAM SDRAM channel after the game core has paused
+ // at a bus-idle boundary; ioctl_wait holds HPS until the word is cached.
+@@ -39,7 +41,11 @@ module narc_nvram_if #(
+   always_comb begin
+     ioctl_din  = ioctl_addr[0] ? cache_word[15:8] : cache_word[7:0];
+     // Only stall an actual upload read. Address setup cycles need no response.
++`ifdef MISTER_DE25
++    ioctl_wait = active && !cache_hit;    // this board's link is quick: hold it until the word is there
++`else
+     ioctl_wait = active && ioctl_rd && !cache_hit;
++`endif
+   end
+ 
+   always_ff @(posedge clk) begin
+@@ -51,7 +57,12 @@ module narc_nvram_if #(
+       cache_word <= 16'h0000;
+       main_addr <= CMOS_WORD_BASE;
+     end else begin
++`ifdef MISTER_DE25
++      // the read pulse for byte 0 comes before the CPU has stopped and is lost to upstream's test; ask by the address
++      if (!waiting && !cache_hit && !main_ack) begin
++`else
+       if (!waiting && ioctl_rd && !cache_hit && !main_ack) begin
++`endif
+         main_req  <= 1'b1;
+         main_addr <= CMOS_WORD_BASE + {{10{1'b0}}, wanted_word};
+         cache_word_addr <= wanted_word;

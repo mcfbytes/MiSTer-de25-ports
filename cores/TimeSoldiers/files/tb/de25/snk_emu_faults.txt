@@ -1,0 +1,5 @@
+the 68000's enable a clock late|TOP|s/^wire      ce_20M = sprite_cpu_edge \&\& !clk_20M;/wire      ce_20M = clk_20M;/
+the sound CPU's RAM never written|TOP|s/z80_ram_cs \& ~z80_wr_n\)/1'b0)/
+run 0, the second writer of the work RAM lost|de25/rtl/snk_ram_a5.sv|s/we = wea \| wren_b;/we = wea;/
+run 0, the text ROM's bytes changed over|TOP|s/\.ra\(fg_rom_addr\)/.ra(fg_rom_addr ^ 16'd1)/
+a REFRESH that takes a clock more|de25/rtl/snk_sdram_a5.sv|s/REFRESH_WAIT = 5/REFRESH_WAIT = 6/

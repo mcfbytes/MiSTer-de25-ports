@@ -1,0 +1,24 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board.v b/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board.v
+index ab781dfe043650e37389674845c0e21c0392dd31..16a24a3c25180c90f646819995f48d5d1867be6e 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board.v
++++ b/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board.v
+@@ -38,6 +38,9 @@ module jtframe_board #(parameter
+ 
+     input               clk_sys,
+     input               clk_rom,
++`ifdef MISTER_DE25
++    input               clk_dq,
++`endif
+     input               clk_pico,
+ 
+     input        [ 6:0] core_mod,
+@@ -726,6 +729,9 @@ jtframe_board_sdram #(
+ ) u_sdram(
+     .rst        ( rst           ),
+     .clk        ( clk_rom       ),
++`ifdef MISTER_DE25
++    .clk_dq     ( clk_dq        ),
++`endif
+     .init       ( sdram_init    ),
+     .prog_en    ( prog_en       ),
+     .lhbl       ( LHBL          ),

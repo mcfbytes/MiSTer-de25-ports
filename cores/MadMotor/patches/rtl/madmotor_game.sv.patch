@@ -1,0 +1,21 @@
+diff --git a/rtl/madmotor_game.sv b/rtl/madmotor_game.sv
+index b6786f2a468d3dfe48d30570b7fbf37ad00a8d64..db361e7896733896fd04c8c62cbbc3c5ed78d633 100644
+--- a/rtl/madmotor_game.sv
++++ b/rtl/madmotor_game.sv
+@@ -5,8 +5,16 @@ module madmotor_game #(
+     parameter integer SYS_HZ=48000000
+ ) (
+     input logic bandit,
++`ifdef MISTER_DE25
++    input wire [31:0] joystick_0,joystick_1,
++`else
+     input tri0 [31:0] joystick_0,joystick_1,
++`endif
++`ifdef MISTER_DE25
++    input wire [15:0] right_stick_0,right_stick_1,
++`else
+     input tri0 [15:0] right_stick_0,right_stick_1,
++`endif
+     output wire [23:0] rgb24,
+ 
+     input logic clk, reset, pause,

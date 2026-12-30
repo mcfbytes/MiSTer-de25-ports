@@ -1,0 +1,884 @@
+diff --git a/rtl/TaitoSJCore.v b/rtl/TaitoSJCore.v
+index a98f65666ac20e792d00363f209fa5d14bdc4be6..857b9a3820ca1473463cb70a45bb18e51b936e06 100644
+--- a/rtl/TaitoSJCore.v
++++ b/rtl/TaitoSJCore.v
+@@ -15,6 +15,9 @@
+ module taitosj_fpga(
+ 	input clkm_48MHZ,
+ 	input clkm_32MHZ,
++`ifdef MISTER_DE25
++	input run48, run32,			// the dividers start at one common edge of the two clocks
++`endif
+ 	input [7:0] pcb,	
+ 	output reg [2:0] RED,    
+ 	output reg [2:0] GREEN,	 
+@@ -62,17 +65,47 @@ wire m_gundn	= P1CONTROLS[14];
+ wire m_gunup	= P1CONTROLS[15]; 
+ 
+ //SYSTEM SJ CLOCKS - VIDEO
++`ifdef MISTER_DE25
++reg clkm_3MHZ = 1'b0, clkm_1p5MHZ = 1'b0;
++`else
+ reg clkm_24MHZ, clkm_12MHZ, clkm_3MHZ, clkm_1p5MHZ;
++`endif
++`ifdef MISTER_DE25
++// These are levels and enables here, no clocks: a register that one of them clocks upstream takes ce6, ceb6 or ce1p5
++reg clkm_6MHZ = 1'b0;
++reg clkb_6MHZ = 1'b0, clkb_3MHZ = 1'b0, clkc_6MHZ = 1'b0, clkb_750HZ = 1'b0;
++`else
+ reg clkm_6MHZ,clk2_6MHZ,clk3_6MHZ;
+ reg clkb_6MHZ,clkb_3MHZ,clkc_6MHZ,clkm_750HZ,clkb_750HZ,clk2B_6MHZ;
++`endif
+ 
+ //core clock generation logic based on jtframe code
+ reg [5:0] cencnt =6'd0;
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (run48) begin
++	cencnt  <= cencnt+6'd1;
++end
++`else
+ always @(posedge clkm_48MHZ) begin
+ 	cencnt  <= cencnt+5'd1;
+ end
++`endif
+ 
++`ifdef MISTER_DE25
++wire ce6   = run48 & (cencnt[2:0] == 3'd0);	// clkm_6MHZ rises at this clock's end
++wire ceb6  = run48 & (cencnt[2:0] == 3'd4);
++wire ce1p5 = run48 & (cencnt[4:0] == 5'd0);
++always @(posedge clkm_48MHZ) if (run48) begin
++	clkm_6MHZ		<= cencnt[2:0] == 3'd0;
++	clkc_6MHZ		<= cencnt[2:0] == 3'd0;
++	clkb_6MHZ		<= cencnt[2:0] == 3'd4;
++	clkm_3MHZ		<= cencnt[3:0] == 4'd0;
++	clkb_3MHZ		<= cencnt[3:0] == 4'd8;
++	clkm_1p5MHZ		<= cencnt[4:0] == 5'd0;
++	clkb_750HZ		<= cencnt[5:0] == 6'd32;
++end
++`else
+ always @(posedge clkm_48MHZ) begin
+ 	clkm_24MHZ	  	<= cencnt[0]   == 1'd0;
+ 	clkm_12MHZ		<= cencnt[1:0] == 2'd0;
+@@ -88,18 +121,36 @@ always @(posedge clkm_48MHZ) begin
+    clkm_750HZ		<= cencnt[5:0] == 6'd0;			
+    clkb_750HZ		<= cencnt[5:0] == 6'd32;			
+ end
++`endif
+ 
+ assign core_pix_clk=clkc_6MHZ;
+ 
+ //SYSTEM SJ CLOCKS - CPU
++`ifdef MISTER_DE25
++reg clkm_4MHZ = 1'b0, clkm_4MHZn = 1'b0;
++`else
+ reg clkm_16MHZ,clkm_8MHZ, clkm_8MHZn, clkm_4MHZ,clkm_4MHZn,clkm_2MHZ;
++`endif
+ 
+ reg [3:0] mcpucnt =4'd0;
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (run32) begin
++	mcpucnt  <= mcpucnt+4'd1;
++end
++`else
+ always @(posedge clkm_32MHZ) begin
+ 	mcpucnt  <= mcpucnt+4'd1;
+ end
++`endif
+ 
++`ifdef MISTER_DE25
++wire ce4 = run32 & (mcpucnt[2:0] == 3'd0);	// clkm_4MHZ rises at this clock's end
++always @(posedge clkm_32MHZ) if (run32) begin
++	clkm_4MHZ	  	<= mcpucnt[2:0] == 3'd0;
++	clkm_4MHZn	  	<= mcpucnt[2:0] == 3'd4;
++end
++`else
+ always @(posedge clkm_32MHZ) begin
+ 	clkm_16MHZ	  	<= mcpucnt[0]   == 1'd0;
+ 	clkm_8MHZ	  	<= mcpucnt[1:0] == 2'd0;
+@@ -108,6 +159,7 @@ always @(posedge clkm_32MHZ) begin
+ 	clkm_4MHZn	  	<= mcpucnt[2:0] == 3'd4;
+ 	clkm_2MHZ	  	<= mcpucnt[3:0] == 4'd0;
+ end
++`endif
+ 
+ //Z80A (Main CPU) address & databus definitions
+ wire Z80A_MREQ,Z80A_WR,Z80A_RD,Z80A_IOREQ,Z80A_RFSH,Z80A_M1,Z80A_INT;
+@@ -118,6 +170,34 @@ wire [7:0]  Z80A_databus_in,Z80A_databus_out,Z80A_RAM_out,Z80A_MROM_out,Z80A_BRO
+ //chip selects:
+ wire MROMRQ,BROMRQ,SRAMREQ,HTCLR,EXROM1,EXROM2,EPORT1,EPORT2,TIME_RESET,COIN_SET,EXPORT,SCRAM;
+ wire MCU,MCU_ROM,MCU_ROM_RD;
++`ifdef MISTER_DE25
++wire CHARQ,SOFF,PRY,VCRRQ,OBJRQ,SCRRQ,SMD3,SMD12,SPV3,SPH3,SPV2,SPH2,SPV1,SPH1;
++wire CDR6RQ,CDR5RQ,CDR4RQ,CDR3RQ,CDR2RQ,CDR1RQ; //VRAM CHIP SELECTS
++wire OBJ_CINV,SN3OFF,SN2OFF,SN1OFF,VINV,HINV,HITOB,HLP0,HLP1,HLP2;
++
++wire WD_RESET,INT_RST,PROT_SEL,OBJ,SCN1,SCN2,SCN3;
++wire HTRRQ,EXRHR;
++wire [7:0] HIT_DATA;
++wire [7:0] SCD,Z80A_SCD_data_out,Z80A_OD_out;
++wire [7:0] CD_out,Z80A_CPU_CD_data;
++wire [7:0] EXT_DATA;
++reg  [7:0] PROT_r,ALP_PROT;
++wire [7:0] PROT_DATA;
++reg [11:0] VRAM_ADDR;
++reg        CINV;
++reg BANK_SEL,SOUND_STOP,COIN_LOCK;
++wire [15:0] Z80A_addrbus_MCU;
++wire [15:0] Z80A_addrbus_CPU;
++wire [7:0]  mcu_bs_dout;             // Z80 reads from $8800/$8801
++wire        mcu_busrq_n;            // Bus request → Z80
++wire [7:0] INPUT5X, INPUT4X, INPUT3X, DIPSWA, INPUT1X, INPUT0X, DIPSWB, DIPSWC;
++wire AY_0_BDIR,AY_0_BC1,AY_0_SEL,AY_0_sample;
++wire [7:0] AY_0_databus_out;
++wire ep0_cs_i, ep0b_cs_i, ep1_cs_i, ep2_cs_i, ep3_cs_i, ep4_cs_i, ep5_cs_i, ep6_cs_i, ep7_cs_i, ep8_cs_i,ep9_cs_i,ep10_cs_i,ep11_cs_i,ep12_cs_i,ep13_cs_i,cp1_cs_i,cp2_cs_i,cp3_cs_i;
++wire WR_END, RD_END;	// WR_n, RD_n of the main CPU rise at the next clkm_32MHZ edge
++wire VBL_RISE, HN0_FALL, PH01_RISE, PH45_RISE, PH67_RISE;
++wire [2:0] HLP_EN, HLP_EN_NX;
++`endif
+ 
+ //program ROM 
+ assign MROMRQ   = (Z80A_addrbus[15]    == 1'b0)   & !BANK_SEL & !Z80A_MREQ; //Main Program ROM
+@@ -199,12 +279,14 @@ assign Z80A_databus_in =	(MROMRQ  						& !Z80A_RD) 	? Z80A_MROM_out 		:
+ 									8'b00000000;
+ 
+ wire PUR = 1'b1;
++`ifndef MISTER_DE25
+ wire CHARQ,SOFF,PRY,VCRRQ,OBJRQ,SCRRQ,SMD3,SMD12,SPV3,SPH3,SPV2,SPH2,SPV1,SPH1;
+ wire CDR6RQ,CDR5RQ,CDR4RQ,CDR3RQ,CDR2RQ,CDR1RQ; //VRAM CHIP SELECTS
+ wire OBJ_CINV,SN3OFF,SN2OFF,SN1OFF,VINV,HINV,HITOB,HLP0,HLP1,HLP2;
+ 
+ wire WD_RESET,INT_RST,PROT_SEL,OBJ,SCN1,SCN2,SCN3;
+ wire HTRRQ,EXRHR;
++`endif
+ reg rZ80A_INT;
+ 
+ wire [7:0]  CRD,CGD,CBD,CRDH,CGDH,CBDH;
+@@ -216,18 +298,28 @@ reg  [7:0] SN12_in,SN22_in,SN32_in;
+ reg  [7:0] SN13_in,SN23_in,SN33_in;
+ wire [3:0] OB;
+ wire [2:0] SN1,SN2,SN3;
++`ifndef MISTER_DE25
+ reg  [7:0] reset_counter;
++`endif
+ reg  [4:0] PRIORITY;
+ wire [3:0] EB16_out;
++`ifndef MISTER_DE25
+ wire [7:0] HIT_DATA;
++`endif
+ wire wait_n = !pause;
+ wire [15:0] RGB;
++`ifdef MISTER_DE25
++wire SN1LD,SN2LD,SN3LD;
++`else
+ wire SN1LD,SN2LD,SN3LD,PH01,PH23,PH45,PH67;
++`endif
+ wire BLANK;
+ wire [4:0] syncbus_HM;
+ wire [8:0] syncbus_HN;
+ wire [7:0] syncbus_H,syncbus_V,syncbus_PH;
++`ifndef MISTER_DE25
+ wire [7:0] SCD,Z80A_SCD_data_out,Z80A_OD_out;
++`endif
+ wire [12:0] OBJ_CHA;
+ 
+ reg  [10:0] CD_CHA;
+@@ -239,14 +331,20 @@ wire [5:0] HORZBITS,HORZBITS2;
+ 
+ reg  [7:0] DVPH7,DVPH5,DVPH3; //VERTICAL SCROLL REGISTERS
+ wire [7:0] DV,VERTBITS;
++`ifndef MISTER_DE25
+ wire [7:0] CD_out,Z80A_CPU_CD_data;
++`endif
+ reg  [5:0] MA;
+ 
+ wire [14:0] EXT_ROM_ADDR;
+ reg  [14:0] EX_COUNTER;
+ reg  [7:0] D509,D50A;
++`ifndef MISTER_DE25
+ wire [7:0] EXT_DATA;
++`endif
++`ifndef MISTER_DE25
+ reg  [7:0] PROT_DATA,ALP_PROT;
++`endif
+ 
+ 
+ //wire CDRRQ;
+@@ -265,6 +363,19 @@ always @(posedge clkm_48MHZ) begin
+ //  end
+ end
+ 
++`ifdef MISTER_DE25
++vram_a5 #(.AW(12), .CPU_READS(0)) U105_U104_RAM_2016 //VIDEO RAM
++(
++	.clk_v(clkm_48MHZ),
++	.addr_v(VRAM_ADDR),
++	.q_v(CBD),
++	.clk_c(clkm_32MHZ),
++	.addr_c(Z80A_VRAMB),
++	.d_c(Z80A_databus_out),
++	.we_c(CDR_B),
++	.q_c()
++);
++`else
+ dpram_dc #(.widthad_a(12)) U105_U104_RAM_2016 //VIDEO RAM
+ (
+ 	.clock_a(clkm_48MHZ),
+@@ -279,7 +390,21 @@ dpram_dc #(.widthad_a(12)) U105_U104_RAM_2016 //VIDEO RAM
+ 	.wren_b(CDR_B),
+ 	.q_b()
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++vram_a5 #(.AW(12), .CPU_READS(0)) U107_U106_RAM_2016 //VIDEO RAM
++(
++	.clk_v(clkm_48MHZ),
++	.addr_v(VRAM_ADDR),
++	.q_v(CGD),
++	.clk_c(clkm_32MHZ),
++	.addr_c(Z80A_VRAMG),
++	.d_c(Z80A_databus_out),
++	.we_c(CDR_G),
++	.q_c()
++);
++`else
+ dpram_dc #(.widthad_a(12)) U107_U106_RAM_2016 //VIDEO RAM
+ (
+ 	.clock_a(clkm_48MHZ),
+@@ -294,7 +419,21 @@ dpram_dc #(.widthad_a(12)) U107_U106_RAM_2016 //VIDEO RAM
+ 	.wren_b(CDR_G),
+ 	.q_b()
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++vram_a5 #(.AW(12), .CPU_READS(0)) U109_U108_RAM_2016 //VIDEO RAM
++(
++	.clk_v(clkm_48MHZ),
++	.addr_v(VRAM_ADDR),
++	.q_v(CRD),
++	.clk_c(clkm_32MHZ),
++	.addr_c(Z80A_VRAMR),
++	.d_c(Z80A_databus_out),
++	.we_c(CDR_R),
++	.q_c()
++);
++`else
+ dpram_dc #(.widthad_a(12)) U109_U108_RAM_2016 //VIDEO RAM
+ (
+ 	.clock_a(clkm_48MHZ), //clkm_48MHZ
+@@ -309,11 +448,18 @@ dpram_dc #(.widthad_a(12)) U109_U108_RAM_2016 //VIDEO RAM
+ 	.wren_b(CDR_R),
+ 	.q_b()
+ );
++`endif
+ 
+ // VRAM address mux
++`ifndef MISTER_DE25
+ reg [11:0] VRAM_ADDR;
+ reg        CINV;
++`endif
++`ifdef MISTER_DE25
++always @(*) begin
++`else
+ always @(clkm_48MHZ) begin
++`endif
+     case (syncbus_HN[2:1])
+         2'd0: begin VRAM_ADDR = {CCH3, CD_CHA}; CINV = HINV;     end
+         2'd1: begin VRAM_ADDR = OBJ_CHA[11:0];  CINV = OBJ_CINV; end
+@@ -327,27 +473,45 @@ assign CRDH = CINV ? {CRD[0],CRD[1],CRD[2],CRD[3],CRD[4],CRD[5],CRD[6],CRD[7]} :
+ assign CGDH = CINV ? {CGD[0],CGD[1],CGD[2],CGD[3],CGD[4],CGD[5],CGD[6],CGD[7]} : CGD;
+ assign CBDH = CINV ? {CBD[0],CBD[1],CBD[2],CBD[3],CBD[4],CBD[5],CBD[6],CBD[7]} : CBD;
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (PH45_RISE) begin
++`else
+ always @(posedge PH45) begin //45 //syncbus_PH[4]
++`endif
+ 	SN11_in <= CRDH;
+ 	SN12_in <= CGDH;
+ 	SN13_in <= CBDH;
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (PH67_RISE) begin
++`else
+ always @(posedge PH67) begin //67 //syncbus_PH[6]
++`endif
+ 	SN21_in <= CRDH;
+ 	SN22_in <= CGDH;
+ 	SN23_in <= CBDH;
+ end
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (PH01_RISE) begin
++`else
+ always @(posedge PH01) begin //01 syncbus_PH[0]
++`endif
+ 	SN31_in <= CRDH;
+ 	SN32_in <= CGDH;
+ 	SN33_in <= CBDH;
+ end
+ 
++`ifdef MISTER_DE25
++ls166x3 CRGB1( //layer 1
++	.clk(clkm_48MHZ),
++	.ce(ce6),
++`else
+ ls166x3 CRGB1( //layer 1
+ 	.clk(clkm_6MHZ),
+ 	//.ce(clkm_6MHZ),
++`endif
+ 	.pinA(SN11_in),
+ 	.pinB(SN12_in),
+ 	.pinC(SN13_in),	
+@@ -356,9 +520,15 @@ ls166x3 CRGB1( //layer 1
+ 	.QH(SN1)
+ );
+ 
++`ifdef MISTER_DE25
++ls166x3 CRGB2( //layer 2
++	.clk(clkm_48MHZ),
++	.ce(ce6),
++`else
+ ls166x3 CRGB2( //layer 2
+ 	.clk(clkm_6MHZ),
+ 	//.ce(clkm_6MHZ),
++`endif
+ 	.pinA(SN21_in),
+ 	.pinB(SN22_in),
+ 	.pinC(SN23_in),	
+@@ -367,9 +537,15 @@ ls166x3 CRGB2( //layer 2
+ 	.QH(SN2)
+ );
+ 
++`ifdef MISTER_DE25
++ls166x3 CRGB3( //layer 3
++	.clk(clkm_48MHZ),
++	.ce(ce6),
++`else
+ ls166x3 CRGB3( //layer 3
+ 	.clk(clkm_6MHZ),
+ 	//.ce(clkm_6MHZ),
++`endif
+ 	.pinA(SN31_in),
+ 	.pinB(SN32_in),
+ 	.pinC(SN33_in),	
+@@ -379,17 +555,27 @@ ls166x3 CRGB3( //layer 3
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ reg BANK_SEL,SOUND_STOP,COIN_LOCK;
++`endif
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (WR_END & !COIN_SET) begin
++`else
+ always @(posedge COIN_SET) begin
++`endif
+ 	BANK_SEL<=Z80A_databus_out[7];
+ 	SOUND_STOP<=Z80A_databus_out[1];
+ 	COIN_LOCK<=Z80A_databus_out[0];
+ end
+ 
+ //watchdog reset
++`ifdef MISTER_DE25
++assign WD_RESET = 1'b1;	// upstream's counter is cleared and never counts: it is always 0
++`else
+ always @(posedge V_BLANK or negedge TIME_RESET) reset_counter <= (!TIME_RESET) ? 8'd0 : reset_counter;
+ assign WD_RESET = !reset_counter[7];
++`endif
+ 
+ //collision detection logic
+ assign OBJ =!(|OB[2:0]);
+@@ -398,16 +584,27 @@ assign SCN2=!(|SN2[2:0]);
+ assign SCN3=!(|SN3[2:0]);
+ 
+ hit_bus HB(
++`ifdef MISTER_DE25
++	.clk(clkm_48MHZ),
++	.ce6(ce6),
++	.ceb6(ceb6),
++	.HLP_EN(HLP_EN),
++	.HLP_EN_NX(HLP_EN_NX),
++	.OBJ(OBJ),
++`else
+ 	.clkm_6MHZ(clkm_6MHZ),
+ 	.clkb_6MHZ(clkb_6MHZ),
+ 	.OBJ(OBJ),
++`endif
+ 	.SCN1(SCN1),
+ 	.SCN2(SCN2),
+ 	.SCN3(SCN3),
+ 	.HTCLR(HTCLR),
++`ifndef MISTER_DE25
+ 	.HLP0(HLP0),
+ 	.HLP1(HLP1),
+ 	.HLP2(HLP2),	
++`endif
+ 	.HITOB(HITOB),
+ 	.HTRRQ(HTRRQ),
+ 	.syncbus_HM(syncbus_HM),
+@@ -415,13 +612,27 @@ hit_bus HB(
+ 	.HIT_DATA(HIT_DATA)
+ );
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (WR_END) begin
++	if (!SMD12) {CCH2,MD2,CCH1,MD1}<=Z80A_databus_out; 	//D506
++	if (!SMD3)  {MD0,CCH3,MD3}<= Z80A_databus_out[5:0];	//D507
++	if (!PRY)   PRIORITY<=Z80A_databus_out[4:0];			//D300 - Priority Control
++end
++`else
+ always @(posedge SMD12) {CCH2,MD2,CCH1,MD1}<=Z80A_databus_out; 	//D506
+ always @(posedge SMD3)  {MD0,CCH3,MD3}<= Z80A_databus_out[5:0];	//D507
+ always @(posedge PRY)   PRIORITY<=Z80A_databus_out[4:0];				//D300 - Priority Control
++`endif
+ wire Z80A_BUSAK_OUT;
+ 
+ //First Z80 CPU responsible for main game logic
++`ifdef MISTER_DE25
++T80pa_a5 Z80A(
++	.WR_END(WR_END),
++	.RD_END(RD_END),
++`else
+ T80pa Z80A(
++`endif
+ 	.RESET_n(RESET_n&WD_RESET),
+ 	.WAIT_n(wait_n/*&U91_wait_n*/),
+ 	.INT_n(Z80A_INT), //Z80A_INT
+@@ -443,10 +654,16 @@ T80pa Z80A(
+ );
+ 
+ // --- Z80 address bus mux: CPU or MCU DMA ---
++`ifndef MISTER_DE25
+ wire [15:0] Z80A_addrbus_MCU;
+ wire [15:0] Z80A_addrbus_CPU;
++`endif
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (ce4) Z80A_BUSAK<=Z80A_BUSAK_OUT;
++`else
+ always @(posedge clkm_4MHZ) Z80A_BUSAK<=Z80A_BUSAK_OUT;
++`endif
+ 
+ assign Z80A_addrbus = Z80A_BUSAK ? Z80A_addrbus_CPU : Z80A_addrbus_MCU;
+ 
+@@ -504,8 +721,10 @@ assign mcu_port_b_in = (mcu_port_b_out & mcu_port_b_ddr) | (~mcu_port_b_ddr);
+ // =============================================================================
+ // Glue Logic — schematic UMCU_7x, UMCU_9/10/11/13, UMCU_18A, UMCU_23x, UMCU_21x
+ // =============================================================================
++`ifndef MISTER_DE25
+ wire [7:0]  mcu_bs_dout;             // Z80 reads from $8800/$8801
+ wire        mcu_busrq_n;            // Bus request → Z80
++`endif
+ wire        mcu_z80_int_n;          // Qualified VBLANK → Z80 ~INT
+ wire [15:0] mcu_dma_addr;           // DMA address
+ wire [7:0]  mcu_dma_wdata;          // DMA write data
+@@ -639,7 +858,13 @@ game_sound EXT_SOUND(
+ 	.clkm_32MHZ(clkm_32MHZ),
+ 	.clkm_3MHZ(clkm_3MHZ),			//sound CPU clock
+ 	.clkb_3MHZ(clkb_3MHZ),
++`ifdef MISTER_DE25
++	.clkm_1p5MHZ(clkm_1p5MHZ),		//AY clock
++	.ce1p5(ce1p5),
++	.WR_END(WR_END),
++`else
+ 	.clkm_1p5MHZ(clkm_1p5MHZ),		//AY clock
++`endif
+ 	
+ 	//control inputs
+ 	.nSND_RST(RESET_n),
+@@ -668,17 +893,51 @@ game_sound EXT_SOUND(
+ 
+ );
+ 
++`ifdef MISTER_DE25
++// upstream turns it over when the address arrives: the register follows one clock later, the gate at once
++reg PROT_SEL_d;
++always @(posedge clkm_32MHZ) begin
++	PROT_SEL_d <= PROT_SEL;
++	PROT_r <= PROT_DATA;
++end
++assign PROT_DATA = PROT_r ^ {8{PROT_SEL & ~PROT_SEL_d}};	//space cruiser protection
++`else
+ always @(posedge PROT_SEL) PROT_DATA<=PROT_DATA^8'hFF; //space cruiser protection
++`endif
+ 
+ //Z80A - Vertical Blank Interrupt
+ assign INT_RST = Z80A_IOREQ|Z80A_M1;
++`ifdef MISTER_DE25
++reg rZ80A_INT_r;
++always @(posedge clkm_48MHZ)
++	if (!INT_RST) rZ80A_INT_r <= 1'b1;
++	else if (VBL_RISE) rZ80A_INT_r <= 1'b0;
++always @(*) rZ80A_INT = rZ80A_INT_r | !INT_RST;	// the acknowledge acts at once
++`else
+ always @(posedge V_BLANK or negedge INT_RST) begin
+ 	rZ80A_INT <= (!INT_RST) 				? 1'b1 : 1'b0;
+ end
++`endif
+ 
+ assign Z80A_INT = mcu_z80_int_n;
+ 
+ //main CPU (Z80A) work RAM - dual port RAM for MCU which prevents hi-score logic with this implementation
++`ifdef MISTER_DE25
++// two write ports need one clock here. The MCU's side takes the CPU's: its lines stand still for a microsecond and more
++wram_a5 #(.AW(11)) U14_RAM_2016 //SJ
++(
++	.clk(clkm_32MHZ),
++	.addr_a(Z80A_addrbus[10:0]),
++	.d_a(Z80A_databus_out),
++	.we_a(!Z80A_WR & SRAMREQ),
++	.q_a(Z80A_RAM_out),
++
++	.addr_b(mcu_dma_addr[10:0]),			//MCU DMA
++	.d_b(mcu_dma_wdata),
++	.we_b(mcu_dma_wr & mcu_dma_active & MCU_SRAMREQ),
++	.q_b(mcu_ram_rdata)
++);
++`else
+ dpram_dc #(.widthad_a(11)) U14_RAM_2016 //SJ
+ (
+ 	.clock_a(clkm_32MHZ),
+@@ -693,8 +952,19 @@ dpram_dc #(.widthad_a(11)) U14_RAM_2016 //SJ
+ 	.wren_b(mcu_dma_wr & mcu_dma_active & MCU_SRAMREQ),
+ 	.q_b(mcu_ram_rdata)
+ );
++`endif
+ 
+ //Scroll RAM for Kick Start
++`ifdef MISTER_DE25
++ram_a5 #(.AW(11)) UXX_RAM_2016 //SJ
++(
++	.clk(clkm_32MHZ),
++	.addr(Z80A_addrbus[10:0]),
++	.d(Z80A_databus_out),
++	.we(!Z80A_WR & SCRAM),
++	.q(Z80A_SCRAM_out)
++);
++`else
+ dpram_dc #(.widthad_a(11)) UXX_RAM_2016 //SJ
+ (
+ 	.clock_a(clkm_32MHZ),
+@@ -709,6 +979,7 @@ dpram_dc #(.widthad_a(11)) UXX_RAM_2016 //SJ
+ 	//.wren_b(mcu_dma_wr & mcu_dma_active & MCU_SRAMREQ),
+ 	//.q_b(mcu_ram_rdata)
+ );
++`endif
+ 
+ //Z80A CPU main program program ROM #1 - This is a combination of all of the program ROMs 
+ eprom_0 Z80A_MAIN_PROGRAMROMS
+@@ -739,8 +1010,19 @@ eprom_1 Z80A_BANK_PROGRAMROMS
+ sync_bus syncbus(
+ 	//clocks
+ 	.clkm_48MHZ(clkm_48MHZ),
++`ifdef MISTER_DE25
++	.clkm_32MHZ(clkm_32MHZ),
++	.ce6(ce6),
++	.ceb6(ceb6),
++	.WR_END(WR_END),
++	.VBL_RISE(VBL_RISE),
++	.HN0_FALL(HN0_FALL),
++	.HLP_EN(HLP_EN),
++	.HLP_EN_NX(HLP_EN_NX),
++`else
+ 	.clkm_6MHZ(clkm_6MHZ),			//pixel clock
+ 	.clkb_6MHZ(clkb_6MHZ),			//master clock	
++`endif
+ 	.RESET_n(RESET_n),
+ 	.SPH1(SPH1),
+ 	.SPH2(SPH2),
+@@ -762,6 +1044,11 @@ sync_bus syncbus(
+ 	.SN1LD(SN1LD),
+ 	.SN2LD(SN2LD),
+ 	.SN3LD(SN3LD),
++`ifdef MISTER_DE25
++	.PH01_RISE(PH01_RISE),
++	.PH45_RISE(PH45_RISE),
++	.PH67_RISE(PH67_RISE)
++`else
+ 	.PH01(PH01),	
+ 	.PH23(PH23),
+ 	.PH45(PH45),
+@@ -769,12 +1056,21 @@ sync_bus syncbus(
+ 	.HLP0(HLP0),
+ 	.HLP1(HLP1),	
+ 	.HLP2(HLP2)	
++`endif
+ );
+ 
+ //Horizontal Scroll
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (WR_END) begin
++	if (!SPH3) DHPH5 <= Z80A_databus_out[7:3];
++	if (!SPH2) DHPH3 <= Z80A_databus_out[7:3];
++	if (!SPH1) DHPH1 <= Z80A_databus_out[7:3];
++end
++`else
+ always @(posedge SPH3) DHPH5 <= Z80A_databus_out[7:3];
+ always @(posedge SPH2) DHPH3 <= Z80A_databus_out[7:3];
+ always @(posedge SPH1) DHPH1 <= Z80A_databus_out[7:3];
++`endif
+ 
+ assign DH=	(!syncbus_PH[7]) ? DHPH5 :				//phases switched to match vertical
+ 				(!syncbus_PH[5]) ? DHPH3 :				//when used in address generation
+@@ -787,9 +1083,17 @@ assign HORZBITS =syncbus_H[7:3]+DH;			//this is kind of a 'hack' as two parts of
+ assign HORZBITS2=syncbus_H[7:3]+DH2;      //at seperate times
+ 
+ //Vertical Scroll
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (WR_END) begin
++	if (!SPV3) DVPH7 <= Z80A_databus_out[7:0];
++	if (!SPV2) DVPH5 <= Z80A_databus_out[7:0];
++	if (!SPV1) DVPH3 <= Z80A_databus_out[7:0];
++end
++`else
+ always @(posedge SPV3) DVPH7 <= Z80A_databus_out[7:0];
+ always @(posedge SPV2) DVPH5 <= Z80A_databus_out[7:0];
+ always @(posedge SPV1) DVPH3 <= Z80A_databus_out[7:0];
++`endif
+ 
+ assign DV=	(!syncbus_PH[7]) ? DVPH7 ://7
+ 				(!syncbus_PH[5]) ? DVPH5 ://5
+@@ -797,6 +1101,19 @@ assign DV=	(!syncbus_PH[7]) ? DVPH7 ://7
+ 
+ assign VERTBITS=syncbus_V[7:0]+S_DATA[7:0]+DV;
+ 
++`ifdef MISTER_DE25
++vram_a5 #(.AW(12)) U5756 //SJ
++(
++	.clk_v(clkm_48MHZ),
++	.addr_v({syncbus_HN[2:1],VERTBITS[7:3],HORZBITS[4:0]}),
++	.q_v(CD_out),
++	.clk_c(clkm_32MHZ),
++	.addr_c(Z80A_addrbus[11:0]),
++	.d_c(Z80A_databus_out),
++	.we_c(!Z80A_WR & !CHARQ),
++	.q_c(Z80A_CPU_CD_data)
++);
++`else
+ dpram_dc #(.widthad_a(12)) U5756 //SJ
+ (
+ 	.clock_a(clkm_48MHZ),
+@@ -811,11 +1128,14 @@ dpram_dc #(.widthad_a(12)) U5756 //SJ
+ 	.wren_b(!Z80A_WR & !CHARQ),
+ 	.q_b(Z80A_CPU_CD_data)
+ );
++`endif
+ 
+ 
+ //------------------------------------------------- MiSTer data write selector -------------------------------------------------//
+ //Instantiate MiSTer data write selector to generate write enables for loading ROMs into the FPGA's BRAM
++`ifndef MISTER_DE25
+ wire ep0_cs_i, ep0b_cs_i, ep1_cs_i, ep2_cs_i, ep3_cs_i, ep4_cs_i, ep5_cs_i, ep6_cs_i, ep7_cs_i, ep8_cs_i,ep9_cs_i,ep10_cs_i,ep11_cs_i,ep12_cs_i,ep13_cs_i,cp1_cs_i,cp2_cs_i,cp3_cs_i;
++`endif
+ 
+ selector DLSEL
+ (
+@@ -839,6 +1159,19 @@ selector DLSEL
+ 	.cp3_cs(cp3_cs_i)	
+ );
+ 
++`ifdef MISTER_DE25
++vram_a5 #(.AW(8)) U7273 //SJ
++(
++	.clk_v(clkm_48MHZ),
++	.addr_v({1'b0,syncbus_HN[2:1],HORZBITS2[4:0]}),
++	.q_v(SCD),
++	.clk_c(clkm_32MHZ),
++	.addr_c(Z80A_addrbus[7:0]),
++	.d_c(Z80A_databus_out),
++	.we_c(!Z80A_WR & !SCRRQ),
++	.q_c(Z80A_SCD_data_out)
++);
++`else
+ dpram_dc #(.widthad_a(8)) U7273 //SJ
+ (
+ 	.clock_a(clkm_48MHZ),
+@@ -853,10 +1186,15 @@ dpram_dc #(.widthad_a(8)) U7273 //SJ
+ 	.wren_b(!Z80A_WR & !SCRRQ),
+ 	.q_b(Z80A_SCD_data_out)
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (HN0_FALL) begin
++`else
+ wire sbclk_n=~syncbus_HN[0];
+ 
+ always @(posedge sbclk_n) begin
++`endif
+ 	S_DATA 			<=	SCD;
+ 	CD_CHA[10:0]	<=	{CD_out,VERTBITS[2:0]};
+ end
+@@ -869,6 +1207,11 @@ obj_bus TSJ_OBJ_BUS(
+ 	.clkm_6MHZ(clkm_6MHZ),			//master clock
+ 	.clkb_6MHZ(clkb_6MHZ),	
+ 	//inputs
++`ifdef MISTER_DE25
++	.ce6(ce6),
++	.ceb6(ceb6),
++	.WR_END(WR_END),
++`endif
+ 	.syncbus_HN(syncbus_HN),			//128HN=[7],64=[6],32=[5],16=[4],8=[3],4=[2],2=[1],1HN=[0]
+ 	.syncbus_PH(syncbus_PH),	
+ 	.syncbus_V(syncbus_V),				//128V=[7],64V=[6],32V=[5],16V=[4],8V=[3],4V=[2],2V=[1],1V=[0]
+@@ -891,17 +1234,32 @@ obj_bus TSJ_OBJ_BUS(
+ 	.VINV(VINV),
+ 	.HINV(HINV),
+ 	.HITOB(HITOB),
++`ifdef MISTER_DE25
++	.OB(OB)
++);
++`else
+ 	.OB(OB),
+ 
+ );
++`endif
+ 
+ 
+ 
+ //START: *********** External Graphic ROM board ************ 
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) begin
++	if (WR_END & !EXROM1) D509<=Z80A_databus_out;
++	if (WR_END & !EXROM2) D50A<=Z80A_databus_out;
++	if (!EXROM2) EX_COUNTER <= 15'd0;
++	else if (RD_END & !EXRHR) EX_COUNTER <= EX_COUNTER+15'd1;
++end
++assign EXT_ROM_ADDR={D50A[6:0],D509}+(EXROM2 ? EX_COUNTER : 15'd0);	// the clear acts at once
++`else
+ always @(posedge EXROM1) D509<=Z80A_databus_out;
+ always @(posedge EXROM2) D50A<=Z80A_databus_out;
+ assign EXT_ROM_ADDR={D50A[6:0],D509}+EX_COUNTER;
+ always @(posedge EXRHR or negedge EXROM2) EX_COUNTER <=(!EXROM2) ? 15'd0:EX_COUNTER+1;
++`endif
+ 
+ eprom_2 EXT_ROM
+ (
+@@ -919,7 +1277,11 @@ eprom_2 EXT_ROM
+ 
+ 
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (WR_END & !EXPORT) begin
++`else
+ always @(posedge EXPORT) begin
++`endif
+ 	case (Z80A_databus_out) 
+ 		8'h05: 	ALP_PROT<=8'h18;
+ 		8'h07: 	ALP_PROT<=8'h00;
+@@ -932,6 +1294,16 @@ always @(posedge EXPORT) begin
+ end
+ 	
+ //Input BUS & Dip Switches - off=1
++`ifdef MISTER_DE25
++assign INPUT5X = {AY2_IOA_out[7:4],4'b1111}; 
++assign INPUT4X = {3'b111,~m_service,m_gunup,m_gundn,m_gunright,m_gunleft}; //44 & 45 were the RILT & SERV
++assign INPUT3X = pcb[1] ? ({m_start2p,m_start1p,m_coina,ALP_PROT[4:1],m_coinb}) : {m_start2p,m_start1p,m_coina,m_coinb,4'b0000}; //34 & 35 are coin B &c? //31 hard grounded WAS '4b1101
++assign DIPSWA  = DIP1; 
++assign INPUT1X = 8'b11111111; 
++assign INPUT0X = {2'b10,m_shoot2,m_shoot,m_up,m_down,m_right,m_left}; //IN06 hard grounded
++assign DIPSWB  = DIP2; 
++assign DIPSWC  = DIP3;
++`else
+ wire [7:0] INPUT5X = {AY2_IOA_out[7:4],4'b1111}; 
+ wire [7:0] INPUT4X = {3'b111,~m_service,m_gunup,m_gundn,m_gunright,m_gunleft}; //44 & 45 were the RILT & SERV
+ wire [7:0] INPUT3X = pcb[1] ? ({m_start2p,m_start1p,m_coina,ALP_PROT[4:1],m_coinb}) : {m_start2p,m_start1p,m_coina,m_coinb,4'b0000}; //34 & 35 are coin B &c? //31 hard grounded WAS '4b1101
+@@ -940,9 +1312,12 @@ wire [7:0] INPUT1X = 8'b11111111;
+ wire [7:0] INPUT0X = {2'b10,m_shoot2,m_shoot,m_up,m_down,m_right,m_left}; //IN06 hard grounded
+ wire [7:0] DIPSWB  = DIP2; 
+ wire [7:0] DIPSWC  = DIP3;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire AY_0_BDIR,AY_0_BC1,AY_0_SEL,AY_0_sample;
+ wire [7:0] AY_0_databus_out;
++`endif
+ wire [9:0] sound_outAY0;
+ 
+ assign AY_0_BDIR=AY_0_SEL&!Z80A_WR;
+@@ -987,7 +1362,11 @@ jtframe_jt49_filters u_filters2(
+             .clk    ( clkm_48MHZ   ),
+             .din0   ( sound_outAY1 ),
+             .din1   ( sound_outAY2 ),
++`ifdef MISTER_DE25
++            .din2   ( 10'd0 ),
++`else
+             .din2   ( ),				
++`endif
+             .sample ( AY_1_sample  ),
+             .dout   ( audio_snd_ext)
+ );
+@@ -1016,18 +1395,39 @@ wire [5:0] ma3 = {MD3, SN3[2:0]};   // Tile Map 3
+ wire [3:0] onehot = 4'b0001 << sel;
+ wire [5:0] next_ma = ({6{onehot[0]}} & ma0) | ({6{onehot[1]}} & ma1) | ({6{onehot[2]}} & ma2) | ({6{onehot[3]}} & ma3);
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (ce6) MA <= next_ma;
++`else
+ always @(posedge clkm_6MHZ) MA <= next_ma;
++`endif
+ 
+ reg U46A_Q;
+ 
+ wire wr_stb = Z80A_addrbus[0] | VCRRQ | Z80A_WR;  // async strobe - final bit of color data
+ reg wr_d1;
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (ce6) begin
++`else
+ always @(posedge clkm_6MHZ) begin            
++`endif
+   wr_d1 <= wr_stb;                     
+   if (wr_stb & ~wr_d1)                 // rising-edge detect 
+     U46A_Q <= Z80A_databus_out[0];
+ end
+ 
++`ifdef MISTER_DE25
++vram_a5 #(.AW(6), .DW(16), .CPU_READS(0)) U67_RAM //SJ
++(
++	.clk_v(clkm_48MHZ),
++	.addr_v(MA),
++	.q_v(RGB),
++	.clk_c(clkm_32MHZ),
++	.addr_c(Z80A_addrbus[6:1]),
++	.d_c({7'b0000000,U46A_Q,Z80A_databus_out}),
++	.we_c(!Z80A_WR & !VCRRQ),
++	.q_c()
++);
++`else
+ dpram_dc #(.widthad_a(6),.width_a(16)) U67_RAM //SJ - using 16-bit memory for 9-bit
+ (
+ 	.clock_a(clkm_48MHZ),
+@@ -1042,10 +1442,20 @@ dpram_dc #(.widthad_a(6),.width_a(16)) U67_RAM //SJ - using 16-bit memory for 9-
+ 	.wren_b(!Z80A_WR & !VCRRQ),
+ 	.q_b()
+ );
++`endif
+ 
+ //no blanking logic
+ wire U68B=!BLANK & VCRRQ;
+ 
++`ifdef MISTER_DE25
++reg [8:0] RGB_r;
++always @(posedge clkm_48MHZ)
++	if (!U68B) RGB_r <= 9'd0;
++	else if (ce6) RGB_r <= ~RGB[8:0];
++always @(*) {RED,GREEN,BLUE} = U68B ? RGB_r : 9'd0;	// upstream's clear acts at once
++
++assign hs_data_out = 8'd0;	// no driver upstream: 0 there too
++`else
+ always @(posedge clkm_6MHZ or negedge U68B) begin
+ 	if (!U68B) begin
+ 		RED	<=	3'b000;
+@@ -1058,4 +1468,5 @@ always @(posedge clkm_6MHZ or negedge U68B) begin
+ 		BLUE	<=	~RGB[2:0];
+ 	end
+ end	
++`endif
+ endmodule
+\ No newline at end of file

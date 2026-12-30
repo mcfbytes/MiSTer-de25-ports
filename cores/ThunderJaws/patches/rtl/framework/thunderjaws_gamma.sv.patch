@@ -1,0 +1,58 @@
+diff --git a/rtl/framework/thunderjaws_gamma.sv b/rtl/framework/thunderjaws_gamma.sv
+index cf02c4cbc21356007d582dfe0d5ba1eae3ff72c6..c5ef33130dce27039e846340216b9db75c0c2967 100644
+--- a/rtl/framework/thunderjaws_gamma.sv
++++ b/rtl/framework/thunderjaws_gamma.sv
+@@ -11,9 +11,23 @@ module thunderjaws_gamma(
+  assign gamma_bus[21]=1'b1;
+  wire enabled=gamma_bus[19],wr=gamma_bus[18];
+  wire [9:0] address=gamma_bus[17:8];wire [7:0] value=gamma_bus[7:0];
++`ifdef MISTER_DE25
++ // the table's word in the RAM's own register; the write forward and the reset are muxed behind it
++ (* ramstyle="M20K, no_rw_check" *) reg [7:0] red[0:255],green[0:255],blue[0:255];
++ integer i;initial for(i=0;i<256;i=i+1)begin red[i]=8'(i);green[i]=8'(i);blue[i]=8'(i);end
++ reg [7:0] red_q,green_q,blue_q,forward_q;
++ reg [2:0] forwarded;
++ reg shown;
++`else
+  reg [7:0] red[0:255],green[0:255],blue[0:255];
+  integer i;initial for(i=0;i<256;i=i+1)begin red[i]=8'(i);green[i]=8'(i);blue[i]=8'(i);end
++`endif
++`ifdef MISTER_DE25
++ reg [23:0] pixel0,pixel1;
++ wire [23:0] corrected=!shown ? 24'd0 : {forwarded[0] ? forward_q : red_q,forwarded[1] ? forward_q : green_q,forwarded[2] ? forward_q : blue_q};
++`else
+  reg [23:0] pixel0,pixel1,corrected;
++`endif
+  reg [1:0] ce_pipe,de_pipe,hb_pipe,vb_pipe,en_pipe,hs_pipe,vs_pipe;
+  always @(posedge clk_sys)begin
+   if(wr)case(address[9:8])0:red[address[7:0]]<=value;1:green[address[7:0]]<=value;2:blue[address[7:0]]<=value;default:;endcase
+@@ -21,9 +35,15 @@ module thunderjaws_gamma(
+   if(ce_pipe[0])begin
+    pixel1<=pixel0;
+    // Explicit same-address write forwarding, no RAM collision waiver.
++`ifdef MISTER_DE25
++   red_q<=red[pixel0[23:16]];green_q<=green[pixel0[15:8]];blue_q<=blue[pixel0[7:0]];forward_q<=value;shown<=1;
++   forwarded<={wr && address[9:8]==2 && address[7:0]==pixel0[7:0],wr && address[9:8]==1 && address[7:0]==pixel0[15:8],
++               wr && address[9:8]==0 && address[7:0]==pixel0[23:16]};
++`else
+    corrected[23:16]<=wr && address[9:8]==0 && address[7:0]==pixel0[23:16] ? value : red[pixel0[23:16]];
+    corrected[15:8]<=wr && address[9:8]==1 && address[7:0]==pixel0[15:8] ? value : green[pixel0[15:8]];
+    corrected[7:0]<=wr && address[9:8]==2 && address[7:0]==pixel0[7:0] ? value : blue[pixel0[7:0]];
++`endif
+   end
+   ce_pipe<={ce_pipe[0],ce_in};ce_out<=ce_pipe[1];
+   de_pipe<={de_pipe[0],de_in};hb_pipe<={hb_pipe[0],hb_in};vb_pipe<={vb_pipe[0],vb_in};en_pipe<={en_pipe[0],enabled};
+@@ -34,7 +54,12 @@ module thunderjaws_gamma(
+   end
+   if(init_reset)begin
+    ce_pipe<=0;de_pipe<=0;hb_pipe<=3;vb_pipe<=3;en_pipe<=0;hs_pipe<=0;vs_pipe<=0;
+-   pixel0<=0;pixel1<=0;corrected<=0;ce_out<=0;de_out<=0;hb_out<=1;vb_out<=1;hs_out<=0;vs_out<=0;rgb_out<=0;
++`ifdef MISTER_DE25
++   shown<=0;pixel0<=0;pixel1<=0;ce_out<=0;
++`else
++   pixel0<=0;pixel1<=0;corrected<=0;ce_out<=0;
++`endif
++   de_out<=0;hb_out<=1;vb_out<=1;hs_out<=0;vs_out<=0;rgb_out<=0;
+   end
+  end
+ endmodule

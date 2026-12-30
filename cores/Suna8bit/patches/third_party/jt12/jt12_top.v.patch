@@ -1,0 +1,35 @@
+diff --git a/third_party/jt12/jt12_top.v b/third_party/jt12/jt12_top.v
+index 5ea7acc78f5692ec10d79915cd4e7b63e65e902c..6436339a3fd019ab78854a7daadbddb63966ae47 100644
+--- a/third_party/jt12/jt12_top.v
++++ b/third_party/jt12/jt12_top.v
+@@ -165,6 +165,9 @@ wire        adpcmb_flag;
+ wire [ 6:0] flag_ctl;
+ wire [ 6:0] flag_mask;
+ wire [ 1:0] div_setting;
++`ifdef MISTER_DE25
++wire    [13:0]  op_result_hd;   // upstream declares it below its first use
++`endif
+ 
+ wire clk_en_2, clk_en_666, clk_en_111, clk_en_55;
+ 
+@@ -272,6 +275,10 @@ end else begin : gen_adpcm_no
+     assign adpcma_roe_n = 'b1;
+     assign adpcmb_addr  = 'd0;
+     assign adpcmb_roe_n = 'd1;
++`ifdef MISTER_DE25
++    assign adpcma_flags = 6'd0;   // the YM2610's alone; without a driver upstream, which Quartus 17 builds as 0
++    assign adpcmb_flag  = 1'b0;
++`endif
+ end
+ endgenerate
+ 
+@@ -491,7 +498,9 @@ endgenerate
+ `endif
+ 
+ wire    [ 8:0]  op_result;
++`ifndef MISTER_DE25
+ wire    [13:0]  op_result_hd;
++`endif
+ `ifndef NOFM
+ /* verilator tracing_on */
+ jt12_pg #(.num_ch(num_ch)) u_pg(

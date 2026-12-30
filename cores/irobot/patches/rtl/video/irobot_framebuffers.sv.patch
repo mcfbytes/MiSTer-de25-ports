@@ -1,0 +1,21 @@
+diff --git a/rtl/video/irobot_framebuffers.sv b/rtl/video/irobot_framebuffers.sv
+index 3c03fd5a98cc77f1bb0d010bdb3b623b6e4a4cad..c8526b31d69102be29e59b7dc816df857e3f7411 100644
+--- a/rtl/video/irobot_framebuffers.sv
++++ b/rtl/video/irobot_framebuffers.sv
+@@ -73,8 +73,16 @@ module irobot_framebuffers #(
+ 	genvar w;
+ 	generate
+ 		for (w = 0; w < WAYS; w = w + 1) begin : slice
++`ifdef MISTER_DE25
++			(* ramstyle = "M20K, no_rw_check" *) logic [6:0] bank0 [0:SUB_DEPTH-1];
++`else
+ 			(* ramstyle = "M10K, no_rw_check" *) logic [6:0] bank0 [0:SUB_DEPTH-1];
++`endif
++`ifdef MISTER_DE25
++			(* ramstyle = "M20K, no_rw_check" *) logic [6:0] bank1 [0:SUB_DEPTH-1];
++`else
+ 			(* ramstyle = "M10K, no_rw_check" *) logic [6:0] bank1 [0:SUB_DEPTH-1];
++`endif
+ 			wire selected = clear_busy || (write_way == WAY_BITS'(w));
+ 			always_ff @(posedge draw_clk) begin
+ 				if (effective_we && selected && !effective_bank) bank0[write_addr] <= effective_data;

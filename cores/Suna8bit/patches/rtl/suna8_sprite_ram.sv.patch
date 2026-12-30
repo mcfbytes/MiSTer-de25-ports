@@ -1,0 +1,44 @@
+diff --git a/rtl/suna8_sprite_ram.sv b/rtl/suna8_sprite_ram.sv
+index ed1b4b085aae48441602258381f14ffd274707df..37c9a358a3e0884230732a5c4abb835f04968e37 100644
+--- a/rtl/suna8_sprite_ram.sv
++++ b/rtl/suna8_sprite_ram.sv
+@@ -37,7 +37,13 @@ module suna8_sprite_ram
+     // sprite_wr_addr = sprite_rd_addr), so this is a genuine two-port
+     // memory (one CPU read/write port, one renderer read-only port), not
+     // three independent ports.
++`ifdef MISTER_DE25
++    // two copies, one for each reader; both bypass a write to the address they read
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] sprite_ram [0:32767];
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] sprite_ram_r [0:32767];
++`else
+     logic [7:0] sprite_ram [0:32767];
++`endif
+     logic [7:0] cpu_mem_q, renderer_mem_q;
+     logic cpu_bypass_q, renderer_bypass_q;
+     logic [7:0] cpu_bypass_data_q, renderer_bypass_data_q;
+@@ -81,7 +87,11 @@ module suna8_sprite_ram
+     // sprite was rendered from page 0-3 tile codes -- HUD glyphs in place
+     // of the player -- while the 2x2/2x32/4x32 sprites the attract modes
+     // draw from pages 0-3 rendered correctly.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [7:0] shadow_ram [0:32767];
++`else
+     logic [7:0] shadow_ram [0:32767];
++`endif
+     logic [14:0] copy_idx;
+     logic [14:0] copy_wr_idx;
+     logic copy_wr_en;
+@@ -112,7 +122,13 @@ module suna8_sprite_ram
+     assign renderer_port_addr = snapshot_busy ? copy_idx : renderer_rd_addr[14:0];
+ 
+     always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++        if (!reset && wr_en)
++            sprite_ram_r[wr_addr[14:0]] <= wr_data;
++        renderer_mem_q <= sprite_ram_r[renderer_port_addr];
++`else
+         renderer_mem_q <= sprite_ram[renderer_port_addr];
++`endif
+         renderer_bypass_q <= wr_en &&
+             (wr_addr[14:0] == renderer_port_addr);
+         renderer_bypass_data_q <= wr_data;

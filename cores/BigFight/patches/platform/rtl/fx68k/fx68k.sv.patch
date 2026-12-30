@@ -1,0 +1,90 @@
+diff --git a/platform/rtl/fx68k/fx68k.sv b/platform/rtl/fx68k/fx68k.sv
+index b46014dd56080b11b79e19008ec34bc895c0f1db..0382b243c0004200bf9254c1370164f96b55f98e 100644
+--- a/platform/rtl/fx68k/fx68k.sv
++++ b/platform/rtl/fx68k/fx68k.sv
+@@ -45,7 +45,11 @@ localparam NANO_DOB_ALU = 2'b11;
+ 
+ 
+ // Clocks, phases and resets
++`ifdef MISTER_DE25
++typedef struct packed {
++`else
+ typedef struct {
++`endif
+ 	logic clk;
+ 	logic extReset;			// External sync reset on emulated system
+ 	logic pwrUp;			// Asserted together with reset on emulated system coldstart
+@@ -53,7 +57,11 @@ typedef struct {
+ } s_clks;
+ 
+ // IRD decoded signals
++`ifdef MISTER_DE25
++typedef struct packed {
++`else
+ typedef struct {
++`endif
+ 	logic isPcRel;
+ 	logic isTas;
+ 	logic implicitSp;
+@@ -70,7 +78,11 @@ typedef struct {
+ } s_irdecod;
+ 
+ // Nano code decoded signals
++`ifdef MISTER_DE25
++typedef struct packed {
++`else
+ typedef struct {
++`endif
+ 	logic permStart;
+ 	logic waitBusFinish;
+ 	logic isWrite;
+@@ -307,7 +319,13 @@ module fx68k(
+ 	wire [15:0] psw = { pswT, 1'b0, pswS, 2'b00, pswI, ccr};
+ 
+ 	reg [15:0] ftu;
++`ifdef MISTER_DE25
++	logic [15:0] Irc;   // driven only by a port (Error 13458)
++	assign dbgPc = 32'd0;  // nobody reads it; the DE10 text leaves it open
++	reg [15:0] Ir, Ird;
++`else
+ 	reg [15:0] Irc, Ir, Ird;
++`endif
+ 	
+ 	wire [15:0] alue;
+ 	wire [15:0] Abl;
+@@ -1206,7 +1224,11 @@ localparam REG_DT = 17;
+ 	logic [15:0] dcrOutput;
+ 
+ 	reg [15:0] PcL, PcH;
++`ifdef MISTER_DE25
++	wire [31:0] dbgPc = {PcH, PcL};
++`else
+ 	assign dbgPc = {PcH, PcL};
++`endif
+ 
+ 	reg [31:0] auReg, aob;
+ 
+@@ -2480,7 +2502,11 @@ endmodule
+ module uRom( input clk, input [UADDR_WIDTH-1:0] microAddr, output logic [UROM_WIDTH-1:0] microOutput);
+ 	reg [UROM_WIDTH-1:0] uRam[ UROM_DEPTH];		
+ 	initial begin
++`ifdef MISTER_DE25
++		$readmemb("microrom.mem", uRam);
++`else
+ 		$readmemb("rtl/fx68k/microrom.mem", uRam);
++`endif
+ 	end
+ 	
+ 	always_ff @( posedge clk) 
+@@ -2491,7 +2517,11 @@ endmodule
+ module nanoRom( input clk, input [NADDR_WIDTH-1:0] nanoAddr, output logic [NANO_WIDTH-1:0] nanoOutput);
+ 	reg [NANO_WIDTH-1:0] nRam[ NANO_DEPTH];		
+ 	initial begin
++`ifdef MISTER_DE25
++		$readmemb("nanorom.mem", nRam);
++`else
+ 		$readmemb("rtl/fx68k/nanorom.mem", nRam);
++`endif
+ 	end
+ 	
+ 	always_ff @( posedge clk) 

@@ -1,0 +1,111 @@
+diff --git a/rtl/hiscore.v b/rtl/hiscore.v
+index aa365e3c0c44c0ffe1c4871c268a980c962966ba..ab7d29ca7340f966b6b8e1445176c3b8315595c0 100644
+--- a/rtl/hiscore.v
++++ b/rtl/hiscore.v
+@@ -192,6 +192,9 @@ assign downloading_dump = ioctl_download && (ioctl_index==HS_DUMPINDEX);
+ assign uploading_dump = ioctl_upload && (ioctl_index==HS_DUMPINDEX);
+ assign ram_intent_read = reading_scores | checking_scores;
+ assign ram_intent_write = writing_scores;
++`ifdef MISTER_DE25
++reg	[24:0]							ram_addr;	// Target RAM address, declared before its first use
++`endif
+ assign ram_address = ram_addr[HS_ADDRESSWIDTH-1:0];
+ 
+ reg	[(SM_STATEWIDTH-1):0]		state = SM_INIT_RESTORE;			// Current state machine index
+@@ -212,7 +215,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -251,6 +256,9 @@ wire enddata_we = downloading_config & parsing_config & (ioctl_addr[2:0] == 3'd5
+ // - Address table
+ dpram_hs #(.aWidth(CFG_ADDRESSWIDTH),.dWidth(24))
+ address_table(
++`ifdef MISTER_DE25
++	.d_b('0), .we_b(1'b0), .q_a(),
++`endif
+ 	.clk(clk),
+ 	.addr_a(config_upload_addr),
+ 	.we_a(address_we & ioctl_wr),
+@@ -261,6 +269,9 @@ address_table(
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+ dpram_hs #(.aWidth(CFG_ADDRESSWIDTH),.dWidth(CFG_LENGTHWIDTH*8))
+ length_table(
++`ifdef MISTER_DE25
++	.d_b('0), .we_b(1'b0), .q_a(),
++`endif
+ 	.clk(clk),
+ 	.addr_a(config_upload_addr),
+ 	.we_a(length_we & ioctl_wr),
+@@ -271,6 +282,9 @@ length_table(
+ // - Start data table
+ dpram_hs #(.aWidth(CFG_ADDRESSWIDTH),.dWidth(8))
+ startdata_table(
++`ifdef MISTER_DE25
++	.d_b('0), .we_b(1'b0), .q_a(),
++`endif
+ 	.clk(clk),
+ 	.addr_a(config_upload_addr),
+ 	.we_a(startdata_we & ioctl_wr), 
+@@ -281,6 +295,9 @@ startdata_table(
+ // - End data table
+ dpram_hs #(.aWidth(CFG_ADDRESSWIDTH),.dWidth(8))
+ enddata_table(
++`ifdef MISTER_DE25
++	.d_b('0), .we_b(1'b0), .q_a(),
++`endif
+ 	.clk(clk),
+ 	.addr_a(config_upload_addr),
+ 	.we_a(enddata_we & ioctl_wr),
+@@ -304,6 +321,9 @@ hiscore_data (
+ // RAM chunk used to store temporary high score data
+ dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8))
+ hiscore_buffer (
++`ifdef MISTER_DE25
++	.addr_b('0), .d_b('0), .we_b(1'b0), .q_b(),
++`endif
+ 	.clk(clk),
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write),
+@@ -783,14 +803,30 @@ module dpram_hs #(
+ 	input			[aWidth-1:0]	addr_a,
+ 	input			[dWidth-1:0]	d_a,
+ 	input								we_a,
++`ifdef MISTER_DE25
++	output		[dWidth-1:0]	q_a,
++`else
+ 	output reg	[dWidth-1:0]	q_a,
++`endif
+ 
+ 	input			[aWidth-1:0]	addr_b,
+ 	input			[dWidth-1:0]	d_b,
+ 	input								we_b,
++`ifdef MISTER_DE25
++	output		[dWidth-1:0]	q_b
++`else
+ 	output reg	[dWidth-1:0]	q_b
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// the framework's dual-port RAM: each port reads its own write back, as below
++a5_tdp #(.ABITS(aWidth), .BYTES(1), .BSIZE(dWidth)) ram(
++	.clock(clk), .byteena_a(1'b1), .byteena_b(1'b1),
++	.address_a(addr_a), .data_a(d_a), .wren_a(we_a), .q_a(q_a),
++	.address_b(addr_b), .data_b(d_b), .wren_b(we_b), .q_b(q_b)
++);
++`else
+ reg [dWidth-1:0] ram [2**aWidth-1:0];
+ 
+ always @(posedge clk) begin
+@@ -813,4 +849,5 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`endif
+ endmodule

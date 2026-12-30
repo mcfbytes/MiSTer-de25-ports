@@ -1,0 +1,29 @@
+diff --git a/donors/Arcade-Deco16_Mister/rtl/jtframe/sdram/jtframe_sdram64_bank.v b/donors/Arcade-Deco16_Mister/rtl/jtframe/sdram/jtframe_sdram64_bank.v
+index 90523b2a863a515f5450a8522844a6f1931be4a5..97be46eda06cbd2b9946ffc9a8a5c9d4f0c11ebd 100644
+--- a/donors/Arcade-Deco16_Mister/rtl/jtframe/sdram/jtframe_sdram64_bank.v
++++ b/donors/Arcade-Deco16_Mister/rtl/jtframe/sdram/jtframe_sdram64_bank.v
+@@ -161,12 +161,24 @@ always @(*) begin
+     do_read  = 0;
+     if( bg ) begin
+         do_prech = !prechd && !row_match // not a good address
++`ifdef MISTER_DE25
++                && (st[IDLE]&&rd_wr&&!help);
++`else
+                 && (st[IDLE]&&rd_wr);
++`endif
+ 
++`ifdef MISTER_DE25
++        do_act  = ((st[IDLE] & rd_wr & ~help & prechd & ~actd) | st[PRE_ACT])
++`else
+         do_act  = ((st[IDLE] & rd_wr & prechd & ~actd) | st[PRE_ACT])
++`endif
+                    & ~all_act & ~all_dqm;
+ 
++`ifdef MISTER_DE25
++        do_read = ((st[IDLE] & rd_wr & ~help & row_match) | st[PRE_RD]) &
++`else
+         do_read = ((st[IDLE] & rd_wr & row_match) | st[PRE_RD]) &
++`endif
+                     (~all_dbusy & (~all_dbusy64 | rd) & ~all_dqm);
+     end
+ end

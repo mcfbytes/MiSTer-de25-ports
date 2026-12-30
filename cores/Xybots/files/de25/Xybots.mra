@@ -1,0 +1,48 @@
+<!-- Xybots for the project Xybots_DE25 (rtl/mem/xybots_rom_loader.sv). The same image as releases/Xybots.mra of MiSTer-devel's
+     Arcade-Xybots_MiSTer, whose rbf name is Xybots. tb/de25/xybots_mra.py checks the layout; the game starts with it on a DE25-Nano.
+     A pad's right stick turns too ("Aim Speed" in the menu). -->
+<misterromdescription>
+    <name>Xybots (rev 2)</name>
+    <setname>xybots</setname>
+    <mameversion>0289</mameversion>
+    <year>1987</year>
+    <manufacturer>Atari Games</manufacturer>
+    <category>Shooter</category>
+    <rotation>horizontal</rotation>
+    <rbf>Arcade-Xybots</rbf>
+    <rom index="0" zip="xybots.zip" md5="none">
+        <!-- 68000 program, 0x30000, high byte first -->
+        <interleave output="16">
+            <part name="136054-2112.17cd" crc="16d64748" map="01"/>
+            <part name="136054-2113.19cd" crc="2677d44a" map="10"/>
+        </interleave>
+        <interleave output="16">
+            <part name="136054-2114.17b" crc="d31890cb" map="01"/>
+            <part name="136054-2115.19b" crc="750ab1b0" map="10"/>
+        </interleave>
+        <!-- 6502 program, 0x10000 -->
+        <part name="136054-1116.2k" crc="3b9f155d"/>
+        <!-- tiles, 0x40000: 12L twice, 11L, the empty socket 9L, 8L -->
+        <part name="136054-2102.12l" crc="c1309674"/>
+        <part name="136054-2102.12l" crc="c1309674"/>
+        <part name="136054-2103.11l" crc="907c024d"/>
+        <part repeat="0x10000">FF</part>
+        <part name="136054-2117.8l" crc="0cc9b42d"/>
+        <!-- sprites, 0x80000, the eighth socket empty -->
+        <part name="136054-1105.2e" crc="315a4274"/>
+        <part name="136054-1106.2ef" crc="3d8c1dd2"/>
+        <part name="136054-1107.2f" crc="b7217da5"/>
+        <part name="136054-1108.2fj" crc="77ac65e1"/>
+        <part name="136054-1109.2jk" crc="1b482c53"/>
+        <part name="136054-1110.2k" crc="99665ff4"/>
+        <part name="136054-1111.2l" crc="416107ee"/>
+        <part repeat="0x10000">FF</part>
+        <!-- characters, 0x2000 -->
+        <part name="136054-1101.5c" crc="59c028a2"/>
+        <!-- the EEPROM as it leaves the factory, 0x200 -->
+        <part repeat="0x200">FF</part>
+    </rom>
+    <!-- settings and scores -->
+    <nvram index="2" size="512"/>
+    <buttons names="Fire,Turn Left,Turn Right,Start/Zap,Coin" default="A,L,R,Start,Select"/>
+</misterromdescription>

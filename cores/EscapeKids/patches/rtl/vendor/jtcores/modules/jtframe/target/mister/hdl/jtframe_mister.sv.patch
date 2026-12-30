@@ -1,0 +1,116 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister.sv b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister.sv
+index 82e5ef8b5bafde74c49fe7ae16c4dfa5015ef616..33fea6614526b5ac80151e7c83e3b8b215f6597a 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister.sv
++++ b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister.sv
+@@ -27,10 +27,17 @@ module jtframe_mister #(parameter
+     input           clk_sys,
+     input           clk_rom,
+     input           clk_pico,
++`ifdef MISTER_DE25
++    input           clk_dq,
++`endif
+     input           pll_locked,
+     // interface with microcontroller
+     output [63:0]   status,
++`ifdef MISTER_DE25
++    inout [383:0]   HPS_BUS,
++`else
+     inout  [48:0]   HPS_BUS,
++`endif
+     output [ 1:0]   buttons,
+     // LED
+     // Extension port (fake USB3)
+@@ -228,6 +235,12 @@ module jtframe_mister #(parameter
+ wire [21:0] gamma_bus;
+ wire [31:0] timestamp;
+ wire [ 7:0] ioctl_index;
++`ifdef MISTER_DE25
++wire [127:0] hps_status_full;
++wire        sd_wait;
++
++assign status        = hps_status_full[63:0];
++`endif
+ 
+ wire [3*COLORW-1:0] base_rgb;
+ wire        base_lhbl, base_lvbl, base_hs, base_vs;
+@@ -244,6 +257,10 @@ wire        lightgun_en;
+ 
+ wire [ 6:0] core_mod;
+ wire [ 7:0] st_lpbuf, game_vol;
++`ifdef MISTER_DE25
++assign video_rotated = 0; // a horizontal game: no screen_rotate, as on the DE10
++assign st_lpbuf      = 0;
++`endif
+ wire [ 7:0] paddle_1, paddle_2, paddle_3, paddle_4;
+ // Mouse support
+ wire [24:0] ps2_mouse;
+@@ -480,6 +497,9 @@ jtframe_joymux #(.BUTTONS(BUTTONS)) u_joymux(
+     .joymux_2   ( joystick2 )
+ );
+ `else
++`ifdef MISTER_DE25
++assign joy_out   = 7'h7f; // no reader while db15_en is 0; Quartus Prime Pro wants a driver
++`endif
+ assign db15_en   = 0;
+ assign show_osd  = 0;
+ assign joystick1 = joyusb_1;
+@@ -508,15 +528,29 @@ assign joystick2 = joyusb_2;
+     assign hps_din = ioctl_din;
+ `endif
+ 
++`ifdef MISTER_DE25
++`include "escapekids_confstr.vh"
++hps_io #(
++    .CONF_STR(CONF_STR),.CONF_STR_BRAM(1),
++    .PS2DIV(32),.WIDE(`JTFRAME_MR_FASTIO),.BLKSZ(1)
++) u_hps_io
++(
++    .EXT_BUS         (                ),
++`else
+ escape_kids_hps_io #(
+     .STRLEN(1024),.PS2DIV(32),.WIDE(`JTFRAME_MR_FASTIO),.BLKSZ(1)
+ ) u_hps_io
+ (
++`endif
+     .clk_sys         ( clk_rom        ),
+     .HPS_BUS         ( HPS_BUS        ),
+ 
+     .buttons         ( buttons        ),
++`ifdef MISTER_DE25
++    .status          ( hps_status_full),
++`else
+     .status          ( status         ),
++`endif
+     .status_menumask ( status_menumask),
+     .gamma_bus       ( gamma_bus      ),
+     .direct_video    ( direct_video   ),
+@@ -547,7 +581,9 @@ escape_kids_hps_io #(
+     .img_readonly    ( img_readonly   ), // output
+     .img_size        ( img_size       ), // output
+     `endif
++`ifndef MISTER_DE25
+     .joy_raw         ( joystick1[5:0] ), // DB15 control
++`endif
+     .joystick_0      ( joyusb_1       ),
+     .joystick_1      ( joyusb_2       ),
+     .joystick_2      ( joystick3      ),
+@@ -582,7 +618,9 @@ escape_kids_hps_io #(
+     .ioctl_file_ext  (                )
+ );
+ 
++`ifndef MISTER_DE25
+ wire        sd_wait;
++`endif
+ `ifdef JTFRAME_SAVEGAME
+ wire [31:0] sd_lba;
+ reg  [ 7:0] sd_buff_din;
+@@ -733,6 +771,9 @@ jtframe_board #(
+     .clk_sys        ( clk_sys         ),
+     .clk_rom        ( clk_rom         ),
+     .clk_pico       ( clk_pico        ),
++`ifdef MISTER_DE25
++    .clk_dq         ( clk_dq          ),
++`endif
+ 
+     .core_mod       ( core_mod        ),
+     .game_vol       ( game_vol        ),

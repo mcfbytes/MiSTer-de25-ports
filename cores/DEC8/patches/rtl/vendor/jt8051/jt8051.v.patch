@@ -1,0 +1,28 @@
+diff --git a/rtl/vendor/jt8051/jt8051.v b/rtl/vendor/jt8051/jt8051.v
+index 187ef3faaa0fa2a19fbb051d611d10b967d0716a..e8284b27c4589ed940c0161d4095af28fa2f2f7a 100644
+--- a/rtl/vendor/jt8051/jt8051.v
++++ b/rtl/vendor/jt8051/jt8051.v
+@@ -35,9 +35,11 @@ module jt8051(
+     // (latch | p0_force) & p0_i (mcs51 p0_r, i8051.cpp:282-285)
+     input      [ 7:0] p0_force
+ );
++`ifndef MISTER_DE25
+ assign sfr_wr = cen && sfr_we;
+ assign sfr_wa = sfr_addr;
+ assign sfr_wd = sfr_din;
++`endif
+ 
+ wire [ 7:0] ir, a, b, psw, sp, sfr_dout, sfr_addr, sfr_din;
+ wire [15:0] dptr, pc, irq_vec;
+@@ -52,6 +54,11 @@ wire [ 1:0] code_sel, x_sel, xwr_sel;
+ wire        alu_cy, alu_ac, alu_ov, alu_neq, cond;
+ wire        wr, sp_inc, sp_dec, x_acc_i, latch, sfr_we, sfr_latch;
+ wire        irq, irq_take, reti, instruction_end, next_instruction;
++`ifdef MISTER_DE25
++assign sfr_wr = cen && sfr_we;   // after the declarations
++assign sfr_wa = sfr_addr;
++assign sfr_wd = sfr_din;
++`endif
+ 
+ `ifdef SIMULATION
+ reg         cen_l;

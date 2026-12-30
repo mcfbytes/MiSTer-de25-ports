@@ -1,0 +1,222 @@
+diff --git a/rtl/smashtv_vram.sv b/rtl/smashtv_vram.sv
+index 67324074234ec5b89dd9dedecd3af8d032024f4d..b56510eee75fd5172472531c6b5e29c795830734 100644
+--- a/rtl/smashtv_vram.sv
++++ b/rtl/smashtv_vram.sv
+@@ -43,6 +43,9 @@ module smashtv_vram #(
+   parameter int HEBLNK = ZUNIT_8BPP ? 122 : 90,
+   parameter int HSBLNK = ZUNIT_8BPP ? 634 : 500
+ ) (
++`ifdef MISTER_DE25
++  input  wire        clk_ram,        // four times clk, for the RAM
++`endif
+   input  wire        clk,
+   // Game/CPU reset. Clears the CPU access FSM and autoerase engines so a mid-
+   // access reset cannot leave cst != IDLE (which would ignore the next cpu_req
+@@ -176,20 +179,43 @@ module smashtv_vram #(
+   // 32 transfers complete comfortably inside NARC's 122-pixel left blank.
+   // The logical operation is still one row transfer; no CPU/blitter random-port
+   // slot is consumed and the visible scanner touches only serial_line.
++`ifdef MISTER_DE25
++  // one memory as wide as the transfer; it is written in the left blank, when nobody takes its output
++  (* ramstyle = "MLAB, no_rw_check" *) logic [NBANK*VRAM_DW-1:0] serial_line [0:31];
++  logic [NBANK*VRAM_DW-1:0] serial_row;
++  logic [BSEL-1:0] serial_lane;
++  wire [VRAM_DW-1:0] serial_q = serial_row[serial_lane*VRAM_DW +: VRAM_DW];
++`else
+   (* ramstyle = "MLAB, no_rw_check" *) logic [VRAM_DW-1:0] serial_line [0:511];
+   logic [VRAM_DW-1:0] serial_q;
++`endif
+   logic [9:0] scan_hcount_q = 10'h3ff;
+   logic scan_fetch_active = 1'b0;
+   logic scan_fetch_cap = 1'b0;
+   logic [8:0] scan_fetch_row = 9'd0;
+   logic [4:0] scan_fetch_group = 5'd0;
+   logic [4:0] scan_fetch_cap_group = 5'd0;
++`ifdef MISTER_DE25
++  // without ce_pix: which third of the pixel pattern a line starts in depends on the reset, and in two of them this never came
++  wire scan_line_start = ZUNIT_8BPP && (hcount == 10'd0) &&
++`else
+   wire scan_line_start = ZUNIT_8BPP && ce_pix && (hcount == 10'd0) &&
++`endif
+                          (scan_hcount_q != 10'd0);
++`ifdef MISTER_DE25
++  // declared before their first use
++  wire [NBANK*VRAM_DW-1:0] pb_q_bus;
++`endif
+ 
+   always_ff @(posedge clk) begin
+     scan_hcount_q <= hcount;
++`ifdef MISTER_DE25
++    serial_row <= serial_line[scan_idx[8:4]];
++    serial_lane <= scan_idx[3:0];
++    if (!rst && scan_fetch_cap) serial_line[scan_fetch_cap_group] <= pb_q_bus;
++`else
+     serial_q <= serial_line[scan_idx[8:0]];
++`endif
+     if (rst) begin
+       scan_fetch_active <= 1'b0;
+       scan_fetch_cap <= 1'b0;
+@@ -210,11 +236,13 @@ module smashtv_vram #(
+         else
+           scan_fetch_group <= scan_fetch_group + 5'd1;
+       end
++`ifndef MISTER_DE25
+       if (scan_fetch_cap) begin
+         for (int sk = 0; sk < NBANK; sk++)
+           serial_line[{scan_fetch_cap_group, 4'(sk)}] <=
+               pb_q_bus[sk*VRAM_DW +: VRAM_DW];
+       end
++`endif
+     end
+   end
+ 
+@@ -231,7 +259,28 @@ module smashtv_vram #(
+   logic        erase_a_slot;
+   // One scan line of auto-erase source pixels. Keeping this small, sequential
+   // cache in MLABs leaves scarce M10Ks available for the 13-bit frame buffer.
++`ifdef MISTER_DE25
++  // sixteen banks here, each read one clock ahead with the row the engine takes next; ae_row is that row
++  logic        cache_we;
++  logic  [9:0] cache_wa;
++  wire   [5:0] cache_ra;
++  wire  [NBANK*VRAM_DW-1:0] ae_row;
++  genvar gc;
++  generate for (gc = 0; gc < NBANK; gc = gc + 1) begin : g_cache
++    (* ramstyle = "MLAB, no_rw_check" *) logic [VRAM_DW-1:0] bank [0:63];
++    logic [VRAM_DW-1:0] bq, wq;
++    logic hit;
++    always_ff @(posedge clk) begin
++      if (cache_we && cache_wa[BSEL-1:0] == BSEL'(gc)) bank[cache_wa[9:BSEL]] <= q_b;
++      bq  <= bank[cache_ra];
++      hit <= cache_we && cache_wa == {cache_ra, BSEL'(gc)};   // written in this very clock: take the new word
++      wq  <= q_b;
++    end
++    assign ae_row[gc*VRAM_DW +: VRAM_DW] = hit ? wq : bq;
++  end endgenerate
++`else
+   (* ramstyle = "MLAB, no_rw_check" *) logic [VRAM_DW-1:0] ae_cache [0:1023];
++`endif
+   logic        esrc_rdy = 1'b0;   // esrc_r has been loaded for the first column
+   wire  [17:0] ae_dest_addr = {erase_line, 9'd0} + {9'd0, erase_col[8:0]};
+   wire y_scan_slot = (ph == 2'd2);
+@@ -290,7 +339,14 @@ module smashtv_vram #(
+   // writes (full 2 writes / 3 clocks). The path becomes reg->mux->reg(esrc_r) and
+   // din_b is driven straight from the esrc_r register. (ecol_next is defined with
+   // the erase engine below.)
++`ifdef MISTER_DE25
++  assign cache_ra = {eline_next[0], ecol_next[8:4]};
++  logic [BSEL-1:0] esrc_lane;
++  always_ff @(posedge clk) esrc_lane <= ecol_next[3:0];
++  wire [VRAM_DW-1:0] esrc_r = ae_row[esrc_lane*VRAM_DW +: VRAM_DW];
++`else
+   logic [VRAM_DW-1:0] esrc_r;
++`endif
+ 
+   wire  [17:0] pb_addr;
+   logic [17:0] pb_addr_logical;
+@@ -323,11 +379,16 @@ module smashtv_vram #(
+   logic [RW-1:0]            pb_row;
+   logic [NBANK-1:0]         pb_we_bank;
+   logic [NBANK*VRAM_DW-1:0] pb_din_bus;
++`ifndef MISTER_DE25
+   wire  [NBANK*VRAM_DW-1:0] pb_q_bus;
++`endif
+ 
+   smashtv_vram_array #(
+     .DW(VRAM_DW), .SPLIT(ZUNIT_8BPP), .NBANK(NBANK), .RW(RW)
+   ) u_vram (
++`ifdef MISTER_DE25
++    .clk_ram(clk_ram),
++`endif
+     .clk  (clk),
+     .a_row(pa_row), .a_we(pa_we_bank), .a_din(pa_din_bus), .a_q(pa_q_bus),
+     .b_row(pb_row), .b_we(pb_we_bank), .b_din(pb_din_bus), .b_q(pb_q_bus)
+@@ -387,9 +448,13 @@ module smashtv_vram #(
+       pb_row = {erase_line, erase_col[8:4]};
+       pb_we_bank = '1;
+       pb_din_bus = '0;
++`ifdef MISTER_DE25
++      pb_din_bus = ae_row;
++`else
+       for (int ek = 0; ek < NBANK; ek++)
+         pb_din_bus[ek*VRAM_DW +: VRAM_DW] =
+             ae_cache[{erase_line[0], erase_col[8:4], 4'(ek)}];
++`endif
+       if (pa_row == {erase_line, erase_col[8:4]})
+         pb_we_bank = pb_we_bank & ~pa_we_bank;
+     end else begin
+@@ -674,6 +739,10 @@ module smashtv_vram #(
+   logic       fill_active = 1'b0, fill_done = 1'b0;
+   logic       fill_cap = 1'b0;    // a fill read address was registered last cycle
+   logic [9:0] fill_cap_fi; // ... for this index
++`ifdef MISTER_DE25
++  assign cache_we      = fill_cap && !rst;
++  assign cache_wa      = fill_cap_fi;
++`endif
+   assign ae_filling    = fill_active;
+   assign ae_fill_baddr = (fi[9] ? SRC_L511 : SRC_L510) + {9'd0, fi[8:0]};
+ 
+@@ -684,7 +753,9 @@ module smashtv_vram #(
+       fi <= 10'd0;
+       fill_active <= 1'b0;
+       fill_done <= 1'b0;
++`ifndef MISTER_DE25
+       esrc_r <= '0;
++`endif
+       esrc_rdy <= 1'b0;
+       erase_active <= 1'b0;
+       erase_col <= 10'd0;
+@@ -697,7 +768,9 @@ module smashtv_vram #(
+       fill_cap <= 1'b0;
+       if (fill_slot) begin fill_cap <= 1'b1; fill_cap_fi <= fi; fi <= fi + 10'd1; end
+       if (fill_cap)  begin
++`ifndef MISTER_DE25
+         ae_cache[fill_cap_fi] <= q_b;
++`endif
+         if (fill_cap_fi == 10'd1023) begin fill_active <= 1'b0; fill_done <= 1'b1; end
+       end
+       if (ae_vblank) begin
+@@ -710,7 +783,9 @@ module smashtv_vram #(
+       // ecol_next/eline_next mirror the erase_col/erase_line updates below, so
+       // esrc_r is always ae_cache[the very next write column] -- no bubbles, every
+       // erase slot writes. (Breaks the 1024:1 ae_cache mux off the M10K din path.)
++`ifndef MISTER_DE25
+       esrc_r    <= ae_cache[{eline_next[0], ecol_next[8:0]}];
++`endif
+       esrc_rdy  <= erase_active;   // 1 from the 2nd active cycle: esrc_r settled
+ 
+       // Erase requested lines in order through safe port-B slots. Z-unit may
+@@ -769,6 +844,9 @@ module smashtv_vram_array #(
+   parameter int NBANK = 16,
+   parameter int RW    = 14
+ ) (
++`ifdef MISTER_DE25
++  input  wire                  clk_ram,
++`endif
+   input  wire                  clk,
+   input  wire [RW-1:0]         a_row,
+   input  wire [NBANK-1:0]      a_we,
+@@ -779,6 +857,16 @@ module smashtv_vram_array #(
+   input  wire [NBANK*DW-1:0]   b_din,
+   output wire [NBANK*DW-1:0]   b_q
+ );
++`ifdef MISTER_DE25
++  // All banks share a row address, so the frame buffer is one RAM of 16384 rows with a write enable for each bank:
++  // 208 bits a row, 21 x 8 = 168 M20Ks (de25/NOTES.md, "RAMs").
++  wire slot1, slot2, slot3, slot4;
++  a5_slot_phase phase(.clk(clk), .fclk(clk_ram), .slot1(slot1), .slot2(slot2), .slot3(slot3), .slot4(slot4));
++  a5_slot_ram #(.AW(RW), .N(NBANK), .W(DW)) ram(
++    .clk(clk), .fclk(clk_ram), .slot1(slot1), .slot2(slot2), .slot3(slot3), .slot4(slot4),
++    .a_addr(a_row), .a_we(a_we), .a_d(a_din), .a_q(a_q),
++    .b_addr(b_row), .b_we(b_we), .b_d(b_din), .b_q(b_q));
++`else
+ `ifdef VERILATOR
+ `ifndef NARC_SIM_SYNTH_VRAM_LAYOUT
+ `define SMASHTV_VRAM_BEHAVIORAL
+@@ -862,5 +950,6 @@ module smashtv_vram_array #(
+ `ifdef SMASHTV_VRAM_BEHAVIORAL
+ `undef SMASHTV_VRAM_BEHAVIORAL
+ `endif
++`endif
+ endmodule
+ `default_nettype wire

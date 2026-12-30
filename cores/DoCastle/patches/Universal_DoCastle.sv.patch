@@ -1,0 +1,174 @@
+diff --git a/Universal_DoCastle.sv b/Universal_DoCastle.sv
+index 9cdb1f617c83a63286c731815d3e231cb42e914e..bf3dfbe8af835efdcb5693ecfb8684837497f17d 100644
+--- a/Universal_DoCastle.sv
++++ b/Universal_DoCastle.sv
+@@ -3,6 +3,9 @@
+ //============================================================================
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+ 	input         CLK_50M,
+ 	input         RESET,
+ 	inout  [45:0] HPS_BUS,
+@@ -74,12 +77,24 @@ module emu
+ 	input   [6:0] USER_IN,
+ 	output  [6:0] USER_OUT,
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++assign {SD_SCK,SD_MOSI,SD_CS} = 3'b001;
++`else
+ assign {SD_SCK,SD_MOSI,SD_CS} = 'Z;
++`endif
+ assign {UART_RTS,UART_TXD,UART_DTR} = 0;
++`ifdef MISTER_DE25
++// no SDRAM is used: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A,SDRAM_BA,SDRAM_CLK,SDRAM_CKE} = '0;
++assign {SDRAM_DQML,SDRAM_DQMH,SDRAM_nWE,SDRAM_nCAS,SDRAM_nRAS,SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ,SDRAM_A,SDRAM_BA,SDRAM_CLK,SDRAM_CKE,
+ 	SDRAM_DQML,SDRAM_DQMH,SDRAM_nWE,SDRAM_nCAS,SDRAM_nRAS,SDRAM_nCS} = 'Z;
++`endif
+ assign ADC_BUS = 'Z;
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
+@@ -88,7 +103,12 @@ assign HDMI_FREEZE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ assign FB_FORCE_BLANK = 0;
++`ifdef MISTER_DE25
++wire ioctl_download;   // declared before its first use, which Quartus Prime Pro asks for
+ assign LED_USER = ioctl_download;
++`else
++assign LED_USER = ioctl_download;
++`endif
+ assign LED_DISK = 0;
+ assign LED_POWER = 0;
+ assign BUTTONS = 0;
+@@ -97,13 +117,19 @@ assign AUDIO_S = 1;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.UNIVERSAL_DOCASTLE;",`SYS_LW_CAPS ";",
++`else
+ 	"A.UNIVERSAL_DOCASTLE;;",
++`endif
+ 	"H0O2,Orientation,Vert,Horz;",
+ 	"O1,Rotate,CCW,CW;",
+ 	"-;",
+ 	"P3,Video;",
+ 	"P3O[57:54],CRT H offset,0,+1,+2,+3,+4,+5,+6,+7,-8,-7,-6,-5,-4,-3,-2,-1;",
++`ifndef MISTER_DE25
+ 	"P3O[61:58],CRT V offset,0,+1,+2,+3,+4,+5,+6,+7,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+ 	"P3O[62],CRT scale enable,Off,On;",
+ 	"P3O[66:63],CRT scale factor,0,+1,+2,+3,+4,+5,+6,+7,-8,-7,-6,-5,-4,-3,-2,-1;",
+ 	"P3-;",
+@@ -114,8 +140,10 @@ localparam CONF_STR = {
+ 	"-;",
+ 	"DIP;",
+ 	"-;",
++`ifndef MISTER_DE25
+ 	"O[40],User port,Off,DB15 Joystick;",
+ 	"-;",
++`endif
+ 	"P1,Pause options;",
+ 	"P1OP,Pause when OSD is open,On,Off;",
+ 	"P1OQ,Dim video after 10s,On,Off;",
+@@ -126,6 +154,18 @@ localparam CONF_STR = {
+ 	"V,v",`BUILD_DATE
+ };
+ 
++`ifdef MISTER_DE25
++wire clk_sys, pll_locked_a;
++// The lock comes at any time: two flip-flops before the resets read it.
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] lock_s = 2'b00;
++always @(posedge clk_sys) lock_s <= {lock_s[0], pll_locked_a};
++wire pll_locked = lock_s[1];
++pll pll
++(
++	.refclk(PLL_UPCLK), .clk_fab(CLK_50M), .permit_cal(PLL_UPLOCKED), .rst(1'b0),
++	.outclk_1(clk_sys), .locked(pll_locked_a)
++);
++`else
+ wire clk_unused_98m, clk_sys, clk_unused_24m, pll_locked;
+ pll pll
+ (
+@@ -133,11 +173,16 @@ pll pll
+ 	.outclk_0(clk_unused_98m), .outclk_1(clk_sys),
+ 	.outclk_2(clk_unused_24m), .locked(pll_locked)
+ );
++`endif
+ 
+ wire [127:0] status;
+ wire [1:0] hps_buttons;
+ wire forced_scandoubler, direct_video, video_rotated;
++`ifdef MISTER_DE25
++wire ioctl_wr;
++`else
+ wire ioctl_download, ioctl_wr;
++`endif
+ wire [15:0] ioctl_index;
+ wire [7:0] ioctl_dout;
+ wire [26:0] ioctl_addr;
+@@ -171,6 +216,11 @@ always @(posedge clk_sys) begin
+ 		sw[ioctl_addr[2:0]] <= ioctl_dout;
+ end
+ 
++`ifdef MISTER_DE25
++// this board has no user port: the DB15 option is not in the menu, and a saved setting cannot switch it on
++wire db15_en = 1'b0, db15_start1 = 1'b0, db15_start2 = 1'b0, db15_coin1 = 1'b0, db15_coin2 = 1'b0;
++wire [7:0] db15_left_joys = 8'd0, db15_right_joys = 8'd0;
++`endif
+ // DB15 splitter (Villena, via joy_db15.v) merges into P1/P2 alongside the
+ // normal USB/wireless joypad path when the "User port" OSD option selects it.
+ // Only R/L/D/U/B1/B2/Start/Select exist on a DB15 port; service mode, pause
+@@ -296,6 +346,9 @@ assign AUDIO_R = core_audio;
+ //   raw game video -> CRT H/V offset (resync) ->
+ //   CRT H-scale (hsize) -> arcade_video (Scandoubler Fx/HQ2x/scanlines) ->
+ //   video_freak (Scale / Vertical Crop, HDMI-side).
++`ifdef MISTER_DE25
++assign USER_OUT = 7'h7f;
++`else
+ wire db15_en   = status[40];
+ 
+ // --- DB15 splitter (Antonio Villena, via joy_db15.v) ---
+@@ -319,6 +372,7 @@ wire [7:0] db15_right_joys = joydb15_2[7:0];
+ wire db15_start1 = joydb15_1[10], db15_coin1 = joydb15_1[11];
+ wire db15_start2 = joydb15_2[10], db15_coin2 = joydb15_2[11];
+ 
++`endif
+ wire orientation = status[2];
+ wire [1:0] ar = status[24:23];
+ wire [12:0] aspect_arx = (ar == 0) ? (orientation ? 13'd4 : 13'd3)
+@@ -329,8 +383,14 @@ wire rotate_ccw = ~status[1];
+ wire flip = 1'b0;
+ 
+ // --- CRT H/V offset (raw-analog side; replaces CRT Adjust's H-Position/V-Shift) ---
++`ifdef MISTER_DE25
++// V only moves the analog picture, which this board has not. H also moves the scaler's while CRT scale is on
++wire [3:0] crt_hoffset = status[57:54];
++wire [3:0] crt_voffset = 4'd0;
++`else
+ wire [3:0] crt_hoffset = status[57:54];
+ wire [3:0] crt_voffset = status[61:58];
++`endif
+ wire resync_hs, resync_vs;
+ jtframe_resync #(.WIDE(0)) u_resync
+ (
+@@ -385,5 +445,9 @@ video_freak u_crop
+ 
+ wire _unused = &{1'b0,CLK_AUDIO,SD_MISO,SD_CD,
+ 	DDRAM_BUSY,DDRAM_DOUT,DDRAM_DOUT_READY,UART_CTS,UART_RXD,UART_DSR,OSD_STATUS,
++`ifdef MISTER_DE25
++	1'b0};
++`else
+ 	clk_unused_98m,clk_unused_24m};
++`endif
+ endmodule

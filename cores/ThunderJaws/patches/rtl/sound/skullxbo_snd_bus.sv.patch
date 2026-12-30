@@ -1,0 +1,22 @@
+diff --git a/rtl/sound/skullxbo_snd_bus.sv b/rtl/sound/skullxbo_snd_bus.sv
+index 8da4e6fb83159d30abd5b12a7139696db911b1df..e538d6d9b4c23e5d3ad84a427ea446f5c7721148 100644
+--- a/rtl/sound/skullxbo_snd_bus.sv
++++ b/rtl/sound/skullxbo_snd_bus.sv
+@@ -218,9 +218,17 @@ module skullxbo_snd_bus #(
+ 		.ym_a0(ym_a0), .rom_addr(rom_rd_addr) );
+ 
+ 	// ---- 6264 2B : 8 KB work RAM -------------------------------------------
++`ifdef MISTER_DE25
++	(* ramstyle = "no_rw_check, M20K" *) logic [7:0] ram_mem [0:8191];
++`else
+ 	(* ramstyle = "no_rw_check, M10K" *) logic [7:0] ram_mem [0:8191];
++`endif
+ 	// ---- 27512 1B : 64 KB program ROM, filled by the ROM loader -------------
++`ifdef MISTER_DE25
++	(* ramstyle = "no_rw_check, M20K" *) logic [7:0] rom_mem [0:65535];
++`else
+ 	(* ramstyle = "no_rw_check, M10K" *) logic [7:0] rom_mem [0:65535];
++`endif
+ `ifndef ALTERA_RESERVED_QIS
+ 	// Sim-only zero fill so iverilog/verilator never read X out of an
+ 	// unwritten location.  Quartus zeroes M10K contents at configuration.

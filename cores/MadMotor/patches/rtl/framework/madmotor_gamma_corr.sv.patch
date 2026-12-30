@@ -1,0 +1,21 @@
+diff --git a/rtl/framework/madmotor_gamma_corr.sv b/rtl/framework/madmotor_gamma_corr.sv
+index f44394aaac44f5e2f0f226eb1d90ed0ffb706aa3..ac8524dd9331462d7fb5638be504d5fe861edbb1 100644
+--- a/rtl/framework/madmotor_gamma_corr.sv
++++ b/rtl/framework/madmotor_gamma_corr.sv
+@@ -22,10 +22,16 @@ module madmotor_gamma_corr
+ (* ramstyle="no_rw_check" *) reg [7:0] gamma_curve[768];
+ 
+ always @(posedge clk_sys) if (gamma_wr) gamma_curve[gamma_wr_addr] <= gamma_value;
++`ifdef MISTER_DE25
++reg [9:0] gamma_index;
++reg [7:0] gamma;
++`endif
+ always @(posedge clk_vid) gamma <= gamma_curve[gamma_index];
+ 
++`ifndef MISTER_DE25
+ reg [9:0] gamma_index;
+ reg [7:0] gamma;
++`endif
+ 
+ reg [1:0] ctr = 0; // Static initialization, explicit module scope for Verilator5.032.
+ always @(posedge clk_vid) begin

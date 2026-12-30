@@ -1,0 +1,94 @@
+diff --git a/rtl/docastle_rom.sv b/rtl/docastle_rom.sv
+index aff2f28dd3719d7499e1f5e451e9790e76308b6f..ebc8ddc7c706fa2d6282fd3d7d6a09176d8b9881 100644
+--- a/rtl/docastle_rom.sv
++++ b/rtl/docastle_rom.sv
+@@ -20,21 +20,50 @@ module docastle_rom
+ 	input   [7:0] ioctl_dout,
+ 
+ 	input  [15:0] main_addr,
++`ifdef MISTER_DE25
++	output     [7:0] main_q,
++`else
+ 	output reg [7:0] main_q,
++`endif
+ 	input  [13:0] sub_addr,
++`ifdef MISTER_DE25
++	output     [7:0] sub_q,
++`else
+ 	output reg [7:0] sub_q,
++`endif
+ 	input   [8:0] sprite_cpu_addr,
++`ifdef MISTER_DE25
++	output     [7:0] sprite_cpu_q,
++`else
+ 	output reg [7:0] sprite_cpu_q,
++`endif
+ 	input  [13:0] char_addr,
++`ifdef MISTER_DE25
++	output     [7:0] char_q,
++`else
+ 	output reg [7:0] char_q,
++`endif
+ 	input  [16:0] sprite_gfx_addr,
++`ifdef MISTER_DE25
++	output     [7:0] sprite_gfx_q,
++`else
+ 	output reg [7:0] sprite_gfx_q,
++`endif
+ 	input  [15:0] adpcm_addr,
++`ifdef MISTER_DE25
++	output     [7:0] adpcm_q,
++`else
+ 	output reg [7:0] adpcm_q,
++`endif
+ 	input   [8:0] prom_addr,
++`ifdef MISTER_DE25
++	output     [7:0] prom_q
++`else
+ 	output reg [7:0] prom_q
++`endif
+ );
+ 
++`ifndef MISTER_DE25
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] main_rom       [0:65535];
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] sub_rom        [0:16383];
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] sprite_cpu_rom [0:511];
+@@ -43,6 +72,7 @@ module docastle_rom
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] adpcm_rom      [0:65535];
+ (* ramstyle = "MLAB, no_rw_check" *) reg [7:0] color_prom     [0:511];
+ 
++`endif
+ wire rom_wr = ioctl_download && ioctl_wr && (ioctl_index == 8'd0);
+ wire [24:0] sub_wr_off        = ioctl_addr - 25'h10000;
+ wire [24:0] sprite_cpu_wr_off = ioctl_addr - 25'h14000;
+@@ -51,6 +81,24 @@ wire [24:0] sprite_gfx_wr_off = ioctl_addr - 25'h18200;
+ wire [24:0] adpcm_wr_off      = ioctl_addr - 25'h38200;
+ wire [24:0] prom_wr_off       = ioctl_addr - 25'h48200;
+ 
++`ifdef MISTER_DE25
++// One write port and one read port each, in M20K (de25/NOTES.md, "RAMs")
++sdp_a5 #(.AW(16)) main_rom (.clk(clk), .we(rom_wr && ioctl_addr < 25'h10000), .wa(ioctl_addr[15:0]), .d(ioctl_dout),
++	.ra(main_addr), .q(main_q));
++sdp_a5 #(.AW(14)) sub_rom (.clk(clk), .we(rom_wr && ioctl_addr >= 25'h10000 && ioctl_addr < 25'h14000), .wa(sub_wr_off[13:0]), .d(ioctl_dout),
++	.ra(sub_addr), .q(sub_q));
++sdp_a5 #(.AW(9)) sprite_cpu_rom (.clk(clk), .we(rom_wr && ioctl_addr >= 25'h14000 && ioctl_addr < 25'h14200), .wa(sprite_cpu_wr_off[8:0]), .d(ioctl_dout),
++	.ra(sprite_cpu_addr), .q(sprite_cpu_q));
++sdp_a5 #(.AW(14)) char_rom (.clk(clk), .we(rom_wr && ioctl_addr >= 25'h14200 && ioctl_addr < 25'h18200), .wa(char_wr_off[13:0]), .d(ioctl_dout),
++	.ra(char_addr), .q(char_q));
++sdp_a5 #(.AW(17)) sprite_gfx_rom (.clk(clk), .we(rom_wr && ioctl_addr >= 25'h18200 && ioctl_addr < 25'h38200), .wa(sprite_gfx_wr_off[16:0]), .d(ioctl_dout),
++	.ra(sprite_gfx_addr), .q(sprite_gfx_q));
++sdp_a5 #(.AW(16)) adpcm_rom (.clk(clk), .we(rom_wr && ioctl_addr >= 25'h38200 && ioctl_addr < 25'h48200), .wa(adpcm_wr_off[15:0]), .d(ioctl_dout),
++	.ra(adpcm_addr), .q(adpcm_q));
++sdp_a5 #(.AW(9)) color_prom (.clk(clk), .we(rom_wr && ioctl_addr >= 25'h48200 && ioctl_addr < 25'h48400), .wa(prom_wr_off[8:0]), .d(ioctl_dout),
++	.ra(prom_addr), .q(prom_q));
++
++`else
+ always @(posedge clk) begin
+ 	if (rom_wr) begin
+ 		if (ioctl_addr < 25'h10000)
+@@ -78,4 +126,5 @@ always @(posedge clk) begin
+ 	prom_q       <= color_prom[prom_addr];
+ end
+ 
++`endif
+ endmodule

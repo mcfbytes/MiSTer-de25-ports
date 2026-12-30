@@ -1,0 +1,46 @@
+diff --git a/rtl/jtframe/sound/jtframe_fir.v b/rtl/jtframe/sound/jtframe_fir.v
+index 67df44ef91c4f32ec235fb57295b73f4c8480d23..46f0d0dbd7f2eaece07693077662dba89a245861 100644
+--- a/rtl/jtframe/sound/jtframe_fir.v
++++ b/rtl/jtframe/sound/jtframe_fir.v
+@@ -22,7 +22,13 @@ module jtframe_fir(
+ parameter [7:0] KMAX = 8'd68;
+ parameter COEFFS = "filter.hex";
+ 
++`ifdef MISTER_DE25
++// Quartus Prime Pro would make registers of the one array: here it is the coefficients alone, and each history has its own
++reg signed [15:0] ram[0:511];
++(* ramstyle = "MLAB, no_rw_check" *) reg signed [15:0] hist_l[0:127], hist_r[0:127];
++`else
+ reg signed [15:0] ram[0:511];   // dual port RAM
++`endif
+ reg [6:0] pt_wr, pt_rd;
+ reg [7:0] cnt;
+ reg       st;
+@@ -70,8 +76,13 @@ always@(posedge clk) begin
+         if( sample ) begin
+             pt_rd <= pt_wr;
+             cnt   <= 0;
++`ifdef MISTER_DE25
++            hist_l[pt_wr] <= l_in;
++            hist_r[pt_wr] <= r_in;
++`else
+             ram[ { 2'd1, pt_wr } ] <= l_in;
+             ram[ { 2'd2, pt_wr } ] <= r_in;
++`endif
+             history_valid[pt_wr] <= 1'b1;
+             pt_wr <= loop_inc( pt_wr );
+             acc_l <= 0;
+@@ -85,8 +96,13 @@ always@(posedge clk) begin
+                 if( st == 0 ) begin
+                     coeff <= ram[ ram_idx ];
+                 end else begin
++`ifdef MISTER_DE25
++                    p_l <= history_valid[pt_rd] ? hist_l[pt_rd] * coeff : 32'sd0;
++                    p_r <= history_valid[pt_rd] ? hist_r[pt_rd] * coeff : 32'sd0;
++`else
+                     p_l <= history_valid[pt_rd] ? ram[ ptr_l ] * coeff : 32'sd0;
+                     p_r <= history_valid[pt_rd] ? ram[ ptr_r ] * coeff : 32'sd0;
++`endif
+                     acc_l <= acc_l + ext(p_l);
+                     acc_r <= acc_r + ext(p_r);
+                     cnt <= cnt+8'd1;

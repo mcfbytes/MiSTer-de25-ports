@@ -1,0 +1,70 @@
+diff --git a/rtl/hiscore.v b/rtl/hiscore.v
+index f16183f763674b35daa0e6de935f695343afb6ed..6bfb8d06b6350d0ff51e40ec4fcf47a78e9af603 100644
+--- a/rtl/hiscore.v
++++ b/rtl/hiscore.v
+@@ -413,9 +413,16 @@ begin
+ 	// Cascade incoming data bytes from HPS
+ 	if(ioctl_download && ioctl_wr)
+ 	begin
++`ifdef MISTER_DE25
++		// one kind of assignment for each register: these three have <= above; nothing below reads them, so the values are the same
++		last_data_from_hps3 <= last_data_from_hps2;
++		last_data_from_hps2 <= last_data_from_hps;
++		last_data_from_hps <= data_from_hps;
++`else
+ 		last_data_from_hps3 = last_data_from_hps2;
+ 		last_data_from_hps2 = last_data_from_hps;
+ 		last_data_from_hps = data_from_hps;
++`endif
+ 	end
+ 
+ 	// If we have a valid configuration then enable the hiscore system
+@@ -870,6 +877,41 @@ module dpram_hs #(
+ 	output reg	[dWidth-1:0]	q_b
+ );
+ 
++`ifdef MISTER_DE25
++// Agilex 5 has no true dual-port RAM that gives old data to the other port: a write to the word the other port
++// reads goes round the RAM instead (de25/NOTES.md, "RAMs")
++(* ramstyle = "no_rw_check" *) reg [dWidth-1:0] ram [2**aWidth-1:0];
++reg [dWidth-1:0] ra, rb, fa, fb;
++reg              ha = 1'b0, hb = 1'b0;
++integer init_index;
++initial for(init_index=0;init_index<2**aWidth;init_index=init_index+1)ram[init_index]=0;
++
++always @(posedge clk) begin
++	if (we_a) begin
++		ram[addr_a] <= d_a;
++		ra <= d_a;
++	end
++	else ra <= ram[addr_a];
++end
++
++always @(posedge clk) begin
++	if (we_b) begin
++		ram[addr_b] <= d_b;
++		rb <= d_b;
++	end
++	else rb <= ram[addr_b];
++end
++
++always @(posedge clk) begin
++	ha <= !we_a && we_b && addr_a == addr_b;
++	hb <= !we_b && we_a && addr_a == addr_b;
++	fa <= d_b;
++	fb <= d_a;
++end
++
++always @(*) q_a = ha ? fa : ra;
++always @(*) q_b = hb ? fb : rb;
++`else
+ reg [dWidth-1:0] ram [2**aWidth-1:0];
+ 
+ always @(posedge clk) begin
+@@ -891,5 +933,6 @@ always @(posedge clk) begin
+ 		q_b <= ram[addr_b];
+ 	end
+ end
++`endif
+ 
+ endmodule

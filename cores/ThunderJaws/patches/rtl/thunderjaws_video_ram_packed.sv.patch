@@ -1,0 +1,43 @@
+diff --git a/rtl/thunderjaws_video_ram_packed.sv b/rtl/thunderjaws_video_ram_packed.sv
+index bd28925ec1a576aa7e014f12c33e2a77eebeb441..9ddc72db1d3a572fa2b4dad893825b08ad7089fc 100644
+--- a/rtl/thunderjaws_video_ram_packed.sv
++++ b/rtl/thunderjaws_video_ram_packed.sv
+@@ -112,10 +112,12 @@ module thunderjaws_video_ram_packed #(parameter integer SNAPSHOT_ENABLE=0) (
+             end
+             assign cpu_q[b]=cpu_column[cpu_select];assign aux_q[b]=aux_column[aux_select];
+         end else begin:word_bank
++`ifndef MISTER_DE25
+         reg [7:0] hi[0:4095],lo[0:4095];
+         reg [7:0] cpu_hi,cpu_lo,aux_hi,aux_lo;
+         integer i;
+         initial for(i=0;i<4096;i=i+1)begin hi[i]=0;lo[i]=0;end
++`endif
+         wire direct_write=writing && word_address[14:12]==b;
+         wire attr_hi=writing && attribute_enable && b==2 && word_address[14:12]==0;
+         wire attr_lo=writing && attribute_enable && b==2 && word_address[14:12]==1;
+@@ -138,6 +140,17 @@ module thunderjaws_video_ram_packed #(parameter integer SNAPSHOT_ENABLE=0) (
+                 .b_enable(b_read_enable),.b_snapshot(mo_b_read || aux_snapshot),.b_address(b_read_address),.b_data(b_data));
+         end else begin:live
+         assign bank_initialized[b]=1;assign bank_ready[b]=1;assign bank_fault[b]=0;
++`ifdef MISTER_DE25
++        // two one-way copies of each byte lane, one for each reader
++        thunderjaws_sdp #(.AW(12),.DW(8)) cpu_hi_ram(.clk(clk_sys),.we(hi_write),.wa(word_address[11:0]),.wd(hi_data),
++            .re(accept),.ra(word_address[11:0]),.q(cpu_q[b][15:8]));
++        thunderjaws_sdp #(.AW(12),.DW(8)) cpu_lo_ram(.clk(clk_sys),.we(lo_write),.wa(word_address[11:0]),.wd(lo_data),
++            .re(accept),.ra(word_address[11:0]),.q(cpu_q[b][7:0]));
++        thunderjaws_sdp #(.AW(12),.DW(8)) aux_hi_ram(.clk(clk_sys),.we(hi_write),.wa(word_address[11:0]),.wd(hi_data),
++            .re(b_read_enable),.ra(b_read_address),.q(aux_q[b][15:8]));
++        thunderjaws_sdp #(.AW(12),.DW(8)) aux_lo_ram(.clk(clk_sys),.we(lo_write),.wa(word_address[11:0]),.wd(lo_data),
++            .re(b_read_enable),.ra(b_read_address),.q(aux_q[b][7:0]));
++`else
+         always @(posedge clk_sys) begin
+             if(accept) begin
+                 cpu_hi<=hi[word_address[11:0]];
+@@ -151,6 +164,7 @@ module thunderjaws_video_ram_packed #(parameter integer SNAPSHOT_ENABLE=0) (
+         end
+         assign cpu_q[b]={cpu_hi,cpu_lo};
+         assign aux_q[b]={aux_hi,aux_lo};
++`endif
+         end
+         end
+     end endgenerate

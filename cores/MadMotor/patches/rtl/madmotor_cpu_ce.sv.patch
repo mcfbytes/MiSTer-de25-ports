@@ -1,0 +1,16 @@
+diff --git a/rtl/madmotor_cpu_ce.sv b/rtl/madmotor_cpu_ce.sv
+index 01327c96b90cf56e7f28074796e0447d4079b2f7..f3ed48372a34c95c1e1423de8060c1f614b1e201 100644
+--- a/rtl/madmotor_cpu_ce.sv
++++ b/rtl/madmotor_cpu_ce.sv
+@@ -10,7 +10,11 @@ module madmotor_cpu_ce #(
+     parameter integer NOMINAL_DIV=4,
+     parameter integer BANDIT_DIV=6
+ )(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input wire clk,reset,pause,block_phi2,
+     output wire phi1,phi2,
+     output reg [11:0] credit

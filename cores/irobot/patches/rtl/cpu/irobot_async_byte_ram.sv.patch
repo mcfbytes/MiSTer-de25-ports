@@ -1,0 +1,70 @@
+diff --git a/rtl/cpu/irobot_async_byte_ram.sv b/rtl/cpu/irobot_async_byte_ram.sv
+index d810d9391023373be0e53beeea2bcdde18d67429..3d15c828b322b7fea048c00472e27fe4806e54a9 100644
+--- a/rtl/cpu/irobot_async_byte_ram.sv
++++ b/rtl/cpu/irobot_async_byte_ram.sv
+@@ -29,7 +29,11 @@ module irobot_async_byte_ram #(
+ 	// No initial block: Quartus 17 refuses loops above 5,000 iterations and the
+ 	// M10K contents power up as zero on the device anyway; the simulation lanes
+ 	// resolve the array through their --x-initial policy exactly as before.
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem [0:NUM_WORDS-1];
++`else
+ 	(* ramstyle = "M10K, no_rw_check" *) logic [7:0] mem [0:NUM_WORDS-1];
++`endif
+ 
+ 	always_ff @(posedge clk) begin
+ 		if (wr_en)
+@@ -56,7 +60,14 @@ module irobot_async_cpu_sync_byte_ram #(
+ 	output logic [7:0]            device_rdata
+ );
+ 
+-`ifdef IROBOT_QUARTUS
++`ifdef MISTER_DE25
++	// Both addresses are registered, as in the DE10's M10K; each port reads back its own write.
++	a5_tdp #(.ABITS(ADDR_WIDTH)) ram (
++		.clock(clk),
++		.address_a(cpu_addr), .data_a(cpu_wdata), .wren_a(cpu_we), .byteena_a(1'b1), .q_a(cpu_rdata),
++		.address_b(device_addr), .data_b(device_wdata), .wren_b(device_we), .byteena_b(1'b1), .q_b(device_rdata)
++	);
++`elsif IROBOT_QUARTUS
+ 	altsyncram ram (
+ 		.address_a     (cpu_addr),
+ 		.clock0        (clk),
+@@ -147,7 +158,16 @@ module irobot_sync_byte_ram #(
+ 	output logic [7:0]            rd_data
+ );
+ 
+-`ifdef IROBOT_QUARTUS
++`ifdef MISTER_DE25
++	// nothing instantiates this module; the DE10's M10K registers the address and the output
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem [0:NUM_WORDS-1];
++	logic [7:0] q;
++	always_ff @(posedge clk) begin
++		if (wr_en) mem[wr_addr] <= wr_data;
++		q <= mem[rd_addr];
++		rd_data <= q;
++	end
++`elsif IROBOT_QUARTUS
+ 	altsyncram ram (
+ 		.address_a     (rd_addr),
+ 		.clock0        (clk),
+@@ -229,7 +249,18 @@ module irobot_async_byte_ram_dualclock #(
+ 	output logic [7:0]            wr_rd_data
+ );
+ 
+-`ifdef IROBOT_QUARTUS
++`ifdef MISTER_DE25
++	// No true dual-port RAM on two clocks here: one copy for each reader, both written on wr_clk.
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem_rd [0:NUM_WORDS-1];
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem_wr [0:NUM_WORDS-1];
++	always_ff @(posedge wr_clk) if (wr_en) mem_rd[wr_addr] <= wr_data;
++	always_ff @(posedge rd_clk) rd_data <= mem_rd[rd_addr];
++	always_ff @(posedge wr_clk) begin
++		if (wr_en) mem_wr[wr_addr] <= wr_data;
++		// the write port reads back its own write, as the DE10's
++		wr_rd_data <= wr_en ? wr_data : mem_wr[wr_addr];
++	end
++`elsif IROBOT_QUARTUS
+ 	altsyncram ram (
+ 		.address_a     (rd_addr),
+ 		.clock0        (rd_clk),

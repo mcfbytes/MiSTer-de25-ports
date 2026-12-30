@@ -1,0 +1,24 @@
+diff --git a/rtl/bigfight_work_ram.sv b/rtl/bigfight_work_ram.sv
+index 0077b914aa4e5fa1441c231d79ce8dbdfa4fd49b..e3793faaa38db1f151ffc5296457b99dc675302c 100644
+--- a/rtl/bigfight_work_ram.sv
++++ b/rtl/bigfight_work_ram.sv
+@@ -460,6 +460,13 @@ module bigfight_work_ram_plane #(
+     input logic b_read,
+     output logic [7:0] b_rdata
+ );
++`ifdef MISTER_DE25
++    // One true dual-port block for both readers (de25/rtl/bigfight_ram_a5.sv); the enables stay outside the array.
++    bigfight_a5_tdp #(.AW(ADDR_BITS), .DW(8)) u_ram (
++        .clk(clk), .aa(a_address), .awe(a_write), .ad(a_wdata), .are(a_read && !a_write), .aq(a_rdata),
++        .ba(b_address), .bwe(1'b0), .bd(8'd0), .bre(b_read), .bq(b_rdata)
++    );
++`else
+ `ifdef VERILATOR
+     `define BIGFIGHT_WORK_RAM_BEHAVIOURAL
+ `endif
+@@ -502,4 +509,5 @@ module bigfight_work_ram_plane #(
+         .clocken0(1'b1), .clocken1(1'b1), .clocken2(1'b1), .clocken3(1'b1), .eccstatus()
+     );
+ `endif
++`endif
+ endmodule

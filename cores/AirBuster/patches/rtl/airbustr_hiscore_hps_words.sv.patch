@@ -1,0 +1,31 @@
+diff --git a/rtl/airbustr_hiscore_hps_words.sv b/rtl/airbustr_hiscore_hps_words.sv
+index 6641a1516bad714de41b30db8d02147fba1fef36..a2b1a1f516d17c84a729b5a50dba46ea883745cc 100644
+--- a/rtl/airbustr_hiscore_hps_words.sv
++++ b/rtl/airbustr_hiscore_hps_words.sv
+@@ -22,8 +22,14 @@ module airbustr_hiscore_hps_words (
+  output logic [6:0] accepted_bytes=0,cached_bytes=0,
+  output logic [6:0] committed_bytes=0
+ );
++`ifdef MISTER_DE25
++ // 32 words: the 64 bytes this file counts everywhere else. Upstream has 20, so its last 24 bytes are lost
++ logic [15:0] download_words[0:31];
++ logic [15:0] upload_words[0:31];
++`else
+  logic [15:0] download_words[0:19];
+  logic [15:0] upload_words[0:19];
++`endif
+  logic receiving=0,download_last=0,upload_last=0,reset_pending=0,upload_owned=0;
+  logic invalid_file=0,committing=0,commit_gap=0;
+  logic [15:0] file_index=0;
+@@ -154,7 +160,11 @@ module airbustr_hiscore_hps_words (
+     // A completed save is now the on-disk table: later unsolicited host
+     // uploads rewrite exactly this content, never an older restore.
+     if(upload_valid && transferred_bytes==7'd64 && host_index==16'd4 && !protocol_error && !reset && !reset_pending && !host_download)begin
++`ifdef MISTER_DE25
++     for(integer i=0;i<32;i=i+1)download_words[i]<=upload_words[i];
++`else
+      for(integer i=0;i<20;i=i+1)download_words[i]<=upload_words[i];
++`endif
+      restored_valid<=1;
+     end
+     upload_owned<=0;upload_valid<=0;

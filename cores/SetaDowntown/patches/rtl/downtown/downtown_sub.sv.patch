@@ -1,0 +1,20 @@
+diff --git a/rtl/downtown/downtown_sub.sv b/rtl/downtown/downtown_sub.sv
+index 64b51541348cf205672501aa12a726f28ee4ddab..4e32667acb308691a8eff0403a9d281392e23f4f 100644
+--- a/rtl/downtown/downtown_sub.sv
++++ b/rtl/downtown/downtown_sub.sv
+@@ -356,6 +356,9 @@ module downtown_shared_ram (
+  input wire [7:0] a_data, b_data, input wire a_we, b_we,
+  output wire [7:0] a_q, b_q
+ );
++`ifdef MISTER_DE25
++ dt_shared_ram ram (.clk(clk), .a_addr(a_addr), .b_addr(b_addr), .a_data(a_data), .b_data(b_data), .a_we(a_we), .b_we(b_we), .a_q(a_q), .b_q(b_q));
++`else
+  wire a_write = a_we && !(b_we && a_addr == b_addr);
+  altsyncram #(
+   .operation_mode("BIDIR_DUAL_PORT"), .intended_device_family("Cyclone V"),
+@@ -377,4 +380,5 @@ module downtown_shared_ram (
+   .wren_a(a_write), .wren_b(b_we), .rden_a(1'b1), .rden_b(1'b1),
+   .byteena_a(1'b1), .byteena_b(1'b1), .addressstall_a(1'b0), .addressstall_b(1'b0),
+   .q_a(a_q), .q_b(b_q), .eccstatus());
++`endif
+ endmodule

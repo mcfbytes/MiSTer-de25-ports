@@ -1,0 +1,26 @@
+diff --git a/rtl/hiscore.v b/rtl/hiscore.v
+index d2212cb789e9231f99f245fd11481515fe5114ac..5db0289f40688c1e2379533b574b4224ea66db24 100644
+--- a/rtl/hiscore.v
++++ b/rtl/hiscore.v
+@@ -884,6 +884,14 @@ module dpram_hs #(
+ 	output		[dWidth-1:0]	q_b
+ );
+ 
++`ifdef MISTER_DE25
++// The framework's true dual-port form: each port reads its own write back, as the bypass below does.
++a5_tdp #(.ABITS(aWidth), .BYTES(1), .BSIZE(dWidth)) ram(
++	.clock(clk), .byteena_a(1'b1), .byteena_b(1'b1),
++	.address_a(addr_a), .data_a(d_a), .wren_a(we_a), .q_a(q_a),
++	.address_b(addr_b), .data_b(d_b), .wren_b(we_b), .q_b(q_b)
++);
++`else
+ // Block-RAM form of the original dual-write array (Quartus 17 expanded the original
+ // single-process version into ~32K registers). Same one-cycle behavior: a write
+ // returns its written data on that port, otherwise the stored data (write-first bypass).
+@@ -908,4 +916,6 @@ end
+ assign q_a = wa ? da : ra;
+ assign q_b = wb ? db : rb;
+ 
++`endif
++
+ endmodule

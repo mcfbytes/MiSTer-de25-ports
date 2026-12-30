@@ -1,0 +1,51 @@
+diff --git a/rtl/n8080_board.sv b/rtl/n8080_board.sv
+index 55e4d2115ec19b5c43f24cdae816f2ec580ac5c3..9e7d175dc2f21eb76e2a80cbe6c39924c9331e72 100644
+--- a/rtl/n8080_board.sv
++++ b/rtl/n8080_board.sv
+@@ -34,6 +34,9 @@ module n8080_board (
+     output wire [11:0] sound_pc,
+     output wire [7:0] sound_p1, sound_p2
+ );
++`ifdef MISTER_DE25
++    wire [7:0] main_q, cpu_ram_q, bitmap_q, prom_q;
++`else
+     reg [7:0] main_rom [0:16383];
+     reg [7:0] ram [0:16383];
+     reg [7:0] color_prom [0:1023];
+@@ -52,6 +55,7 @@ module n8080_board (
+         for (i=0;i<1024;i=i+1) color_prom[i]=0;
+     end
+     reg [7:0] main_q, cpu_ram_q, bitmap_q, prom_q;
++`endif
+     // Restore the registered CPU RAM read before resuming a borrowed port.
+     // The service requester may release pause and its address on the same
+     // clock; phase-enabled CPU latches must not consume the service byte.
+@@ -104,6 +108,20 @@ module n8080_board (
+     end
+     assign cpu_din = cpu_status[0] ? irq_vector : cpu_status[6] ? io_data :
+                      cpu_address[14] ? cpu_ram_q : main_q;
++`ifdef MISTER_DE25
++    // One write port each, in M20K; the RAM has a copy for each reader (de25/NOTES.md, "RAMs")
++    wire cpu_ram_we = !reset && !execution_pause && cpu_write && !cpu_status[4] && cpu_address[14];
++    wire ram_we = cpu_ram_we || (!reset && pause && debug_req && debug_wr);
++    wire [13:0] ram_wa = cpu_ram_we ? cpu_address[13:0] : debug_addr;
++    wire [7:0] ram_d = cpu_ram_we ? cpu_dout : debug_dout;
++    sdp_a5 #(.AW(14)) main_rom (.clk(clk),.we(load_wr && load_addr < 16'h4000),.wa(load_addr[13:0]),.d(load_data),
++        .ra(cpu_address[13:0]),.q(main_q));
++    sdp_a5 #(.AW(14)) ram (.clk(clk),.we(ram_we),.wa(ram_wa),.d(ram_d),
++        .ra(pause && debug_req ? debug_addr : cpu_address[13:0]),.q(cpu_ram_q));
++    sdp_a5 #(.AW(14)) ram_video (.clk(clk),.we(ram_we),.wa(ram_wa),.d(ram_d),.ra({1'b0,bitmap_address}),.q(bitmap_q));
++    sdp_a5 #(.AW(10)) color_prom (.clk(clk),.we(load_wr && load_addr >= 16'h4400 && load_addr < 16'h4800),.wa(load_addr[9:0]),
++        .d(load_data),.ra(prom_address),.q(prom_q));
++`else
+     always @(posedge clk) begin
+         main_q <= main_rom[cpu_address[13:0]];
+         cpu_ram_q <= ram[pause && debug_req ? debug_addr : cpu_address[13:0]];
+@@ -118,6 +136,7 @@ module n8080_board (
+         else if (!reset && pause && debug_req && debug_wr)
+             ram[debug_addr] <= debug_dout;
+     end
++`endif
+     wire sn_enable, sn_vco_mode, sn_mixer_b, sn_vco_5v;
+     n8080_mcs48 sound_processor (
+         .clk(clk),.reset(reset),.pause(execution_pause),.sound1(sound1),.sound2(sound2),

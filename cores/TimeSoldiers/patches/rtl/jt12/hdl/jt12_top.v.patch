@@ -1,0 +1,15 @@
+diff --git a/rtl/jt12/hdl/jt12_top.v b/rtl/jt12/hdl/jt12_top.v
+index 438d55e47f1095caa3b3ac7dbbce389035757114..0642c94dab3710d8c823fca2b9c972b3894c8cff 100644
+--- a/rtl/jt12/hdl/jt12_top.v
++++ b/rtl/jt12/hdl/jt12_top.v
+@@ -272,6 +272,10 @@ end else begin : gen_adpcm_no
+     assign adpcma_roe_n = 'b1;
+     assign adpcmb_addr  = 'd0;
+     assign adpcmb_roe_n = 'd1;
++`ifdef MISTER_DE25
++    assign adpcma_flags = 'd0;
++    assign adpcmb_flag  = 'd0;
++`endif
+ end
+ endgenerate
+ 

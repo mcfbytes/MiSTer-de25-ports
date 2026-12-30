@@ -1,0 +1,97 @@
+diff --git a/rtl/tumble/tumble_game.sv b/rtl/tumble/tumble_game.sv
+index 163a2cdfc4f479df0cb9ba7cabb98bdcbdb10df0..6e1b5b089c1d62cf6291535aa18178dd76589b4c 100644
+--- a/rtl/tumble/tumble_game.sv
++++ b/rtl/tumble/tumble_game.sv
+@@ -80,13 +80,23 @@ reg  [11:0] funky_pic_rom [0:2047];
+ reg  [1:0]  preload_gap = 2'd2;
+ wire        preload_ready = main_ok && preload_gap == 2'd0;
+ wire        funky_pic_preload_write = funky_pic_loading && preload_ready;
++`ifdef MISTER_DE25
++reg         rom_ok_dly, pic_cmd_strobe_d, pic_cmd_pending, jump_cmd_strobe_d;
++wire        pic_cmd_strobe;
++`endif
+ wire        bus_busy = main_rom_select && !(rom_ok_dly && main_ok) ||
+                        (pic_cmd_strobe && pic_cmd_pending && !pic_cmd_strobe_d);
++`ifndef MISTER_DE25
+ reg         rom_ok_dly;
++`endif
+ 
+ reg         irq_pending;
++`ifdef MISTER_DE25
++wire [8:0]  vdump, vrender, vrender1, hcount;   // driven only by u_vtimer's ports (Error 13458)
++`else
+ reg  [8:0]  vdump;
+ reg  [8:0]  vrender, vrender1, hcount;
++`endif
+ wire        Hinit, Vinit;
+ wire        video_lhbl, video_lvbl, video_hs, video_vs;
+ wire [11:0]  pf1_render_addr, pf2_render_addr;
+@@ -199,16 +209,26 @@ wire semicom_oki_wr_n;
+ wire [7:0] semicom_oki_din;
+ reg pic_oki_active, pic_oki_phase;
+ reg [7:0] pic_oki_wait;
++`ifndef MISTER_DE25
+ reg pic_cmd_strobe_d, pic_cmd_pending, jump_cmd_strobe_d;
++`endif
+ reg [7:0] pic_cmd_data;
+ reg [3:0] pic_next_music_bank;
++`ifdef MISTER_DE25
++assign pic_cmd_strobe = sound_id == 3'd1 && is_protection && write_cycle;
++`else
+ wire pic_cmd_strobe = sound_id == 3'd1 && is_protection && write_cycle;
++`endif
+ wire jump_cmd_strobe = sound_id == 3'd2 && is_protection && write_cycle && !LDSn;
+ reg [1:0] pic_oki_index, pic_oki_length;
+ reg [7:0] pic_oki_queue [0:2];
+ reg [7:0] pic_music_state, pic_music_sample;
+ reg [3:0] pic_music_bank;
+ wire pic_hle_write = sound_id == 3'd1 && pic_oki_active && !pic_oki_phase;
++`ifdef MISTER_DE25
++wire [7:0] jumpkids_oki_din, jumpkids_oki_bank, trio_oki_din, trio_sample_bank;
++wire jumpkids_oki_wr_n, trio_oki_wr_n;
++`endif
+ wire oki_write = (direct_oki && is_protection || sound_id == 3'd3 && is_family_c_oki && !LDSn ||
+                   is_tumblepba_oki && !LDSn) && write_cycle ||
+                  is_family_d && !semicom_oki_wr_n ||
+@@ -233,8 +253,10 @@ reg jumpkids_irq;
+ wire jumpkids_irq_ack;
+ wire [15:0] semicom_snd_addr, jumpkids_snd_addr, trio_snd_addr;
+ wire semicom_snd_cs, jumpkids_snd_cs, trio_snd_cs;
++`ifndef MISTER_DE25
+ wire [7:0] jumpkids_oki_din, jumpkids_oki_bank, trio_oki_din, trio_sample_bank;
+ wire jumpkids_oki_wr_n, trio_oki_wr_n;
++`endif
+ wire [18:0] jumpkids_oki2_addr;
+ wire jumpkids_oki2_read = sound_id == 3'd2 && oki_rom_addr >= 18'h20000;
+ wire [7:0] oki_rom_data = jumpkids_oki2_read ? oki2_data : oki1_data;
+@@ -314,6 +336,10 @@ wire [15:0] tilebank = is_suprtrio ? {tilebank_reg[1:0],14'd0} :
+                       (config_id == CFG_METLSAVR || config_id == CFG_CHOKCHOK) ?
+                       {tilebank_reg[14:0],1'b0} : tilebank_reg;
+ wire [10:0]  palette_index;
++`ifdef MISTER_DE25
++reg  [10:0]  palette_index_q;
++wire family_c_transparent = palette_mode == 3'd1;
++`endif
+ wire [15:0]  family_c_default_palette = {
+     4'h0,
+     palette_index_q[0] ? 4'hf : 4'h0,
+@@ -322,7 +348,9 @@ wire [15:0]  family_c_default_palette = {
+ };
+ // The palette display port is registered; align the Family C default-colour
+ // fallback and its written flag with the same read cycle.
++`ifndef MISTER_DE25
+ reg  [10:0]  palette_index_q;
++`endif
+ reg          palette_written_q;
+ always @(posedge clk) begin
+     palette_index_q <= palette_index;
+@@ -574,7 +602,9 @@ tumble_video_tiles u_video_tiles(
+ // Family A uses 0x100/0x200 tile palette bases and transparent pen 0.
+ // Family C uses 0x400 for PF2 and PF1's 8x8 character map, but 0x200 for
+ // PF1's 16x16 tile map (matching the three MAME gfxdecode entries).
++`ifndef MISTER_DE25
+ wire family_c_transparent = palette_mode == 3'd1;
++`endif
+ wire pf1_opaque = family_c_transparent ? pf1_pixel[3:0] != 4'hf : pf1_pixel[3:0] != 4'h0;
+ wire object_opaque = object_pixel[12] &&
+                      (family_c_transparent ? object_pixel[3:0] != 4'hf : object_pixel[3:0] != 4'h0);

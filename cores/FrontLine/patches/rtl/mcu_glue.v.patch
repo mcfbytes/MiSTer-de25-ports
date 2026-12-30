@@ -1,0 +1,41 @@
+diff --git a/rtl/mcu_glue.v b/rtl/mcu_glue.v
+index a2502dfbab786dc6490a8f5cd008602fc800e328..3aba3423ba897b14588c3b2d54782a8223f6ad7f 100644
+--- a/rtl/mcu_glue.v
++++ b/rtl/mcu_glue.v
+@@ -95,6 +95,11 @@ wire pb_ual_n     = pb_pins[7];    // ~UAL     PB7 (active-low!)
+ reg pb_68lwr_n_d, pb_68lrd_n_d, pb_ual_n_d, pb_lal_n_d;
+ reg zlwrite_n_d;
+ reg cnt_clk_d;
++`ifdef MISTER_DE25
++wire cnt_clk;	// declared before their first use, as Quartus Prime Pro asks
++wire q18a_qn;
++reg q18a_q;
++`endif
+ 
+ always @(posedge clk) begin
+     pb_68lwr_n_d <= pb_68lwr_n;
+@@ -190,7 +195,11 @@ end
+ 
+ // --- UMCU_21D (74LS08 AND) — counter clock ---
+ // CNT_CLK = ~68WRITE & ~68READ
++`ifdef MISTER_DE25
++assign cnt_clk = pb_68write_n & pb_68read_n;
++`else
+ wire cnt_clk = pb_68write_n & pb_68read_n;
++`endif
+ 
+ // --- UMCU_11B + UMCU_11D (74LS191 x2) — lower address counter A[7:0] ---
+ // ~PL = ~LAL (PB6), CLK = cnt_clk, D/~U = GND (count UP)
+@@ -235,8 +244,12 @@ wire umcu_21b_out = umcu_23b_out & umcu_23d_out;
+ // D = ~Q (pin 2 tied to pin 6 on PCB), CLK = ~68IVR rising, ~PRE = VCC, ~CLR = ~RESET
+ // This makes it a toggle: each ~68IVR rising edge flips the state.
+ // ~Q (pin 6) = ~68INTAK net → feeds back to D, UMCU_23D, and MCU PC3 input
++`ifdef MISTER_DE25
++assign q18a_qn = ~q18a_q;
++`else
+ reg q18a_q;                            // Q  (pin 5) → UMCU_23B feedback
+ wire q18a_qn = ~q18a_q;               // ~Q (pin 6) = ~68INTAK
++`endif
+ 
+ reg umcu_21b_d;
+ always @(posedge clk) begin

@@ -1,0 +1,2 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+MISTER_DISABLE_ALSA|not set|it leaves a feature out to save area on the DE10; the DE25 build keeps the feature

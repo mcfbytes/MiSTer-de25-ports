@@ -1,0 +1,18 @@
+diff --git a/rtl/framework/daikaiju_arcade_video.sv b/rtl/framework/daikaiju_arcade_video.sv
+index 808e60bff98315ed280fdd325121996085c60c0a..0cffaa2c47276723179a55682c8ad4b69d759144 100644
+--- a/rtl/framework/daikaiju_arcade_video.sv
++++ b/rtl/framework/daikaiju_arcade_video.sv
+@@ -111,8 +111,13 @@ generate
+ 	end
+ endgenerate
+ 
++`ifdef MISTER_DE25
++wire [2:0] sl = fx ? fx - 1'd1 : 3'd0;
++assign VGA_SL  = sl[1:0];
++`else
+ assign VGA_SL  = sl[1:0];
+ wire [2:0] sl = fx ? fx - 1'd1 : 3'd0;
++`endif
+ wire scandoubler = fx || forced_scandoubler;
+ 
+ daikaiju_video_mixer #(.LINE_LENGTH(WIDTH+4), .HALF_DEPTH(DW!=24), .GAMMA(GAMMA)) video_mixer

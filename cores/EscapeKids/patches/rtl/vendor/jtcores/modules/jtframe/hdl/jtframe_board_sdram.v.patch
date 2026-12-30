@@ -1,0 +1,24 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board_sdram.v b/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board_sdram.v
+index 2a9225c5f86ceb8a536bf2b563420bde86b3046e..984fcca6947bebd1774be2b264ceffc050d1bc76 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board_sdram.v
++++ b/rtl/vendor/jtcores/modules/jtframe/hdl/jtframe_board_sdram.v
+@@ -41,6 +41,9 @@ module jtframe_board_sdram #(
+ )(
+     input                   rst,
+     input                   clk,
++`ifdef MISTER_DE25
++    input                   clk_dq,
++`endif
+     output                  init,
+     input                   prog_en,
+     input                   lhbl,     // used only with JTFRAME_RFSH_HBLANK
+@@ -275,6 +278,9 @@ jtframe_frac_cen #(.WC(`JTFRAME_RFSH_WC)) u_rfsh(
+     ) u_sdram(
+         .rst        ( rst           ),
+         .clk        ( clk           ),
++`ifdef MISTER_DE25
++        .clk_dq     ( clk_dq        ),
++`endif
+         .init       ( init          ),
+ 
+         .ba0_addr   ( ba0_addr      ),

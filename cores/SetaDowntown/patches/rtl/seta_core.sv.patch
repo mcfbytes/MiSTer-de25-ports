@@ -1,0 +1,93 @@
+diff --git a/rtl/seta_core.sv b/rtl/seta_core.sv
+index dbe3e3b72a12cd0e19a3621b135e2e50308a7ba1..2996018e12cef5be24cf0aee2ca15af649f65eaa 100644
+--- a/rtl/seta_core.sv
++++ b/rtl/seta_core.sv
+@@ -15,7 +15,9 @@
+ 
+ module seta_core (
+ 	input  wire        clk,            // 96 MHz
++`ifndef MISTER_DE25
+ 	input  wire        clk_capture,    //related PHY-only96MHz phase
++`endif
+ 	input  wire        reset,          // CPU and video
+ 	input  wire        mem_reset,      // reset & ~ioctl_download
+ 	input  wire        init,           // ~pll_locked, for the SDRAM chip
+@@ -170,7 +172,11 @@ module seta_core (
+ 
+ 
+ 	// downtown.cpp's tile bank, declared before seta_video uses it (ModelSim)
++`ifdef MISTER_DE25
++	logic [31:0] dt_tile_bank = 32'd0;
++`else
+ 	logic [31:0] dt_tile_bank;
++`endif
+ 	// calibr50: the 65C02's side of the X1-010 port, declared before x1_010
+ 	wire        dt_x1_req, dt_x1_we, dt_pcm_on;
+ 	wire [12:0] dt_x1_addr;
+@@ -582,7 +588,17 @@ module seta_core (
+ 		dt_nv_q <= dt_nv[dt_nv_a];
+ 	end
+ 	logic [15:0] dt_nv_up;
++`ifdef MISTER_DE25
++	// the second reader has a copy of its own: one write and one read port each
++	(* ramstyle = "M20K" *) logic [15:0] dt_nv_b [0:2047];
++	always_ff @(posedge clk) begin
++		if (dt_nv_we && dt_nv_lo) dt_nv_b[dt_nv_a][7:0]  <= dt_nv_d[7:0];
++		if (dt_nv_we && dt_nv_hi) dt_nv_b[dt_nv_a][15:8] <= dt_nv_d[15:8];
++		dt_nv_up <= dt_nv_b[ioctl_addr[11:1]];
++	end
++`else
+ 	always_ff @(posedge clk) dt_nv_up <= dt_nv[ioctl_addr[11:1]];
++`endif
+ 	assign ioctl_din = ioctl_addr[0] ? dt_nv_up[7:0] : dt_nv_up[15:8];
+ 	always_ff @(posedge clk) begin
+ 		nvram_save <= dt_nv_cpu;
+@@ -602,7 +618,9 @@ module seta_core (
+ 	wire dt_tc_irq = scan_start && scan_line[3:0] == 4'd0 && scan_line < 10'd256;
+ 	wire dt_sub_irq = dt_c50 ? dt_t240_hit : dt_tc ? dt_tc_irq : irq_sl112_pulse;
+ 
++`ifndef MISTER_DE25
+ 	initial dt_tile_bank = 32'd0;
++`endif
+ 	always_ff @(posedge clk) begin
+ 		if (reset) dt_tile_bank <= 32'd0;
+ 		else if (dt_tbank_w) dt_tile_bank[{io_addr[2:1], 3'd0} +: 8] <= io_wdata[7:0];
+@@ -666,16 +684,26 @@ module seta_core (
+ 	// byte (0x2000f8) 0xa3, 0x200100-0x20010a read "WALTZ0"
+ 	logic [7:0] dt_prot_ram [0:255];
+ 	initial for (int i = 0; i < 256; i++) dt_prot_ram[i] = 8'hff;
++`ifdef MISTER_DE25
++	logic [7:0] dt_prot_q, dt_job = 8'hff;
++`else
+ 	logic [7:0] dt_prot_q, dt_job;
++`endif
+ 	wire  dt_prot_hit = (dt_prot == 2'd1) && io_addr[23:9] == 15'h1000;       // 0x200000-0x2001ff
++`ifdef MISTER_DE25
++	always @(posedge clk) begin                        // dt_prot_ram has an initial block
++`else
+ 	always_ff @(posedge clk) begin
++`endif
+ 		if (io_req && io_we && io_lds && dt_prot_hit) begin
+ 			dt_prot_ram[io_addr[8:1]] <= io_wdata[7:0];
+ 			if (io_addr[8:1] == 8'h7c) dt_job <= io_wdata[7:0];
+ 		end
+ 		dt_prot_q <= dt_prot_ram[io_addr[8:1]];
+ 	end
++`ifndef MISTER_DE25
+ 	initial dt_job = 8'hff;
++`endif
+ 	logic [7:0] dt_waltz;
+ 	always_comb begin
+ 		case (io_addr[8:1])
+@@ -826,7 +854,11 @@ module seta_core (
+ 	end
+ 
+ 	seta_sdram_top #(.SUB(1'b1)) u_sdram (
++`ifdef MISTER_DE25
++		.clk(clk), .reset(mem_reset), .init(init),
++`else
+ 		.clk(clk), .clk_capture(clk_capture), .reset(mem_reset), .init(init),
++`endif
+ 		.SDRAM_A(SDRAM_A), .SDRAM_DQ(SDRAM_DQ), .SDRAM_DQML(SDRAM_DQML),
+ 		.SDRAM_DQMH(SDRAM_DQMH), .SDRAM_BA(SDRAM_BA), .SDRAM_nCS(SDRAM_nCS),
+ 		.SDRAM_nWE(SDRAM_nWE), .SDRAM_nRAS(SDRAM_nRAS), .SDRAM_nCAS(SDRAM_nCAS),

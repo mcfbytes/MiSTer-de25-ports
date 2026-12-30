@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_refresh.sv b/rtl/cpu/tms34010_refresh.sv
+index cee62406b68f5bcfbe7419efa6c4a03b5c3daaf2..62ce0d49ef41d9f5a0abc48591f34d470e1406d7 100644
+--- a/rtl/cpu/tms34010_refresh.sv
++++ b/rtl/cpu/tms34010_refresh.sv
+@@ -24,7 +24,9 @@
+ //   §6 (REFCNT, CONTROL.RR), page 6-11.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_refresh
+   import tms34010_pkg::*;
+ (

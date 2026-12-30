@@ -1,0 +1,15 @@
+diff --git a/rtl/tumble/tumble_game_sdram.v b/rtl/tumble/tumble_game_sdram.v
+index b42554bdb04104e0f388dfd1eb2ecf91a44225d4..06c44dd6177aea0464491bf031555ab3e1d2e263 100644
+--- a/rtl/tumble/tumble_game_sdram.v
++++ b/rtl/tumble/tumble_game_sdram.v
+@@ -107,6 +107,10 @@ wire        char_cs, char_ok;
+ wire [18:2] scr1_addr;
+ wire [31:0] scr1_data;
+ wire        scr1_cs, scr1_ok;
++`ifdef MISTER_DE25
++// two ports of the generated wrapper that this core does not use
++assign char_data = 32'd0, char_ok = 1'b0, scr1_data = 32'd0, scr1_ok = 1'b0;
++`endif
+ wire        prom_we, header;
+ wire [SDRAMW-2:0] raw_addr, post_addr;
+ wire [1:0] raw_prog_mask, game_post_mask;

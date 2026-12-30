@@ -1,0 +1,132 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_emu.sv b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_emu.sv
+index 9c4c8e6934c2c5c94a22fcf7efd945260e76471b..936472d7a0e342e362ed1678fbc592d45beb5785 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_emu.sv
++++ b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_emu.sv
+@@ -42,7 +42,11 @@ module escape_kids_jtframe_emu
+     input         RESET,
+ 
+     //Must be passed to hps_io module
++`ifdef MISTER_DE25
++    inout [383:0] HPS_BUS,
++`else
+     inout  [48:0] HPS_BUS,
++`endif
+ 
+     //Base video clock. Usually equals to CLK_SYS.
+     output        CLK_VIDEO,
+@@ -197,6 +201,9 @@ assign AUDIO_MIX     = 0;
+ assign BUTTONS       = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign ADC_BUS       = 'Z;
++`endif
+ 
+ wire [3:0] hoffset, voffset;
+ wire [1:0] dial_x, dial_y;
+@@ -209,7 +216,9 @@ wire clk_pico;
+ wire pxl2_cen, pxl_cen;
+ wire rst96, rst48, rst24;
+ wire pll_locked;
++`ifndef MISTER_DE25
+ reg  pll_rst = 1'b0;
++`endif
+ wire sys_rst;
+ `ifdef JTFRAME_PLL_TUNE
+ wire [63:0] pll_reconfig_to, pll_reconfig_from;
+@@ -226,6 +235,29 @@ jtframe_sync u_sync(
+     .sync       ( sys_rst   )
+ );
+ 
++`ifdef MISTER_DE25
++wire clk_sdram, locked_raw;
++
++pll pll(
++    .refclk     ( CLK_50M    ),
++    .clk48      ( clk48      ),
++    .clk24      ( clk24      ),
++    .clk96      ( clk96      ),
++    .clk_sdram  ( clk_sdram  ),
++    .locked     ( locked_raw )
++);
++
++// The PLL's lock, released on clk_sys
++reg [1:0] locked_s=0;
++assign pll_locked = locked_s[1];
++
++always @(posedge clk_sys, negedge locked_raw) begin
++    if( !locked_raw )
++        locked_s <= 0;
++    else
++        locked_s <= { locked_s[0], 1'b1 };
++end
++`else
+ `ifndef JTFRAME_PLL_TUNE
+ always @(posedge clk_sys or posedge sys_rst) begin : pll_controller
+     reg last_locked;
+@@ -267,6 +299,7 @@ jtframe_core_pll pll(
+     .reconfig_from_pll ( pll_reconfig_from )
+ `endif
+ );
++`endif
+ 
+ jtframe_rst_sync u_reset96(
+     .rst        ( game_rst  ),
+@@ -296,6 +329,12 @@ jtframe_rst_sync u_reset24(
+ 
+ assign clk_pico = clk48;
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clk(
++    .clk        ( clk_sdram ),
++    .SDRAM_CLK  ( SDRAM_CLK )
++);
++`else
+ generate
+     if( `JTFRAME_180SHIFT == 0 ) begin
+         `ifdef JTFRAME_SDRAM96
+@@ -330,6 +369,7 @@ generate
+         );
+     end
+ endgenerate
++`endif
+ 
+ ///////////////////////////////////////////////////
+ 
+@@ -441,6 +481,16 @@ wire [`JTFRAME_LF_VW-1:0] game_vrender, ln_v;
+ wire        ln_done, ln_hs, ln_vs, ln_lvbl, ln_we, fb_keep;
+ wire [15:0] ln_dout, ln_pxl, ln_data;
+ 
++`ifdef MISTER_DE25
++// Outputs that this game does not have
++assign { game_hdump, game_vrender, ln_addr, ln_data, ln_done, ln_we, fb_keep } = 0;
++assign st_dout = 0;
++
++// before u_frame: it declares nets that u_frame uses
++`include "jtframe_game_instance.v"
++assign { sav_change, sav_din, sav_wait, sav_done } = 0;
++
++`endif
+ jtframe_mister #(
+     .SDRAMW         ( SDRAMW         ),
+     .BUTTONS        (`JTFRAME_BUTTONS),
+@@ -452,6 +502,9 @@ u_frame(
+     .clk_sys        ( clk_sys        ),
+     .clk_rom        ( clk_rom        ),
+     .clk_pico       ( clk_pico       ),
++`ifdef MISTER_DE25
++    .clk_dq         ( clk_sdram      ),
++`endif
+     .pll_locked     ( pll_locked     ),
+     // interface with microcontroller
+     .status         ( status         ),
+@@ -694,7 +747,9 @@ u_frame(
+     .debug_view     ( debug_view     )
+ );
+ 
++`ifndef MISTER_DE25
+ `include "jtframe_game_instance.v"
++`endif
+ 
+ `ifndef JTFRAME_STEREO
+     assign snd_right = snd_left;

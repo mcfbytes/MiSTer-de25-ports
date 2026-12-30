@@ -1,0 +1,24 @@
+diff --git a/rtl/docastle_core.sv b/rtl/docastle_core.sv
+index 062e258f70ee8544b72244dd62129f1b5a80ced1..a803ec90f319b917a568f9bbd14ed3a78a247202 100644
+--- a/rtl/docastle_core.sv
++++ b/rtl/docastle_core.sv
+@@ -98,6 +98,9 @@ wire base_reset = reset | !profile_valid | !game_id_loaded;
+ reg [23:0] watchdog_count;
+ reg watchdog_reset;
+ wire watchdog_kick;
++`ifdef MISTER_DE25
++wire ce_cpu;   // declared before its first use, which Quartus Prime Pro asks for
++`endif
+ wire machine_reset_raw = base_reset | watchdog_reset;
+ wire machine_reset;
+ 
+@@ -133,7 +136,9 @@ reg [3:0] pix_div;
+ reg [12:0] pix_phase;
+ reg ce_pix_r;
+ wire ce_mclk;
++`ifndef MISTER_DE25
+ wire ce_cpu;
++`endif
+ assign ce_pix = ce_pix_r;
+ 
+ // jtframe_frac_cen's toggle[W-2:0]/toggle_b[W-2:0] concatenation is only

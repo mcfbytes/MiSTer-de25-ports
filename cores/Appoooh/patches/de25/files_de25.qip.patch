@@ -1,0 +1,44 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..e08d9a4a01ffec8a153b93b94faa4687f42cb531 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,32 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++# Appoooh's files for the DE25-Nano build: the DE10 project's (Arcade-Appoooh.qsf), packages first, without its Cyclone V PLL.
++# Written by mh-import.py; edit it by hand from here on.
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/arcade_video.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_pkg.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_clock_en.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_rom_loader.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_bus.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/segacrp2_315_5179.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sdp_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/appoooh_memory_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_inputs.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sn76496_jt89.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_adpcm_ctrl.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_sound.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_video.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/appoooh_core.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/derived/tv80_core.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vendor/tv80/tv80_alu.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/derived/tv80_mcode.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vendor/tv80/tv80_reg.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vendor/tv80/tv80s.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vendor/jt5205/hdl/jt5205.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vendor/jt5205/hdl/jt5205_timing.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/derived/jt5205_adpcm.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/vendor/jt5205/hdl/jt5205_interpol2x.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Arcade-Appoooh.sv ]

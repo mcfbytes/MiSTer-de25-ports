@@ -1,0 +1,139 @@
+diff --git a/Arcade-DEC8.sv b/Arcade-DEC8.sv
+index 99f8390603cd004eb8f517fa41a1006ded56e03c..67afc2cc36a0430eb210b6088b32eca05b0e39c4 100644
+--- a/Arcade-DEC8.sv
++++ b/Arcade-DEC8.sv
+@@ -40,6 +40,22 @@ assign AUDIO_MIX = 2'b00;
+ // ---------------------------------------------------------------------------
+ // clocks
+ // ---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++wire clk_sys, clk_sdram, clk_vid, pll_lock;
++assign clk_vid = clk_sys;
++// outclk_0: 48 MHz, the core. outclk_1: 48 MHz at the phase in de25/core_mhz, the SDRAM's clock pin alone
++pll pll (.refclk(CLK_50M), .rst(1'b0), .outclk_0(clk_sys), .outclk_1(clk_sdram), .locked(pll_lock));
++de25_sdram_clk sdram_clock_forward(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++// the lock and RESET through two flops into clk_sys; the first of each has a false path (DEC8_DE25.sdc)
++reg [1:0] pll_lock_s = 2'b00, reset_s = 2'b11;
++always @(posedge clk_sys) begin
++	pll_lock_s <= {pll_lock_s[0], pll_lock};
++	reset_s <= {reset_s[0], RESET};
++end
++wire pll_locked = pll_lock_s[1];
++wire sys_reset = reset_s[1];
++wire pause;                // declared before its first use
++`else
+ wire clk_sys, clk_sdram, clk_vid, pll_locked;
+ assign clk_vid = clk_sys;
+ pll pll (
+@@ -51,13 +67,18 @@ pll pll (
+ 	.locked(pll_locked)
+ );
+ d8_sdram_clock sdram_clock_forward(.clk_sdram(clk_sys),.SDRAM_CLK(SDRAM_CLK));
++`endif
+ 
+ // ---------------------------------------------------------------------------
+ // hps_io
+ // ---------------------------------------------------------------------------
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"DEC8;", `SYS_LW_CAPS ";",
++`else
+ 	"DEC8;;",
++`endif
+ 	// Layout follows Heavy Unit: Video Settings / Game Settings pages, DIP
+ 	// Switches, Credits, Reset. Status bits and option encodings are
+ 	// unchanged (saved settings still load); only grouping and labels
+@@ -70,11 +91,13 @@ localparam CONF_STR = {
+ 	"H0P1O[13:12],Scaling,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+ 	"P1O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"P1O[14],Flip Screen,Off,On;",
++`ifndef MISTER_DE25
+ 	"P1-;",
+ 	"P1O[16],CRT Adjust,Off,On;",
+ 	"H4P1O[21:17],CRT H-Size,0,+1,+2,+3,+4,+5,+6,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+ 	"H4P1O[28:24],CRT H-Position,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+ 	"H4P1O[33:29],CRT V-Shift,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+ 	"P2,Game Settings;",
+ 	"P2O6,OSD Pause,On,Off;",
+ 	"H5P2O[15],Autosave Scores,On,Off;",
+@@ -117,8 +140,10 @@ wire [31:0] joystick_0, joystick_1, joystick_2;
+ wire [15:0] right_0, right_1;
+ wire [1:0] aim_fire, aim_strobe;
+ wire [7:0] aim_angle;
++`ifndef MISTER_DE25
+ wire [11:0] aim_joy0 = joy0 | {7'd0, aim_fire[0], 4'd0};
+ wire [11:0] aim_joy1 = joy1 | {7'd0, aim_fire[1], 4'd0};
++`endif
+ wire  [7:0] paddle_0, paddle_1;
+ wire  [8:0] spinner_0, spinner_1;
+ wire [10:0] ps2_key;
+@@ -230,6 +255,10 @@ end
+ wire [11:0] joy0 = joystick_0[11:0] | {k_svc, k_co1, k_st1, k_tr, k_tl, k_b3, k_b2, k_b1, k_up, k_dn, k_lt, k_rt};
+ wire [11:0] joy1 = joystick_1[11:0] | {1'b0, k_co2, k_st2, k2_tr, k2_tl, k2_b3, k2_b2, k2_b1, k2_up, k2_dn, k2_lt, k2_rt};
+ wire [11:0] joy2 = joystick_2[11:0] | {1'b0,k_co3,4'b0,k3_b2,k3_b1,k3_up,k3_dn,k3_lt,k3_rt};
++`ifdef MISTER_DE25
++wire [11:0] aim_joy0 = joy0 | {7'd0, aim_fire[0], 4'd0};
++wire [11:0] aim_joy1 = joy1 | {7'd0, aim_fire[1], 4'd0};
++`endif
+ 
+ // ---------------------------------------------------------------------------
+ // inputs, active low, in MAME's port layout (dec8.cpp L824-904, L1028-1116,
+@@ -254,7 +283,11 @@ d8_inputs inputs (
+ 
+ // Gondomania rotary: buttons (Turn Left / Turn Right), spinner and paddle
+ wire game_download = ioctl_download && (ioctl_index == 16'd0 || ioctl_index == 16'd1);
++`ifdef MISTER_DE25
++wire reset = sys_reset | status[0] | buttons[1] | game_download;
++`else
+ wire reset = RESET | status[0] | buttons[1] | game_download;
++`endif
+ wire [4:0] spin_div = (status[11:10] == 2'd1) ? 5'd4 : (status[11:10] == 2'd2) ? 5'd16 : 5'd8;
+ wire [3:0] an0, an1, legacy_an0, legacy_an1;
+ d8_rotary #(.CLK_HZ(48000000)) rot0 (.clk(clk_sys), .reset(reset), .i_left(joy0[7]), .i_right(joy0[8]),
+@@ -275,9 +308,17 @@ d8_stick_aim aiming (.clk(clk_sys),.reset(reset),.paused(pause),.enable(machine=
+ // was pressed. d8_sys holds the CPUs, MCU and sound; video keeps scanning.
+ // The open credits panel also holds the game, as on Heavy Unit.
+ wire credits_active;
++`ifdef MISTER_DE25
++assign pause = (OSD_STATUS & ~status[6]) | k_pause | hs_pause | credits_active;
++`else
+ wire pause = (OSD_STATUS & ~status[6]) | k_pause | hs_pause | credits_active;
++`endif
+ d8_hiscore hiscores (
++`ifdef MISTER_DE25
++	.clk(clk_sys),.reset(reset),.reset_all(sys_reset | !pll_locked | game_download),
++`else
+ 	.clk(clk_sys),.reset(reset),.reset_all(RESET | !pll_locked | game_download),
++`endif
+ 	.paused(pause),.autosave(!status[15]),.osd_open(OSD_STATUS),
+ 	.ioctl_download(ioctl_download),.ioctl_upload(ioctl_upload),.ioctl_wr(ioctl_wr),
+ 	.ioctl_addr(ioctl_addr),.ioctl_index(ioctl_index),.ioctl_dout(ioctl_dout),
+@@ -291,7 +332,11 @@ wire       hbl, vbl, hs, vs, de, ce_pix;
+ wire signed [15:0] audio;
+ 
+ d8_board board (
++`ifdef MISTER_DE25
++	.clk(clk_sys), .i_capture_clk(clk_sys), .i_sdram_rst_n(pll_locked), .i_reset(sys_reset | status[0] | buttons[1]),
++`else
+ 	.clk(clk_sys), .i_capture_clk(clk_sys), .i_sdram_rst_n(pll_locked), .i_reset(RESET | status[0] | buttons[1]),
++`endif
+ 	.i_ioctl_download(ioctl_download), .i_ioctl_wr(ioctl_wr), .i_ioctl_addr(ioctl_addr),
+ 	.i_ioctl_dout(ioctl_dout), .i_ioctl_index(ioctl_index), .o_ioctl_wait(ioctl_wait),
+ 	.i_in0(in0), .i_in1(in1), .i_in2(in2), .i_in3(in3), .i_coin(coin),
+@@ -389,8 +434,14 @@ wire [4:0] hsize_code=status[21:17];
+ wire signed [4:0] crt_hsize=hsize_code <= 5'd6 ? $signed(hsize_code) :
+                          hsize_code <= 5'd16 ? $signed(hsize_code-5'd17) : 5'sd0;
+ d8_geometry geometry (
++`ifdef MISTER_DE25
++	// re-times lines for an analog screen, which this board has not: a value saved on a DE10 must not act
++	.clk(clk_vid),.reset(reset),.ce_in(ce_vid),.active(1'b0),
++	.hsize(5'sd0),.hposition(5'sd0),.vposition(5'sd0),
++`else
+ 	.clk(clk_vid),.reset(reset),.ce_in(ce_vid),.active(status[16]),
+ 	.hsize(crt_hsize),.hposition(status[28:24]),.vposition(status[33:29]),
++`endif
+ 	.red_in(cr_r),.green_in(cr_g),.blue_in(cr_b),
+ 	.hs_in(cr_hs),.vs_in(cr_vs),.hblank_in(cr_hb),.vblank_in(cr_vb),
+ 	.ce_out(crt_ce),.hs_out(crt_hs),.vs_out(crt_vs),

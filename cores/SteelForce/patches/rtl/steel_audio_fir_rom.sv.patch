@@ -1,0 +1,16 @@
+diff --git a/rtl/steel_audio_fir_rom.sv b/rtl/steel_audio_fir_rom.sv
+index cadf4b6030185728e586d92c79315634edca9a5b..92fb99fbae28d004b947f87efa9e07c8847a39c5 100644
+--- a/rtl/steel_audio_fir_rom.sv
++++ b/rtl/steel_audio_fir_rom.sv
+@@ -4,7 +4,11 @@
+ // address = {bank, tap[4:0], phase[4:0]}; tap 0 multiplies the newest OKI sample.
+ // Forced into M10K: as a case statement it synthesizes to ~1,250 ALMs and pushes LAB use over the 90% ceiling.
+ module steel_audio_fir_rom(input wire clk, input wire [10:0] addr, output reg signed [17:0] data);
++`ifdef MISTER_DE25
++    (* romstyle = "M20K" *) reg signed [17:0] mem[0:2047];
++`else
+     (* romstyle = "M10K" *) reg signed [17:0] mem[0:2047];
++`endif
+     integer i;
+     initial begin
+         for(i=0;i<2048;i=i+1)mem[i]=18'sd0;

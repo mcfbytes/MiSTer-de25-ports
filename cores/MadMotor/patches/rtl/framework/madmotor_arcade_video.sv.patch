@@ -1,0 +1,20 @@
+diff --git a/rtl/framework/madmotor_arcade_video.sv b/rtl/framework/madmotor_arcade_video.sv
+index 082c60c645901ef9fa11050404142e9c7f208286..2b778eb595d494cb496e7a9124ef3beeea4aa303 100644
+--- a/rtl/framework/madmotor_arcade_video.sv
++++ b/rtl/framework/madmotor_arcade_video.sv
+@@ -111,8 +111,15 @@ generate
+ 	end
+ endgenerate
+ 
++`ifdef MISTER_DE25
++wire [2:0] sl;
++`endif
+ assign VGA_SL  = sl[1:0];
++`ifdef MISTER_DE25
++assign sl = fx ? fx - 1'd1 : 3'd0;
++`else
+ wire [2:0] sl = fx ? fx - 1'd1 : 3'd0;
++`endif
+ wire scandoubler = fx || forced_scandoubler;
+ 
+ madmotor_video_mixer #(.LINE_LENGTH(WIDTH+4), .HALF_DEPTH(DW!=24), .GAMMA(GAMMA)) video_mixer

@@ -1,0 +1,371 @@
+diff --git a/Arcade-QBert.sv b/Arcade-QBert.sv
+index df8014791bf20df767a0eabff60206862e164680..d63d508164db1a3eb82e089af3e2ec531cbe3c5f 100644
+--- a/Arcade-QBert.sv
++++ b/Arcade-QBert.sv
+@@ -26,9 +26,31 @@ module emu
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++// the core does not use the SDRAM: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++assign FB_FORCE_BLANK = 0;
++assign VGA_DISABLE = 0;
++assign HDMI_FREEZE = 0;
++
++// Quartus Prime Pro can make an undriven net of a name used above its declaration: these come first
++wire [31:0] status;
++wire        ioctl_download, no_rotate, clk_sys, video_rotated, reset, rom_init, HBlank, VBlank;
++reg   [7:0] mod = 255;
++reg         reactor_r;
++reg         pause_toggle;
++wire        ce_pix;
++wire [23:0] rgbout;
++localparam mod_qbert = 0, mod_qub = 1, mod_mplanets = 2, mod_krull = 3, mod_curvebal = 4, mod_tylz = 5, mod_insector = 6,
++	mod_reactor = 7;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
+ assign {FB_PAL_CLK, FB_FORCE_BLANK, FB_PAL_ADDR, FB_PAL_DOUT, FB_PAL_WR} = '0;
++`endif
+ 
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
+@@ -52,7 +74,11 @@ assign VIDEO_ARY = (!ar) ? ((no_rotate) ? 8'd7 : 8'd8) : 12'd0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++  "MadPlanetsTwinStick;", `SYS_LW_CAPS ";",
++`else
+   "MadPlanetsTwinStick;;",
++`endif
+   "-;",
+   //"F0,bin,Rom Load;",
+   "H0O89,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -84,7 +110,9 @@ wire forced_scandoubler;
+ wire direct_video;
+ wire [21:0] gamma_bus;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire [10:0] ps2_key;
+ wire pause_osd = status[14];
+ wire pause = pause_osd | pause_toggle;
+@@ -92,17 +120,25 @@ wire pause = pause_osd | pause_toggle;
+ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_upload,ioctl_upload_req;
+ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
++`ifdef MISTER_DE25
++wire        ioctl_wait = 1'b0;   // no driver upstream: 0 there too
++`else
+ wire        ioctl_wait;
++`endif
+ 
+ wire [15:0] joystick_0;
+ wire [15:0] joystick_1;
+ wire [15:0] joystick_analog_0;
+ wire [15:0] joystick_right_0;
++`ifndef MISTER_DE25
+ reg pause_toggle;
++`endif
+ reg pause_btn_last;
+ 
+ wire [8:0]  spinner_0;
+@@ -156,6 +192,22 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ // XTAL = 15M
+ // CPU_CLK from 8284 = 5M
+ 
++`ifdef MISTER_DE25
++wire clk_40, core_clk, pll_locked;
++assign clk_sys = clk_40;
++pll pll
++(
++  .refclk(CLK_50M),
++  .rst(1'b0),
++  .outclk_0(clk_40),
++  .outclk_1(core_clk),
++  .locked(pll_locked)
++);
++// an IOPLL makes a clock before it locks: the dividers, which give every enable, wait for it
++reg [2:0] lock_s = 3'd0;
++always @(posedge clk_sys) lock_s <= { lock_s[1:0], pll_locked };
++wire run = lock_s[2];
++`else
+ wire clk_50_unused, clk_40, clk_25, core_clk;
+ wire clk_sys = clk_40;
+ pll pll
+@@ -167,10 +219,17 @@ pll pll
+   .outclk_2(clk_25),
+   .outclk_3(core_clk)
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++reg [3:0] cnt1 = 4'd0;
++reg cpu_clk = 1'b0; // clock enable
++always @(posedge clk_sys) if (run) begin
++`else
+ reg [3:0] cnt1;
+ reg cpu_clk; // clock enable
+ always @(posedge clk_sys) begin
++`endif
+   cnt1 <= cnt1 + 5'd1;
+   if (cnt1 == 5'd7) begin
+     cnt1 <= 5'd0;
+@@ -204,8 +263,14 @@ hiscore #(.HS_ADDRESSWIDTH(12),.HS_SCOREWIDTH(12),.HS_DUMP_BYTES(4096),.CFG_ADDR
+ // derive sound clock from clk_sys
+ // PCB sound 6502: 3.579545MHz/4 = 894886.25Hz = clk_sys(40MHz) * 715909/32000000
+ reg [24:0] cnt2 = 25'd0;
++`ifdef MISTER_DE25
++reg sound_clk = 1'b0;
++wire [25:0] cnt2_next = {1'b0,cnt2} + 26'd715909;
++wire sound_ce_p = cnt2_next >= 26'd32000000;   // sound_clk rises at this edge; it falls at the next
++`else
+ reg sound_clk;
+ wire [25:0] cnt2_next = {1'b0,cnt2} + 26'd715909;
++`endif
+ always @(posedge clk_sys) begin
+   sound_clk <= 1'b0;
+   if (cnt2_next >= 26'd32000000) begin
+@@ -214,6 +279,20 @@ always @(posedge clk_sys) begin
+   end else cnt2 <= cnt2_next[24:0];
+ end
+ 
++`ifdef MISTER_DE25
++// clk_10 and clk_5 are levels here, no clocks: the registers they clock upstream have an enable (de25/NOTES.md, "One clock")
++reg [1:0] cnt3 = 2'd0;
++always @(posedge clk_sys) if (run) cnt3 <= cnt3 + 2'd1;
++
++wire clk_10 = cnt3[1];
++wire ce_10p = run & (cnt3 == 2'd1);
++wire ce_10n = run & (cnt3 == 2'd3);
++
++reg clk_5 = 1'b0;
++always @(posedge clk_sys) if (ce_10p) clk_5 <= ~clk_5;
++
++assign reset = RESET | status[0] | buttons[1];
++`else
+ reg [1:0] cnt3;
+ always @(posedge clk_40)
+   cnt3 <= cnt3 + 2'd1;
+@@ -226,6 +305,7 @@ always @(posedge clk_10)
+ 
+ 
+ wire reset = RESET | status[0] | buttons[1];
++`endif
+ 
+ always @(posedge clk_sys) begin
+   pause_btn_last <= joystick_0[8];
+@@ -296,11 +376,18 @@ end
+ reg [7:0] sw[8];
+ always @(posedge clk_sys) if (ioctl_wr && (ioctl_index==254) && !ioctl_addr[24:3]) sw[ioctl_addr[2:0]] <= ioctl_dout;
+ 
++`ifdef MISTER_DE25
++wire HSync, VSync;
++`else
+ wire HBlank, VBlank;
+ wire HSync, VSync;
++`endif
+ 
+ wire [5:0] OP2720;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk_sys) if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
++`else
+ localparam mod_qbert  		= 0;
+ localparam mod_qub    		= 1;
+ localparam mod_mplanets    = 2;
+@@ -312,15 +399,24 @@ localparam mod_reactor = 7;
+ 
+ reg [7:0] mod = 255;
+ always @(posedge clk_sys) if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
++`endif
+ 
+ // Register reactor flag to break potential long combinatorial path
++`ifndef MISTER_DE25
+ reg reactor_r;
++`endif
+ always @(posedge clk_sys) reactor_r <= (mod == mod_reactor);
+ 
+ 
++`ifdef MISTER_DE25
++reg  [7:0] IP1710;
++reg  [7:0] IP4740;
++reg  [7:0] IPA1J2;
++`else
+ wire [7:0] IP1710;
+ wire [7:0] IP4740;
+ wire [7:0] IPA1J2;
++`endif
+ reg  [7:0] IPA1J2_Y;
+ wire mad_angle_write,mad_bias_write,mad_dial_read;
+ wire [7:0] mad_cpu_data,mad_dial;
+@@ -355,9 +451,19 @@ aim_autofire mad_af(.clk(clk_sys),.reset(reset),.paused(pause | hs_pause),.tick_
+  .enable((mod==mod_mplanets) && status[20]),.stick_active(mad_defl[0]),.fire(mad_fire));
+ 
+ 
++`ifdef MISTER_DE25
++reg [7:0] IP4740_h;   // upstream has a latch here: with "Diagonal joystick" on, some games keep the last value
++always @(posedge clk_sys) IP4740_h <= IP4740;
++
+ always @(*) begin
+ 
++  IP4740   <= IP4740_h;
+   IPA1J2   <= 8'd0;
++`else
++always @(*) begin
++
++  IPA1J2   <= 8'd0;
++`endif
+   IPA1J2_Y <= 8'd0;
+ 
+   IP1710 <= {
+@@ -440,9 +546,15 @@ always @(*) begin
+         1'b0,//joystick_0[6],
+         1'b0,// coin 2
+         joystick_0[7], // coin 1
++`ifdef MISTER_DE25
++        joystick_0[8], // test 1
++        ~status[6]     // test 2
++      };
++`else
+         joystick_0[8], // test 1
+         ~status[6],    // test 2
+       };
++`endif
+ 
+       IP4740 <= {
+         1'b0, // n/a
+@@ -548,7 +660,11 @@ wire [7:0] red, green, blue;
+ assign AUDIO_L = audio_votrax;
+ assign AUDIO_R = audio_dac;
+ 
++`ifdef MISTER_DE25
++assign rom_init = ioctl_download && (ioctl_index==0);
++`else
+ wire rom_init = ioctl_download && (ioctl_index==0);
++`endif
+ 
+ // Timing: the CPU data-in mux is captured by the 100 MHz CPU core clock but its inputs are 40 MHz
+ // registers (5 ns edge window). These inputs change slowly (input state, game select, ROM download), so
+@@ -563,9 +679,17 @@ mylstar_board mylstar_board
+   .clk_sys(clk_sys),
+   .reset(reset),
+ 
++`ifdef MISTER_DE25
++  .CLK(clk_10),
++  .CE_P(ce_10p),
++  .CE_N(ce_10n),
++  .CLK5(clk_5),
++
++`else
+   .CLK(clk_10),
+   .CLK5(clk_5),
+ 
++`endif
+   .CPU_CORE_CLK(core_clk),
+   .CPU_CLK(cpu_clk_pause),
+ 
+@@ -600,8 +724,16 @@ mylstar_board mylstar_board
+ 
+ // audio board
+ ma216_board ma216_board(
++`ifdef MISTER_DE25
++  .clk_sys(clk_sys),
++  .CE_P(sound_ce_p),
++  .CE_N(sound_clk),
++
++`else
+   .clk(sound_clk),
+   .clk_sys(clk_sys),
++
++`endif
+   .reset(reset),
+   .IP2720(OP2720),
+   .audio_votrax(audio_votrax),
+@@ -625,10 +757,16 @@ end
+ 
+ 
+ wire rotate_ccw = 1'b1;
++`ifdef MISTER_DE25
++assign no_rotate = status[5] | (mod==mod_tylz) | (mod==mod_insector) | (mod==mod_reactor) | direct_video;
++`else
+ wire no_rotate = status[5] | (mod==mod_tylz) | (mod==mod_insector) | (mod==mod_reactor) | direct_video;
++`endif
+ //wire scandoubler = (status[17:15] || forced_scandoubler);
+ wire flip = 0;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ screen_rotate screen_rotate (.*);
+ 
+ arcade_video #(256,24,0) arcade_video
+@@ -638,9 +776,16 @@ arcade_video #(256,24,0) arcade_video
+   .RGB_in({ rgbout[23:16], rgbout[15:8], rgbout[7:0] })
+ );
+ 
++`ifndef MISTER_DE25
+ wire [23:0] rgbout;
++`endif
+ HVGEN hvgen(
++`ifdef MISTER_DE25
++  .vclk(clk_sys),
++  .ce(ce_10p & ~clk_5),
++`else
+   .vclk(clk_5),
++`endif
+   .rgbin({ red, green, blue }),
+   .rgbout(rgbout),
+   .hb(HBlank),
+@@ -653,12 +798,22 @@ HVGEN hvgen(
+ // single-cycle 5MHz pixel enable, exactly one per eight clk_sys, locked to the clk_5 divider
+ reg clk_5_d;
+ always @(posedge clk_sys) clk_5_d <= clk_5;
++`ifdef MISTER_DE25
++assign ce_pix = clk_5 & ~clk_5_d;
++`else
+ wire ce_pix = clk_5 & ~clk_5_d;
++`endif
+ 
+ endmodule
+ 
++`ifdef MISTER_DE25
+ module HVGEN (
+   input vclk,
++  input ce,
++`else
++module HVGEN (
++  input vclk,
++`endif
+   input [23:0] rgbin,
+   output [23:0] rgbout,
+   input colfix,
+@@ -669,10 +824,17 @@ module HVGEN (
+ );
+ 
+ wire [7:0] endhb = colfix ? 5 : 0;
++`ifdef MISTER_DE25
++reg [8:0] hcnt = 9'd0;
++reg [7:0] vcnt = 8'd0;
++assign rgbout = hb | vb ? 24'd0 : rgbin;
++always @(posedge vclk) if (ce) begin
++`else
+ reg [8:0] hcnt;
+ reg [7:0] vcnt;
+ assign rgbout = hb | vb ? 24'd0 : rgbin;
+ always @(posedge vclk) begin
++`endif
+   hcnt <= hcnt + 1'b1;
+   case (hcnt)
+     0: hb <= colfix ? 1'b1 : 1'b0; // keep hbl active if colfix

@@ -1,0 +1,126 @@
+diff --git a/platform/BigFight.sv b/platform/BigFight.sv
+index f5c4429fef30b2e45ff8cfab7ada20c948c7f57f..8e1a8cc6f42bb03cb29d85f2ad7b656a575b9512 100644
+--- a/platform/BigFight.sv
++++ b/platform/BigFight.sv
+@@ -10,7 +10,11 @@
+ //  clk_sys forwarded through altddio_out.
+ //============================================================================
+ module emu (
++`ifdef MISTER_DE25
++    `include "emu_ports.vh"
++`else
+     `include "sys/emu_ports.vh"
++`endif
+ );
+     assign ADC_BUS  = 'Z;
+     assign USER_OUT = '1;
+@@ -32,7 +36,11 @@ module emu (
+ 
+     `include "build_id.v"
+     localparam CONF_STR = {
++`ifdef MISTER_DE25
++        "BigFight;", `SYS_LW_CAPS ";",
++`else
+         "BigFight;;",
++`endif
+         "-;",
+         "P1,Video Settings;",
+         "P1O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -40,9 +48,11 @@ module emu (
+         "P1O[7:6],Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+         "P1H0O[19:18],HDMI Rotation,Off,CW,CCW,180;",
+         "P1O[22:20],CRT H-Size,Normal,+8,+16,-16,-8;",
++`ifndef MISTER_DE25
+         "P1-;",
+         "P1O[11:8],CRT H-Position,0,+1,+2,+3,+4,+5,+6,+7,-8,-7,-6,-5,-4,-3,-2,-1;",
+         "P1O[15:12],CRT V-Position,0,+1,+2,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12;",
++`endif
+         "-;",
+         "DIP;",
+         "P2,Game Settings;",
+@@ -59,10 +69,19 @@ module emu (
+     // Clocks and resets
+     // ------------------------------------------------------------------
+     wire clk_sys, pll_locked;
++`ifdef MISTER_DE25
++    // clk_ram: the SDRAM's clock pin; clk_cap: its data pins are sampled on it (de25/core_mhz has the phases)
++    wire clk_ram, clk_cap;
++    bigfight_pll pll (
++        .refclk(CLK_50M), .rst(1'b0),
++        .outclk_0(clk_sys), .outclk_1(clk_ram), .outclk_2(clk_cap), .locked(pll_locked)
++    );
++`else
+     bigfight_pll pll (
+         .refclk(CLK_50M), .rst(1'b0),
+         .outclk_0(clk_sys), .locked(pll_locked)
+     );
++`endif
+     (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
+     reg [1:0] lock_sys = 2'b00;
+     always @(posedge clk_sys) lock_sys <= {lock_sys[0], pll_locked};
+@@ -150,7 +169,11 @@ module emu (
+     wire memory_error;
+ 
+     bigfight_mister_memory memory (
++`ifdef MISTER_DE25
++        .clk_sys(clk_sys), .clk_mem(clk_sys), .clk_ram(clk_ram), .clk_cap(clk_cap), .mem_init(mem_init), .sys_reset(sys_reset),
++`else
+         .clk_sys(clk_sys), .clk_mem(clk_sys), .mem_init(mem_init), .sys_reset(sys_reset),
++`endif
+         .user_reset(RESET | status[0] | buttons[1] | profile_download),
+         .ioctl_download(ioctl_download), .ioctl_index(ioctl_index), .ioctl_wr(ioctl_wr),
+         .ioctl_addr(ioctl_addr), .ioctl_dout(ioctl_dout), .ioctl_wait(rom_ioctl_wait),
+@@ -261,8 +284,14 @@ module emu (
+     // a 16-pixel front porch; electrical sync phase is unmeasured.
+     // CRT position options move only the sync windows (fixed widths/period).
+     // ------------------------------------------------------------------
++`ifdef MISTER_DE25
++    // The sync positions move only an analog picture, which this board has not: a value saved on a DE10 must not act.
++    wire signed [4:0] h_adj = 5'sd0;
++    wire        [3:0] v_sel = 4'd0;
++`else
+     wire signed [4:0] h_adj = $signed({status[11], status[11:8]});
+     wire        [3:0] v_sel = status[15:12];
++`endif
+     // VSYNC must stay inside the 21 blanking lines (240..260): start 240..254.
+     wire signed [4:0] v_adj = (v_sel <= 4'd2) ? $signed({1'b0, v_sel}) :
+                               (v_sel == 4'd15) ? 5'sd0 : -$signed({1'b0, v_sel - 4'd2});
+@@ -310,6 +339,9 @@ module emu (
+         .VGA_DE(vga_de_raw), .VGA_SL(VGA_SL),
+         .fx(status[5:3]), .forced_scandoubler(forced_scandoubler), .gamma_bus(gamma_bus)
+     );
++`ifdef MISTER_DE25
++    wire rotated_90;   // declared before its first use
++`endif
+     wire [12:0] native_arx,native_ary,rotated_arx,rotated_ary;
+     video_freak video_freak (
+         .CLK_VIDEO(CLK_VIDEO), .CE_PIXEL(CE_PIXEL), .VGA_VS(VGA_VS),
+@@ -338,15 +370,28 @@ module emu (
+     // HDMI framebuffer transport retains each tuple through DDRAM_BUSY.
+     wire [1:0] rotation = direct_video ? 2'd0 : status[19:18];
+ `ifdef MISTER_FB
++`ifdef MISTER_DE25
++    assign rotated_90 = FB_EN && FB_WIDTH < FB_HEIGHT;
++`else
+     wire rotated_90 = FB_EN && FB_WIDTH < FB_HEIGHT;
++`endif
++`else
++`ifdef MISTER_DE25
++    assign rotated_90 = 0;
+ `else
+     wire rotated_90 = 0;
+ `endif
++`endif
+ `ifdef MISTER_FB
+     reg [1:0] rotation_q;
+     always @(posedge clk_sys) if (sys_reset || (video_ce && raster_x==0 && raster_y==250))
+         rotation_q <= sys_reset ? 2'd0 : rotation;
++`ifdef MISTER_DE25
++    // a queue of 1024 pixels, not 256: this board's DDR can stay busy for longer, and a full queue loses the frame
++    bigfight_screen_rotate #(.FIFO_BITS(10)) rotate(
++`else
+     bigfight_screen_rotate rotate(
++`endif
+         .CLK_VIDEO(CLK_VIDEO), .reset(sys_reset || rotation_q != rotation),
+         .CE_PIXEL(CE_PIXEL), .VGA_R(VGA_R), .VGA_G(VGA_G), .VGA_B(VGA_B),
+         .VGA_HS(VGA_HS), .VGA_VS(VGA_VS), .VGA_DE(VGA_DE),

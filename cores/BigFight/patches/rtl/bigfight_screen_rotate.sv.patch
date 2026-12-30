@@ -1,0 +1,43 @@
+diff --git a/rtl/bigfight_screen_rotate.sv b/rtl/bigfight_screen_rotate.sv
+index baef9dc361f012493e8f23e84b9dbb88cbd38385..408b50c666f6f35cdcf46ffa7d29e5325064a18e 100644
+--- a/rtl/bigfight_screen_rotate.sv
++++ b/rtl/bigfight_screen_rotate.sv
+@@ -40,11 +40,17 @@ module bigfight_screen_rotate #(
+  localparam DEPTH=1<<FIFO_BITS;
+  // Entry is {bank, byte-address, BGR888}. A frame retains its bank until
+  // every queued transaction is accepted; BUSY never changes the head.
++`ifndef MISTER_DE25
+  reg [48:0] fifo[0:DEPTH-1];
++`endif
+  reg [FIFO_BITS-1:0] rdptr,wrptr;
+  reg [FIFO_BITS:0] count;
+  wire pop=count!=0 && !DDRAM_BUSY;
++`ifdef MISTER_DE25
++ wire [48:0] head;
++`else
+  wire [48:0] head=fifo[rdptr];
++`endif
+  assign DDRAM_CLK=CLK_VIDEO;
+  assign DDRAM_BURSTCNT=1;
+  assign DDRAM_ADDR={MEM_BASE,head[48:47],head[46:27]};
+@@ -107,7 +113,9 @@ module bigfight_screen_rotate #(
+    end
+    if(pop) rdptr<=rdptr+1'b1;
+    if(push && room) begin
++`ifndef MISTER_DE25
+     fifo[wrptr]<={capture_bank,address,VGA_B,VGA_G,VGA_R};
++`endif
+     wrptr<=wrptr+1'b1;
+    end
+    case({push && room,pop})
+@@ -179,4 +187,10 @@ module bigfight_screen_rotate #(
+    end
+   end
+  end
++`ifdef MISTER_DE25
++ // The queue in a block RAM: read one clock ahead at the next rdptr, so head is the same word on every clock.
++ bigfight_a5_ahead #(.AW(FIFO_BITS),.DW(49)) fifo_ram(
++  .clk(CLK_VIDEO),.we(!reset && push && room),.wa(wrptr),.wd({capture_bank,address,VGA_B,VGA_G,VGA_R}),
++  .ra(reset ? {FIFO_BITS{1'b0}} : pop ? rdptr+1'b1 : rdptr),.q(head));
++`endif
+ endmodule

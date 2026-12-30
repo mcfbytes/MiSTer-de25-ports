@@ -1,0 +1,48 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v
+index 99f58b9c3e0f6f46e344906c66b1c2431ef56655..72145653f779cced7e9cb23b0da35f6d9584026b 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v
++++ b/rtl/vendor/jtcores/modules/jtframe/target/mister/hdl/jtframe_mister_dwnld.v
+@@ -207,7 +207,11 @@ always @(posedge clk, posedge rst) begin
+             if( wr_latch )
+                 ioctl_rom <= 0;   // regular download
+             else begin
++`ifdef MISTER_DE25
++                ddr_len  <= hps_addr-27'd1; // this framework's hps_io adds one at the end
++`else
+                 ddr_len  <= hps_addr; // the ROM length is notified here
++`endif
+                 ddr_dwn  <= 1;
+             end
+         end
+@@ -311,6 +315,10 @@ localparam [5:0] CREDIT_MAX = 6'd48; // < 64-entry FIFO in jtframe_dwnld
+ reg  [ 5:0] credit;
+ wire        sdram_byte  = dump_cnt >= DWN_HEADER && dump_cnt < DWN_PROM_END;
+ wire        credit_ok   = credit < CREDIT_MAX;
++`ifdef MISTER_DE25 // upstream's own later rule (its Simpsons core): the text below stops for ever after 48 words, NOTES.md
++wire        queued_byte = ddr_dwn && ioctl_wr && ioctl_rom &&
++                          ioctl_addr >= DWN_HEADER && ioctl_addr < DWN_PROM_END;
++`endif
+ // New ROM download starting (not merely the next DDR page of the same
+ // download): the counter must not carry stale credit across separate loads,
+ // only across pages within one load.
+@@ -324,11 +332,20 @@ always @(posedge clk, posedge rst) begin
+     end else begin
+         // Counts persist across DDR pages: queued words from the previous
+         // page may still be draining when the next page starts sending.
++`ifdef MISTER_DE25
++        case( {queued_byte, prog_rdy} )
++            2'b10: credit <= credit + 1'd1;
++            2'b01: credit <= credit > 1 ? credit - 6'd2 : 6'd0;
++            2'b11: credit <= credit != 0 ? credit - 1'd1 : 6'd0;
++            default: ;
++        endcase
++`else
+         case( {sent_byte && sdram_byte, prog_rdy && credit!=0} )
+             2'b10: credit <= credit + 1'd1;
+             2'b01: credit <= credit - 1'd1;
+             default: ;
+         endcase
++`endif
+     end
+ end
+ 

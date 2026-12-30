@@ -1,0 +1,24 @@
+diff --git a/rtl/bandit/bandit_mcu.sv b/rtl/bandit/bandit_mcu.sv
+index b7ddd9174fd9e4401d90c51fe76bdc83bcb07463..b93ca0cd7aaf2f8b33121d09cf8f8cd2903a72a9 100644
+--- a/rtl/bandit/bandit_mcu.sv
++++ b/rtl/bandit/bandit_mcu.sv
+@@ -23,6 +23,9 @@ module bandit_mcu #(
+     wire osc_ce;
+     madmotor_frac_ce #(.NUM(MCU_NUM),.DEN(MCU_DEN)) mcu_clock(
+         .clk(clk),.reset(reset),.ce(osc_ce));
++`ifdef MISTER_DE25
++    logic clear_active;
++`endif
+     wire cen=osc_ce && run_enable && !pause && !clear_active;
+     wire core_reset=reset || !run_enable;
+     wire rst=core_reset;
+@@ -44,7 +47,9 @@ module bandit_mcu #(
+     logic [7:0] ram [0:127];
+     logic [7:0] code_rom [0:4095];
+     logic [6:0] clear_addr;
++`ifndef MISTER_DE25
+     logic clear_active;
++`endif
+ 
+     wire [7:0] p0_input = (port2_latch[4] ? 8'hff : command[15:8]) &
+                           (port2_latch[5] ? 8'hff : command[7:0]);

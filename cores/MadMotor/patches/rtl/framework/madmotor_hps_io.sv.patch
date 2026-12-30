@@ -1,0 +1,16 @@
+diff --git a/rtl/framework/madmotor_hps_io.sv b/rtl/framework/madmotor_hps_io.sv
+index 13fa32c96c9ceb124f8a5f32a3de234f22d8e6a6..83d41572b02b9b2eac2798840ef033a4b17cee91 100644
+--- a/rtl/framework/madmotor_hps_io.sv
++++ b/rtl/framework/madmotor_hps_io.sv
+@@ -5,7 +5,11 @@ module madmotor_hps_io #(
+     parameter CONF_STR="Mad Motor;;R[0],Reset;"
+ )(
+     input wire clk,
++`ifdef MISTER_DE25
++    inout wire [383:0] HPS_BUS,
++`else
+     inout wire [45:0] HPS_BUS,
++`endif
+     inout wire [21:0] gamma_bus,
+     input wire [15:0] menu_mask,
+     input wire video_rotated,

@@ -1,0 +1,40 @@
+diff --git a/rtl/suna8_main_memory.sv b/rtl/suna8_main_memory.sv
+index 802747d33c9559a42a87372c501a7258f5dfc5b5..7b6163a037c6e966a069c1ebdebe60fc1ffd3b30 100644
+--- a/rtl/suna8_main_memory.sv
++++ b/rtl/suna8_main_memory.sv
+@@ -94,7 +94,11 @@ module suna8_main_memory
+     // both write sites into one muxed write port so Quartus can infer this
+     // as block RAM the same way it already does for suna8_sprite_ram.sv and
+     // suna8_sound_memory.sv.
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [7:0] work_ram [0:16383];
++`else
+     logic [7:0] work_ram [0:16383];
++`endif
+     logic [7:0] work_ram_q;
+     logic work_wr_en;
+     logic [13:0] work_wr_addr;
+@@ -178,6 +182,12 @@ module suna8_main_memory
+ 
+     always_ff @(posedge clk)
+         work_ram_q <= work_ram[work_addr];
++`ifdef MISTER_DE25
++    // the write port on its own, for RAM inference
++    always_ff @(posedge clk)
++        if (!reset && work_wr_en)
++            work_ram[work_wr_addr] <= work_wr_data;
++`endif
+ 
+     always_comb begin
+         work_wr_en = 1'b0;
+@@ -535,8 +545,10 @@ module suna8_main_memory
+             if (brickzn_cheat_read && !brickzn_cheat_read_d)
+                 brickzn_cheat_bit2 <= ~brickzn_cheat_bit2;
+ 
++`ifndef MISTER_DE25
+             if (work_wr_en)
+                 work_ram[work_wr_addr] <= work_wr_data;
++`endif
+ 
+             cpu_write_d <= cpu_write;
+             if (cpu_write_edge) begin

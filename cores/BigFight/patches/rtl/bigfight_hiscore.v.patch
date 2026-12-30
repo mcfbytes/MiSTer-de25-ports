@@ -1,0 +1,120 @@
+diff --git a/rtl/bigfight_hiscore.v b/rtl/bigfight_hiscore.v
+index ca836f6b6f79c73b0081438ee3d69a80b5a0a8d5..e91ec37b4f1254f838eae38e01afd2ba09ca1d7c 100644
+--- a/rtl/bigfight_hiscore.v
++++ b/rtl/bigfight_hiscore.v
+@@ -261,6 +261,10 @@ address_table(
+ 	.addr_a(config_upload_addr),
+ 	.we_a(address_we & ioctl_wr),
+ 	.d_a(address_data_in),
++`ifdef MISTER_DE25
++	.we_b(1'b0),
++	.d_b({24{1'b0}}),
++`endif
+ 	.addr_b(counter),
+ 	.q_b(addr_base)
+ );
+@@ -271,6 +275,10 @@ length_table(
+ 	.addr_a(config_upload_addr),
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
++`ifdef MISTER_DE25
++	.we_b(1'b0),
++	.d_b({(CFG_LENGTHWIDTH*8){1'b0}}),
++`endif
+ 	.addr_b(counter),
+ 	.q_b(length)
+ );
+@@ -281,6 +289,10 @@ startdata_table(
+ 	.addr_a(config_upload_addr),
+ 	.we_a(startdata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
++`ifdef MISTER_DE25
++	.we_b(1'b0),
++	.d_b({8{1'b0}}),
++`endif
+ 	.addr_b(counter),
+ 	.q_b(start_val)
+ );
+@@ -291,6 +303,10 @@ enddata_table(
+ 	.addr_a(config_upload_addr),
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
++`ifdef MISTER_DE25
++	.we_b(1'b0),
++	.d_b({8{1'b0}}),
++`endif
+ 	.addr_b(counter),
+ 	.q_b(end_val)
+ );
+@@ -315,6 +331,11 @@ hiscore_buffer (
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write && (buffer_addr < HS_DUMP_SIZE)),
+ 	.d_a(data_from_ram),
++`ifdef MISTER_DE25
++	.addr_b({HS_SCOREWIDTH{1'b0}}),
++	.we_b(1'b0),
++	.d_b(8'd0),
++`endif
+ 	.q_a(hiscore_buffer_out)
+ );
+ 
+@@ -839,14 +860,30 @@ module dpram_hs #(
+ 	input			[aWidth-1:0]	addr_a,
+ 	input			[dWidth-1:0]	d_a,
+ 	input								we_a,
++`ifdef MISTER_DE25
++	output wire	[dWidth-1:0]	q_a,
++`else
+ 	output reg	[dWidth-1:0]	q_a,
++`endif
+ 
+ 	input			[aWidth-1:0]	addr_b,
+ 	input			[dWidth-1:0]	d_b,
+ 	input								we_b,
++`ifdef MISTER_DE25
++	output wire	[dWidth-1:0]	q_b
++`else
+ 	output reg	[dWidth-1:0]	q_b
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// Agilex 5 has no true dual-port RAM that gives old data to the other port: a write to the word the other port
++// reads goes round the RAM instead (de25/NOTES.md, "RAMs").
++bigfight_a5_tdp #(.AW(aWidth), .DW(dWidth), .ROUND(1)) ram (
++	.clk(clk), .aa(addr_a), .awe(we_a), .ad(d_a), .are(1'b1), .aq(q_a),
++	.ba(addr_b), .bwe(we_b), .bd(d_b), .bre(1'b1), .bq(q_b)
++);
++`else
+ reg [dWidth-1:0] ram [2**aWidth-1:0];
+ 
+ always @(posedge clk) begin
+@@ -868,6 +905,7 @@ always @(posedge clk) begin
+ 		q_b <= ram[addr_b];
+ 	end
+ end
++`endif
+ 
+ endmodule
+ 
+@@ -902,6 +940,12 @@ module bigfight_hs_dump_ram #(parameter aWidth=8, dWidth=8)(
+         if (wide_read && (we_a || we_b)) $fatal(1,"WIDE dump read overlapped a dump write");
+ `endif
+ 
++`ifdef MISTER_DE25
++    bigfight_a5_tdp #(.AW(aWidth), .DW(dWidth), .ROUND(1)) u_ram (
++        .clk(clk), .aa(port_a_addr), .awe(write_a), .ad(d_a), .are(wide_read && !we_a), .aq(port_a_q),
++        .ba(port_b_addr), .bwe(we_b), .bd(d_b), .bre(1'b1), .bq(port_b_q)
++    );
++`else
+ `ifdef VERILATOR
+     reg [dWidth-1:0] ram [0:(1<<aWidth)-1];
+     reg [dWidth-1:0] port_a_model_q, port_b_model_q;
+@@ -947,6 +991,7 @@ module bigfight_hs_dump_ram #(parameter aWidth=8, dWidth=8)(
+         .addressstall_a(1'b0), .addressstall_b(1'b0),
+         .clocken0(1'b1), .clocken1(1'b1), .clocken2(1'b1), .clocken3(1'b1), .eccstatus()
+     );
++`endif
+ `endif
+ 
+     assign q_b = q_b_write_q ? q_b_write_data_q : port_b_q;

@@ -1,0 +1,23 @@
+diff --git a/rtl/sound/x1_010.sv b/rtl/sound/x1_010.sv
+index 7d30799fb71af1d479cc97ca10338d5e64509421..fc7e6e76becce960cdd80d1ddb677c779b2ddc6c 100644
+--- a/rtl/sound/x1_010.sv
++++ b/rtl/sound/x1_010.sv
+@@ -95,9 +95,18 @@ module x1_010 (
+ 		if (kw_we_lo) regmem[kw_addr] <= kw_wdata[7:0];
+ 		cpu_q <= regmem[kw_addr];
+ 	end
++`ifdef MISTER_DE25
++	// the second reader has a copy of its own: one write and one read port each
++	(* ramstyle = "M20K" *) logic [7:0] regmem_b [0:8191];
++	always_ff @(posedge clk) begin
++		if (kw_we_lo) regmem_b[kw_addr] <= kw_wdata[7:0];
++		eng_q <= regmem_b[eng_addr];
++	end
++`else
+ 	always_ff @(posedge clk) begin
+ 		eng_q <= regmem[eng_addr];
+ 	end
++`endif
+ 
+ 	logic kw_uds;
+ 	always_ff @(posedge clk) kw_uds <= cpu_uds;

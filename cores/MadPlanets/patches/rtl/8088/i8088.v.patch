@@ -1,0 +1,24 @@
+diff --git a/rtl/8088/i8088.v b/rtl/8088/i8088.v
+index 271be14a8573de554ded0ef9805af7074645efe6..16029623bfa65e523c4d1e676941b4eb16f8e127 100644
+--- a/rtl/8088/i8088.v
++++ b/rtl/8088/i8088.v
+@@ -18,6 +18,9 @@ module i8088
+     output              INTA_n,
+     output              RD_n,
+     output              WR_n,
++`ifdef MISTER_DE25
++    output              WR_END,
++`endif
+     output              IOM,
+     output              DTR,
+     output              DEN
+@@ -86,6 +89,9 @@ biu_min                     BIU_CORE
+     .ALE                    (ALE),
+     .RD_n                   (RD_n),
+     .WR_n                   (WR_n),
++`ifdef MISTER_DE25
++    .WR_END                 (WR_END),
++`endif
+     .IOM                    (IOM),
+     .DTR                    (DTR),
+     .DEN                    (DEN),

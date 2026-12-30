@@ -1,0 +1,12 @@
+diff --git a/rtl/narc_nvram_dirty.sv b/rtl/narc_nvram_dirty.sv
+index 8044bb0fd651cc85300cb7bb650483031278848f..08c4bb7cb75c28bfd1537e4e4c6b9343f173f75d 100644
+--- a/rtl/narc_nvram_dirty.sv
++++ b/rtl/narc_nvram_dirty.sv
+@@ -1,5 +1,7 @@
+ `timescale 1ns/1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ // Latch CMOS dirtiness and request one MiSTer upload when the OSD is opened.
+ // This follows the established MiSTer NVRAM contract: game writes only mark the

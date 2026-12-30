@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Macros of the DE10 project that the DE25 build does not set (de25/tools/port-check.py): <MACRO>|not set|<reason>
+MISTER_ENABLE_YC|not set|Y/C is an analog video output; this board has none, and sys/emu_ports.vh has no ports for it here

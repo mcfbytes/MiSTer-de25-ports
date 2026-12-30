@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The macros of the DE10-Nano build that this build does not set (de25/tools/port-check.py)
+JTFRAME_OSDCOLOR|not set|only the vendored JTFRAME logo OSD reads it, which neither build has

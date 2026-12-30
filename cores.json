@@ -895,5 +895,248 @@
   "revision": "ToaplanV25_DE25",
   "rbf_sha256": "97fdd7d08ec02d99d63d67883c7328d2c12f28204d7d6297f64513ca5534c2be",
   "json_sha256": "6bfdaf14f2eea2f83a1bc765e346e18ffbd829d106cce26b1b9f8eba17ceaf09"
+ },
+ "AirBuster": {
+  "name": "Air Buster",
+  "tag": "de25-airbuster-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-AirBuster_20261230",
+  "revision": "AirBuster_DE25",
+  "rbf_sha256": "5b8e11b71482c9fd772cb031ba63a411b75695d999c7fb4715e3d90158ff94d1",
+  "json_sha256": "16c601aab91e2facc6810c5fac187277382096fc60a797b3e1486817b76506d5"
+ },
+ "Appoooh": {
+  "name": "Appoooh, Robo Wres 2001",
+  "tag": "de25-appoooh-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Appoooh_20261230",
+  "revision": "Appoooh_DE25",
+  "rbf_sha256": "dc28b2a8d0110d4e9581939ff91bb727c92348ce05b06d9e121b8ff5eacc4151",
+  "json_sha256": "7e1d065de4a841578910e58cea3418cd218674880ae18ec11ebe356f798b2749"
+ },
+ "BigFight": {
+  "name": "Big Fight",
+  "tag": "de25-bigfight-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-BigFight_20261230",
+  "revision": "BigFight_DE25",
+  "rbf_sha256": "0d2fb2bb35a6f2ee23b69b4e21956bd0b4665e2aaba645e8f97a828cbb6a2632",
+  "json_sha256": "6cd8a49d7fa89c402351130fdbb8285872080d269ccbb0b9b4e6d5fcf51f1711"
+ },
+ "DEC8": {
+  "name": "Data East 8-bit boards",
+  "tag": "de25-dec8-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-DEC8_20261230",
+  "revision": "DEC8_DE25",
+  "rbf_sha256": "441d41a5aed7383c6ae02031f084d80712aea4cdd558197621e609c84ff94bdd",
+  "json_sha256": "fecca40d4cfc3b8d5e023e70a63767f28c2ba98b3261609fb7ce9761fb4f5ca7"
+ },
+ "Daikaiju": {
+  "name": "Daikaiju no Gyakushu",
+  "tag": "de25-daikaiju-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Daikaiju_20261230",
+  "revision": "Daikaiju_DE25",
+  "rbf_sha256": "4a3a4eaa343d4ca0fcc555c7f7bfadd93626efff54aa0428c4ad0da25c3bbb64",
+  "json_sha256": "29de71d59ec6def7919dab65e921ad4dec9e4c99f5ca086de52e28d1f3834c81"
+ },
+ "DoCastle": {
+  "name": "Universal Mr. Do's Castle hardware",
+  "tag": "de25-docastle-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-DoCastle_20261230",
+  "revision": "DoCastle_DE25",
+  "rbf_sha256": "83076eec203b12434c103b25d532341570f0574fa28c2538c197ca7e61d8c194",
+  "json_sha256": "bda82435715e61fd77c63cb7d8b75361d40ecda9dc5b810c2b3c21505ae5c127"
+ },
+ "DrMicro": {
+  "name": "Dr. Micro",
+  "tag": "de25-drmicro-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-DrMicro_20261230",
+  "revision": "DrMicro_DE25",
+  "rbf_sha256": "5d06459ffdf2f05b80f7e06e71f7d5fd8d205539075276f1c052b436d1330701",
+  "json_sha256": "b2696c1e4e0bc047a8fc9aff3e3c79729da8648010e605c0608596e1f334e3ec"
+ },
+ "EscapeKids": {
+  "name": "Escape Kids",
+  "tag": "de25-escapekids-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-EscapeKids_20261230",
+  "revision": "EscapeKids_DE25",
+  "rbf_sha256": "5094bff93fad6ec89149ba9c48623871234c05cdb0a8b1fdd043428d0a04dfda",
+  "json_sha256": "b4b3c38b20dbbe085c9e31cbb35e92f97c17d8957dcf0c2d7ee03983614332ad"
+ },
+ "FrontLine": {
+  "name": "Taito SJ: Front Line, The Tin Star, Wild Western",
+  "tag": "de25-frontline-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-FrontLine_20261230",
+  "revision": "FrontLine_DE25",
+  "rbf_sha256": "1243ef1f3837cd96fcea9ea808ca8dbbb1f6048b7a0b280d57f4d807abb8618f",
+  "json_sha256": "535ba9ec2d240aee862174d822ffd1e542ae32e483a53402fce57584f65c8bcc"
+ },
+ "HeavyUnit": {
+  "name": "Heavy Unit",
+  "tag": "de25-heavyunit-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-HeavyUnit_20261230",
+  "revision": "HeavyUnit_DE25",
+  "rbf_sha256": "7c39eb7135d6915274aeecfec836058ef813a235b32df4824d70d91927e7607c",
+  "json_sha256": "8fa6151e86ee67f2cecdc59738a8c3fdf61ce8a8a24187c3f324eb2e5658b14c"
+ },
+ "IkariIII": {
+  "name": "Ikari III (twin stick)",
+  "tag": "de25-ikariiii-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-IkariIIITwinStick_20261230",
+  "revision": "IkariIII_DE25",
+  "rbf_sha256": "3d99a3b131a0fd13694b96b16248a4c452654e07ebf80ac77bc806f37d2201da",
+  "json_sha256": "bb4924b547c9a0a3dae5791741627d4a215e848c115031efdaaa3309dce8013d"
+ },
+ "MadMotor": {
+  "name": "Mad Motor",
+  "tag": "de25-madmotor-20261230",
+  "folder": "_Arcade/cores",
+  "file": "MadMotor_20261230",
+  "revision": "MadMotor_DE25",
+  "rbf_sha256": "1b77ac5d18f66052772202a3771c4742f1777fdb92e2bc3fbaf9efbbbfefad1e",
+  "json_sha256": "3abf800d45293cc81098d737cce911e61902546e29f96e97dba902f878b1ebfe"
+ },
+ "MadPlanets": {
+  "name": "Mad Planets (twin stick)",
+  "tag": "de25-madplanets-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-MadPlanetsTwinStick_20261230",
+  "revision": "MadPlanets_DE25",
+  "rbf_sha256": "4106b221dfcb171fde01ab915dbb0ce9da65d74673e00a57a55e94b2eda9b694",
+  "json_sha256": "61d05b85ff2507e98bd54ad8867070d6d84b4cdbc2fedbfb8f17ef5192f00613"
+ },
+ "NARC": {
+  "name": "NARC",
+  "tag": "de25-narc-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-NARC_20261230",
+  "revision": "NARC_DE25",
+  "rbf_sha256": "b75a8824bec0110c792fcc71cefbf4e6609f6005801e4cf3eccd583e2c0b546a",
+  "json_sha256": "870489cf8f52ddd6b2fffda0a97674de7a8cddeb0b70b3410b0b30088c960a2d"
+ },
+ "Nintendo8080": {
+  "name": "Sheriff",
+  "tag": "de25-nintendo8080-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Nintendo8080_20261230",
+  "revision": "Nintendo8080_DE25",
+  "rbf_sha256": "7f801c9762a0573fa15121cad65ff3c0b6a75af3f4f932ad7b24ea05f694f4d0",
+  "json_sha256": "7d520ee02f96bf8fcf011de4c39c7edd62df375eeb8901eb7c7bfad42c76c4df"
+ },
+ "SearchAndRescue": {
+  "name": "SAR - Search And Rescue (twin stick)",
+  "tag": "de25-searchandrescue-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-SARTwinStick_20261230",
+  "revision": "SearchAndRescue_DE25",
+  "rbf_sha256": "d04eeb2c3ecd3feca6a1f9afa24219f882bf52fae785f29e1f7213b425d1d110",
+  "json_sha256": "ad84652766051e9969efecd4acc047ab87a82288ff0b6256e0515febbb9baf8c"
+ },
+ "SetaDowntown": {
+  "name": "Seta DownTown hardware",
+  "tag": "de25-setadowntown-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-DownTownTwinStick_20261230",
+  "revision": "SetaDowntown_DE25",
+  "rbf_sha256": "45bcc1321070d9cc22c552f820c171630670e3736787abbed8fe424f71ad1894",
+  "json_sha256": "5925ba7807a0132b9a9be71c0d8ee7d1e3b461a5188c8e64e06ebf6e035604e4"
+ },
+ "Simpsons": {
+  "name": "The Simpsons",
+  "tag": "de25-simpsons-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Simpsons_20261230",
+  "revision": "Simpsons_DE25",
+  "rbf_sha256": "26a14584bf49eb3330aa2635ccfe70ab67bc28ef1718a416ed02214b4f67fb82",
+  "json_sha256": "1d698f6d3900856ccd209e7f6485015ac54aa805cae6818ed67c971cbd673e23"
+ },
+ "SmashTV": {
+  "name": "Smash T.V.",
+  "tag": "de25-smashtv-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-SmashTV_20261230",
+  "revision": "SmashTV_DE25",
+  "rbf_sha256": "c65943076f74d3c0277eddb4e55efaa9c3f3aaf62538d3aa3b522b13534b705b",
+  "json_sha256": "47a68ab6e38cc16eab91abbb04bf0ad038fdef41fe77f090ecdb103a952271c0"
+ },
+ "TotalCarnage": {
+  "name": "Total Carnage",
+  "tag": "de25-totalcarnage-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-TotalCarnage_20261230",
+  "revision": "TotalCarnage_DE25",
+  "rbf_sha256": "2dc3b45959cd88092682a0cb20ca182885b8dbec5c82db987dea88a93e06e154",
+  "json_sha256": "38a638b6f5e9bdb3549eb76773753436bdffca0d3a35704b1309a1ff19b336af"
+ },
+ "SteelForce": {
+  "name": "Steel Force, Mortal Race",
+  "tag": "de25-steelforce-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-SteelForce_20261230",
+  "revision": "SteelForce_DE25",
+  "rbf_sha256": "4e649156ca25f590dbe07020c00f0738234f61bf4676d40a8a8172d04c415112",
+  "json_sha256": "848384b06b82a517a2f17cc5e4d3a16a8fee1bbf8db85e7216b75cf6f391ae14"
+ },
+ "Suna8bit": {
+  "name": "SunA 8-bit: Hard Head, Hard Head 2, Brick Zone",
+  "tag": "de25-suna8bit-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Suna8bit_20261230",
+  "revision": "Suna8bit_DE25",
+  "rbf_sha256": "827215a88324f1fefae30f3ff23b2ad28a9387c136f8d1ba05d092a88431175a",
+  "json_sha256": "4e27f3e65d36c05d83f0f6ad06178f54d6ccf9441e4e01df4e2d37c333be961a"
+ },
+ "TUMBLE": {
+  "name": "Tumble Pop hardware",
+  "tag": "de25-tumble-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Tumble_20261230",
+  "revision": "TUMBLE_DE25",
+  "rbf_sha256": "38bb8c98e994bc4c502b817d69b10350452b6a79cc74311a21f9e0ec2e82c6b0",
+  "json_sha256": "5dd3217266f1a5542d011bb45dc8638020161e8da9f9151bacfe9ec1c9fcd456"
+ },
+ "ThunderJaws": {
+  "name": "ThunderJaws",
+  "tag": "de25-thunderjaws-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-ThunderJaws_20261230",
+  "revision": "ThunderJaws_DE25",
+  "rbf_sha256": "94a09101127c0965d49e53f025b92c52892e84d63b4ec877a3d3e6f75c292358",
+  "json_sha256": "1a1f8855c450009ae60abb204c4d29e4a2f6f90684e30d773833962b4de06c90"
+ },
+ "TimeSoldiers": {
+  "name": "Time Soldiers (twin stick)",
+  "tag": "de25-timesoldiers-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-TimeSoldiersTwinStick_20261230",
+  "revision": "TimeSoldiers_DE25",
+  "rbf_sha256": "9b0299bacc3e206be3972dad152c0df30765f1c233ef923c7043b0b2b304b0dd",
+  "json_sha256": "b3a21c12230d481fa8700ad621492aa9b4d1ce76e3f21d86aa4b3202e6d57e83"
+ },
+ "Xybots": {
+  "name": "Xybots",
+  "tag": "de25-xybots-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-Xybots_20261230",
+  "revision": "Xybots_DE25",
+  "rbf_sha256": "901261a88b4055dbe337e0323d7c03faedcf21d7a71031f63cc81ccef79176a5",
+  "json_sha256": "f0643ba582363ba70cd8caee1441ad3c22fc2c441843b8603a5ef873b547f212"
+ },
+ "irobot": {
+  "name": "I, Robot",
+  "tag": "de25-irobot-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-I-Robot_20261230",
+  "revision": "irobot_DE25",
+  "rbf_sha256": "23f9209d4dece5c4b9b2aebe4b3070782a476127d02d73094f51c109d5f0a06e",
+  "json_sha256": "a611c07a46c19474df6deb05085276c9d67d4ec58d4d01e81173d479a5f22212"
  }
 }

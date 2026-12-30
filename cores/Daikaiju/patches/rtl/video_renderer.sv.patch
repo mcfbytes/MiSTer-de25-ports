@@ -1,0 +1,128 @@
+diff --git a/rtl/video_renderer.sv b/rtl/video_renderer.sv
+index 9c0243ac4c94a58c24c77ecc280abd04b5dd0906..862e9408ba8e9adc892e898e7f1ef32b681e5609 100644
+--- a/rtl/video_renderer.sv
++++ b/rtl/video_renderer.sv
+@@ -1,4 +1,7 @@
++// Quartus Pro refuses untyped ports under "none" (17440).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ // A74 renderer for the MAME 0.289 daikaiju_state::screen_update contract.
+ // The scan RAM is mirrored continuously so the line engine can rasterize a
+@@ -32,8 +35,10 @@ module a74_video_renderer (
+ 
+     // 4 KiB tile entries, 256 four-byte scroll records, and 256 objects.
+     // Byte/word ordering follows the contiguous c000-e7ff scan window.
++`ifndef MISTER_DE25
+     wire [7:0] tile_lo_data;
+     wire [7:0] tile_hi_data;
++`endif
+ 
+     reg [13:0] scan_address_d;
+     reg        scan_valid_d;
+@@ -42,8 +47,13 @@ module a74_video_renderer (
+     // Each graphics ROM is 0x20000 bytes. Store 16-bit download words in
+     // separate 0x10000-byte halves; the MAME ROMREGION_INVERT is applied as
+     // bytes arrive, so the decode below sees the inverted region contents.
++`ifdef MISTER_DE25
++    // one block RAM: this device has room for all of it
++    reg [15:0] gfx1_lo [0:32767];
++`else
+     (* ramstyle="MLAB" *) reg [15:0] gfx1_lo_mlab[0:6143];
+     reg [15:0] gfx1_lo_m10k[0:26623];
++`endif
+     reg [15:0] gfx1_hi [0:32767];
+     reg [15:0] gfx2_lo [0:32767];
+     reg [15:0] gfx2_hi [0:32767];
+@@ -101,9 +111,13 @@ module a74_video_renderer (
+     reg        sprite_wrap_q;
+     reg        sprite_half;
+ 
++`ifdef MISTER_DE25
++    reg [15:0] gfx1_lo_q;
++`else
+     reg [15:0] gfx1_small_q,gfx1_large_q;
+     reg gfx1_small_select_q;
+     wire [15:0] gfx1_lo_q = gfx1_small_select_q ? gfx1_small_q : gfx1_large_q;
++`endif
+     reg [15:0] gfx1_hi_q;
+     reg [15:0] gfx2_lo_q;
+     reg [15:0] gfx2_hi_q;
+@@ -128,7 +142,11 @@ module a74_video_renderer (
+     reg [7:0]  background_y_calc;
+     reg [12:0] map_address_calc;
+     reg [15:0] map_entry_calc;
++`ifdef MISTER_DE25
++    wire [7:0] map_entry_lo_q, map_entry_hi_q;
++`else
+     reg [7:0] map_entry_lo_q, map_entry_hi_q;
++`endif
+     reg [11:0] background_code_calc;
+     reg [3:0]  background_color_calc;
+     reg [2:0]  background_source_y_calc;
+@@ -190,11 +208,15 @@ module a74_video_renderer (
+     // complete graphics regions into M10K. ST_*_ROM still supplies one edge
+     // at the selected address before ST_*_DRAW consumes these registers.
+     always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++        gfx1_lo_q <= gfx1_lo[char_rom_address];
++`else
+         map_entry_lo_q <= tile_lo_data;
+         map_entry_hi_q <= tile_hi_data;
+         gfx1_small_q <= gfx1_lo_mlab[char_rom_address[12:0]];
+         gfx1_large_q <= gfx1_lo_m10k[char_rom_address-15'd6144];
+         gfx1_small_select_q <= char_rom_address<15'd6144;
++`endif
+         gfx1_hi_q <= gfx1_hi[char_rom_address];
+         gfx2_lo_q <= gfx2_lo[sprite_rom_address];
+         gfx2_hi_q <= gfx2_hi[sprite_rom_address];
+@@ -258,6 +280,9 @@ module a74_video_renderer (
+     always @* begin
+         line_write_x=0;line_write_mask=0;line_write_pixels={8{9'd511}};
+         draw_char_x=0;draw_pen=0;draw_x_signed=0;draw_x_wrapped=0;
++`ifdef MISTER_DE25
++        draw_pixel=0;
++`endif
+         if(reset_n)begin
+             if(state==ST_CLEAR)begin line_write_x=clear_index[7:0];line_write_mask=1;end
+             else if(state==ST_BG_DRAW || state==ST_TOP_DRAW)begin
+@@ -309,12 +334,22 @@ module a74_video_renderer (
+         end
+     end
+ 
++`ifdef MISTER_DE25
++    // the map entry's register is the block RAM's own: the old byte in the clock of a write
++    sdp_a5 #(.AW(12)) tile_lo_store(.clk(clk_sys),
++        .we(reset_n && scan_valid_d && scan_address_d<14'h2000 && !scan_address_d[0]),
++        .wa(scan_address_d[12:1]),.d(vram_data),.ra(map_address_calc[12:1]),.q(map_entry_lo_q));
++    sdp_a5 #(.AW(12)) tile_hi_store(.clk(clk_sys),
++        .we(reset_n && scan_valid_d && scan_address_d<14'h2000 && scan_address_d[0]),
++        .wa(scan_address_d[12:1]),.d(vram_data),.ra(map_address_calc[12:1]),.q(map_entry_hi_q));
++`else
+     a74_live_byte_cache #(.AW(12)) tile_lo_store(.clk(clk_sys),
+         .write_enable(reset_n && scan_valid_d && scan_address_d<14'h2000 && !scan_address_d[0]),
+         .write_address(scan_address_d[12:1]),.write_data(vram_data),.read_address(map_address_calc[12:1]),.read_data(tile_lo_data));
+     a74_live_byte_cache #(.AW(12)) tile_hi_store(.clk(clk_sys),
+         .write_enable(reset_n && scan_valid_d && scan_address_d<14'h2000 && scan_address_d[0]),
+         .write_address(scan_address_d[12:1]),.write_data(vram_data),.read_address(map_address_calc[12:1]),.read_data(tile_hi_data));
++`endif
+ 
+     // HPS WIDE=1 exposes an even byte offset and a 16-bit data beat. Convert
+     // the byte offset to a word index before splitting each 0x20000-byte ROM
+@@ -325,10 +360,15 @@ module a74_video_renderer (
+             if ((ioctl_index == 16'd3) && (ioctl_addr < 27'd131072)) begin
+                 if (ioctl_addr[16])
+                     gfx1_hi[ioctl_addr[15:1]] <= ~ioctl_dout;
++`ifdef MISTER_DE25
++                else
++                    gfx1_lo[ioctl_addr[15:1]] <= ~ioctl_dout;
++`else
+                 else if(ioctl_addr[15:1]<15'd6144)
+                     gfx1_lo_mlab[ioctl_addr[15:1]] <= ~ioctl_dout;
+                 else
+                     gfx1_lo_m10k[ioctl_addr[15:1]-15'd6144] <= ~ioctl_dout;
++`endif
+             end else if ((ioctl_index == 16'd4) && (ioctl_addr < 27'd131072)) begin
+                 if (ioctl_addr[16])
+                     gfx2_hi[ioctl_addr[15:1]] <= ~ioctl_dout;

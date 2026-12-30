@@ -1,0 +1,20 @@
+db
+incremental_db
+output_files
+greybox_tmp
+hps_isw_handoff
+*.rpt
+*.summary
+*.done
+*.qws
+build_id.v
+*.cdf
+__pycache__/
+# Quartus Prime Pro (the DE25 build, de25/README.md)
+/gen/
+/dni/
+/qdb/
+/tmp-clearbox/
+/.quartus-run/
+/de25/baseline/
+/tb/out/

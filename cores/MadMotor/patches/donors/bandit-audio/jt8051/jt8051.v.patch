@@ -1,0 +1,32 @@
+diff --git a/donors/bandit-audio/jt8051/jt8051.v b/donors/bandit-audio/jt8051/jt8051.v
+index 187ef3faaa0fa2a19fbb051d611d10b967d0716a..fcdc8e6a4014f4292b5d69a4505ba5b93aeea5e1 100644
+--- a/donors/bandit-audio/jt8051/jt8051.v
++++ b/donors/bandit-audio/jt8051/jt8051.v
+@@ -35,11 +35,17 @@ module jt8051(
+     // (latch | p0_force) & p0_i (mcs51 p0_r, i8051.cpp:282-285)
+     input      [ 7:0] p0_force
+ );
++`ifdef MISTER_DE25
++wire [ 7:0] ir, a, b, psw, sp, sfr_dout, sfr_addr, sfr_din;
++wire        wr, sp_inc, sp_dec, x_acc_i, latch, sfr_we, sfr_latch;
++`endif
+ assign sfr_wr = cen && sfr_we;
+ assign sfr_wa = sfr_addr;
+ assign sfr_wd = sfr_din;
+ 
++`ifndef MISTER_DE25
+ wire [ 7:0] ir, a, b, psw, sp, sfr_dout, sfr_addr, sfr_din;
++`endif
+ wire [15:0] dptr, pc, irq_vec;
+ wire [ 7:0] lhs, rhs, alu_result, alu_aux;
+ wire [ 4:0] alu_sel, src_sel;
+@@ -50,7 +56,9 @@ wire [ 2:0] addr_sel;
+ wire [ 2:0] bitno;
+ wire [ 1:0] code_sel, x_sel, xwr_sel;
+ wire        alu_cy, alu_ac, alu_ov, alu_neq, cond;
++`ifndef MISTER_DE25
+ wire        wr, sp_inc, sp_dec, x_acc_i, latch, sfr_we, sfr_latch;
++`endif
+ wire        irq, irq_take, reti, instruction_end, next_instruction;
+ 
+ `ifdef SIMULATION

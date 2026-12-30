@@ -1,0 +1,91 @@
+diff --git a/rtl/airbustr_memory.sv b/rtl/airbustr_memory.sv
+index 708c6cc15a102d751d1bb5260c69e1630eead45c..8e1b4827b46c8bc264eacea324059558111d487b 100644
+--- a/rtl/airbustr_memory.sv
++++ b/rtl/airbustr_memory.sv
+@@ -118,15 +118,48 @@ module airbustr_memory (
+     genvar lane;
+     generate
+     for (lane = 0; lane < 8; lane = lane + 1) begin : object_bank
++`ifdef MISTER_DE25
++        (* ramstyle = "M20K" *) logic [7:0] objects [0:511];
++        (* ramstyle = "M20K" *) logic [7:0] objects_cpu [0:511];   // the CPU's side; objects is the renderer's
++        always_ff @(posedge clk) begin
++            if (obj_we && (clear_objects || bank_addr[2:0] == lane)) begin
++                objects[obj_waddr] <= obj_wdata;
++                objects_cpu[obj_waddr] <= obj_wdata;
++            end
++            object_lane_q[lane] <= objects_cpu[bank_addr[11:3]];
++            object_data[8*lane+:8] <= objects[object_addr];
++        end
++`else
+         (* ramstyle = "M10K" *) logic [7:0] objects [0:511];
+         always_ff @(posedge clk) begin
+             if (obj_we && (clear_objects || bank_addr[2:0] == lane)) objects[obj_waddr] <= obj_wdata;
+             object_lane_q[lane] <= objects[bank_addr[11:3]];
+             object_data[8*lane+:8] <= objects[object_addr];
+         end
++`endif
+     end
+     endgenerate
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [7:0] main_work [0:4095];
++    (* ramstyle = "M20K" *) logic [7:0] devram [0:4095];
++    (* ramstyle = "M20K" *) logic [7:0] shared_ram [0:4095];
++    (* ramstyle = "M20K" *) logic [7:0] fg_code [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] fg_attr [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] bg_code [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] bg_attr [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] pal_lo [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] pal_hi [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] sub_work [0:8191];
++    (* ramstyle = "M20K" *) logic [7:0] sound_work [0:8191];
++    // no block RAM here has a write and two reads: the renderer reads a copy of its own, written with the CPU's
++    (* ramstyle = "M20K" *) logic [7:0] fg_code_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] fg_attr_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] bg_code_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] bg_attr_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] pal_lo_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] pal_hi_v [0:1023];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] main_work [0:4095];
+     (* ramstyle = "M10K" *) logic [7:0] devram [0:4095];
+     (* ramstyle = "M10K" *) logic [7:0] shared_ram [0:4095];
+@@ -138,8 +171,18 @@ module airbustr_memory (
+     (* ramstyle = "M10K" *) logic [7:0] pal_hi [0:1023];
+     (* ramstyle = "M10K" *) logic [7:0] sub_work [0:8191];
+     (* ramstyle = "M10K" *) logic [7:0] sound_work [0:8191];
++`endif
+     always_ff @(posedge clk) begin
+         object_lane_sel <= bank_addr[2:0];
++`ifdef MISTER_DE25
++        if (bank_we[FG_CODE]) fg_code_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[FG_ATTR]) fg_attr_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[BG_CODE]) bg_code_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[BG_ATTR]) bg_attr_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[PAL_LO]) pal_lo_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[PAL_HI]) pal_hi_v[bank_addr[9:0]] <= bank_data;
++        q[0] <= 8'd0; q[OBJECT] <= 8'd0; q[CALC1] <= 8'd0; q[14] <= 8'd0; q[15] <= 8'd0;   // never chosen below: only a driver
++`endif
+         if (bank_we[MAIN_WORK]) main_work[bank_addr[11:0]] <= bank_data;
+         if (bank_we[DEVRAM]) devram[bank_addr[11:0]] <= bank_data;
+         if (bank_we[SHARED]) shared_ram[bank_addr[11:0]] <= bank_data;
+@@ -201,10 +244,18 @@ module airbustr_memory (
+ 
+     // Renderer ports: synchronous, read old data on a coincident CPU write.
+     always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++        bg_tile_code <= bg_code_v[bg_tile_addr];
++        bg_tile_attr <= bg_attr_v[bg_tile_addr];
++        fg_tile_code <= fg_code_v[fg_tile_addr];
++        fg_tile_attr <= fg_attr_v[fg_tile_addr];
++        palette_data <= {pal_hi_v[palette_addr], pal_lo_v[palette_addr]};
++`else
+         bg_tile_code <= bg_code[bg_tile_addr];
+         bg_tile_attr <= bg_attr[bg_tile_addr];
+         fg_tile_code <= fg_code[fg_tile_addr];
+         fg_tile_attr <= fg_attr[fg_tile_addr];
+         palette_data <= {pal_hi[palette_addr], pal_lo[palette_addr]};
++`endif
+     end
+ endmodule

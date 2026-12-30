@@ -1,0 +1,78 @@
+diff --git a/rtl/main/xybots_eeprom_2804.sv b/rtl/main/xybots_eeprom_2804.sv
+index c87e6b243bc41638522fc49f111b4919d03021bf..8086892e9e3c8299b47ed10f281c563861b0038c 100644
+--- a/rtl/main/xybots_eeprom_2804.sv
++++ b/rtl/main/xybots_eeprom_2804.sv
+@@ -99,13 +99,17 @@ module xybots_eeprom_2804 #(
+ 
+ 	localparam int BUSY_W = (WRITE_CYCLES <= 1) ? 1 : $clog2(WRITE_CYCLES + 1);
+ 	logic [BUSY_W-1:0] busy_ctr;
++`ifndef MISTER_DE25
+ 	logic [7:0] mem [0:511];
++`endif
+ 
++`ifndef MISTER_DE25
+ `ifndef ALTERA_RESERVED_QIS
+ 	// Sim-only: an unprogrammed X2804A reads 0xFF, and that is what the MRA
+ 	// ships as the factory image (its 0x200-byte tail).  On hardware the
+ 	// loader writes the real image in before the CPU runs.
+ 	initial for (int i = 0; i < 512; i++) mem[i] = 8'hFF;
++`endif
+ `endif
+ 
+ 	// ---- power-up erase: a factory X2804A reads 0xFF, an FPGA RAM reads 0x00
+@@ -183,7 +187,19 @@ module xybots_eeprom_2804 #(
+ 
+ 	assign busy           = |busy_ctr;
+ 	assign write_accepted = cpu_we & unlocked & ~busy;
++`ifdef MISTER_DE25
++	// two copies, one for each reader; the save file's reads come one clock later
++	wire       ee_we = load_we | (~init_reset & (por_we | write_accepted));
++	wire [8:0] ee_wa = load_we ? load_addr : por_we ? por_addr : cpu_addr;
++	wire [7:0] ee_wd = load_we ? load_data : por_we ? 8'hFF    : cpu_wdata;
++	wire [7:0] cpu_q;
++	logic      floating;
++	xybots_sdp #(.AW(9), .DW(8)) cpu_ram  (.clk(clk), .we(ee_we), .wa(ee_wa), .wd(ee_wd), .ra(cpu_addr),  .q(cpu_q));
++	xybots_sdp #(.AW(9), .DW(8)) dump_ram (.clk(clk), .we(ee_we), .wa(ee_wa), .wd(ee_wd), .ra(dump_addr), .q(dump_data));
++	assign cpu_rdata = floating ? 8'hFF : cpu_q;
++`else
+ 	assign dump_data      = mem[dump_addr];
++`endif
+ 	assign oe_n           = unlocked & ~reset;   // 2A LS08 (Q, /RESET)
+ 
+ 	// 4B LS74.  /CLR = /RESET is asynchronous on the part; /UNLOCK (/PRE) beats
+@@ -207,16 +223,22 @@ module xybots_eeprom_2804 #(
+ 	// every cell.
+ 	always_ff @(posedge clk) begin
+ 		if (load_we) begin
++`ifndef MISTER_DE25
+ 			mem[load_addr] <= load_data;
++`endif
+ 			busy_ctr <= '0;
+ 		end else if (init_reset) begin
+ 			busy_ctr <= '0;
+ 		end else begin
+ 			if (busy && !paused) busy_ctr <= busy_ctr - 1'b1;
+ 			if (por_we) begin
++`ifndef MISTER_DE25
+ 				mem[por_addr] <= 8'hFF;      // factory-erased cell
++`endif
+ 			end else if (write_accepted) begin
++`ifndef MISTER_DE25
+ 				mem[cpu_addr] <= cpu_wdata;
++`endif
+ 				busy_ctr <= BUSY_W'(WRITE_CYCLES);
+ 			end
+ 		end
+@@ -224,8 +246,12 @@ module xybots_eeprom_2804 #(
+ 		// During programming the I/O pins float; so do they while /OE is high
+ 		// (the unlocked window).  The board has no bus pull-ups on D0B-D7B, so
+ 		// the modelled float value is the 0xFF that MAME's unmapped read gives.
++`ifdef MISTER_DE25
++		floating <= busy || oe_n;
++`else
+ 		if (busy || oe_n) cpu_rdata <= 8'hFF;
+ 		else              cpu_rdata <= mem[cpu_addr];
++`endif
+ 	end
+ 
+ endmodule

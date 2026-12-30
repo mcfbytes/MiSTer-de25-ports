@@ -1,0 +1,24 @@
+diff --git a/rtl/audio_vendor/jt12_top.v b/rtl/audio_vendor/jt12_top.v
+index 49e7258d19c4ac86c3e351fd0d75825a0568bd2d..ea7266b741038e0a22b08623394c43ab84a24df7 100644
+--- a/rtl/audio_vendor/jt12_top.v
++++ b/rtl/audio_vendor/jt12_top.v
+@@ -171,6 +171,9 @@ wire [ 5:0] adpcma_flags;  // ADPMC-A read over flags
+ wire        adpcmb_flag;
+ wire [ 6:0] flag_ctl;
+ wire [ 1:0] div_setting;
++`ifdef MISTER_DE25
++wire    [13:0]  op_result_hd;   // upstream declares it below its first use
++`endif
+ 
+ wire clk_en_2, clk_en_666, clk_en_111, clk_en_55;
+ reg cen_reg;
+@@ -505,7 +508,9 @@ endgenerate
+ `endif
+ 
+ wire    [ 8:0]  op_result;
++`ifndef MISTER_DE25
+ wire    [13:0]  op_result_hd;
++`endif
+ `ifndef NOFM
+ 
+ jt12_pg #(.num_ch(num_ch)) u_pg(

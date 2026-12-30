@@ -1,0 +1,22 @@
+diff --git a/rtl/bigfight_tile_scanline.sv b/rtl/bigfight_tile_scanline.sv
+index f0b52d4746062c867db190e9095a09f1f50b12e1..823bac39c6ae29c9aca3e560bbccb96fb0c4ac79 100644
+--- a/rtl/bigfight_tile_scanline.sv
++++ b/rtl/bigfight_tile_scanline.sv
+@@ -479,6 +479,11 @@ module bigfight_tile_packed_ram #(parameter WORDS=80)(
+  input wire clk,wr_en,rd_en,input wire [6:0] wr_addr,rd_addr,
+  input wire [63:0] wr_data,input wire [7:0] wr_byteena,
+  output wire [63:0] rd_data);
++`ifdef MISTER_DE25
++ bigfight_a5_sdp_be #(.WORDS(WORDS),.AW(7),.BYTES(8)) ram_i(
++   .clk(clk),.we(wr_en),.wa(wr_addr),.wd(wr_data),.be(wr_byteena),
++   .re(rd_en),.ra(rd_addr),.q(rd_data));
++`else
+ `ifdef VERILATOR
+  `define BIGFIGHT_PACKED_RAM_MODEL
+ `elsif __ICARUS__
+@@ -515,4 +520,5 @@ module bigfight_tile_packed_ram #(parameter WORDS=80)(
+    .wren_a(wr_en),.address_b(rd_addr),.rden_b(rd_en),.q_b(rd_data)
+  );
+ `endif
++`endif
+ endmodule

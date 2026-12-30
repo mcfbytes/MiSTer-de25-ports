@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Timing messages looked at and accepted (de25/tools/sta-verdict.sh), one a line, whole
+# only thunderjaws_rotate uses the DDR port and it never reads (DDRAM_RD is 0): synthesis removes both read queues
+de25_lw.sdc: ddr_ll FIFO f_ar has no entries; its read path is unbounded
+de25_lw.sdc: ddr_ll FIFO f_rd has no entries; its read path is unbounded

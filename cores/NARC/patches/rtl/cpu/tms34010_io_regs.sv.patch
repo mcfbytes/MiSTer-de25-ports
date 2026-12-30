@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_io_regs.sv b/rtl/cpu/tms34010_io_regs.sv
+index 63930ef9b4c991b14be2204c1298df1559e351e4..a274dced90e83679f94a8630999ac546de1c2ab7 100644
+--- a/rtl/cpu/tms34010_io_regs.sv
++++ b/rtl/cpu/tms34010_io_regs.sv
+@@ -40,7 +40,9 @@
+ //   Figure 6-1 (I/O Register Memory Map), §6 "I/O Registers".
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_io_regs
+   import tms34010_pkg::*;
+ (

@@ -1,0 +1,39 @@
+diff --git a/rtl/heavyunit_mcu_ram.sv b/rtl/heavyunit_mcu_ram.sv
+index dc0332f213f559192cd48d3a9fd5ab3372d941a6..1bdf9ef486d6c5fd3dda0236d5566899e42945ec 100644
+--- a/rtl/heavyunit_mcu_ram.sv
++++ b/rtl/heavyunit_mcu_ram.sv
+@@ -4,7 +4,11 @@
+ module heavyunit_mcu_ram(input logic rst,clk,cen,
+  input logic [7:0] data,input logic [6:0] addr,input logic we,
+  output logic [7:0] q);
++`ifdef MISTER_DE25
++ (* ramstyle = "M20K" *) logic [7:0] memory[0:127];
++`else
+  (* ramstyle = "M10K" *) logic [7:0] memory[0:127];
++`endif
+  logic reset_l;logic [6:0] clear_addr=0;
+  logic write_pending;logic [6:0] write_addr;logic [7:0] write_data;
+  always_ff @(posedge clk) begin
+@@ -14,6 +18,16 @@ module heavyunit_mcu_ram(input logic rst,clk,cen,
+   if(rst)begin write_addr<=0;write_data<=0;end
+   else if(cen)begin write_addr<=addr;write_data<=data;end
+  end
++`ifdef MISTER_DE25
++ // the same two ports, each with one address
++ wire [6:0] ra = reset_l ? clear_addr : addr;
++ wire [6:0] wa = reset_l ? clear_addr : write_addr;
++ wire [7:0] wd = reset_l ? 8'd0 : write_data;
++ always_ff @(posedge clk) begin
++  if(reset_l || cen)q<=memory[ra];
++  if(reset_l || (write_pending && !rst))memory[wa]<=wd;
++ end
++`else
+  always_ff @(posedge clk) begin
+   if(reset_l)begin
+    q<=memory[clear_addr];memory[clear_addr]<=0;
+@@ -22,4 +36,5 @@ module heavyunit_mcu_ram(input logic rst,clk,cen,
+    if(write_pending && !rst)memory[write_addr]<=write_data;
+   end
+  end
++`endif
+ endmodule

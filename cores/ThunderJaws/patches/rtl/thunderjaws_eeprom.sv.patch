@@ -1,0 +1,69 @@
+diff --git a/rtl/thunderjaws_eeprom.sv b/rtl/thunderjaws_eeprom.sv
+index 73d0215819bbaf3870f289613b3d0181dc82e5e5..253d08ae08dd099b2e7317ee2a042627e6d6c010 100644
+--- a/rtl/thunderjaws_eeprom.sv
++++ b/rtl/thunderjaws_eeprom.sv
+@@ -14,35 +14,64 @@ module thunderjaws_eeprom (
+     input wire [1:0] request_lanes,
+     input wire [15:0] request_data,
+     output reg response_valid,
++`ifdef MISTER_DE25
++    output wire [15:0] response_data,
++`else
+     output reg [15:0] response_data,
++`endif
+     output reg unlocked,write_accepted,
+     input wire load_we,
+     input wire [10:0] load_address,
+     input wire [7:0] load_data,
+     input wire [10:0] dump_address,
++`ifdef MISTER_DE25
++    output wire [7:0] dump_data
++`else
+     output reg [7:0] dump_data
++`endif
+ );
++`ifndef MISTER_DE25
+     reg [7:0] mem[0:2047];
+     integer i;
+     initial for(i=0;i<2048;i=i+1)mem[i]=8'hff;
++`endif
+     assign request_ready=!init_reset && !game_reset && !restore_active && !load_we;
+     wire accept=request_valid && request_ready;
+     wire writing=accept && !request_unlock && !request_read && request_lanes[0] && unlocked;
+     // One memory write port: explicit restore ownership takes precedence.
++`ifdef MISTER_DE25
++    wire write_now=load_we || writing;
++    wire [10:0] write_address=load_we ? load_address : word_address;
++    wire [7:0] write_data=load_we ? load_data : request_data[7:0];
++    wire [7:0] cpu_q;
++    reg shown;
++    // two one-way copies, one for each reader
++    thunderjaws_sdp #(.AW(11),.DW(8),.FILL(8'hff)) cpu_ram(.clk(clk_sys),.we(write_now),.wa(write_address),.wd(write_data),
++        .re(accept),.ra(word_address),.q(cpu_q));
++    thunderjaws_sdp #(.AW(11),.DW(8),.CHECK(1),.FILL(8'hff)) dump_ram(.clk(clk_sys),.we(write_now),.wa(write_address),.wd(write_data),
++        .re(1'b1),.ra(dump_address),.q(dump_data));
++    assign response_data=shown ? {8'h00,cpu_q} : 16'd0;
++`else
+     always @(posedge clk_sys)begin
+         if(load_we)mem[load_address]<=load_data;
+         else if(writing)mem[word_address]<=request_data[7:0];
+     end
+     always @(posedge clk_sys)dump_data<=mem[dump_address];
++`endif
+     always @(posedge clk_sys)begin
+         response_valid<=accept;
+         write_accepted<=writing;
++`ifdef MISTER_DE25
++        if(init_reset)shown<=0;
++        else if(accept)shown<=request_read && !request_unlock && request_lanes[0] && !unlocked;
++`else
+         if(init_reset)response_data<=0;
+         else if(accept)begin
+             response_data<=0;
+             if(request_read && !request_unlock && request_lanes[0] && !unlocked)
+                 response_data<={8'h00,mem[word_address]};
+         end
++`endif
+         if(init_reset || game_reset || restore_active)unlocked<=0;
+         else if(accept && !request_read)begin
+             if(request_unlock && |request_lanes)unlocked<=1;

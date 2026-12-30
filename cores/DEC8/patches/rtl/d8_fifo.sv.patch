@@ -1,0 +1,16 @@
+diff --git a/rtl/d8_fifo.sv b/rtl/d8_fifo.sv
+index 406326d9c69616e0848a2563a86d2b0a2495bd6a..3f6028ec016d128999f43ffa0452b6fdc22a3feb 100644
+--- a/rtl/d8_fifo.sv
++++ b/rtl/d8_fifo.sv
+@@ -16,7 +16,11 @@ module d8_fifo #(
+     output logic [$clog2(DEPTH):0] count
+ );
+   localparam int AW = $clog2(DEPTH);
++`ifdef MISTER_DE25
++  (* ramstyle = "logic" *) logic [W-1:0]  mem [0:DEPTH-1];   // read without a clock: flops, as the text above says
++`else
+   logic [W-1:0]  mem [0:DEPTH-1];
++`endif
+   logic [AW-1:0] rp, wp;
+ 
+   assign q     = mem[rp];

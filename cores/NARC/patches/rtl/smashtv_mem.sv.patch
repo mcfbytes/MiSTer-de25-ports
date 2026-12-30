@@ -1,0 +1,16 @@
+diff --git a/rtl/smashtv_mem.sv b/rtl/smashtv_mem.sv
+index 7e88ee842eecdb09f9b2e13d934156463337df96..1ea29eecec2d6428fd13dbb15867a4edb322843f 100644
+--- a/rtl/smashtv_mem.sv
++++ b/rtl/smashtv_mem.sv
+@@ -103,7 +103,11 @@ module smashtv_mem #(
+   logic [15:0] mram_raddr, mram_waddr, mram_wdata, mram_rq;
+   logic        mram_we;
+   generate if (!EXTERNAL_MAIN) begin : g_mram
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [15:0] mram [0:MAIN_WORDS-1];
++`else
+     (* ramstyle = "M10K" *) logic [15:0] mram [0:MAIN_WORDS-1];
++`endif
+     always_ff @(posedge clk) begin
+       if (mram_we) mram[mram_waddr] <= mram_wdata;
+       mram_rq <= mram[mram_raddr];

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What frontline_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+Arcade-TaitoSJ.sv|PINMISSING|_ffb'|no force feedback: FFB is 0 and hps_io does not read them. New in the framework's hps_io
+Arcade-TaitoSJ.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Arcade-TaitoSJ.sv|PINMISSING|_rumble'|no rumble. Open upstream too, 0
+Arcade-TaitoSJ.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Arcade-TaitoSJ.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Arcade-TaitoSJ.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0
+Arcade-TaitoSJ.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Arcade-TaitoSJ.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Arcade-TaitoSJ.sv|PINCONNECTEMPTY|'EXT_BUS'|hps_io's port for a core's own commands, unused, as in the Template
+Arcade-TaitoSJ.sv|WIDTHTRUNC|LOGNOT expects 1 bit|upstream's text: "not" of a vector asks if it is 0
+Arcade-TaitoSJ.sv|WIDTHEXPAND|expects 13 bits|upstream's text: aspect ratio constants of 12 bits in 13
+rtl/|PINMISSING|'HALT_n'|an output of the VHDL Z80, which frontline_top.py does not read
+rtl/|PINMISSING|'RFSH_n'|as above
+rtl/|PINMISSING|'BUSAK_n'|as above
+rtl/|PINMISSING|'REG'|as above
+rtl/|PINMISSING|'OUT0'|an input of the VHDL Z80 with the default 0
+rtl/|PINMISSING|'R800_mode'|as above
+rtl/|PINMISSING|'DIRSet'|as above
+rtl/|PINMISSING|'DIR'|as above
+rtl/|PINCONNECTEMPTY|'WR_END'|an output that only the main CPU needs
+rtl/|PINCONNECTEMPTY|'RD_END'|as above
+rtl/|PINMISSING|'CEN'|an input of two ROM modules that nothing inside them reads
+rtl/|PINCONNECTEMPTY|'A'|an output of the sound chips; the Z80s have an input of that name
+rtl/|PINCONNECTEMPTY|'B'|as above
+rtl/|PINCONNECTEMPTY|'C'|as above
+rtl/|PINMISSING|'IOA_out'|an output of the sound chips; upstream leaves it open
+rtl/|PINMISSING|'IOB_out'|as above
+rtl/|PINCONNECTEMPTY|'IOB_out'|as above
+emu|CHECK|.ram.\i [|the framework's a5_tdp counts the bytes of both ports with one integer, which is no register; released cores build with it
+Arcade-TaitoSJ.sv|PINMISSING|'ioctl_upload_index'|open upstream too, 0

@@ -1,0 +1,97 @@
+diff --git a/rtl/mem/sdram.sv b/rtl/mem/sdram.sv
+index 92a34c1ffc7d862336e92b63fe6d7b40473f57f8..daafef92a3d29167ddb7c0984555007fd542a488 100644
+--- a/rtl/mem/sdram.sv
++++ b/rtl/mem/sdram.sv
+@@ -15,7 +15,9 @@
+ // sized for that. Timing only fully validates on hardware.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module sdram (
+     input             clk,          // SDRAM clock (~96-100 MHz)
+     input             init,         // reset/init request
+@@ -70,7 +72,15 @@ module sdram (
+     output reg        snd_ack
+ );
+ 
++`ifdef MISTER_DE25
++    // the pads' own registers, loaded on every clock: an I/O cell has one clock enable for all (14996)
++    (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg [15:0] dq_out;
++    (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg dq_oe;
++    reg [1:0] dqm;
++    initial dq_oe = 1'b0;
++`else
+     reg [15:0] dq_out; reg dq_oe; reg [1:0] dqm;
++`endif
+     assign SDRAM_CKE  = 1'b1;
+     assign SDRAM_DQML = dqm[0];
+     assign SDRAM_DQMH = dqm[1];
+@@ -98,6 +108,9 @@ module sdram (
+     reg [15:0] din_r; reg [1:0] be_r;
+     reg [2:0]  wrrc_cnt, refw_cnt, react_cnt;
+     reg        read_straddle;   // 3-word window crosses a row boundary
++`ifdef MISTER_DE25
++    reg        late_ap = 1'b0;
++`endif
+     // Ack is held for ACK_HOLD SDRAM-clock cycles. clk (SDRAM/clk_ram) is 96 MHz
+     // and the core samples ack on clk_sys = 24 MHz (4:1), so a short 2-cycle ack
+     // pulse can fall entirely between two clk_sys edges and be missed -> the core
+@@ -162,6 +175,9 @@ module sdram (
+     endtask
+ 
+     always @(posedge clk) begin
++`ifdef MISTER_DE25
++        dq_out <= din_r;
++`endif
+         cmd   <= CMD_NOP;
+         dq_oe <= 1'b0;
+ 
+@@ -256,7 +272,11 @@ module sdram (
+             ST_WR: begin
+                 cmd <= CMD_WRITE; SDRAM_BA <= xfer_addr[24:23];
+                 SDRAM_A <= {2'b00, 1'b1, xfer_addr[10:1]};  // A10 = auto-precharge
++`ifdef MISTER_DE25
++                dq_oe <= 1'b1; dqm <= ~be_r;    // dq_out takes din_r on every clock
++`else
+                 dq_out <= din_r; dq_oe <= 1'b1; dqm <= ~be_r;
++`endif
+                 wrrc_cnt <= 3'd4; state <= ST_WRRC;
+             end
+             ST_WRRC: begin
+@@ -278,6 +298,15 @@ module sdram (
+                 cmd <= CMD_READ; SDRAM_BA <= xfer_addr[24:23];
+                 cl_pipe[0] <= 1'b1;
+                 rd_issued <= rd_issued + 1'd1;
++`ifdef MISTER_DE25
++                // tRAS: a precharge asked for with the first READ would start 41.4 ns after ACTIVE, the chip wants 42
++                if (read_straddle || rd_total == 4'd1) begin
++                    SDRAM_A <= {2'b00, 1'b0, xfer_addr[10:1]};
++                    late_ap <= 1'b1;
++                    if (read_straddle) react_cnt <= 3'd4;
++                    state   <= ST_RDW;
++                end else
++`endif
+                 if (!read_straddle) begin
+                     SDRAM_A <= {2'b00, (rd_issued + 1'd1 == rd_total) ? 1'b1 : 1'b0,
+                                 xfer_addr[10:1]};
+@@ -289,7 +318,17 @@ module sdram (
+                     state     <= ST_RDW;
+                 end
+             end
+-            ST_RDW: if (cl_pipe == 0) begin
++`ifdef MISTER_DE25
++            // a second READ of the same word, whose data nobody takes, carries the precharge
++            ST_RDW: if (late_ap) begin
++                late_ap <= 1'b0;
++                cmd <= CMD_READ; SDRAM_BA <= xfer_addr[24:23];
++                SDRAM_A <= {2'b00, 1'b1, xfer_addr[10:1]};
++            end else
++`else
++            ST_RDW:
++`endif
++            if (cl_pipe == 0) begin
+                 if (react_cnt != 3'd0) react_cnt <= react_cnt - 1'd1;   // straddle margin
+                 else if (rd_issued == rd_total) state <= ST_IDLE;       // all words done
+                 else begin

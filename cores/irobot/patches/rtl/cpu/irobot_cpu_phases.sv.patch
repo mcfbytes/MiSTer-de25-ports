@@ -1,0 +1,25 @@
+diff --git a/rtl/cpu/irobot_cpu_phases.sv b/rtl/cpu/irobot_cpu_phases.sv
+index 3f5d244973efd583a4f21c14c65a319fe30a74d4..d0a15a406729f578761952b9dc46fbe4ee773f58 100644
+--- a/rtl/cpu/irobot_cpu_phases.sv
++++ b/rtl/cpu/irobot_cpu_phases.sv
+@@ -4,6 +4,9 @@
+ // 1.512 MHz quadrature E/Q signals with Q leading E by two master ticks.
+ module irobot_cpu_phases (
+ 	input logic clk_12m096,
++`ifdef MISTER_DE25
++	output logic ce_e, output logic ce_q,   // high in the clock before E and Q fall
++`endif
+ 	output logic e, output logic q,
+ 	output logic e_rise, output logic e_fall, output logic q_rise, output logic q_fall,
+ 	// Master-clock write enables for registers whose output is sampled by the
+@@ -26,6 +29,10 @@ module irobot_cpu_phases (
+ 	// and falls on the phase 6 to 7 edge; Q is high while phase holds 1 to 4
+ 	// and falls on the phase 4 to 5 edge. The enables therefore fire at phase
+ 	// 4 and phase 2, two master edges before the respective falling edge.
++`ifdef MISTER_DE25
++	assign ce_e = e && !e_next;
++	assign ce_q = q && !q_next;
++`endif
+ 	assign launch_e = (phase == 3'd4);
+ 	assign launch_q = (phase == 3'd2);
+ 	always @(posedge clk_12m096) begin

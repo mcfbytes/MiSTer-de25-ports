@@ -1,0 +1,26 @@
+diff --git a/rtl/memory/seta_sdram_top.sv b/rtl/memory/seta_sdram_top.sv
+index 510c9a607ef0adc257e9f63264b82a66f262d680..3111abac4bcb23ca8ec9aa54dba21e037a8929ff 100644
+--- a/rtl/memory/seta_sdram_top.sv
++++ b/rtl/memory/seta_sdram_top.sv
+@@ -24,7 +24,9 @@ module seta_sdram_top #(
+ 	parameter bit SUB = 1'b0
+ ) (
+ 	input  wire clk,
++`ifndef MISTER_DE25
+ 	input  wire clk_capture,
++`endif
+ 
+ 	// reset & ~ioctl_download: MiSTer holds reset for the whole download
+ 	input  wire reset,
+@@ -280,7 +282,11 @@ module seta_sdram_top #(
+ 		.SDRAM_DQMH(SDRAM_DQMH), .SDRAM_BA(SDRAM_BA), .SDRAM_nCS(SDRAM_nCS),
+ 		.SDRAM_nWE(SDRAM_nWE), .SDRAM_nRAS(SDRAM_nRAS), .SDRAM_nCAS(SDRAM_nCAS),
+ 		.SDRAM_CLK(SDRAM_CLK), .SDRAM_CKE(SDRAM_CKE),
++`ifdef MISTER_DE25
++		.init(init), .clk(clk),
++`else
+ 		.init(init), .clk(clk), .clk_capture(clk_capture),
++`endif
+ 		.addr0(p_addr[0]), .wrl0(p_wrl[0]), .wrh0(p_wrh[0]), .din0(p_din[0]),
+ 		.dout0(p_dout[0]), .req0(p_req[0]), .ack0(p_ack[0]),
+ 		.addr1(p_addr[1]), .wrl1(p_wrl[1]), .wrh1(p_wrh[1]), .din1(p_din[1]),

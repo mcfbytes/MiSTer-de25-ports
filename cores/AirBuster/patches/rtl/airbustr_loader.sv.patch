@@ -1,0 +1,18 @@
+diff --git a/rtl/airbustr_loader.sv b/rtl/airbustr_loader.sv
+index 11ee8ada365c13bb05c2b8bad851bccba1840764..70686c0df9d2ff00c913c0d7c34c926f6cac1c3b 100644
+--- a/rtl/airbustr_loader.sv
++++ b/rtl/airbustr_loader.sv
+@@ -44,8 +44,13 @@ module airbustr_loader (
+     assign load_req_valid = pending && !issued && !reset;
+     assign load_req_be = 2'b11;
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [15:0] main_rom [0:65535];
++    (* ramstyle = "M20K" *) logic [15:0] sub_rom [0:65535];
++`else
+     (* ramstyle = "M10K" *) logic [15:0] main_rom [0:65535];
+     (* ramstyle = "M10K" *) logic [15:0] sub_rom [0:65535];
++`endif
+     logic [15:0] main_word, sub_word;
+     logic main_high, sub_high;
+     wire image_write = accepting && ioctl_addr == {2'd0,(starting ? 25'd0 : next_addr)} && !ioctl_addr[0];

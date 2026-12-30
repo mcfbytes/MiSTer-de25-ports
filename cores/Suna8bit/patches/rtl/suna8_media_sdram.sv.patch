@@ -1,0 +1,167 @@
+diff --git a/rtl/suna8_media_sdram.sv b/rtl/suna8_media_sdram.sv
+index a8ada041e7daeda2b1012e9f4c00b98d8a38e3b0..385c4eb184adc286b8a1583e36cfca815a7daae2 100644
+--- a/rtl/suna8_media_sdram.sv
++++ b/rtl/suna8_media_sdram.sv
+@@ -11,6 +11,9 @@
+ module suna8_sdram_controller
+ (
+ 	input  logic        clk,
++`ifdef MISTER_DE25
++	input  logic        clk_sdram,   // clk at the phase of de25/core_mhz
++`endif
+ 	input  logic        reset,
+ 
+ 	inout  wire [15:0]  SDRAM_DQ,
+@@ -107,6 +110,16 @@ module suna8_sdram_controller
+ 	// This also remains valid on 32 MB modules where the pins are independent.
+ 	assign {SDRAM_DQMH, SDRAM_DQML} = SDRAM_A[12:11];
+ 
++`ifdef MISTER_DE25
++	de25_sdram_clk u_sdram_clock(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++
++	// The pads, every clock: in ST_READ_WAIT3 dq_in holds the word of one clock before, where this chip still drives it.
++	logic [15:0] dq_in;
++	always_ff @(posedge clk) dq_in <= SDRAM_DQ;
++
++	// 8 refreshes at the start, as the chip's data sheet asks (upstream: 2)
++	logic [2:0] init_refresh;
++`else
+ 	// Generate the SDRAM clock with the same Cyclone V primitive used by
+ 	// established MiSTer SDRAM controllers. The inverted phase gives command
+ 	// and address outputs half a clock to settle before SDRAM samples them.
+@@ -134,9 +147,13 @@ module suna8_sdram_controller
+ 		.sclr(1'b0),
+ 		.sset(1'b0)
+ 	);
++`endif
+ 
+ 	always_ff @(posedge clk) begin
+ 		if (reset) begin
++`ifdef MISTER_DE25
++			init_refresh   <= 3'd0;
++`endif
+ 			state          <= ST_POWERUP;
+ 			powerup_count  <= 13'd0;
+ 			refresh_count  <= 9'd0;
+@@ -160,6 +177,9 @@ module suna8_sdram_controller
+ 		end else begin
+ 			command    <= CMD_NOP;
+ 			dq_oe      <= 1'b0;
++`ifdef MISTER_DE25
++			dq_out     <= saved_data;   // loaded every clock: no enable on the pad's register
++`endif
+ 			ready      <= 1'b0;
+ 
+ 			// Capture the single outstanding request independently of the
+@@ -202,7 +222,15 @@ module suna8_sdram_controller
+ 				ST_REF1_WAIT2: state <= ST_REFRESH2;
+ 				ST_REFRESH2: begin command <= CMD_REFRESH; state <= ST_REF2_WAIT1; end
+ 				ST_REF2_WAIT1: state <= ST_REF2_WAIT2;
++`ifdef MISTER_DE25
++				ST_REF2_WAIT2: begin
++					init_refresh <= init_refresh + 3'd1;
++					if (init_refresh == 3'd6) state <= ST_LOAD_MODE;
++					else state <= ST_REFRESH2;
++				end
++`else
+ 				ST_REF2_WAIT2: state <= ST_LOAD_MODE;
++`endif
+ 
+ 				ST_LOAD_MODE: begin
+ 					command <= CMD_MODE;
+@@ -255,7 +283,9 @@ module suna8_sdram_controller
+ 					if (saved_write) begin
+ 						SDRAM_A <= {2'b00, 2'b10, saved_addr[9:1]};
+ 						command <= CMD_WRITE;
++`ifndef MISTER_DE25
+ 						dq_out <= saved_data;
++`endif
+ 						dq_oe <= 1'b1;
+ 						state <= ST_WRITE_WAIT1;
+ 					end else begin
+@@ -280,10 +310,17 @@ module suna8_sdram_controller
+ 				ST_READ_WAIT2: state <= ST_READ_WAIT3;
+ 				ST_READ_WAIT3: begin
+ 					case (read_word)
++`ifdef MISTER_DE25
++						2'd0: dout[15:0]  <= dq_in;
++						2'd1: dout[31:16] <= dq_in;
++						2'd2: dout[47:32] <= dq_in;
++						default: dout[63:48] <= dq_in;
++`else
+ 						2'd0: dout[15:0]  <= SDRAM_DQ;
+ 						2'd1: dout[31:16] <= SDRAM_DQ;
+ 						2'd2: dout[47:32] <= SDRAM_DQ;
+ 						default: dout[63:48] <= SDRAM_DQ;
++`endif
+ 					endcase
+ 					if (read_word == 2'd3) begin
+ 						ready <= 1'b1;
+@@ -319,6 +356,9 @@ endmodule
+ module suna8_media_sdram
+ (
+ 	input  logic        clk,
++`ifdef MISTER_DE25
++	input  logic        clk_sdram,
++`endif
+ 	input  logic        reset,
+ 	input  logic        runtime_enable,
+ 	input  logic        download_active,
+@@ -478,7 +518,11 @@ module suna8_media_sdram
+ 	// failed at N=16, so this depth/margin is deliberately generous rather
+ 	// than tuned to the minimum observed failure.
+ 	localparam int MEDIA_WR_FIFO_WATERMARK = MEDIA_WR_FIFO_DEPTH - 64;
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *) logic [32:0] media_wr_fifo [0:MEDIA_WR_FIFO_DEPTH-1];
++`else
+ 	logic [32:0] media_wr_fifo [0:MEDIA_WR_FIFO_DEPTH-1];
++`endif
+ 	logic [MEDIA_WR_FIFO_AW-1:0] media_wr_fifo_wr_ptr;
+ 	logic [MEDIA_WR_FIFO_AW-1:0] media_wr_fifo_rd_ptr;
+ 	logic [MEDIA_WR_FIFO_AW:0] media_wr_fifo_count;
+@@ -486,8 +530,25 @@ module suna8_media_sdram
+ 	logic media_wr_fifo_pop;
+ 	wire media_wr_fifo_full = (media_wr_fifo_count == MEDIA_WR_FIFO_DEPTH[MEDIA_WR_FIFO_AW:0]);
+ 	wire media_wr_fifo_empty = (media_wr_fifo_count == '0);
++`ifdef MISTER_DE25
++	// No block RAM reads without a clock here: the next head is read a clock ahead, a push to that place goes round.
++	logic [32:0] fifo_ram_q, fifo_new_q;
++	logic fifo_new;
++	wire [MEDIA_WR_FIFO_AW-1:0] fifo_rd_next = reset ? '0 :
++		media_wr_fifo_rd_ptr + (media_wr_fifo_pop ? 1'b1 : 1'b0);
++	always_ff @(posedge clk) begin
++		if (media_wr_fifo_push && !reset)
++			media_wr_fifo[media_wr_fifo_wr_ptr] <= {media_wr_addr, media_wr_data};
++		fifo_ram_q <= media_wr_fifo[fifo_rd_next];
++		fifo_new   <= media_wr_fifo_push && !reset && (media_wr_fifo_wr_ptr == fifo_rd_next);
++		fifo_new_q <= {media_wr_addr, media_wr_data};
++	end
++	wire [24:0] media_wr_fifo_head_addr = fifo_new ? fifo_new_q[32:8] : fifo_ram_q[32:8];
++	wire [7:0] media_wr_fifo_head_data = fifo_new ? fifo_new_q[7:0] : fifo_ram_q[7:0];
++`else
+ 	wire [24:0] media_wr_fifo_head_addr = media_wr_fifo[media_wr_fifo_rd_ptr][32:8];
+ 	wire [7:0] media_wr_fifo_head_data = media_wr_fifo[media_wr_fifo_rd_ptr][7:0];
++`endif
+ 	logic image_verified;
+ 	logic verify_active;
+ 	logic verify_failed;
+@@ -635,6 +696,9 @@ module suna8_media_sdram
+ 	suna8_sdram_controller u_controller
+ 	(
+ 		.clk(clk),
++`ifdef MISTER_DE25
++		.clk_sdram(clk_sdram),
++`endif
+ 		.reset(reset),
+ 		.SDRAM_DQ(SDRAM_DQ),
+ 		.SDRAM_A(SDRAM_A),
+@@ -692,7 +756,9 @@ module suna8_media_sdram
+ 			// exactly the coupling that dropped bytes), and popping must
+ 			// never be skipped just because a cycle also happens to push.
+ 			if (media_wr_fifo_push) begin
++`ifndef MISTER_DE25
+ 				media_wr_fifo[media_wr_fifo_wr_ptr] <= {media_wr_addr, media_wr_data};
++`endif
+ 				media_wr_fifo_wr_ptr <= media_wr_fifo_wr_ptr + 1'b1;
+ 			end
+ 			if (media_wr_fifo_pop)

@@ -1,0 +1,10 @@
+{
+ "upstream": {
+  "url": "https://github.com/meathax/meatsauce",
+  "commit": "00383ea96e0ba72af8039b32b895a952eec2d832",
+  "folder": "cores/BigFight"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "c886b34730c8ac9c823a730b6043d37d20e5b251"
+}

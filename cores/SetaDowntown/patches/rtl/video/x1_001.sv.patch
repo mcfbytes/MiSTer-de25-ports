@@ -1,0 +1,39 @@
+diff --git a/rtl/video/x1_001.sv b/rtl/video/x1_001.sv
+index bb9243c6d01498802ebab402116fcc023700933b..e8bb09bc54098f762ef0acfa9480c3c209b6b6b6 100644
+--- a/rtl/video/x1_001.sv
++++ b/rtl/video/x1_001.sv
+@@ -318,7 +318,17 @@ module x1_001 #(
+ 	// from registers (64 Kbit of them) instead of a second RAM copy.
+ 	wire [12:0] live_rd_addr  = eof_busy ? eof_src
+ 	                                     : {snap_bank, snap_i[11:0]};
++`ifdef MISTER_DE25
++	// the second reader has a copy of its own: one write and one read port each
++	(* ramstyle = "M20K" *) logic [15:0] codemem_b [0:8191];
++	always_ff @(posedge clk) begin
++		if (cw_lo) codemem_b[cw_addr][7:0]  <= cw_data[7:0];
++		if (cw_hi) codemem_b[cw_addr][15:8] <= cw_data[15:8];
++		live_code_q <= codemem_b[live_rd_addr];
++	end
++`else
+ 	always_ff @(posedge clk) live_code_q <= codemem[live_rd_addr];
++`endif
+ 	always_ff @(posedge clk) eng_code_q[7:0]  <= codesh_lo[{rbuf, eng_code_addr[10:0]}];
+ 	always_ff @(posedge clk) eng_code_q[15:8] <= codesh_hi[{rbuf, eng_code_addr[10:0]}];
+ 
+@@ -359,7 +369,16 @@ module x1_001 #(
+ 		if (y_we) ylowmem[y_addr] <= y_wdata;
+ 		ylow_rdata <= ylowmem[y_addr];
+ 	end
++`ifdef MISTER_DE25
++	// the second reader has a copy of its own: one write and one read port each
++	(* ramstyle = "M20K" *) logic [7:0] ylowmem_b [0:1023];
++	always_ff @(posedge clk) begin
++		if (y_we) ylowmem_b[y_addr] <= y_wdata;
++		live_ylow_q <= ylowmem_b[snap_i[9:0]];
++	end
++`else
+ 	always_ff @(posedge clk) live_ylow_q <= ylowmem[snap_i[9:0]];
++`endif
+ 	always_ff @(posedge clk) eng_ylow_q  <= ylowsh[eng_ylow_addr];
+ 	wire        shy_cpu  = snap_busy && !snap_flip && y_we;
+ 	wire  [9:0] shy_addr = shy_cpu ? y_addr : snap_wi[9:0];

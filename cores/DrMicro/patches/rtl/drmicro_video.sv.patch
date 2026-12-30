@@ -1,0 +1,81 @@
+diff --git a/rtl/drmicro_video.sv b/rtl/drmicro_video.sv
+index 48b9e1330313424ac4fd20a9f5974f9f2becae65..6390b5903320358e3ecc1ed9e6bcd0e6ea9fd592 100644
+--- a/rtl/drmicro_video.sv
++++ b/rtl/drmicro_video.sv
+@@ -18,10 +18,18 @@ module drmicro_video #(parameter integer NMI_LINE=239, NMI_X=316, FRAME_ORIGIN=2
+ );
+  logic [8:0] x;
+  logic [7:0] y;
++`ifndef MISTER_DE25
+  logic [8:0] lines[0:511];
++`endif
+  logic [1:0] valid;
+  logic [7:0] tag[0:1];
++`ifdef MISTER_DE25
++ logic line_ok;
++ wire [8:0] line_ram_q;
++ wire [8:0] line_q=line_ok?line_ram_q:9'd0;
++`else
+  logic [8:0] line_q;
++`endif
+  logic [3:0] ce_pipe;
+  logic [3:0] hs_pipe,vs_pipe,hb_pipe,vb_pipe;
+  logic [8:0] xp[0:3];logic [7:0] yp[0:3];
+@@ -75,6 +83,11 @@ module drmicro_video #(parameter integer NMI_LINE=239, NMI_X=316, FRAME_ORIGIN=2
+    value=bank?{1'b1,1'b0,sattr[3:0],raw}:{3'b0,sattr[3:0],raw[1:0]};
+   end
+  end
++`ifdef MISTER_DE25
++ // the line buffer in block RAM: what upstream writes in T_DRAW and S_DRAW, and the blanking behind its output
++ wire line_we=!reset&&!line_start&&((state==T_DRAW&&(!bank||raw!=0))||(state==S_DRAW&&raw!=0));
++ sdp_a5 #(.AW(9),.DW(9)) lines(.clk(clk),.we(line_we),.wa(destination),.d(value),.ra({y[0],x[7:0]}),.q(line_ram_q));
++`endif
+  assign pen=line_q;
+  assign debug_x=xp[3];assign debug_y=yp[3];
+  assign pixel_ce=ce_pipe[3];assign hs=hs_pipe[3];assign vs=vs_pipe[3];
+@@ -83,7 +96,12 @@ module drmicro_video #(parameter integer NMI_LINE=239, NMI_X=316, FRAME_ORIGIN=2
+   if(reset)begin
+    x<=0;y<=8'(FRAME_ORIGIN);state<=IDLE;valid<=0;deadline_error<=0;frame_event<=0;
+    ce_pipe<=0;hs_pipe<=0;vs_pipe<=0;hb_pipe<=15;vb_pipe<=15;
+-   red<=0;green<=0;blue<=0;line_q<=0;
++   red<=0;green<=0;blue<=0;
++`ifdef MISTER_DE25
++   line_ok<=0;
++`else
++   line_q<=0;
++`endif
+    target<=0;render_flip<=0;bank<=0;tile<=0;pix<=0;sp<=0;half<=0;row<=0;
+    code<=0;attr<=0;sy<=0;sx<=0;schr<=0;sattr<=0;rowbits<=0;
+    for(integer i=0;i<4;i=i+1)begin xp[i]<=0;yp[i]<=0;end
+@@ -92,7 +110,11 @@ module drmicro_video #(parameter integer NMI_LINE=239, NMI_X=316, FRAME_ORIGIN=2
+    if(ce)begin
+     if(x==319)begin x<=0;y<=y+8'd1;end else x<=x+9'd1;
+    end
++`ifdef MISTER_DE25
++   line_ok<=valid[y[0]]&&tag[y[0]]==y;
++`else
+    line_q<=(valid[y[0]]&&tag[y[0]]==y)?lines[{y[0],x[7:0]}]:9'd0;
++`endif
+    ce_pipe<={ce_pipe[2:0],ce};hs_pipe<={hs_pipe[2:0],x>=272&&x<304};
+    vs_pipe<={vs_pipe[2:0],y>=244&&y<248};
+    hb_pipe<={hb_pipe[2:0],x>=256};vb_pipe<={vb_pipe[2:0],y<16||y>=240};
+@@ -114,7 +136,9 @@ module drmicro_video #(parameter integer NMI_LINE=239, NMI_X=316, FRAME_ORIGIN=2
+     T_GFX:state<=T_GFX_WAIT;
+     T_GFX_WAIT:begin rowbits<=bank?g1:{8'd0,g0};pix<=0;state<=T_DRAW;end
+     T_DRAW:begin
++`ifndef MISTER_DE25
+      if(!bank||raw!=0)lines[destination]<=value;
++`endif
+      if(pix==7)begin
+       pix<=0;
+       if(tile==31)begin
+@@ -142,7 +166,9 @@ module drmicro_video #(parameter integer NMI_LINE=239, NMI_X=316, FRAME_ORIGIN=2
+     S_GFX_WAIT:begin rowbits<=bank?g1:{8'd0,g0};pix<=0;state<=S_DRAW;end
+     S_DRAW:begin
+      // Transparent pixels never claim ownership; ascending records overwrite.
++`ifndef MISTER_DE25
+      if(raw!=0)lines[destination]<=value;
++`endif
+      if(pix==7)begin
+       if(half)state<=S_NEXT;else begin half<=1;state<=S_GFX;end
+      end else pix<=pix+3'd1;

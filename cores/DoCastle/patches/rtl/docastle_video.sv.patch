@@ -1,0 +1,194 @@
+diff --git a/rtl/docastle_video.sv b/rtl/docastle_video.sv
+index 282b96596959eb29bd0c071100a2deca98ee1e62..a34b36971010ebc0017afcd2b4dd4d1aed2c9980 100644
+--- a/rtl/docastle_video.sv
++++ b/rtl/docastle_video.sv
+@@ -91,12 +91,17 @@ docastle_crtc crtc
+ );
+ 
+ // CPU-visible tile, colour and sprite RAM.
++`ifdef MISTER_DE25
++wire [7:0] video_cpu_q_r, color_cpu_q_r;
++wire [7:0] video_scan_q, color_scan_q;
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] video_ram [0:1023];
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] color_ram [0:1023];
+ (* ramstyle = "MLAB, no_rw_check" *) reg [31:0] sprite_ram[0:127];
+ 
+ reg [7:0] video_cpu_q_r, color_cpu_q_r;
+ reg [7:0] video_scan_q, color_scan_q;
++`endif
+ assign video_cpu_q = video_cpu_q_r;
+ assign color_cpu_q = color_cpu_q_r;
+ 
+@@ -107,6 +112,14 @@ wire [7:0] source_y = flipscreen ? (8'd191 - v_count[7:0])
+ wire [7:0] map_y = source_y + 8'd32;
+ wire [9:0] tile_addr = {map_y[7:3], bitmap_x[7:3]};
+ 
++`ifdef MISTER_DE25
++// The CPU's side and the picture's side read a copy each, in M20K (de25/NOTES.md, "RAMs")
++sdp_a5 #(.AW(10)) video_ram   (.clk(clk), .we(video_cpu_we), .wa(video_cpu_addr), .d(video_cpu_din), .ra(video_cpu_addr), .q(video_cpu_q_r));
++sdp_a5 #(.AW(10)) video_ram_s (.clk(clk), .we(video_cpu_we), .wa(video_cpu_addr), .d(video_cpu_din), .ra(tile_addr), .q(video_scan_q));
++sdp_a5 #(.AW(10)) color_ram   (.clk(clk), .we(color_cpu_we), .wa(color_cpu_addr), .d(color_cpu_din), .ra(color_cpu_addr), .q(color_cpu_q_r));
++sdp_a5 #(.AW(10)) color_ram_s (.clk(clk), .we(color_cpu_we), .wa(color_cpu_addr), .d(color_cpu_din), .ra(tile_addr), .q(color_scan_q));
++
++`else
+ always @(posedge clk) begin
+ 	video_cpu_q_r <= video_ram[video_cpu_addr];
+ 	color_cpu_q_r <= color_ram[color_cpu_addr];
+@@ -124,6 +137,7 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`endif
+ // Pixel-space mapping uses the board's raw x coordinate.  Only x=8..247 is
+ // visible; flip-screen mirrors the full 256-pixel tile/sprite coordinate.
+ // The RAM scan ports are registered at the 49.152 MHz master rate, leaving
+@@ -139,11 +153,16 @@ wire [3:0] tile_pen = bitmap_x[0] ? char_q[3:0] : char_q[7:4];
+ // pixels decoded from each ROM byte to be written concurrently with only one
+ // write per physical memory. occupied=1 blocks every lower-priority sprite;
+ // visible=0 represents MAME's invisible pen-15 masking pass.
++`ifdef MISTER_DE25
++// Here they are M20K, read with a clock: see "line buffers" below.
++
++`else
+ (* ramstyle = "MLAB, no_rw_check" *) reg [9:0] line0_even [0:127];
+ (* ramstyle = "MLAB, no_rw_check" *) reg [9:0] line0_odd  [0:127];
+ (* ramstyle = "MLAB, no_rw_check" *) reg [9:0] line1_even [0:127];
+ (* ramstyle = "MLAB, no_rw_check" *) reg [9:0] line1_odd  [0:127];
+ 
++`endif
+ localparam ST_IDLE  = 3'd0;
+ localparam ST_CLEAR = 3'd1;
+ localparam ST_SCAN  = 3'd2;
+@@ -165,7 +184,27 @@ reg [3:0] active_row;
+ reg       active_flipx;
+ reg signed [9:0] active_sx;
+ 
++`ifdef MISTER_DE25
++// The sprite list in M20K, a RAM for each byte. It is read at the scan's next index, and a byte written on that clock goes
++// round the RAM, so entry_data is what upstream's asynchronous read of scan_index gives, on every clock.
++reg  [6:0] scan_next;
++wire [31:0] entry_data;
++genvar lane;
++generate for (lane=0; lane<4; lane=lane+1) begin : sprite_ram
++	wire we = sprite_cpu_we && (sprite_cpu_addr[1:0] == lane);
++	wire [7:0] q;
++	reg fresh;
++	reg [7:0] fresh_d;
++	always @(posedge clk) begin
++		fresh <= we && (sprite_cpu_addr[8:2] == scan_next);
++		fresh_d <= sprite_cpu_din;
++	end
++	sdp_a5 #(.AW(7)) ram (.clk(clk), .we(we), .wa(sprite_cpu_addr[8:2]), .d(sprite_cpu_din), .ra(scan_next), .q(q));
++	assign entry_data[8*lane +: 8] = fresh ? fresh_d : q;
++end endgenerate
++`else
+ wire [31:0] entry_data = sprite_ram[scan_index];
++`endif
+ wire [7:0] entry_y    = entry_data[7:0];
+ wire [7:0] entry_x    = entry_data[15:8];
+ wire [7:0] entry_attr = entry_data[23:16];
+@@ -215,10 +254,52 @@ wire [6:0] line0_even_addr = prep_bank ? display_addr : even_wr_addr;
+ wire [6:0] line0_odd_addr  = prep_bank ? display_addr : odd_wr_addr;
+ wire [6:0] line1_even_addr = prep_bank ? even_wr_addr : display_addr;
+ wire [6:0] line1_odd_addr  = prep_bank ? odd_wr_addr : display_addr;
++`ifdef MISTER_DE25
++// Line buffers: the word is read on the clock of ST_GUSE and written on the next one if it was free. The next read
++// comes a clock later at the earliest. The picture's side has its dot one clock later, of ten.
++wire new_line = !pcb_framebuffer && ce_pix && (h_count == 0);
++wire line_use = !reset && !new_line && (render_state == ST_GUSE);
++wire line_clear = !reset && !new_line && (render_state == ST_CLEAR);
++reg even_pend, odd_pend, pend_bank;
++reg [6:0] even_pend_addr, odd_pend_addr;
++reg [9:0] even_pend_data, odd_pend_data;
++always @(posedge clk) begin
++	even_pend <= line_use && even_we;
++	odd_pend <= line_use && odd_we;
++	pend_bank <= prep_bank;
++	even_pend_addr <= even_wr_addr;
++	odd_pend_addr <= odd_wr_addr;
++	even_pend_data <= even_wr_data;
++	odd_pend_data <= odd_wr_data;
++end
++wire [9:0] line0_even_q, line0_odd_q, line1_even_q, line1_odd_q;
++wire clear0 = line_clear && !prep_bank;
++wire clear1 = line_clear && prep_bank;
++sdp_a5 #(.AW(7),.DW(10)) line0_even (.clk(clk), .we(clear0 || (even_pend && !pend_bank && !line0_even_q[9])),
++	.wa(clear0 ? clear_x : even_pend_addr), .d(clear0 ? 10'd0 : even_pend_data), .ra(line0_even_addr), .q(line0_even_q));
++sdp_a5 #(.AW(7),.DW(10)) line0_odd (.clk(clk), .we(clear0 || (odd_pend && !pend_bank && !line0_odd_q[9])),
++	.wa(clear0 ? clear_x : odd_pend_addr), .d(clear0 ? 10'd0 : odd_pend_data), .ra(line0_odd_addr), .q(line0_odd_q));
++sdp_a5 #(.AW(7),.DW(10)) line1_even (.clk(clk), .we(clear1 || (even_pend && pend_bank && !line1_even_q[9])),
++	.wa(clear1 ? clear_x : even_pend_addr), .d(clear1 ? 10'd0 : even_pend_data), .ra(line1_even_addr), .q(line1_even_q));
++sdp_a5 #(.AW(7),.DW(10)) line1_odd (.clk(clk), .we(clear1 || (odd_pend && pend_bank && !line1_odd_q[9])),
++	.wa(clear1 ? clear_x : odd_pend_addr), .d(clear1 ? 10'd0 : odd_pend_data), .ra(line1_odd_addr), .q(line1_odd_q));
++
++// scan_index after this clock, as the state machine below sets it
++always @(*) begin
++	scan_next = scan_index;
++	if (reset) scan_next = 0;
++	else if (!new_line) begin
++		if (render_state == ST_CLEAR && clear_x == 7'h7f) scan_next = 7'd127;
++		if (render_state == ST_SCAN && !entry_on_line && scan_index != 0) scan_next = scan_index - 1'd1;
++		if (render_state == ST_GUSE && byte_index == 3'd7 && scan_index != 0) scan_next = scan_index - 1'd1;
++	end
++end
++`else
+ wire [9:0] line0_even_q = line0_even[line0_even_addr];
+ wire [9:0] line0_odd_q  = line0_odd[line0_odd_addr];
+ wire [9:0] line1_even_q = line1_even[line1_even_addr];
+ wire [9:0] line1_odd_q  = line1_odd[line1_odd_addr];
++`endif
+ wire [9:0] line_sprite_pixel = v_count[0]
+ 	? (bitmap_x[0] ? line1_odd_q : line1_even_q)
+ 	: (bitmap_x[0] ? line0_odd_q : line0_even_q);
+@@ -226,6 +307,10 @@ wire [9:0] line_sprite_pixel = v_count[0]
+ wire [16:0] pcb_gfx_addr;
+ wire [9:0] pcb_sprite_pixel;
+ wire pcb_busy, pcb_overrun, pcb_frame_ready;
++`ifdef MISTER_DE25
++// the framebuffer renderer is never on (pcb_framebuffer is 0 in the wrapper), so its two 64K x 9 fields are not built
++assign {pcb_gfx_addr, pcb_sprite_pixel, pcb_busy, pcb_overrun, pcb_frame_ready} = 0;
++`else
+ docastle_pcb_sprite pcb_sprite
+ (
+ 	.clk(clk), .reset(reset), .ce_pix(ce_pix), .enable(pcb_framebuffer),
+@@ -239,6 +324,7 @@ docastle_pcb_sprite pcb_sprite
+ 	.gfx_addr(pcb_gfx_addr), .gfx_q(sprite_gfx_q), .pixel(pcb_sprite_pixel),
+ 	.busy(pcb_busy), .overrun(pcb_overrun), .frame_ready(pcb_frame_ready)
+ );
++`endif
+ assign sprite_gfx_addr = pcb_framebuffer ? pcb_gfx_addr : line_gfx_addr;
+ assign renderer_busy_debug = pcb_framebuffer ? pcb_busy : line_busy;
+ assign renderer_overrun_debug = pcb_framebuffer ? pcb_overrun : line_overrun;
+@@ -269,6 +355,7 @@ always @(posedge clk) begin
+ 			case (render_state)
+ 			ST_IDLE: ;
+ 			ST_CLEAR: begin
++`ifndef MISTER_DE25
+ 				if (prep_bank) begin
+ 					line1_even[clear_x] <= 10'd0;
+ 					line1_odd[clear_x] <= 10'd0;
+@@ -276,6 +363,7 @@ always @(posedge clk) begin
+ 					line0_even[clear_x] <= 10'd0;
+ 					line0_odd[clear_x] <= 10'd0;
+ 				end
++`endif
+ 				if (clear_x == 7'h7f) begin
+ 					scan_index <= 7'd127;
+ 					render_state <= ST_SCAN;
+@@ -301,6 +389,7 @@ always @(posedge clk) begin
+ 			end
+ 			ST_GWAIT: render_state <= ST_GUSE;
+ 			ST_GUSE: begin
++`ifndef MISTER_DE25
+ 				if (prep_bank) begin
+ 					if (even_we && !line1_even_q[9]) line1_even[even_wr_addr] <= even_wr_data;
+ 					if (odd_we  && !line1_odd_q[9])  line1_odd[odd_wr_addr]   <= odd_wr_data;
+@@ -309,6 +398,7 @@ always @(posedge clk) begin
+ 					if (odd_we  && !line0_odd_q[9])  line0_odd[odd_wr_addr]   <= odd_wr_data;
+ 				end
+ 
++`endif
+ 				if (byte_index == 3'd7) begin
+ 					if (scan_index == 0) render_state <= ST_IDLE;
+ 					else begin

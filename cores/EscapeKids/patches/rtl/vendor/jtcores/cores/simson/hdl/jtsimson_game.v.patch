@@ -1,0 +1,15 @@
+diff --git a/rtl/vendor/jtcores/cores/simson/hdl/jtsimson_game.v b/rtl/vendor/jtcores/cores/simson/hdl/jtsimson_game.v
+index 5cda0d0612ddaa4b6e571088eee1ea2d42dfe0de..805c7308071651833f206cb09108c1d89725d7ba 100644
+--- a/rtl/vendor/jtcores/cores/simson/hdl/jtsimson_game.v
++++ b/rtl/vendor/jtcores/cores/simson/hdl/jtsimson_game.v
+@@ -41,6 +41,10 @@ wire [ 7:0] dbg_cpu_din, dbg_aupper, dbg_last_op,
+             dbg_hist_op, dbg_hist_data, dbg_hist_flags, dbg_cpu_reg_byte;
+ wire [ 7:0] core_red, core_green, core_blue;
+ wire [ 3:0] dbg_hist_index, dbg_reg_index, dbg_hist_wr;
++`ifdef MISTER_DE25
++assign dbg_hist_index = 4'd0; // debug only: upstream leaves both open
++assign dbg_reg_index  = 4'd0;
++`endif
+ wire [12:0] ram_addr;
+ wire [18:0] main_rom_addr;
+ wire [15:0] video_dumpa;

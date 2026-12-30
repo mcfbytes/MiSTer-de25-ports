@@ -1,0 +1,29 @@
+diff --git a/rtl/docastle_main.sv b/rtl/docastle_main.sv
+index 56978555f6c7ede3c5c008640af42746fef22efe..aecc22a664c0193ce5707ca0e1948cc574779d2f 100644
+--- a/rtl/docastle_main.sv
++++ b/rtl/docastle_main.sv
+@@ -113,16 +113,24 @@ wire adpcm_cs = is_soccer && (cpu_addr == 16'hc000);
+ wire nmi_cs = is_runrun ? (cpu_addr == 16'hb800) : (cpu_addr == 16'he000);
+ wire watchdog_cs = cpu_addr == 16'ha800;
+ 
++`ifdef MISTER_DE25
++wire [7:0] work_q;
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] work_ram [0:6143];
+ reg [7:0] work_q;
++`endif
+ // All three 0x1800-byte RAM windows are aligned to 0x2000, so the low
+ // thirteen address bits are the physical RAM index.
+ wire [12:0] ram_addr = cpu_addr[12:0];
++`ifdef MISTER_DE25
++sdp_a5 #(.AW(13)) work_ram (.clk(clk), .we(wr_edge && ram_cs), .wa(ram_addr), .d(cpu_dout), .ra(ram_addr), .q(work_q));
++`else
+ always @(posedge clk) begin
+ 	work_q <= work_ram[ram_addr];
+ 	if (wr_edge && ram_cs)
+ 		work_ram[ram_addr] <= cpu_dout;
+ end
++`endif
+ 
+ assign sprite_addr = cpu_addr[8:0];
+ assign sprite_din  = cpu_dout;

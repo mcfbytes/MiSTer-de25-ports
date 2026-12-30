@@ -1,0 +1,16 @@
+diff --git a/rtl/madmotor_audio.sv b/rtl/madmotor_audio.sv
+index cc7d845cda1ce27a7b80e55476fcb32e20d6cdb3..a6d6164113858752e71fddedffa7058a2f966e3a 100644
+--- a/rtl/madmotor_audio.sv
++++ b/rtl/madmotor_audio.sv
+@@ -4,7 +4,11 @@
+ module madmotor_audio #(
+     parameter logic [31:0] SYS_HZ=48000000
+ )(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input logic clk,reset,
+     input logic [7:0] command,
+     input logic command_irq,

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What daikaiju_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+emu|CHECK|u_dual.ram.\i [|the framework's a5_tdp counts the bytes of both ports with one integer, which is no register; released cores build with it
+Daikaiju.sv|PINMISSING|'joystick_|no rumble. Open upstream too, 0
+Daikaiju.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Daikaiju.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Daikaiju.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0
+Daikaiju.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Daikaiju.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Daikaiju.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Daikaiju.sv|WIDTHTRUNC|'status_menumask'|upstream gives 32 bits, the upper 16 are 0
+Daikaiju.sv|WIDTHTRUNC|Value too large for 5 bit number: 32|upstream: minus 32 is minus 0 in 5 bits, and the answer is right
+rtl/cpu_vendor/jtframe_z80.v|PINCONNECTEMPTY|'addr1a'|the port that sel_b = 1 switches off
+sys/emu_ports.vh|UNOPTFLAT|HPS_BUS|the link's bus, whose bits go both ways: no loop bit by bit

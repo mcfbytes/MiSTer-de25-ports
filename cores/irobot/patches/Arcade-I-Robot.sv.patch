@@ -1,0 +1,105 @@
+diff --git a/Arcade-I-Robot.sv b/Arcade-I-Robot.sv
+index 82885776e5e02a3dfd776e8f600aa60bc6f85695..bbc3345fadaa7b9390e716a0868e6047020e61a5 100644
+--- a/Arcade-I-Robot.sv
++++ b/Arcade-I-Robot.sv
+@@ -8,10 +8,21 @@ module emu (`include "sys/emu_ports.vh");
+ 	assign ADC_BUS = 'Z;
+ 	assign USER_OUT = '1;
+ 	assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++	assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++`else
+ 	assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
++`ifdef MISTER_DE25
++	// no SDRAM is used: CKE low, so both chips ignore every command
++	assign SDRAM_DQ = 'Z;
++	assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++	assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ 	assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE,
+ 		SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS,
+ 		SDRAM_nCS} = 'Z;
++`endif
+ 	assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN,
+ 		DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;
+ 	assign VGA_F1 = 0;
+@@ -31,6 +42,9 @@ module emu (`include "sys/emu_ports.vh");
+ 	// Build systems may provide BUILD_DATE through their generated build-id
+ 	// header.  Keep a deterministic source-tree fallback so lint/Verilator can
+ 	// elaborate the shell before that generated file exists.
++`ifdef MISTER_DE25
++	`include "build_id.v"
++`endif
+ 	`ifndef BUILD_DATE
+ 		`define BUILD_DATE "dev"
+ 	`endif
+@@ -46,7 +60,11 @@ module emu (`include "sys/emu_ports.vh");
+ 	//   O[101]      CRT Adjust on/off
+ 	//   O[122:121]  aspect ratio (Template pattern)
+ 	localparam CONF_STR = {
++`ifdef MISTER_DE25
++		"I, Robot;",`SYS_LW_CAPS ";",
++`else
+ 		"I, Robot;;",
++`endif
+ 		"DIP;",
+ 		"O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 		"P1,CRT;",
+@@ -62,6 +80,35 @@ module emu (`include "sys/emu_ports.vh");
+ 		"V,v", `BUILD_DATE
+ 	};
+ 
++`ifdef MISTER_DE25
++	// 20 MHz from the board's 50; its PLL's second output, 56 MHz, is only the reference of the CPU PLL (NOTES.md, "Clocks").
++	wire clk_sys, clk_56m, clk_12m096;
++	wire pll_locked_a, cpu_pll_locked_a, pll_rst;
++	pll pll_i (
++		.refclk(CLK_50M),
++		.rst(1'b0),
++		.outclk_0(clk_sys),
++		.outclk_1(clk_56m),
++		.locked(pll_locked_a),
++		.iopll_rst(pll_rst)
++	);
++	irobot_cpu_pll cpu_pll_i (
++		.refclk(clk_56m),
++		.rst(pll_rst),
++		.permit_cal(pll_locked_a),
++		.outclk_0(clk_12m096),
++		.locked(cpu_pll_locked_a)
++	);
++	// The locks come at any time: two flip-flops before the reset reads them.
++	(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) logic [1:0] lock_s = 2'b00;
++	(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) logic [1:0] cpu_lock_s = 2'b00;
++	always_ff @(posedge clk_sys) begin
++		lock_s <= {lock_s[0], pll_locked_a};
++		cpu_lock_s <= {cpu_lock_s[0], cpu_pll_locked_a};
++	end
++	wire pll_locked = lock_s[1];
++	wire cpu_pll_locked = cpu_lock_s[1];
++`else
+ 	wire clk_sys;
+ 	wire pll_locked;
+ 	pll pll_i (
+@@ -78,6 +125,7 @@ module emu (`include "sys/emu_ports.vh");
+ 		.outclk_0(clk_12m096),
+ 		.locked(cpu_pll_locked)
+ 	);
++`endif
+ 
+ 	wire [127:0] status;
+ 	wire [1:0]   buttons;
+@@ -430,7 +478,12 @@ module emu (`include "sys/emu_ports.vh");
+ 		.b_in      (core_blue),
+ 		.hs_in     (core_hs),
+ 		.vs_in     (core_vs),
++`ifdef MISTER_DE25
++		// The scandoubler needs HBlank in the vertical blank too: without it, it passes no VSync on (upstream's text, both boards)
++		.hb_in     (core_hb | (core_vb & ~scandoubler_en)),
++`else
+ 		.hb_in     (core_hb | core_vb),
++`endif
+ 		.vb_in     (core_vb),          // TRUE VBlank, never the combined blank
+ 		.r_out     (crt_r),
+ 		.g_out     (crt_g),

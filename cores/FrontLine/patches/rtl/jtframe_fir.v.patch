@@ -1,0 +1,55 @@
+diff --git a/rtl/jtframe_fir.v b/rtl/jtframe_fir.v
+index 3555753bc0e5e9007960e311c167b29ad44acda4..07213836dfe73555a35dd24280fd9b5ab8598b8a 100644
+--- a/rtl/jtframe_fir.v
++++ b/rtl/jtframe_fir.v
+@@ -34,8 +34,25 @@ module jtframe_fir(
+ parameter [6:0] KMAX = 7'd68;
+ parameter COEFFS = "filter.hex";
+ 
++`ifdef MISTER_DE25
++// The DE10's array is read without a clock. Here the coefficients and the last samples are two block RAMs, read one clock ahead at an
++// address that already stands: the same values in the same clocks.
++reg [6:0] pt_wr, pt_rd, cnt;
++reg signed [15:0] ram[0:511];   // coefficients
++reg [31:0] hist[0:127];
++reg signed [15:0] hist_l, hist_r;
++always @(posedge clk) begin
++    if( sample ) hist[pt_wr] <= { l_in, r_in };
++    { hist_l, hist_r } <= hist[pt_rd];
++end
++integer i;
++initial for( i=0; i<128; i=i+1 ) hist[i] = 32'd0;
++`else
+ reg signed [15:0] ram[0:511];   // dual port RAM
++`endif
++`ifndef MISTER_DE25
+ reg [6:0] pt_wr, pt_rd, cnt;
++`endif
+ reg       st;
+ reg signed [35:0] acc_l, acc_r;
+ reg signed [15:0] coeff;
+@@ -71,8 +88,10 @@ always@(posedge clk, posedge rst) begin
+         if( sample ) begin
+             pt_rd <= pt_wr;
+             cnt   <= 0;
++`ifndef MISTER_DE25
+             ram[ { 2'd1, pt_wr } ] <= l_in;
+             ram[ { 2'd2, pt_wr } ] <= r_in;
++`endif
+             pt_wr <= loop_inc( pt_wr );
+             acc_l <= 36'd0;
+             acc_r <= 36'd0;
+@@ -85,8 +104,13 @@ always@(posedge clk, posedge rst) begin
+                 if( st == 0 ) begin
+                     coeff <= ram[ {2'd0, cnt } ];
+                 end else begin
++`ifdef MISTER_DE25
++                    p_l <= hist_l * coeff;
++                    p_r <= hist_r * coeff;
++`else
+                     p_l <= ram[ {2'd1, pt_rd } ] * coeff;
+                     p_r <= ram[ {2'd2, pt_rd } ] * coeff;
++`endif
+                     acc_l <= acc_l + ext(p_l);
+                     acc_r <= acc_r + ext(p_r);
+                     cnt <= cnt+7'd1;

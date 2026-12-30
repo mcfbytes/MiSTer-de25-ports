@@ -1,0 +1,16 @@
+diff --git a/donors/Arcade-ActFancer_MiSTer/jtframe/hdl/ram/jtframe_rpwp_ram.v b/donors/Arcade-ActFancer_MiSTer/jtframe/hdl/ram/jtframe_rpwp_ram.v
+index ace891a493ef64db291fecdde546c6c8a0b3c3b4..d5e827352aff280c3351c9ffc14cb794e53f865c 100644
+--- a/donors/Arcade-ActFancer_MiSTer/jtframe/hdl/ram/jtframe_rpwp_ram.v
++++ b/donors/Arcade-ActFancer_MiSTer/jtframe/hdl/ram/jtframe_rpwp_ram.v
+@@ -35,7 +35,11 @@ module jtframe_rpwp_ram #(parameter DW=8, AW=10, SIMFILE="")(
+     input      we
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "no_rw_check, M20K" *) reg [DW-1:0] mem[0:(2**AW)-1];
++`else
+ (* ramstyle = "no_rw_check, m9k" *) reg [DW-1:0] mem[0:(2**AW)-1];
++`endif
+ 
+ `ifdef SIMULATION
+ integer f, readcnt, ii_init;

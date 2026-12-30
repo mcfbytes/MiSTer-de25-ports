@@ -1,0 +1,16 @@
+diff --git a/rtl/Mc68705p3.v b/rtl/Mc68705p3.v
+index 76d2af4359bad970d19a0c33b958846759341828..3b596b341f2b949ea221aef94379f041163f265c 100644
+--- a/rtl/Mc68705p3.v
++++ b/rtl/Mc68705p3.v
+@@ -47,7 +47,11 @@ reg  [6:0]  prescaler;
+ reg         timer_irq_flag;
+ 
+ // RAM
++`ifdef MISTER_DE25
++(* ramstyle = "logic" *) reg [7:0] ram [0:111];	// read without a clock
++`else
+ reg  [7:0]  ram [0:111];
++`endif
+ 
+ //============================================================================
+ // Internal Memory Bus

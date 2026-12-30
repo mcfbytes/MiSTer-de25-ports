@@ -1,0 +1,37 @@
+diff --git a/rtl/d8_dpram.sv b/rtl/d8_dpram.sv
+index f6e7c9643efc9a63cf71a089eff6693a3285c5ce..0f71a06de971c4ba916d97fa9671b2fe0347699e 100644
+--- a/rtl/d8_dpram.sv
++++ b/rtl/d8_dpram.sv
+@@ -23,6 +23,25 @@ module d8_dpram #(
+     output logic [DW-1:0]     q_b
+ );
+ 
++`ifdef MISTER_DE25
++// One write port and two readers: a copy for each reader. Both give the old word during a write, as the text for Verilator below.
++  genvar lane;
++  generate for (lane = 0; lane < DW/8; lane = lane + 1) begin : g_lane
++    (* ramstyle = "M20K" *) reg [7:0] mem_a [0:NUMWORDS-1];
++    (* ramstyle = "M20K" *) reg [7:0] mem_b [0:NUMWORDS-1];
++    reg [7:0] qa, qb;
++    always @(posedge clk) begin
++      if (we_a && be_a[lane]) mem_a[addr_a] <= d_a[lane*8 +: 8];
++      qa <= mem_a[addr_a];
++    end
++    always @(posedge clk) begin
++      if (we_a && be_a[lane]) mem_b[addr_a] <= d_a[lane*8 +: 8];
++      qb <= mem_b[addr_b];
++    end
++    assign q_a[lane*8 +: 8] = qa;
++    assign q_b[lane*8 +: 8] = qb;
++  end endgenerate
++`else
+ `ifdef VERILATOR
+   logic [DW-1:0] mem [0:NUMWORDS-1] /* verilator public_flat_rw */;
+ 
+@@ -85,5 +104,6 @@ module d8_dpram #(
+     .rden_b       (1'b1)
+   );
+ `endif
++`endif
+ 
+ endmodule

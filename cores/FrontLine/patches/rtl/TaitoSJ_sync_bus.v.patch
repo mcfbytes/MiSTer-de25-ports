@@ -1,0 +1,151 @@
+diff --git a/rtl/TaitoSJ_sync_bus.v b/rtl/TaitoSJ_sync_bus.v
+index c144eedf515ebc9fa55a9fba385e8c6cf79b71f0..e64fb166b7cae7c0747b1e98c2561e093dd64e8b 100644
+--- a/rtl/TaitoSJ_sync_bus.v
++++ b/rtl/TaitoSJ_sync_bus.v
+@@ -1,8 +1,17 @@
+ module sync_bus (
+ 	//clocks
+ 	input clkm_48MHZ,
++`ifdef MISTER_DE25
++	input clkm_32MHZ,
++	input ce6, ceb6,			// before clkm_6MHZ and clkb_6MHZ rise
++	input WR_END,				// the CPU's WR_n rises at the next clkm_32MHZ edge
++	output VBL_RISE,			// VBL rises at this clock's end
++	output HN0_FALL,			// HN[0] falls
++	output [2:0] HLP_EN, HLP_EN_NX,
++`else
+ 	input clkm_6MHZ,			//master clock
+ 	input clkb_6MHZ,			//master clock	
++`endif
+ 	//input CLK2,
+ 	//input CLK3,
+ 	//input clkm_3MHZ,			//pixel_clk?
+@@ -27,6 +36,11 @@ module sync_bus (
+ 	output SN1LD,
+ 	output SN2LD,
+ 	output SN3LD,
++`ifdef MISTER_DE25
++	output PH01_RISE,
++	output PH45_RISE,
++	output PH67_RISE
++`else
+ 	output reg PH01,
+ 	output reg PH23,
+ 	output reg PH45,	
+@@ -34,6 +48,7 @@ module sync_bus (
+ 	output HLP0,
+ 	output HLP1,	
+ 	output HLP2
++`endif
+ );
+ 
+ reg rHSYNC;
+@@ -41,6 +56,28 @@ reg [8:0] HPIX;
+ reg [8:0] VPIX;
+ 
+ 				 
++`ifdef MISTER_DE25
++wire [8:0] HPIX_nx = (HPIX==9'd511) ? {9'd128} : HPIX+9'd1;
++wire [7:0] PH_nx = {PH[6:0],!(&HPIX[2:1])};
++always @(posedge clkm_48MHZ) if (ce6) begin
++	HPIX <= HPIX_nx;
++	PH <= PH_nx;
++end
++assign HN0_FALL = ce6 & HPIX[0];
++
++// upstream's chain of made clocks, HPIX[0] to nVINC to VPIX to VPIX[4] to VBL, settles in one clock: so does this
++reg nVINC;
++wire nVINC_nx = HPIX_nx[8] ? 1'b1 : (~HPIX[0] ? !(&HPIX[6:4]) : nVINC);
++wire vinc = ce6 & nVINC & ~nVINC_nx;
++wire [8:0] VPIX_nx = (VPIX==9'd511) ? 9'd248 : VPIX+9'd1;
++wire vbl_ck = vinc & ~VPIX[4] & VPIX_nx[4];
++assign VBL_RISE = vbl_ck & (&VPIX_nx[7:5]) & ~VBL;
++always @(posedge clkm_48MHZ) begin
++	if (ce6) nVINC <= nVINC_nx;
++	if (vinc) VPIX <= VPIX_nx;
++	if (vbl_ck) VBL <= &VPIX_nx[7:5];
++end
++`else
+ always @(posedge clkm_6MHZ) begin
+ 	HPIX <= (HPIX==9'd511) ? {9'd128} : HPIX+9'd1; //was d128
+ 	PH <= ({PH[6:0],!(&HPIX[2:1])});
+@@ -57,10 +94,13 @@ end
+ wire VINC=!nVINC;
+ 
+ always @(posedge VINC) VPIX<=(VPIX==9'd511) ? 9'd248 : VPIX+9'd1;
++`endif
+ 
+ assign HSYNC = ((HPIX>=160)&(HPIX<=192)); //192	
+ 
++`ifndef MISTER_DE25
+ always @(posedge VPIX[4]) VBL<=(&VPIX[7:5]); //VN128&VN64&VN32
++`endif
+ 
+ assign VSYNC = VPIX[8];//VNSYNC;
+ 
+@@ -72,29 +112,64 @@ assign BLANK = VBL|HBL;
+ 
+ //724 BUS
+ reg [2:0] DH1,DH2,DH3;
++`ifdef MISTER_DE25
++always @(posedge clkm_32MHZ) if (WR_END) begin
++	if (!SPH1) DH1 <= Z80A_DATABUS[2:0];
++	if (!SPH2) DH2 <= Z80A_DATABUS[2:0];
++	if (!SPH3) DH3 <= Z80A_DATABUS[2:0];
++end
++`else
+ always @(posedge SPH1) DH1 <= Z80A_DATABUS[2:0];
+ always @(posedge SPH2) DH2 <= Z80A_DATABUS[2:0];
+ always @(posedge SPH3) DH3 <= Z80A_DATABUS[2:0];
++`endif
+ 
+ assign SN1LD =(DH1!=HPIX[2:0]);
+ assign SN2LD =(DH2!=HPIX[2:0]);
+ assign SN3LD =(DH3!=HPIX[2:0]);
+ 
++`ifdef MISTER_DE25
++reg PH01, PH45, PH67;
++always @(posedge clkm_48MHZ) if (ceb6) begin
++	PH01  <= (PH[0]);
++	PH45  <= (PH[4]);
++	PH67  <= (PH[6]);
++end
++assign PH01_RISE = ceb6 & PH[0] & ~PH01;
++assign PH45_RISE = ceb6 & PH[4] & ~PH45;
++assign PH67_RISE = ceb6 & PH[6] & ~PH67;
++`else
+ always @(posedge clkb_6MHZ) begin //clkb_6MHZ
+ 	PH23  <= (|PH[3:2]);
+ 	PH01  <= (PH[0]);
+ 	PH45  <= (PH[4]);
+ 	PH67  <= (PH[6]);
+ end
++`endif
+ 
+ wire syncHM=(|PH[4:3])|!HPIX[3];
++`ifndef MISTER_DE25
+ wire [3:0] U26_Q;
++`endif
+ 
++`ifdef MISTER_DE25
++wire syncHM_nx = (|PH_nx[4:3])|!HPIX_nx[3];
++always @(posedge clkm_48MHZ) if (ce6 & ~syncHM & syncHM_nx) SB_HM <= HPIX_nx[8:4];
++`else
+ always @(posedge syncHM) SB_HM<=HPIX[8:4];
+-
++`endif
++
++`ifdef MISTER_DE25
++// the select of the three hit registers, as it is and as it will be after ce6 (SB_HM changes when the select closes)
++wire VBL_nx = vbl_ck ? &VPIX_nx[7:5] : VBL;
++wire [3:0] sel1h = 4'b0001 << {~SB_HM[4], SB_HM[3]};
++assign HLP_EN    = {3{~syncHM & ~VBL}} & {sel1h[3], sel1h[1:0]};
++assign HLP_EN_NX = {3{~syncHM_nx & ~VBL_nx}} & {sel1h[3], sel1h[1:0]};
++`else
+ wire en    = ~syncHM & ~VBL;
+ wire [1:0] sel = {~SB_HM[4], SB_HM[3]};
+ assign U26_Q = ~({4{en}} & (4'b0001 << sel));
+ assign {HLP2, HLP1, HLP0} = {~U26_Q[3], ~U26_Q[1], ~U26_Q[0]} & {3{clkm_6MHZ}};
++`endif
+ 
+ endmodule

@@ -1,0 +1,187 @@
+diff --git a/rtl/TaitoSJ_game_sound.v b/rtl/TaitoSJ_game_sound.v
+index 4d8e7749b841bacd5e455ce90a2d47ed7d080faa..99cafe0cba24b621d180c255e333080c0ef833bc 100644
+--- a/rtl/TaitoSJ_game_sound.v
++++ b/rtl/TaitoSJ_game_sound.v
+@@ -4,7 +4,13 @@ module game_sound (
+ 	input clkm_32MHZ,			//sys_clk
+ 	input clkm_3MHZ,			//sound CPU clock
+ 	input clkb_3MHZ, 
++`ifdef MISTER_DE25
+ 	input clkm_1p5MHZ,		//AY clock
++	input ce1p5,				// before clkm_1p5MHZ rises
++	input WR_END,				// the main CPU's WR_n rises at the next clkm_32MHZ edge
++`else
++	input clkm_1p5MHZ,		//AY clock
++`endif
+ 	
+ 	//control inputs
+ 	input nSND_RST,
+@@ -47,6 +53,16 @@ reg CS5000,CS5001;
+ reg RD5000,RD5001,WR5000,WR5001;
+ reg AY_1_SEL,AY_2_SEL,AY_3_SEL,DIAGROM;
+ wire AY_1_BC1,AY_2_BC1,AY_3_BC1,AY_1_BDIR,AY_2_BDIR,AY_3_BDIR;
++`ifdef MISTER_DE25
++wire [7:0] SND_PROG_ROM_data;
++wire [7:0] SND_RAM_out;
++reg  [7:0] DATA5000_r;
++wire [7:0] DATA5000;
++wire [7:0] DATA5001;
++wire [7:0] AY_1_databus_out;
++wire [7:0] AY_2_databus_out;
++wire [7:0] AY_3_databus_out;
++`endif
+ 
+ assign SND_ROM 	= (Z80B_addrbus[15:14] == 2'b00); 					//Select Sound ROMS 00000-16383 	0x0000 - 0x3FFF
+ assign SND_RAM 	= (Z80B_addrbus[15:10] == 6'b010000); 				//Select Sound RAM  16383-17407	0x4000 - 0x43FF
+@@ -78,20 +94,41 @@ end
+ reg [15:0] int_counter;
+ reg int_freq;
+ 
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ) if (ce1p5) begin
++	int_counter <= (int_counter==16'b1010000000000000) ? 16'd0 : int_counter+16'd1;
++	int_freq 	<= int_counter[15:0] == 16'd0;
++end
++`else
+ always @(posedge clkm_1p5MHZ)       int_counter <= (int_counter==16'b1010000000000000) ? 16'd0 : int_counter+1;
+ always @(posedge clkm_1p5MHZ)		 	int_freq 	<= int_counter[15:0] == 16'd0;		
++`endif
+   
+ //always @(posedge int_counter[11]) int_course  <= int_course+1;
+ wire Z80B_INT_SET=Z80B_M1|Z80B_IOREQ;
+ 
+ reg rZ80B_INT=1'b1;
++`ifdef MISTER_DE25
++always @(posedge clkm_48MHZ)
++	if (!Z80B_INT_SET) rZ80B_INT <= 1'b1;
++	else if (ce1p5 & ~int_freq & (int_counter == 16'd0)) rZ80B_INT <= 1'b0;
++
++assign Z80B_INT = rZ80B_INT | !Z80B_INT_SET;	// upstream's preset acts at once
++`else
+ always @(posedge int_freq or negedge Z80B_INT_SET) begin
+ 	rZ80B_INT<=(!Z80B_INT_SET) ? 1'b1 : 1'b0;
+ end
+ 
+ assign Z80B_INT=rZ80B_INT;
++`endif
+ 
++`ifdef MISTER_DE25
++T80pa_a5 Z80B(
++	.WR_END(),
++	.RD_END(),
++`else
+ T80pa Z80B(
++`endif
+ 	.RESET_n(nSND_RST),
+ 	.WAIT_n(!pause),
+ 	.INT_n(Z80B_INT),
+@@ -112,8 +149,12 @@ T80pa Z80B(
+ 
+ 
+ 
++`ifdef MISTER_DE25
++eprom_3 SND_PROG_ROM  //Sound EPROM
++`else
+ wire [7:0] SND_PROG_ROM_data;
+ eprom_3 SND_PROG_ROM  //Sound EPROM
++`endif
+ (
+ 	.ADDR(Z80B_addrbus[13:0]),
+ 	.CLK(clkm_48MHZ),
+@@ -128,8 +169,20 @@ eprom_3 SND_PROG_ROM  //Sound EPROM
+ 
+ //Sound CPU (Z80B) work RAM - dual port RAM to main CPU (alternative configuration)
+ 
++`ifndef MISTER_DE25
+ wire [7:0] SND_RAM_out;
+ 
++`endif
++`ifdef MISTER_DE25
++ram_a5 #(.AW(10)) S2_U11B //sf
++(
++	.clk(clkm_48MHZ),
++	.addr(Z80B_addrbus[9:0]),
++	.d(Z80B_databus_out),
++	.we(!Z80B_WR & SND_RAM),
++	.q(SND_RAM_out)
++);
++`else
+ dpram_dc #(.widthad_a(10)) S2_U11B //sf
+ (
+ 	.clock_a(clkm_48MHZ),
+@@ -144,7 +197,26 @@ dpram_dc #(.widthad_a(10)) S2_U11B //sf
+ //	.wren_b(!AUDIOM_OK & !Z80_WR),
+ //	.q_b(AUDIO_RAMM_out)
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++// Written at the end of the main CPU's write; upstream's clears act at once, here the gates show them until the register follows
++wire SB2RST = (WR5001&nSND_RST);
++reg  DB3_r,DB2_r;
++always @(posedge clkm_32MHZ) begin
++	if (WR_END & !EPORT1) DATA5000_r <= CPU_DIN;
++	if (!WR5000) DATA5000_r[7] <= 1'b0;
++
++	if (!SB2RST) DB2_r <= 1'b0;
++	else if (WR_END & !EPORT2) DB2_r <= CPU_DIN[0];
++
++	if (!RD5000) DB3_r <= 1'b0;
++	else if (WR_END & !EPORT1) DB3_r <= 1'b1;
++end
++assign DATA5000 = {DATA5000_r[7] & WR5000, DATA5000_r[6:0]};
++wire DB2 = DB2_r & SB2RST;
++wire DB3 = DB3_r & RD5000;
++`else
+ reg  [7:0] DATA5000;
+ wire [7:0] DATA5001;
+ reg  DB3,DB2;
+@@ -166,6 +238,7 @@ always @(posedge EPORT1 or negedge RD5000) begin
+ 	     if(!RD5000) DB3 <= 1'b0;
+         else DB3 <= 1'b1;
+ end
++`endif
+ 
+ assign DATA5001 = {4'b1111,DB3,DB2,2'b11};
+ 
+@@ -181,12 +254,18 @@ assign AY_3_BDIR	= AY_3_SEL	&	!Z80B_WR;
+ 
+ 
+ //*************** Sound chips (JT49) ***************
++`ifndef MISTER_DE25
+ wire [7:0] AY_1_databus_out;
+ wire [7:0] AY_2_databus_out;
+ wire [7:0] AY_3_databus_out;
+ 
++`endif
+ jt49_bus AY_1(
+     .rst_n(nSND_RST),
++`ifdef MISTER_DE25
++    .IOA_in(8'd0),					// open upstream: 0 there too
++    .IOB_in(8'd0),
++`endif
+     .clk(clkm_48MHZ),						// signal on positive edge 
+     .clk_en(clkm_1p5MHZ),  				/* synthesis direct_enable = 1 */
+     
+@@ -208,6 +287,10 @@ jt49_bus AY_1(
+ 
+ jt49_bus AY_2(
+     .rst_n(nSND_RST),
++`ifdef MISTER_DE25
++    .IOA_in(8'd0),					// open upstream: 0 there too
++    .IOB_in(8'd0),
++`endif
+     .clk(clkm_48MHZ),						// signal on positive edge
+     .clk_en(clkm_1p5MHZ),  				/* synthesis direct_enable = 1 */
+     
+@@ -230,6 +313,10 @@ jt49_bus AY_2(
+ 
+ jt49_bus AY_3(
+     .rst_n(nSND_RST),
++`ifdef MISTER_DE25
++    .IOA_in(8'd0),					// open upstream: 0 there too
++    .IOB_in(8'd0),
++`endif
+     .clk(clkm_48MHZ),						// signal on positive edge
+     .clk_en(clkm_1p5MHZ),  				/* synthesis direct_enable = 1 */
+     

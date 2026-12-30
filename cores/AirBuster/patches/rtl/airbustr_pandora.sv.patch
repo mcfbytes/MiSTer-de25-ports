@@ -1,0 +1,84 @@
+diff --git a/rtl/airbustr_pandora.sv b/rtl/airbustr_pandora.sv
+index bc598b8bd46915e9d58b78143b8b0b013d520bfd..9fd106d46880c89f3ca396a0c68c4106e0e43c21 100644
+--- a/rtl/airbustr_pandora.sv
++++ b/rtl/airbustr_pandora.sv
+@@ -35,6 +35,19 @@ module airbustr_pandora #(
+     logic [31:0] snapshot_hi [0:511];
+     logic [31:0] snapshot_lo_q, snapshot_hi_q;
+     logic header_sel_q;
++`ifdef MISTER_DE25
++    // declared before their first use
++    logic [15:0] clear_addr;
++    logic draw_page, pass_done, pending_eof;
++    logic [13:0] code;
++    logic [3:0] bank, px, py;
++    logic fx, fy;
++    logic [63:0] left_pair, right_pair;
++    logic [3:0] source_x,source_y,pen;
++    logic signed [10:0] plot_x,plot_y;
++    logic tile_nonzero,last_signature_valid,display_valid,swap_ready;
++    logic read_page;
++`endif
+     // Eight independent byte lanes retain two complete 256x256 pages.
+     // Clearing all lanes together takes8192 clocks without changing scan latency.
+     // Independent RAM banks: no dynamic unpacked RAM bank selection.
+@@ -68,7 +81,11 @@ module airbustr_pandora #(
+         assign plane_wr_data[lane] = state == CLRP ? 8'b0 : {bank,lane_pen};
+         assign plane_wr_en[lane] = state == CLRP ? clear_bitmap :
+                                   state == DRAW && lane_plot_on && lane_pen != 0;
++`ifdef MISTER_DE25
++        (* ramstyle = "M20K" *) logic [7:0] memory [0:16383];
++`else
+         (* ramstyle = "M10K" *) logic [7:0] memory [0:16383];
++`endif
+         always_ff @(posedge clk) begin
+             if(plane_wr_en[lane]) memory[plane_wr_addr[lane]] <= plane_wr_data[lane];
+             lane_q[lane] <= memory[plane_rd_addr];
+@@ -86,31 +103,47 @@ module airbustr_pandora #(
+     logic copy_valid;
+     logic [9:0] header_addr;
+     logic [31:0] header_q, w0, w1;
++`ifndef MISTER_DE25
+     logic [15:0] clear_addr;
+     logic draw_page, pass_done, pending_eof;
++`endif
+     logic [8:0] slot;
+     logic [8:0] acc_x, acc_y;
+     logic signed [9:0] sx, sy;
++`ifndef MISTER_DE25
+     logic [13:0] code;
+     logic [3:0] bank, px, py;
+     logic fx, fy;
+     logic [63:0] left_pair, right_pair;
++`endif
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) logic [63:0] tile_words [0:15];
++`else
+     (* ramstyle="M10K" *) logic [63:0] tile_words [0:15];
++`endif
+     logic [63:0] tile_q;logic [3:0] fetch_index,tile_read_addr;
+     assign tile_read_addr={source_y[3],state!=RREQ,source_y[2:1]};
+     always_ff @(posedge clk)tile_q<=tile_words[tile_read_addr];
+     logic [31:0] cycles;
+     logic [8:0] new_x,new_y;
++`ifndef MISTER_DE25
+     logic [3:0] source_x,source_y,pen;
++`endif
+     logic [20:0] decode_address;
++`ifndef MISTER_DE25
+     logic signed [10:0] plot_x,plot_y;
++`endif
+     logic tile_off,plot_on;
+     logic [13:0] empty_tag [0:15];
+     logic [15:0] empty_valid;
++`ifndef MISTER_DE25
+     logic tile_nonzero,last_signature_valid,display_valid,swap_ready;
++`endif
+     logic [37:0] candidate_signature,last_signature;
+     logic known_empty,duplicate_object;
++`ifndef MISTER_DE25
+     logic read_page;
++`endif
+     assign candidate_signature = {w1[29:24],w1[23:16],w0[31:28],w1[31:30],new_x,new_y};
+     assign known_empty = empty_valid[w1[19:16]] && empty_tag[w1[19:16]] == {w1[29:24],w1[23:16]};
+     assign duplicate_object = last_signature_valid && candidate_signature == last_signature;

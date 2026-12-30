@@ -1,0 +1,16 @@
+diff --git a/rtl/madmotor_main.sv b/rtl/madmotor_main.sv
+index 635e8ae4aa5c8c496c29dd40e507ac77e9ed8bb8..cca77fbd536da264f2d37740899ada9768740ed7 100644
+--- a/rtl/madmotor_main.sv
++++ b/rtl/madmotor_main.sv
+@@ -2,7 +2,11 @@
+ // Mad Motor 68000 bus adapter. Memory/video devices own their storage and latency.
+ // Phi enables must alternate. No derived clock or multicycle assumption is used.
+ module madmotor_main #(parameter SERVICE_ENABLE=0) (
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input logic clk, reset, en_phi1, en_phi2, vblank_irq, mcu_irq5,
+     input logic [15:0] controls, dips, system_port,
+     output wire [23:0] address,

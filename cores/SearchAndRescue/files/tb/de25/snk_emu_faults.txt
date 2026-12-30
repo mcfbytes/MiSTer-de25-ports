@@ -1,0 +1,7 @@
+the sound CPU's RAM never written|TOP|s/z80_ram_cs \& ~z80_wr_n\)/1'b0)/
+the FM chip on the other phase of its clock|TOP|s/^    \.cen\(clk_4M\),/    .cen(clk_4M_n),/
+the sound CPU on the other phase of its clock|TOP|s/\.CEN_p      \( clk_4M \)/.CEN_p      ( clk_4M_n )/
+run 0, the text ROM's words changed over|TOP|s/\.ra\(fg_rom_addr\)/.ra(fg_rom_addr ^ 15'd1)/
+a REFRESH that takes a clock more|de25/rtl/snk_sdram_a5.sv|s/REFRESH_WAIT = 5/REFRESH_WAIT = 6/
+the bytes of a sample's word changed over|de25/rtl/snk_rom_a5.sv|s/line\[\{~rom_addr/line[{rom_addr/
+run 0, the second writer of the work RAM lost|de25/rtl/snk_ram_a5.sv|s/we = wea \| wren_b;/we = wea;/

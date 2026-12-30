@@ -1,0 +1,110 @@
+diff --git a/rtl/vendor/hiscore/hiscore.v b/rtl/vendor/hiscore/hiscore.v
+index 18914a9bc0ea0284ba7f87ffd900f88143902abb..d89e97a5bbc28398b8fe0e669c6326c30a51b809 100644
+--- a/rtl/vendor/hiscore/hiscore.v
++++ b/rtl/vendor/hiscore/hiscore.v
+@@ -197,6 +197,9 @@ assign downloading_dump = ioctl_download && (ioctl_index==HS_DUMPINDEX);
+ assign uploading_dump = ioctl_upload && (ioctl_index==HS_DUMPINDEX);
+ assign ram_intent_read = reading_scores | checking_scores;
+ assign ram_intent_write = writing_scores;
++`ifdef MISTER_DE25
++reg	[24:0]							ram_addr;					// declared before its first use
++`endif
+ assign ram_address = ram_addr[HS_ADDRESSWIDTH-1:0];
+ 
+ reg	[(SM_STATEWIDTH-1):0]		state = SM_INIT_RESTORE;			// Current state machine index
+@@ -217,7 +220,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -369,13 +374,17 @@ begin
+         ram_addr<=0; base_io_addr<=0; data_addr<=0; buffer_addr<=0;
+         ram_write<=0; dump_write<=0; buffer_write<=0; pause_cpu<=0; ioctl_upload_req<=0;
+         compare_length<=0; compare_nonzero<=0; compare_changed<=0; dump_dirty<=0; change_mask<=0;
+-    end else if (reset) begin
++    end else begin
++    if (reset) begin
+         // Abort every in-flight operation; keep configuration and saved data.
+         ready_epoch<=0; reset_last<=1; state<=SM_STOPPED; next_state<=SM_STOPPED;
+         wait_timer<=0; checking_scores<=0; reading_scores<=0; writing_scores<=0;
+         extracting_dump<=0; restoring_dump<=0; pause_cpu<=0; ram_write<=0;
+         dump_write<=0; buffer_write<=0; ioctl_upload_req<=0;
+-    end else if (enable) begin
++    end
++    // Main holds the core in reset while it sends the table and the saved scores,
++    // so downloads are followed during reset too.
++    if (reset || enable) begin
+ 
+ 	if (downloading_config)
+ 	begin
+@@ -421,13 +430,20 @@ begin
+ 	// Cascade incoming data bytes from HPS
+ 	if(ioctl_download && ioctl_wr)
+ 	begin
++`ifdef MISTER_DE25
++		// nothing below reads them: the same values as with =
++		last_data_from_hps3 <= last_data_from_hps2;
++		last_data_from_hps2 <= last_data_from_hps;
++		last_data_from_hps <= data_from_hps;
++`else
+ 		last_data_from_hps3 = last_data_from_hps2;
+ 		last_data_from_hps2 = last_data_from_hps;
+ 		last_data_from_hps = data_from_hps;
++`endif
+ 	end
+ 
+ 	// If we have a valid configuration then enable the hiscore system
+-	if(downloaded_config)
++	if(downloaded_config && !reset)
+ 	begin
+ 	
+ 		// Check for end of core reset to initialise state machine for restore
+@@ -829,6 +845,7 @@ begin
+ 	end
+ end
+ end
++end
+ 
+ endmodule
+ 
+@@ -862,6 +879,29 @@ end
+ assign q_a = forward_a ? data_a : ram_a;
+ assign q_b = forward_b ? data_b : ram_b;
+ 
++`ifdef MISTER_DE25
++// Agilex 5 has no true dual-port RAM that gives old data to the other port: a write to the word the other port
++// reads goes round the RAM instead (de25/NOTES.md, "RAMs")
++(* ramstyle = "no_rw_check" *) reg [dWidth-1:0] ram [2**aWidth-1:0];
++reg [dWidth-1:0] read_a, read_b, round_a, round_b;
++reg hit_a = 1'b0, hit_b = 1'b0;
++always @(posedge clk) begin
++    if (write_a) begin ram[addr_a] <= d_a; read_a <= d_a; end
++    else read_a <= ram[addr_a];
++end
++always @(posedge clk) begin
++    if (we_b) begin ram[addr_b] <= d_b; read_b <= d_b; end
++    else read_b <= ram[addr_b];
++end
++always @(posedge clk) begin
++    hit_a <= !write_a && we_b && addr_a == addr_b;
++    hit_b <= !we_b && write_a && addr_a == addr_b;
++    round_a <= d_b;
++    round_b <= d_a;
++end
++assign ram_a = hit_a ? round_a : read_a;
++assign ram_b = hit_b ? round_b : read_b;
++`else
+ `ifdef VERILATOR
+ // Native own-port NEW_DATA and mixed-port OLD_DATA memory contract.
+ // Memory contents, like the donor, have no reset or initialization contract.
+@@ -900,4 +940,5 @@ altsyncram #(
+     .q_a(ram_a), .q_b(ram_b)
+ );
+ `endif
++`endif
+ endmodule

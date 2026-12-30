@@ -1,0 +1,19 @@
+diff --git a/rtl/framework/madmotor_sync_fix.sv b/rtl/framework/madmotor_sync_fix.sv
+index 5e78c9c214f3bfd7ee721130270f3b4f99923bf1..06c1358cc47fdff3da121c1205347eca433f23d8 100644
+--- a/rtl/framework/madmotor_sync_fix.sv
++++ b/rtl/framework/madmotor_sync_fix.sv
+@@ -27,9 +27,14 @@ module madmotor_sync_fix
+ 	output sync_out
+ );
+ 
++`ifdef MISTER_DE25
++reg pol;
++`endif
+ assign sync_out = sync_in ^ pol;
+ 
++`ifndef MISTER_DE25
+ reg pol;
++`endif
+ always @(posedge clk) begin
+ 	reg [31:0] cnt;
+ 	reg s1,s2;

@@ -1,0 +1,24 @@
+diff --git a/rtl/madmotor_sdram.sv b/rtl/madmotor_sdram.sv
+index 969634a7c1d30c16fc4bb6267881b8e983763c44..31d545abb7d6acd151c0be0078761d422f395bf5 100644
+--- a/rtl/madmotor_sdram.sv
++++ b/rtl/madmotor_sdram.sv
+@@ -18,6 +18,9 @@ module madmotor_sdram #(
+     input wire [15:0] load_data,
+     input wire [1:0] load_mask, // active-high byte masks, not byte enables
+     output wire load_ok,
++`ifdef MISTER_DE25
++    input wire clk_dq,                   // takes the read data: the SDRAM's clock
++`endif
+     inout wire [15:0] sdram_dq,
+ `ifdef VERILATOR
+     output wire [15:0] sdram_din,
+@@ -92,6 +95,9 @@ module madmotor_sdram #(
+         .prog_wr(state==LOAD_ISSUE),.prog_din(download_data),.prog_dsn(download_mask),
+         .prog_ba(address[23:22]),.prog_ack(prog_ack),.prog_rdy(prog_rdy),
+         .prog_dst(),.prog_dok(),.rfsh(refresh),.ack(ack),.dst(),.dok(dok),.rdy(rdy),.dout(read_word),
++`ifdef MISTER_DE25
++        .clk_dq(clk_dq),
++`endif
+         .sdram_dq(sdram_dq),
+ `ifdef VERILATOR
+         .sdram_din(sdram_din),

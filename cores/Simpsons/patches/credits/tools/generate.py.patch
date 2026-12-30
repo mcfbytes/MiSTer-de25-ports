@@ -1,0 +1,17 @@
+diff --git a/credits/tools/generate.py b/credits/tools/generate.py
+index 46b5f77bc76c183df0306cc8cf9dcfbcfab4c84e..f1813672fb4249fb623e6bf8276d2217f1634b6a 100644
+--- a/credits/tools/generate.py
++++ b/credits/tools/generate.py
+@@ -314,7 +314,12 @@ module credits_rom(input wire clk, input wire ce,
+         tier_q <= TIERS[row];
+         bank_q <= BANKS[row*{bank_bits} +: {bank_bits}];
+     end
++`ifndef MISTER_DE25 // the DE25 build takes the plain array below
+ `ifdef ALTERA_RESERVED_QIS
++`define CREDITS_ROM_M10K
++`endif
++`endif
++`ifdef CREDITS_ROM_M10K
+     // Explicit TDP prevents Quartus 17 from duplicating a read-only HDL array.
+     // The MIF is a build input; its contents live inside the programmed RBF.
+     altsyncram #(

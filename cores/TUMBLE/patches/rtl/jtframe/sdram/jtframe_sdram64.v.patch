@@ -1,0 +1,77 @@
+diff --git a/rtl/jtframe/sdram/jtframe_sdram64.v b/rtl/jtframe/sdram/jtframe_sdram64.v
+index eeee947d58b9c21a3a7e5710061426354142bb82..48f14af00fd6f81976218d0a8dccf079f654e358 100644
+--- a/rtl/jtframe/sdram/jtframe_sdram64.v
++++ b/rtl/jtframe/sdram/jtframe_sdram64.v
+@@ -34,6 +34,9 @@ module jtframe_sdram64 #(
+ )(
+     input               rst,
+     input               clk,
++`ifdef MISTER_DE25
++    input               clk_dq,   // takes the read data: the SDRAM's clock
++`endif
+     output              init,
+ 
+     // requests
+@@ -173,8 +176,14 @@ assign mask_mux = prog_en ? prog_dsn :
+ 
+ `ifndef VERILATOR
+ reg  [15:0] dq_pad;
++`ifdef MISTER_DE25
++// Quartus Prime Pro does not take a register that holds Z
++reg         dq_oe=0;
++assign sdram_dq = dq_oe ? dq_pad : 16'hzzzz;
++`else
+ assign sdram_dq = dq_pad;
+ `endif
++`endif
+ 
+ always @(negedge clk) begin
+     prog_rst  <= ~prog_en | init | rst;
+@@ -186,13 +195,19 @@ assign din = (bg[3] && BA3_WEN) ? ba3_din :
+              (bg[2] && BA2_WEN) ? ba2_din :
+              (bg[1] && BA1_WEN) ? ba1_din : ba0_din;
+ 
++`ifdef MISTER_DE25
++always @(posedge clk_dq) dout <= sdram_dq;
++
++`endif
+ always @(posedge clk) begin
+     dst      <= ba_dst;
+     rdy      <= ba_rdy;
+     all_dbusy    <= |ba_dbusy;
+     all_dbusy64  <= |ba_dbusy64;
+     dok      <= ba_dok;
++`ifndef MISTER_DE25
+     dout     <= sdram_dq;
++`endif
+     cmd      <= next_cmd;
+ 
+     // prog signals
+@@ -207,7 +222,12 @@ always @(posedge clk) begin
+     wr_l <= wr_aux & ~ba_rdy;
+ 
+ `ifndef VERILATOR
++`ifdef MISTER_DE25
++    dq_pad <= prog_en ? prog_din : din;
++    dq_oe  <= wr_cycle;
++`else
+     dq_pad <= wr_cycle ? (prog_en ? prog_din : din) : 16'hzzzz;
++`endif
+ `else
+     sdram_din <= prog_en ? prog_din : din;
+ `endif
+@@ -524,8 +544,14 @@ jtframe_sdram64_bank #(
+ 
+ always @(*) begin
+     rfsh_bg = &idle && (noreq | help) && rfsh_br;
++`ifdef MISTER_DE25
++    // a loader's request in the clock in which an overdue refresh is granted would lose its write
++    prog_bg = pre_br & !rfshing & !rfsh_bg;
++    if( rfshing || rfsh_bg ) begin
++`else
+     prog_bg = pre_br & !rfshing;
+     if( rfshing ) begin
++`endif
+         bg=0;
+     end else begin
+         if( BAPRIO ) begin

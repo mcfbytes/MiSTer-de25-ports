@@ -1,0 +1,61 @@
+diff --git a/rtl/snd/williams_cvsd.sv b/rtl/snd/williams_cvsd.sv
+index 304bf431dc7e5fe3cd587c5384689b1a298bb555..de664858edf2806ed0f8f446824d2e78dbee5fa7 100644
+--- a/rtl/snd/williams_cvsd.sv
++++ b/rtl/snd/williams_cvsd.sv
+@@ -71,6 +71,10 @@ module williams_cvsd #(
+   // clk_sys was halved for timing closure.
+   localparam int EDIV = (CLK_SYS_HZ + 1_007_000) / 2_014_000;
+   reg [4:0] ephase = 0;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic rom_stall;
++`endif
+   // rom_stall (external-ROM wait-state) freezes E/Q so the 6809 waits for SDRAM.
+   always_ff @(posedge clk) if (!rom_stall) ephase <= (ephase==EDIV-1) ? 5'd0 : ephase + 5'd1;
+   // E high for the first half-period; Q leads E by a quarter period. (Was
+@@ -90,7 +94,17 @@ module williams_cvsd #(
+   wire        pia_irqa, pia_irqb;     // -> FIRQ, NMI (active high; core wants active-low)
+   wire        cpu_nreset = ~snd_rst;
+ 
++`ifdef MISTER_DE25
++  // E and Q are decoded from ephase and clock the 6809 on the DE10. Here clk does, enabled at the same moments.
++  wire ce_e = (ephase == EDIV/2 - 1) && !rom_stall;
++  reg  q_r = 1'b0;
++  always_ff @(posedge clk) q_r <= Q;
++  wire ce_q = q_r & ~Q;    // one clock late: E, which uses the samples, falls EDIV/4 clocks after Q
++`endif
+   mc6809e u_cpu (
++`ifdef MISTER_DE25
++    .clk(clk), .CE_E(ce_e), .CE_Q(ce_q),
++`endif
+     .D(cpu_din), .DOut(cpu_dout), .ADDR(cpu_addr), .RnW(cpu_rnw),
+     .E(E), .Q(Q),
+     .BS(), .BA(),
+@@ -119,7 +133,11 @@ module williams_cvsd #(
+   // ---------------------------------------------------------------------------
+   // 2 KiB work RAM
+   // ---------------------------------------------------------------------------
++`ifdef MISTER_DE25
++  (* ramstyle="M20K" *) reg [7:0] ram [0:2047];
++`else
+   (* ramstyle="M10K" *) reg [7:0] ram [0:2047];
++`endif
+   reg [7:0] ram_q;
+   always_ff @(posedge clk) begin
+     if (wr && sel_ram(addr_r)) ram[addr_r[10:0]] <= dout_r;
+@@ -142,9 +160,15 @@ module williams_cvsd #(
+                        + {1'd0,  bank[1:0], 17'd0};
+ 
+   reg [7:0] rom_q;
++`ifndef MISTER_DE25
+   logic     rom_stall;      // when high, the E clock is frozen (6809 wait-state)
++`endif
+   generate if (EXTERNAL_SND_ROM == 0) begin : g_introm
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) reg [7:0] snd_rom [0:589823];   // 0x90000
++`else
+     (* ramstyle="M10K" *) reg [7:0] snd_rom [0:589823];   // 0x90000
++`endif
+     initial if (SND_ROM_HEX != "") $readmemh(SND_ROM_HEX, snd_rom);
+     always_ff @(posedge clk) rom_q <= snd_rom[rom_addr];
+     assign rom_stall = 1'b0;

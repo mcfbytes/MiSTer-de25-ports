@@ -1,0 +1,151 @@
+diff --git a/rtl/bigfight_sdram_ctrl.sv b/rtl/bigfight_sdram_ctrl.sv
+index 1dd138fee701dd3db43da8bd9d0f2dbc76796811..c5fae23c734fe85b51bd6542588197e67201bce6 100644
+--- a/rtl/bigfight_sdram_ctrl.sv
++++ b/rtl/bigfight_sdram_ctrl.sv
+@@ -33,6 +33,10 @@ module sdram
+ (
+     input             init,        // reset to initialize RAM
+     input             clk,         // clock 64MHz
++`ifdef MISTER_DE25
++    input             clk_ram,     // clk at the phase of the chip's clock pin
++    input             clk_cap,     // clk half a period later: the DE10's falling edge
++`endif
+ 
+     input             doRefresh,
+ 
+@@ -72,10 +76,21 @@ module sdram
+     output reg        ch4_ack
+ );
+ 
++`ifdef MISTER_DE25
++reg [2:0] command = 3'b111;   // a NOP from the first clock edge the chip sees
++`else
+ reg [2:0] command;
++`endif
+ reg chip;
++`ifdef MISTER_DE25
++// One data and one enable register for each pin, loaded on every clock: an I/O cell has one clock enable for both (14996).
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF", preserve, dont_merge *) reg [15:0] dq_out;
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg dq_oe = 1'b0;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'hZZZZ;
++`else
+ reg [15:0] dq_drive;
+ assign SDRAM_DQ = dq_drive;
++`endif
+ assign SDRAM_nCS  = chip;
+ assign SDRAM_nRAS = command[2];
+ assign SDRAM_nCAS = command[1];
+@@ -93,7 +108,11 @@ localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allow
+ localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
+ localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_CODE};
+ 
++`ifdef MISTER_DE25
++localparam sdram_startup_cycles= 14'd10240; // 200us before the first command, then 192 clocks: this board's chips want both
++`else
+ localparam sdram_startup_cycles= 14'd5100; // 100us, plus a little more, @ 50MHz
++`endif
+ localparam cycles_per_refresh  = 14'd380;  // 7.6us @ 50MHz (8192 rows per 64ms)
+ localparam startup_refresh_max = 14'b11111111111111;
+ 
+@@ -124,8 +143,19 @@ localparam STATE_RFSH    = 10;
+ localparam STATE_IDLE_6 = 11;
+ 
+ 
++`ifdef MISTER_DE25
++// clk_cap rises where clk falls, so the word is taken at the DE10's time, by a plain register of the I/O cell: no reset, no enable.
++reg [15:0] dq_reg;
++always @(posedge clk_cap) dq_reg <= SDRAM_DQ;
++reg  [3:0] state = STATE_STARTUP;
++// The start-up's last 192 clocks: 96 for each chip, PRECHARGE at 1, eight refreshes 8 clocks apart, the mode at 80.
++wire [13:0] su_at = refresh_count - (startup_refresh_max - 14'd192);
++wire        su_on = refresh_count >= startup_refresh_max - 14'd192;
++wire  [6:0] su_t  = (su_at >= 14'd96) ? 7'(su_at - 14'd96) : su_at[6:0];
++`else
+ reg [15:0] dq_reg;
+ always @(negedge clk) dq_reg <= SDRAM_DQ;
++`endif
+ always @(posedge clk) begin : controller
+     reg [CAS_LATENCY+BURST_LENGTH+1:0] data_ready_delay1, data_ready_delay2, data_ready_delay3, data_ready_delay4;
+ 
+@@ -133,7 +163,9 @@ always @(posedge clk) begin : controller
+     reg [12:0] cas_addr;
+     reg [15:0] saved_data;
+     // dq_reg declared at module scope for mixed-edge capture.
++`ifndef MISTER_DE25
+     reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+     reg       ch1_req_1, ch2_req_1, ch3_req_1, ch4_req_1;
+     reg       ch1_rq, ch2_rq, ch3_rq, ch4_rq;
+@@ -196,7 +228,12 @@ always @(posedge clk) begin : controller
+     if(data_ready_delay4[1]) ch4_dout[63:48] <= dq_reg;
+     if(data_ready_delay4[1]) ch4_ack <= ch4_req;
+ 
++`ifdef MISTER_DE25
++    dq_out <= saved_data;
++    dq_oe  <= 1'b0;
++`else
+     dq_drive <= 16'bZ;
++`endif
+ 
+     command <= CMD_NOP;
+     case (state)
+@@ -204,6 +241,20 @@ always @(posedge clk) begin : controller
+             SDRAM_A    <= 0;
+             SDRAM_BA   <= 0;
+ 
++`ifdef MISTER_DE25
++            if (su_on && su_at == 14'd0)  chip <= 0;
++            if (su_on && su_at == 14'd96) chip <= 1;
++
++            if (su_on && su_t == 7'd1) begin
++                command     <= CMD_PRECHARGE;
++                SDRAM_A[10] <= 1;  // all banks
++            end
++            if (su_on && su_t[2:0] == 3'd0 && su_t >= 7'd8 && su_t <= 7'd64) command <= CMD_AUTO_REFRESH;
++            if (su_on && su_t == 7'd80) begin
++                command     <= CMD_LOAD_MODE;
++                SDRAM_A     <= MODE;
++            end
++`else
+             if (refresh_count == (startup_refresh_max-64)) chip <= 0;
+             if (refresh_count == (startup_refresh_max-32)) chip <= 1;
+ 
+@@ -226,6 +277,7 @@ always @(posedge clk) begin : controller
+                 command     <= CMD_LOAD_MODE;
+                 SDRAM_A     <= MODE;
+             end
++`endif
+ 
+             if (!refresh_count) begin
+                 state   <= STATE_IDLE;
+@@ -313,7 +365,11 @@ always @(posedge clk) begin : controller
+             SDRAM_A <= cas_addr;
+             if(saved_wr) begin
+                 command  <= CMD_WRITE;
++`ifdef MISTER_DE25
++                dq_oe    <= 1'b1;
++`else
+                 dq_drive <= saved_data;
++`endif
+                 if(ch == 0) ch1_ack  <= ch1_req;
+                 if(ch == 1) ch2_ack  <= ch2_req;
+                 if(ch == 2) ch3_ack  <= ch3_req;
+@@ -345,6 +401,10 @@ always @(posedge clk) begin : controller
+     end
+ end
+ 
++`ifdef MISTER_DE25
++// clk_ram already has the phase of de25/core_mhz
++de25_sdram_clk sdramclk_pin(.clk(clk_ram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+     .extend_oe_disable("OFF"),
+@@ -369,5 +429,6 @@ sdramclk_ddr
+     .sclr(1'b0),
+     .sset(1'b0)
+ );
++`endif
+ 
+ endmodule

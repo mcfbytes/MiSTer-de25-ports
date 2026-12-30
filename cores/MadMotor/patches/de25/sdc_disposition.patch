@@ -1,0 +1,20 @@
+diff --git a/de25/sdc_disposition b/de25/sdc_disposition
+index 6585dd0dc112c33a2811915d6f89552e6da3ac05..f7d0767a1e26f7b0e264dbcbea5b4f997a5f7fd5 100644
+--- a/de25/sdc_disposition
++++ b/de25/sdc_disposition
+@@ -4,4 +4,14 @@
+ #   <path>|dropped|<reason>
+ #   <path>|ported as <de25 path>       (the DE25 copy, listed in de25/files_de25.qip after de25.sdc, its clock
+ #                                       names rewritten for the IOPLL's: port-check --post matches them to the STA)
+-Template.sdc|dropped|derive_pll_clocks and derive_clock_uncertainty only; de25.sdc and the IP SDCs cover it
++constraints/madmotor_hps_affinity.sdc|dropped|false paths for the DE10's HPS SDRAM ports, which this board's shell does not have
++constraints/madmotor_sdram.sdc|ported as MadMotor_DE25.sdc
++constraints/madmotor_user_cdc.sdc|dropped|bounds for CDC blocks: audio_transfer's held word and toggles cross between groups that de25_lw.sdc declares asynchronous; the palette's and audio's blocks were in upstream's sys_top.v, which this branch does not use
++constraints/madmotor_hdmi_modes.sdc|dropped|the DE10's HDMI clock switch; the shell has its own video output and SDC
++constraints/madmotor_video_status_cdc.sdc|dropped|registers that upstream added to its sys_top.v and ascal.vhd; not in the framework's
++constraints/madmotor_video_metrics_cdc.sdc|dropped|a CDC block that upstream added to its hps_io.sv; the framework's measures the video its own way
++constraints/madmotor_video_measurement_input_cdc.sdc|dropped|synchronisers that upstream added to its hps_io.sv; not in the framework's
++constraints/madmotor_platform_ram_reset_cdc.sdc|dropped|a check of the DE10 shell's sysmem reset registers
++constraints/madmotor_mcp_led_cdc.sdc|dropped|the DE10's MCP23009 port; this board has none
++constraints/madmotor_scaler_read_cdc.sdc|dropped|mailbox registers that upstream added to its ascal.vhd; the framework's ascal has the shell's constraints
++constraints/madmotor_pll_config_cdc.sdc|dropped|the DE10's HDMI PLL reconfiguration; not on this board

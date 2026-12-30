@@ -1,0 +1,28 @@
+diff --git a/rtl/cpu/irobot_cpu_board.sv b/rtl/cpu/irobot_cpu_board.sv
+index ff880a6c4f43167f5ca4089e0c3313eed25a61ec..fb3df74d702a33776eb65c030c87efaf4e741b8f 100644
+--- a/rtl/cpu/irobot_cpu_board.sv
++++ b/rtl/cpu/irobot_cpu_board.sv
+@@ -58,7 +58,13 @@ module irobot_cpu_board (
+ 	end
+ 	logic [7:0] board_din;
+ 	/* verilator lint_off PINCONNECTEMPTY */
++`ifdef MISTER_DE25
++	logic ce_e, ce_q;
++`endif
+ 	irobot_cpu_phases phases(
++`ifdef MISTER_DE25
++		.ce_e(ce_e), .ce_q(ce_q),
++`endif
+ 		.clk_12m096(clk_12m096), .e(e), .q(q),
+ 		.e_rise(), .e_fall(ef), .q_rise(), .q_fall(),
+ 		.launch_e(launch_e), .launch_q(launch_q)
+@@ -66,6 +72,9 @@ module irobot_cpu_board (
+ 	assign bus_din = board_din;
+ 
+ 	irobot_cpu cpu(
++`ifdef MISTER_DE25
++		.clk(clk_12m096), .ce_e(ce_e), .ce_q(ce_q),
++`endif
+ 		.reset(cpu_reset), .e(e), .q(q), .e_fall(ef), .irq_n(cpu_irq_n), .firq_n(cpu_firq_n),
+ 		.halt_n(1'b1), .din(board_din), .dout(bus_dout), .addr(bus_addr), .rw(bus_rw),
+ 		.avma(avma), .ba(), .bs(), .lic(), .cpu_state(cpu_state), .accepted(accepted)

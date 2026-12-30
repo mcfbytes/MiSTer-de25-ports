@@ -1,0 +1,10 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..bdf2a95eddc1571433fd7fb1563baf6300a2436e 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,5 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# alpha68k.sv: key "4" is also start 4, which stands earlier in the case, so this one never answers, as in the original
++alpha68k.sv key_ls30_p2[9]

@@ -1,0 +1,30 @@
+diff --git a/rtl/docastle_sub.sv b/rtl/docastle_sub.sv
+index 1e680db97fdd00dbd36b3001276c9d78bfd693ef..4514bb74ad8a8a7e78fe24fff04828e5ecf05eaa 100644
+--- a/rtl/docastle_sub.sv
++++ b/rtl/docastle_sub.sv
+@@ -82,8 +82,13 @@ wire comm_cs = is_runrun
+ 	: ((cpu_addr >= 16'ha000) && (cpu_addr <= 16'ha7ff));
+ wire input_cs = (cpu_addr[15:8] == 8'hc0) && (cpu_addr[6:3] == 4'b0000);
+ 
++`ifdef MISTER_DE25
++wire [7:0] work_q;
++sdp_a5 #(.AW(11)) work_ram (.clk(clk), .we(wr_edge && ram_cs), .wa(cpu_addr[10:0]), .d(cpu_dout), .ra(cpu_addr[10:0]), .q(work_q));
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] work_ram [0:2047];
+ reg [7:0] work_q;
++`endif
+ 
+ function automatic [7:0] input_mux(input [2:0] sel);
+ 	begin
+@@ -105,9 +110,11 @@ reg [7:0] input_hold;
+ wire [7:0] selected_input = input_mux(input_sel);
+ 
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	work_q <= work_ram[cpu_addr[10:0]];
+ 	if (wr_edge && ram_cs)
+ 		work_ram[cpu_addr[10:0]] <= cpu_dout;
++`endif
+ 
+ 	if (reset) begin
+ 		wr_d <= 0;

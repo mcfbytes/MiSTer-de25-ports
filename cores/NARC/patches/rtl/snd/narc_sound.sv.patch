@@ -1,0 +1,159 @@
+diff --git a/rtl/snd/narc_sound.sv b/rtl/snd/narc_sound.sv
+index c3d2c9e9c34cc04f27a6f1d387d724c7b0da1580..234ce4e3fb6a6bf61b6b9874b4ca85e5c464cb96 100644
+--- a/rtl/snd/narc_sound.sv
++++ b/rtl/snd/narc_sound.sv
+@@ -25,6 +25,10 @@ module narc_sound_eq_clock #(
+   input  wire advance,
+   output wire cpu_e,
+   output wire cpu_q,
++`ifdef MISTER_DE25
++  output wire ce_e,              // high in the clock before E falls
++  output reg  ce_q,              // high in the clock after Q fell
++`endif
+   output wire cycle_boundary
+ );
+   localparam logic [31:0] EQ_TICK_HZ_U = 32'd8_000_000;
+@@ -57,6 +61,12 @@ module narc_sound_eq_clock #(
+   assign cpu_e = ~eq_phase[1];
+   assign cpu_q = ~(eq_phase[1] ^ eq_phase[0]);
+   assign cycle_boundary = eq_tick && (eq_phase == 2'd3);
++`ifdef MISTER_DE25
++  // E and Q clock the 6809s on the DE10. Here clk does, enabled at the same moments.
++  wire reseed = reset && !reset_d;
++  assign ce_e = eq_tick && (eq_phase == 2'd1) && !reseed;
++  always_ff @(posedge clk) ce_q <= eq_tick && (eq_phase == 2'd0) && !reseed;
++`endif
+ endmodule
+ 
+ // Final NARC analogue-path model. The original game source documents the four
+@@ -210,6 +220,12 @@ module narc_sound #(
+   // edges; after reset release it resumes the exact fractional 8 MHz sequence,
+   // while only an SDRAM ROM miss may wait-state the CPUs.
+   wire cpu_e, cpu_q, eq_cycle_boundary;
++`ifdef MISTER_DE25
++  wire ce_e, ce_q;
++  // declared before their first use
++  logic [11:0] sound_startup_wait = '0;
++  logic [1:0] cpu_reset_release = '0;
++`endif
+   narc_sound_eq_clock #(.CLK_SYS_HZ(CLK_SYS_HZ)) u_eq_clock (
+     .clk(clk), .reset(sound_board_rst),
+     // A reset-held 6809 must still receive E/Q boundaries even if its first
+@@ -217,6 +233,9 @@ module narc_sound #(
+     // release pipeline is complete, a genuine ROM miss may stretch the bus.
+     .advance(sound_board_rst || !rom_stall ||
+              (sound_startup_wait != 12'hfff) || !cpu_reset_release[1]),
++`ifdef MISTER_DE25
++    .ce_e(ce_e), .ce_q(ce_q),
++`endif
+     .cpu_e(cpu_e), .cpu_q(cpu_q), .cycle_boundary(eq_cycle_boundary)
+   );
+   logic cpu_e_d;
+@@ -281,8 +300,10 @@ module narc_sound #(
+   // quiescent state before the first opcode fetch; the two E boundaries give
+   // the core's negedge-E reset sampler a deterministic, generously timed
+   // release instead of an unconstrained asynchronous edge.
++`ifndef MISTER_DE25
+   logic [11:0] sound_startup_wait = '0;
+   logic [1:0] cpu_reset_release = '0;
++`endif
+   always_ff @(posedge clk) begin
+     if (sound_board_rst) begin
+       sound_startup_wait <= '0;
+@@ -317,11 +338,17 @@ module narc_sound #(
+                     cpu_reset_release[1] && sound_ram_scrub_done;
+ 
+   mc6809e u_master (
++`ifdef MISTER_DE25
++    .clk(clk), .CE_E(ce_e), .CE_Q(ce_q),
++`endif
+     .D(mdi), .DOut(mdo), .ADDR(ma), .RnW(mrnw), .E(cpu_e), .Q(cpu_q),
+     .BS(), .BA(), .nIRQ(~master_irq), .nFIRQ(master_ym_firq_n), .nNMI(~master_nmi),
+     .AVMA(), .BUSY(), .LIC(), .nHALT(1'b1), .nRESET(cpu_nreset)
+   );
+   mc6809e u_slave (
++`ifdef MISTER_DE25
++    .clk(clk), .CE_E(ce_e), .CE_Q(ce_q),
++`endif
+     .D(sdi), .DOut(sdo), .ADDR(sa), .RnW(srnw), .E(cpu_e), .Q(cpu_q),
+     .BS(), .BA(), .nIRQ(1'b1), .nFIRQ(~slave_firq), .nNMI(1'b1),
+     .AVMA(), .BUSY(), .LIC(), .nHALT(1'b1), .nRESET(cpu_nreset)
+@@ -373,16 +400,32 @@ module narc_sound #(
+   // address-equivalent 4 KiB banks rather than one rigid eight-block cascade;
+   // this gives Fast Fit two smaller four-M10K clusters to place around the
+   // 416-block framebuffer without changing capacity or read latency.
++`ifdef MISTER_DE25
++  (* ramstyle="M20K, no_rw_check" *) logic [7:0] master_ram_lo [0:4095];
++`else
+   (* ramstyle="M10K, no_rw_check" *) logic [7:0] master_ram_lo [0:4095];
++`endif
++`ifdef MISTER_DE25
++  (* ramstyle="M20K, no_rw_check" *) logic [7:0] master_ram_hi [0:4095];
++`else
+   (* ramstyle="M10K, no_rw_check" *) logic [7:0] master_ram_hi [0:4095];
++`endif
+   // Slave work RAM, split into two address-equivalent 4 KiB M10K banks for the
+   // same reason the master pair is split (see above): an 8 KiB MLAB costs
+   // 2,560 memory ALMs / 256 Memory LABs -- 44% of every Memory LAB on the
+   // device -- because an MLAB row is 32x20 and 12 of those 20 bits are thrown
+   // away at byte width. Two 4-block M10K clusters also give Fast Fit an easier
+   // placement than one rigid 8-block cascade around the 416-block framebuffer.
++`ifdef MISTER_DE25
++  (* ramstyle="M20K, no_rw_check" *) logic [7:0] slave_ram_lo [0:4095];
++`else
+   (* ramstyle="M10K, no_rw_check" *) logic [7:0] slave_ram_lo [0:4095];
++`endif
++`ifdef MISTER_DE25
++  (* ramstyle="M20K, no_rw_check" *) logic [7:0] slave_ram_hi [0:4095];
++`else
+   (* ramstyle="M10K, no_rw_check" *) logic [7:0] slave_ram_hi [0:4095];
++`endif
+   // This 43-byte protection overlay is smaller than a useful MLAB mode. Keep
+   // it in logic so Quartus does not pad the inferred RAM to 64 words and emit
+   // a depth-mismatched initialization file.
+@@ -602,8 +645,16 @@ module narc_sound #(
+   logic master_rom_stall, slave_rom_stall;
+ 
+   generate if (!EXTERNAL_SND_ROM) begin : g_int_rom
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) logic [7:0] master_rom [0:589823];
++`else
+     (* ramstyle="M10K" *) logic [7:0] master_rom [0:589823];
++`endif
++`ifdef MISTER_DE25
++    (* ramstyle="M20K" *) logic [7:0] slave_rom [0:589823];
++`else
+     (* ramstyle="M10K" *) logic [7:0] slave_rom [0:589823];
++`endif
+     initial if (MASTER_ROM_HEX != "") $readmemh(MASTER_ROM_HEX, master_rom);
+     initial if (SLAVE_ROM_HEX != "") $readmemh(SLAVE_ROM_HEX, slave_rom);
+     always_ff @(posedge clk) begin
+@@ -655,8 +706,16 @@ module narc_sound #(
+     // they point at no longer shares it. MUST be M10K: byte-wide MLAB at this
+     // depth costs ~256 memory LABs per array and LABs are the binding
+     // resource (98%).
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] mvec [0:8191];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) logic [7:0] mvec [0:8191];
++`endif
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] svec [0:8191];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) logic [7:0] svec [0:8191];
++`endif
+     logic [7:0] mvec_q, svec_q;
+     always_ff @(posedge clk) begin
+       if (uwin_wr && !uwin_sel) mvec[uwin_addr] <= uwin_data;
+@@ -1386,7 +1445,11 @@ module narc_sound #(
+   // CVSD writes are two strobes per bit and can arrive in long bursts while
+   // the slave is wait-stated. Keep the transition order through a full burst.
+   localparam int CVSD_FIFO_DEPTH = 64;
++`ifdef MISTER_DE25
++  logic [0:CVSD_FIFO_DEPTH-1][1:0] cvsd_fifo;   // a packed vector: even as "logic" Quartus Pro takes the array for a RAM (276001)
++`else
+   (* ramstyle = "MLAB" *) logic [1:0] cvsd_fifo [0:CVSD_FIFO_DEPTH-1];
++`endif
+   logic [5:0] cvsd_fifo_wr, cvsd_fifo_rd;
+   logic [6:0] cvsd_fifo_count;
+   logic       cvsd_fifo_overflow;

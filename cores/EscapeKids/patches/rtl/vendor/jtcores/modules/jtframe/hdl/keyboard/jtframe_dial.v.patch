@@ -1,0 +1,20 @@
+diff --git a/rtl/vendor/jtcores/modules/jtframe/hdl/keyboard/jtframe_dial.v b/rtl/vendor/jtcores/modules/jtframe/hdl/keyboard/jtframe_dial.v
+index 3d0a38fb4b7c083e7a7f680becbff5b42b83cb59..51d86fd6928141dfee893531bd87ef1e3bd672d6 100644
+--- a/rtl/vendor/jtcores/modules/jtframe/hdl/keyboard/jtframe_dial.v
++++ b/rtl/vendor/jtcores/modules/jtframe/hdl/keyboard/jtframe_dial.v
+@@ -39,8 +39,13 @@ module jtframe_dial(
+ localparam B0 = `JTFRAME_DIALEMU_LEFT,
+            B1 = B0+1;
+ 
+-localparam EMUSEN0 = `ifdef JTFRAME_DIAL_EMUSENS `JTFRAME_DIAL_EMUSENS
+-                     `else  8 `endif,
++localparam EMUSEN0 = // the directives start their lines for de25/tools/qfiles.py
++                     `ifdef JTFRAME_DIAL_EMUSENS
++                     `JTFRAME_DIAL_EMUSENS
++                     `else
++                     8
++                     `endif
++                     ,
+            EMUSEN1 = EMUSEN0 - (EMUSEN0>>2),
+            EMUSEN2 = EMUSEN1 - (EMUSEN0>>2),
+            EMUSEN3 = EMUSEN2 - (EMUSEN0>>2),

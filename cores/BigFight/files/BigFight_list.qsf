@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Not a project: the macros and SDC files of platform/BigFight.qsf, for de25/tools/port-check.py, which cannot follow that project's file list.
+set_global_assignment -name VERILOG_MACRO "MISTER_FB=1"
+set_global_assignment -name VERILOG_MACRO "BIGFIGHT_CPU_RECOVERY=1"
+set_global_assignment -name VERILOG_MACRO "BIGFIGHT_EMPTY_E0=1"
+set_global_assignment -name SDC_FILE platform/BigFight.sdc

@@ -1,0 +1,25 @@
+diff --git a/rtl/xybots_core.sv b/rtl/xybots_core.sv
+index 49ec3666899d723ee983cd7a7f2a5b72cd9d8600..32bb2b3acdbad7ac93a4031580987a488f497ed1 100644
+--- a/rtl/xybots_core.sv
++++ b/rtl/xybots_core.sv
+@@ -104,6 +104,10 @@ module xybots_core #(
+ 	// the loader's writes are lost — a known failure mode in sibling cores.
+ 	input  logic        init_reset,
+ 
++`ifdef MISTER_DE25
++	input  logic        clk_sdram,      // the SDRAM's clock: its data is sampled on it
++
++`endif
+ 	// MiSTer pause request (the OSD is open and the option is on).  Level,
+ 	// asynchronous to the frame; see "OSD pause" below.
+ 	input  logic        pause,
+@@ -226,6 +230,9 @@ module xybots_core #(
+ 	xybots_mem u_mem (
+ 		.clk            (clk_sys),
+ 		.init_reset     (init_reset),      // ~pll_locked ONLY
++`ifdef MISTER_DE25
++		.clk_sdram      (clk_sdram),
++`endif
+ 
+ 		.ioctl_download (ioctl_download),
+ 		.ioctl_wr       (ioctl_wr),

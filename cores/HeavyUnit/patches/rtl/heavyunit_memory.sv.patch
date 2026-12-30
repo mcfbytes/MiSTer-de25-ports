@@ -1,0 +1,104 @@
+diff --git a/rtl/heavyunit_memory.sv b/rtl/heavyunit_memory.sv
+index 46fe24752026608f3255349c0cfaa7c28f1b20a7..aae9da0a3fabf65986e486a9f043953d0b7005d9 100644
+--- a/rtl/heavyunit_memory.sv
++++ b/rtl/heavyunit_memory.sv
+@@ -40,8 +40,27 @@ module heavyunit_memory (
+         PALETTE_LOW=8, SUB_WORK=9, SOUND_WORK=10;
+     // Object RAM is eight byte lanes (native address bits 2:0) so the renderer
+     // snapshots one whole 8-byte sprite entry per clock at EOF.
++`ifndef MISTER_DE25
+     logic [7:0] object_lane_q [0:7];
++`endif
+     logic [2:0] object_lane_sel;
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [7:0] main_work [0:4095];
++    (* ramstyle = "M20K" *) logic [7:0] shared_ram [0:8191];
++    (* ramstyle = "M20K" *) logic [7:0] codes [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] attrs [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] pal_ext [0:511];
++    (* ramstyle = "M20K" *) logic [7:0] pal_low [0:511];
++    (* ramstyle = "M20K" *) logic [7:0] sub_work [0:4095];
++    (* ramstyle = "M20K" *) logic [7:0] sound_work [0:2047];
++    // no block RAM here has a write and two reads: the renderer's side reads a copy of its own, written with the CPU's
++    (* ramstyle = "M20K" *) logic [7:0] objects_cpu [0:4095];
++    (* ramstyle = "M20K" *) logic [7:0] codes_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] attrs_v [0:1023];
++    (* ramstyle = "M20K" *) logic [7:0] pal_ext_v [0:511];
++    (* ramstyle = "M20K" *) logic [7:0] pal_low_v [0:511];
++    logic [7:0] objects_cpu_q;
++`else
+     (* ramstyle = "M10K" *) logic [7:0] main_work [0:4095];
+     (* ramstyle = "M10K" *) logic [7:0] shared_ram [0:8191];
+     (* ramstyle = "M10K" *) logic [7:0] codes [0:1023];
+@@ -50,6 +69,7 @@ module heavyunit_memory (
+     (* ramstyle = "M10K" *) logic [7:0] pal_low [0:511];
+     (* ramstyle = "M10K" *) logic [7:0] sub_work [0:4095];
+     (* ramstyle = "M10K" *) logic [7:0] sound_work [0:2047];
++`endif
+     logic [3:0] target;
+     logic [12:0] ram_addr;
+     logic [21:0] decoded_rom;
+@@ -151,17 +171,34 @@ module heavyunit_memory (
+     genvar lane;
+     generate
+     for (lane = 0; lane < 8; lane = lane + 1) begin : object_bank
++`ifdef MISTER_DE25
++        (* ramstyle = "M20K" *) logic [7:0] objects [0:511];
++        always_ff @(posedge clk) begin
++            if (bank_we[OBJECT] && bank_addr[2:0] == lane) objects[bank_addr[11:3]] <= bank_data;
++            object_data[8*lane+:8] <= objects[object_addr];
++        end
++`else
+         (* ramstyle = "M10K" *) logic [7:0] objects [0:511];
+         always_ff @(posedge clk) begin
+             if (bank_we[OBJECT] && bank_addr[2:0] == lane) objects[bank_addr[11:3]] <= bank_data;
+             object_lane_q[lane] <= objects[bank_addr[11:3]];
+             object_data[8*lane+:8] <= objects[object_addr];
+         end
++`endif
+     end
+     endgenerate
+ 
+     always_ff @(posedge clk) begin
+         object_lane_sel <= bank_addr[2:0];
++`ifdef MISTER_DE25
++        if (bank_we[OBJECT]) objects_cpu[bank_addr[11:0]] <= bank_data;
++        objects_cpu_q <= objects_cpu[bank_addr[11:0]];
++        cpu_ram_q[OBJECT] <= 8'd0;   // never chosen below: only a driver
++        if (bank_we[TILE_CODE]) codes_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[TILE_ATTR]) attrs_v[bank_addr[9:0]] <= bank_data;
++        if (bank_we[PALETTE_EXT]) pal_ext_v[bank_addr[8:0]] <= bank_data;
++        if (bank_we[PALETTE_LOW]) pal_low_v[bank_addr[8:0]] <= bank_data;
++`endif
+         if (bank_we[MAIN_WORK]) main_work[bank_addr[11:0]] <= bank_data;
+         if (bank_we[SHARED]) shared_ram[bank_addr] <= bank_data;
+         if (bank_we[TILE_CODE]) codes[bank_addr[9:0]] <= bank_data;
+@@ -210,7 +247,11 @@ module heavyunit_memory (
+                 end
+                 RAM_WAIT: begin
+                     response_data_q <= accepted_ram_target == OBJECT ?
++`ifdef MISTER_DE25
++                        objects_cpu_q : cpu_ram_q[accepted_ram_target];
++`else
+                         object_lane_q[object_lane_sel] : cpu_ram_q[accepted_ram_target];
++`endif
+                     response_valid_q <= 1'b1;
+                     state <= IDLE;
+                 end
+@@ -237,9 +278,16 @@ module heavyunit_memory (
+     // Renderer ports are synchronous, native-addressed and read old data on a
+     // coincident CPU write. Their clock must remain clk (or use a real CDC).
+     always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++        tile_code <= codes_v[tile_addr];
++        tile_attr <= attrs_v[tile_addr];
++        palette_low <= pal_low_v[palette_addr];
++        palette_ext <= pal_ext_v[palette_addr];
++`else
+         tile_code <= codes[tile_addr];
+         tile_attr <= attrs[tile_addr];
+         palette_low <= pal_low[palette_addr];
+         palette_ext <= pal_ext[palette_addr];
++`endif
+     end
+ endmodule

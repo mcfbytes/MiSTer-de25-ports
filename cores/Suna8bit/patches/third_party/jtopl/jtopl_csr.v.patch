@@ -1,0 +1,17 @@
+diff --git a/third_party/jtopl/jtopl_csr.v b/third_party/jtopl/jtopl_csr.v
+index 78f5002362019197789f092b187fca3ed38c54fc..9ffd2f84616a54bea5f4f47b9acd0389e15e5bec 100644
+--- a/third_party/jtopl/jtopl_csr.v
++++ b/third_party/jtopl/jtopl_csr.v
+@@ -73,5 +73,11 @@ assign regop_in[31:0] = { // 4 bytes:
+ // `ifdef JTOPL2
+ //     assign regop_in[33:32] = up_wav_I ? din[1:0] : shift_out[33:32];
+ // `endif
++`ifdef MISTER_DE25
++// the wave select has no driver upstream, which Quartus 17 builds as 0; the same here (de25/NOTES.md, "Upstream")
++generate
++	if (W > 32) assign regop_in[W-1:32] = 0;
++endgenerate
++`endif
+ 
+ endmodule // jtopl_reg
+\ No newline at end of file

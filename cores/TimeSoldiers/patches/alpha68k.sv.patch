@@ -1,0 +1,1176 @@
+diff --git a/alpha68k.sv b/alpha68k.sv
+index bef274a86ac507cf0488fc9f952e35b7dc7f934e..81168f791885a570b05c346473bff56a1dde59ea 100644
+--- a/alpha68k.sv
++++ b/alpha68k.sv
+@@ -16,10 +16,15 @@
+ //
+ //============================================================================
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+     //Master input clock
+     input         CLK_50M,
+ 
+@@ -176,7 +181,73 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
++`ifdef MISTER_DE25
++// declared here: Quartus Prime Pro makes a net of its own of a name used above its declaration
++wire [63:0] status;
++wire direct_video, ioctl_download, ioctl_upload, ioctl_upload_req, ioctl_wait, ioctl_wr, clk_sys, pll_lock_raw, reset, video_rotated,
++     pause_cpu, cpu_paused, sprite_cpu_edge, dim_video, m68k_rom_cs, m68k_rom_2_cs, m68k_ram_cs, m68k_pal_cs, m68k_spr_cs, m68k_fg_ram_cs,
++     input_p1_cs, m68k_rotary2_cs, m68k_rotary_msb_cs, m68k_dsw_cs, m68k_latch_cs, vbl_int_clr_cs, cpu_int_clr_cs, m68k_sp85_cs,
++     z80_rom_cs, z80_ram_cs, z80_banked_cs, z80_latch_cs, z80_latch_clr_cs, z80_dac_cs, z80_ym2413_cs, z80_ym2203_cs, z80_bank_set_cs,
++     m68k_rw, m68k_as_n, m68k_lds_n, m68k_uds_n, z80_wr_n, z80_rd_n, IORQ_n, MREQ_n, M1_n, z80_banked_valid, m68k_rom_valid, m68k_rom_2_valid,
++     sprite_rom_valid, sdram_we, sdram_req, sdram_ack, sdram_valid;
++wire [7:0] ioctl_index, ioctl_dout, ioctl_din, cfg, av_r, av_g, av_b, coin_ratio_a, coin_ratio_b, z80_rom_data, z80_banked_data,
++     z80_ram_data, z80_dout, fg_rom_data;
++wire [24:0] ioctl_addr;
++wire [21:0] gamma_bus;
++reg [7:0] dsw_m68k, dsw_sp85, tile_bank, z80_latch, m68k_latch, z80_din, opll_data;
++reg p1_right, p1_left, p1_down, p1_up, p2_right, p2_left, p2_down, p2_up, p3_right, p3_left, p3_down, p3_up, p4_right, p4_left,
++     p4_down, p4_up, start1, start2, start3, start4, coin_a, coin_b, b_pause, service, rot1_cw, rot1_ccw, rot2_cw, rot2_ccw, sprite_overrun,
++     mcu_wh, mcu_wl, mcu_busy, mcu_2nd_write, m68k_dtack_n, m68k_ipl0_n, m68k_ipl1_n, z80_wait_n, z80_irq_n, z80_nmi_n, z80_nmi_suppress,
++     io_port_a_wr, opn_wr, opll_addr, tile_pal_wr, line_buf_fg_w, spr_buf_w, sprite_rom_cs;
++reg [2:0] p1_buttons, p2_buttons, p3_buttons, p4_buttons;
++reg key_start_1p = 1'b0;
++reg key_start_2p = 1'b0;
++reg key_start_3p = 1'b0;
++reg key_start_4p = 1'b0;
++reg key_coin_a = 1'b0;
++reg key_coin_b = 1'b0;
++reg key_tilt = 1'b0;
++reg key_test = 1'b0;
++reg key_reset = 1'b0;
++reg key_service = 1'b0;
++reg key_pause = 1'b0;
++reg key_p1_up = 1'b0;
++reg key_p1_left = 1'b0;
++reg key_p1_down = 1'b0;
++reg key_p1_right = 1'b0;
++reg key_p1_a = 1'b0;
++reg key_p1_b = 1'b0;
++reg key_p1_c = 1'b0;
++reg key_p1_d = 1'b0;
++reg key_p2_up = 1'b0;
++reg key_p2_left = 1'b0;
++reg key_p2_down = 1'b0;
++reg key_p2_right = 1'b0;
++reg key_p2_a = 1'b0;
++reg key_p2_b = 1'b0;
++reg key_p2_c = 1'b0;
++reg key_p2_d = 1'b0;
++reg [15:0] clk20_count = 0;
++reg [5:0] clk6_count = 0;
++wire [23:0] rgb_pause_out, m68k_a;
++reg [7:0] dac_weight [0:63] = '{8'd0,8'd13,8'd22,8'd34,8'd46,8'd57,8'd65,8'd75,8'd91,8'd100,8'd107,8'd116,8'd126,8'd134,8'd140,8'd148,                                 8'd168,8'd175,8'd180,8'd187,8'd194,8'd200,8'd205,8'd211,8'd220,8'd226,8'd230,8'd235,8'd241,8'd246,8'd250,8'd255,                                                                  8'd0, 8'd7,8'd17,8'd28,8'd41,8'd52,8'd60,8'd71,8'd87,8'd96,8'd103,8'd112,8'd122,8'd130,8'd136,8'd144,                                 8'd165,8'd172,8'd177,8'd184,8'd191,8'd197,8'd202,8'd208,8'd218,8'd223,8'd227,8'd233,8'd239,8'd244,8'd248,8'd253};
++wire [2:0] m68k_fc;
++wire [15:0] m68k_dout, z80_addr, m68k_ram_dout, m68k_sprite_dout, m68k_pal_dout, sprite_ram_dout, fg_ram_dout, m68k_fg_ram_dout,
++     tile_pal_dout, line_buf_fg_out, spr_buf_dout, m68k_rom_data, m68k_rom_2_data;
++reg [15:0] m68k_din, line_buf_fg_din, spr_buf_din, fg_rom_addr;
++wire signed [15:0] opll_sample;
++reg signed [7:0] dac;
++reg [13:0] sprite_ram_addr;
++reg [10:0] fg_ram_addr;
++reg [11:0] tile_pal_addr;
++reg [4:0] z80_bank;
++reg [9:0] line_buf_addr_w, line_buf_addr_r, spr_buf_addr_w;
++reg [19:0] sprite_rom_addr;
++wire [31:0] sprite_rom_data, sdram_data, sdram_q;
++wire [22:0] sdram_addr;
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -190,6 +261,9 @@ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
+ assign HDMI_FREEZE = 0;
++`ifdef MISTER_DE25
++assign {VGA_DISABLE, HDMI_BLACKOUT, HDMI_BOB_DEINT, FB_FORCE_BLANK} = 0;
++`endif
+ 
+ assign AUDIO_MIX = 0;
+ assign LED_USER =  | {cfg,dsw_sp85,dsw_m68k,coin_ratio_a,coin_ratio_b} ;// | { frame_count, global_count, rom_count, rom_2_count, sprite_count, sound_count, sprite_overrun, sp_count } ;
+@@ -210,10 +284,15 @@ wire [1:0]  aspect_ratio = status[9:8];
+ wire        orientation = ~status[3];
+ wire [2:0]  scan_lines = status[6:4];
+ 
++`ifdef MISTER_DE25
++// the sync pulses serve an analog screen only: a value saved on a DE10 must not act
++wire [3:0]  hs_offset = 4'd0, vs_offset = 4'd0, hs_width = 4'd0, vs_width = 4'd0;
++`else
+ wire [3:0]  hs_offset = status[27:24];
+ wire [3:0]  vs_offset = status[31:28];
+ wire [3:0]  hs_width  = status[59:56];
+ wire [3:0]  vs_width  = status[63:60];
++`endif
+ 
+ wire kill_laugh = status[37];
+ 
+@@ -222,7 +301,11 @@ assign VIDEO_ARY = (!aspect_ratio) ? (orientation  ? 8'd7 : 8'd8) : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "Alpha68k;", `SYS_LW_CAPS ";",
++`else
+     "Alpha68k;;",
++`endif
+     "-;",
+     "P1,Video Settings;",
+     "P1-;",
+@@ -232,6 +315,7 @@ localparam CONF_STR = {
+     "P1O46,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%,CRT 100%;",
+     "P1OA,Force Scandoubler,Off,On;",
+     "P1-;",
++`ifndef MISTER_DE25
+     "P1O7,Video Mode,NTSC,PAL;",
+     "P1OM,Video Signal,RGBS/YPbPr,Y/C;",
+     "P1-;",
+@@ -241,6 +325,7 @@ localparam CONF_STR = {
+     "P1oOR,H-sync Width Adj,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "P1oSV,V-sync Width Adj,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "P1-;",
++`endif
+     "P2,Pause Options;",
+     "P2-;",
+     "P2OK,Pause when OSD is open,Off,On;",
+@@ -274,7 +359,9 @@ wire hps_forced_scandoubler;
+ wire forced_scandoubler = hps_forced_scandoubler | status[10];
+ 
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [63:0] status;
++`endif
+ wire [10:0] ps2_key;
+ wire [15:0] joy0, joy1, joy2, joy3;
+ wire [15:0] joy_raw0, joy_raw1;
+@@ -332,21 +419,31 @@ always @(posedge clk_sys) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ wire        direct_video;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
+ wire        ioctl_upload;
+ wire        ioctl_upload_req;
+ wire        ioctl_wait;
++`endif
+ wire        rom_download_busy;
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
+ wire  [7:0] ioctl_index;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_din;
++`endif
+ 
+ reg   [3:0] pcb;
++`ifdef MISTER_DE25
++assign cfg = 8'd0;
++`else
+ reg   [7:0] cfg;
++`endif
+ 
+ localparam SKYADV      = 0;
+ localparam GANGWARS    = 1;
+@@ -389,15 +486,19 @@ always @(posedge clk_sys) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [21:0] gamma_bus;
++`endif
+ 
+ //<buttons names="Fire,Jump,Start,Coin,Pause" default="A,B,R,L,Start" />
+ reg [7:0] p1;
+ reg [7:0] p2;
+ reg [3:0] p3;
+ reg [3:0] p4;
++`ifndef MISTER_DE25
+ reg [7:0] dsw_m68k;
+ reg [7:0] dsw_sp85;
++`endif
+ reg [7:0] coin;
+ reg flip_dip ;
+ 
+@@ -459,29 +560,37 @@ always @ (posedge clk_sys ) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ wire        p1_right;
+ wire        p1_left;
+ wire        p1_down;
+ wire        p1_up;
+ wire [2:0]  p1_buttons;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        p2_right;
+ wire        p2_left;
+ wire        p2_down;
+ wire        p2_up;
+ wire [2:0]  p2_buttons;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        p3_right;
+ wire        p3_left;
+ wire        p3_down;
+ wire        p3_up;
+ wire [2:0]  p3_buttons;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        p4_right;
+ wire        p4_left;
+ wire        p4_down;
+ wire        p4_up;
+ wire [2:0]  p4_buttons;
++`endif
+ 
+ reg         p1_swap;
+ 
+@@ -489,6 +598,10 @@ always @ * begin
+     
+     p1_swap <= status[38];
+ 
++`ifdef MISTER_DE25
++    // a branch below that says nothing about these keeps 0, which is what the DE10's latches start with
++    {p3_right, p3_left, p3_down, p3_up, p3_buttons, p4_right, p4_left, p4_down, p4_up, p4_buttons} <= 14'd0;
++`endif
+     if ( pcb == GOLDMEDL ) begin
+         p1_right   <= 0;
+         p1_left    <= 0;
+@@ -542,6 +655,7 @@ always @ * begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ wire start1;
+ wire start2;
+ wire start3;
+@@ -550,8 +664,12 @@ wire coin_a;
+ wire coin_b;
+ wire b_pause;
+ wire service;
++`endif
+ 
+ always @ * begin
++`ifdef MISTER_DE25
++    {start3, start4, coin_a, coin_b, b_pause, service} = 6'd0;
++`endif
+     if ( pcb == GOLDMEDL ) begin
+         start1  = joy0[7]  | joy1[7]  | key_start_1p;
+         start2  = joy0[8]  | joy1[8]  | key_start_2p;
+@@ -569,12 +687,16 @@ end
+ 
+ // Keyboard handler
+ 
++`ifndef MISTER_DE25
+ reg key_start_1p=1'b0, key_start_2p=1'b0, key_start_3p=1'b0, key_start_4p=1'b0, key_coin_a=1'b0, key_coin_b=1'b0;
+ reg key_tilt=1'b0, key_test=1'b0, key_reset=1'b0, key_service=1'b0, key_pause=1'b0;
++`endif
+ //wire key_fg_enable, key_spr_enable;
+ 
++`ifndef MISTER_DE25
+ reg key_p1_up=1'b0, key_p1_left=1'b0, key_p1_down=1'b0, key_p1_right=1'b0, key_p1_a=1'b0, key_p1_b=1'b0, key_p1_c=1'b0, key_p1_d=1'b0;
+ reg key_p2_up=1'b0, key_p2_left=1'b0, key_p2_down=1'b0, key_p2_right=1'b0, key_p2_a=1'b0, key_p2_b=1'b0, key_p2_c=1'b0, key_p2_d=1'b0;
++`endif
+ 
+ wire pressed = ps2_key[9];
+ 
+@@ -665,14 +787,18 @@ reg last_rot2_ccw ;
+ wire p1_rotary_controller_type = status[18];
+ wire p2_rotary_controller_type = status[19];
+ 
++`ifndef MISTER_DE25
+ wire rot1_cw;
+ wire rot1_ccw;
+ wire rot2_cw;
+ wire rot2_ccw;
++`endif
+ 
+ always @ * begin
+ 
++`ifndef MISTER_DE25
+     p1_swap <= status[38];
++`endif
+ 
+         if ( status[38] == 0 ) begin
+             rot1_cw  = joy0[12] | key_ls30_p1[0];
+@@ -761,8 +887,14 @@ reg user_flip;
+ 
+ wire pll_locked;
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
++`ifdef MISTER_DE25
++reg  clk_3M=0,clk_4M=0,clk_6M=0,clk_20M=0,clk_io=0;
++`else
+ reg  clk_3M,clk_4M,clk_6M,clk_20M,clk_io;
++`endif
+ 
+ wire clk_72M;
+ wire clk_sdram_capture;
+@@ -772,6 +904,22 @@ pll pll
+     .refclk(CLK_50M),
+     .rst(0),
+     .outclk_0(clk_sys),
++`ifdef MISTER_DE25
++    .outclk_1(clk_72M),
++    .outclk_2(clk_sdram_capture),
++    .locked(pll_lock_raw)
++);
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock_raw};
++assign    pll_locked = pll_lock_s[1];
++
++// clk_72M already has the phase of de25/core_mhz
++de25_sdram_clk sdram_clk_pin(.clk(clk_72M), .SDRAM_CLK(SDRAM_CLK));
++
++// One clock: a register of the DE10's clk_20M or clk_6M runs on clk_sys with these, high in the period before that clock rises
++wire      ce_20M = sprite_cpu_edge && !clk_20M;
++wire      ce_6M  = (clk6_count == 0) && !clk_6M;
++`else
+     .outclk_1(clk_72M),
+     .outclk_2(clk_sdram_capture),
+     .locked(pll_locked)
+@@ -787,13 +935,19 @@ altddio_out #(
+     .datain_h(1'b1),.datain_l(1'b0),.outclock(clk_72M),.dataout(SDRAM_CLK),
+     .aclr(1'b0),.aset(1'b0),.oe(1'b1),.outclocken(1'b1),
+     .sclr(1'b0),.sset(1'b0));
++`endif
+ 
+ localparam  CLKSYS=72;
+ 
++`ifdef MISTER_DE25
++reg  [7:0] clk4_count = 0;
++reg  [5:0] clk3_count = 0;
++`else
+ reg [15:0] clk20_count;
+ reg  [5:0] clk6_count;
+ reg  [7:0] clk4_count;
+ reg  [5:0] clk3_count;
++`endif
+ reg [15:0] clk_upd_count;
+ 
+ reg [22:0] clk_io_count;
+@@ -862,13 +1016,17 @@ always @ (posedge clk_sys) begin
+     
+ end
+ 
++`ifndef MISTER_DE25
+ wire    reset;
++`endif
+ assign  reset = RESET | key_reset | status[0] | rom_download_busy;
+ 
+ //////////////////////////////////////////////////////////////////
+ wire rotate_ccw = 0;
+ wire no_rotate = orientation | direct_video;
++`ifndef MISTER_DE25
+ wire video_rotated ;
++`endif
+ wire flip = 0;
+ 
+ reg [23:0]     rgb;
+@@ -884,14 +1042,24 @@ wire vsync;
+ 
+ reg hbl_delay, vbl_delay;
+ 
++`ifdef MISTER_DE25
++always @ ( posedge clk_sys ) if ( ce_6M ) begin
++`else
+ always @ ( posedge clk_6M ) begin
++`endif
+     hbl_delay <= hbl ;
+     vbl_delay <= vbl ;
+ end
+ 
+ video_timing video_timing (
++`ifdef MISTER_DE25
+     .clk(clk_sys),
+     .clk_pix(clk_6M),
++    .reset(1'b0),
++`else
++    .clk(clk_sys),
++    .clk_pix(clk_6M),
++`endif
+     .pcb(pcb),
+     .hc(hc),
+     .vc(vc),
+@@ -906,7 +1074,9 @@ video_timing video_timing (
+ );
+ 
+ // PAUSE SYSTEM
++`ifndef MISTER_DE25
+ wire    pause_cpu;
++`endif
+ wire    hs_pause;
+ // Drain the active CPU bus and MCU RAM transaction before borrowing a port.
+ // Other PCB modes retain the original immediate pause behaviour.
+@@ -916,9 +1086,14 @@ wire cpu_halted = pause_cpu && ((pcb!=TIMESOLD) ||
+ // A score access replaces port A's registered address. Re-prime the idle
+ // CPU address for one SYS edge before allowing its generated clock to resume.
+ reg sprite_port_restore = 0;
++`ifdef MISTER_DE25
++assign cpu_paused = cpu_halted || sprite_port_restore;
++assign sprite_cpu_edge = !cpu_paused && ((board_rev == 3) ? (clk20_count > 17) : (clk20_count == 0));
++`else
+ wire cpu_paused = cpu_halted || sprite_port_restore;
+ wire sprite_cpu_edge = !cpu_paused &&
+  ((board_rev == 3) ? (clk20_count > 17) : (clk20_count == 0));
++`endif
+ wire sprite_port_ce = cpu_paused || sprite_cpu_edge;
+ wire [21:0] hs_address;
+ wire [7:0] hs_data_to_ram,hs_main_hi,hs_main_lo;
+@@ -962,8 +1137,10 @@ pause #(8,8,8,72) pause
+     .rgb_out(rgb_pause_out)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [23:0] rgb_pause_out;
+ wire dim_video;
++`endif
+ 
+ arcade_video #(256,24) arcade_video
+ (
+@@ -972,8 +1149,16 @@ arcade_video #(256,24) arcade_video
+         .clk_video(clk_sys),
+         .ce_pix(clk_6M),
+ 
++`ifdef MISTER_DE25
++        .RGB_in(rgb_pause_out),
++        .VGA_R(av_r),
++        .VGA_G(av_g),
++        .VGA_B(av_b),
++
++`else
+         .RGB_in(rgb_pause_out),
+ 
++`endif
+         .HBlank(hbl_delay),
+         .VBlank(vbl_delay),
+         .HSync(hsync),
+@@ -982,6 +1167,9 @@ arcade_video #(256,24) arcade_video
+         .fx(scan_lines)
+ );
+ 
++`ifdef MISTER_DE25
++snk_black_lines black_lines(.clk(CLK_VIDEO), .on(scan_lines == 3'd5 && !FB_EN), .hs(VGA_HS), .vs(VGA_VS), .din({av_r, av_g, av_b}), .dout({VGA_R, VGA_G, VGA_B}));
++`endif
+ /*     Phase Accumulator Increments (Fractional Size 32, look up size 8 bit, total 40 bits)
+     Increment Calculation - (Output Clock * 2 ^ Word Size) / Reference Clock
+     Example
+@@ -1317,7 +1505,9 @@ always @ (posedge clk_sys) begin
+     end
+ end
+         
++`ifndef MISTER_DE25
+ reg sprite_overrun;
++`endif
+ 
+ reg [11:0] fg;
+ reg [11:0] sp;
+@@ -1330,11 +1520,13 @@ reg pen_valid;
+ 
+ 
+ // resistor dac 220, 470, 1k, 2.2k, 3.9k / has 8.2k pulldown for dimming (2nd block of 16)
++`ifndef MISTER_DE25
+ wire [7:0] dac_weight[0:63] = '{8'd0,8'd13,8'd22,8'd34,8'd46,8'd57,8'd65,8'd75,8'd91,8'd100,8'd107,8'd116,8'd126,8'd134,8'd140,8'd148,
+                                 8'd168,8'd175,8'd180,8'd187,8'd194,8'd200,8'd205,8'd211,8'd220,8'd226,8'd230,8'd235,8'd241,8'd246,8'd250,8'd255,
+                                 // dim
+                                 8'd0, 8'd7,8'd17,8'd28,8'd41,8'd52,8'd60,8'd71,8'd87,8'd96,8'd103,8'd112,8'd122,8'd130,8'd136,8'd144,
+                                 8'd165,8'd172,8'd177,8'd184,8'd191,8'd197,8'd202,8'd208,8'd218,8'd223,8'd227,8'd233,8'd239,8'd244,8'd248,8'd253};
++`endif
+ 
+                  
+ reg [5:0] r_pal ;
+@@ -1374,7 +1566,9 @@ always @ (posedge clk_sys) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg [7:0] tile_bank;
++`endif
+ reg [1:0] vbl_sr;
+ reg [1:0] hbl_sr;
+ 
+@@ -1392,17 +1586,26 @@ reg [7:0] coin_ratio_b_II [0:7] = '{ 8'h01, 8'h11, 8'h21, 8'h31, 8'h41, 8'h51, 8
+ reg [7:0] coin_ratio_a_V [0:7] = '{ 8'h01, 8'h05, 8'h03, 8'h13, 8'h02, 8'h06, 8'h04, 8'h22 };  // (#coins-1) / credits
+ reg [7:0] coin_ratio_b_V [0:7] = '{ 8'h01, 8'h41, 8'h21, 8'h61, 8'h11, 8'h51, 8'h31, 8'h71 };  // (#coins-1) / credits
+ 
++`ifdef MISTER_DE25
++assign coin_ratio_a = (board_rev != 3) ? coin_ratio_a_II[~dsw_sp85[2:0]] : coin_ratio_a_V[~dsw_sp85[3:1]];
++assign coin_ratio_b = (board_rev != 3) ? coin_ratio_b_II[~dsw_sp85[2:0]] : coin_ratio_b_V[~dsw_sp85[3:1]];
++`else
+ wire [7:0] coin_ratio_a = (board_rev != 3) ? coin_ratio_a_II[~dsw_sp85[2:0]] : coin_ratio_a_V[~dsw_sp85[3:1]];
+ wire [7:0] coin_ratio_b = (board_rev != 3) ? coin_ratio_b_II[~dsw_sp85[2:0]] : coin_ratio_b_V[~dsw_sp85[3:1]];
++`endif
+ 
+ reg [12:0]  mcu_addr;
+ reg  [7:0]  mcu_din;
+ reg  [7:0]  mcu_dout;
++`ifndef MISTER_DE25
+ reg         mcu_wh;
+ reg         mcu_wl;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg         mcu_busy;
+ reg         mcu_2nd_write;
++`endif
+ reg [12:0]  mcu_2nd_addr;
+ reg  [7:0]  mcu_2nd_din;
+ reg         mcu_2nd_wh;
+@@ -1707,35 +1910,49 @@ always @ (posedge clk_sys) begin
+ end 
+ 
+  
++`ifndef MISTER_DE25
+ wire    m68k_rom_cs;
+ wire    m68k_rom_2_cs;
+ wire    m68k_ram_cs;
+ wire    m68k_pal_cs;
+ wire    m68k_spr_cs;
+ wire    m68k_fg_ram_cs;
++`endif
+ wire    m68k_spr_flip_cs;
++`ifndef MISTER_DE25
+ wire    input_p1_cs;
+ wire    m68k_rotary2_cs;
+ wire    m68k_rotary_msb_cs;
+ wire    m68k_dsw_cs;
++`endif
+ wire    irq_z80_cs;
++`ifndef MISTER_DE25
+ wire    m68k_latch_cs;
++`endif
+ wire    z80_latch_read_cs;
++`ifndef MISTER_DE25
+ wire    vbl_int_clr_cs;
+ wire    cpu_int_clr_cs;
++`endif
+ wire    watchdog_clr_cs;
++`ifndef MISTER_DE25
+ wire    m68k_sp85_cs;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire    z80_rom_cs;
+ wire    z80_ram_cs;
+ wire    z80_banked_cs;
++`endif
+     
++`ifndef MISTER_DE25
+ wire    z80_latch_cs;
+ wire    z80_latch_clr_cs;
+ wire    z80_dac_cs;
+ wire    z80_ym2413_cs;
+ wire    z80_ym2203_cs;
+ wire    z80_bank_set_cs;
++`endif
+   
+ chip_select cs (
+     .clk(clk_sys),
+@@ -1791,29 +2008,39 @@ chip_select cs (
+ 
+ );
+  
++`ifndef MISTER_DE25
+ reg [7:0]  z80_latch;
+ reg [7:0]  m68k_latch;
++`endif
+ 
+ // CPU outputs
++`ifndef MISTER_DE25
+ wire m68k_rw         ;    // Read = 1, Write = 0
+ wire m68k_as_n       ;    // Address strobe
+ wire m68k_lds_n      ;    // Lower byte strobe
+ wire m68k_uds_n      ;    // Upper byte strobe
++`endif
+ wire m68k_E;         
++`ifndef MISTER_DE25
+ wire [2:0] m68k_fc    ;   // Processor state
++`endif
+ wire m68k_reset_n_o  ;    // Reset output signal
+ wire m68k_halted_n   ;    // Halt output
+ 
+ // CPU busses
++`ifndef MISTER_DE25
+ wire [15:0] m68k_dout       ;
+ wire [23:0] m68k_a   /* synthesis keep */       ;
+ reg  [15:0] m68k_din        ;   
++`endif
+ //assign m68k_a[0] = 1'b0;
+ 
+ // CPU inputs
++`ifndef MISTER_DE25
+ reg  m68k_dtack_n ;         // Data transfer ack (always ready)
+ reg  m68k_ipl0_n ;
+ reg  m68k_ipl1_n ;
++`endif
+ 
+ wire m68k_vpa_n = ~(m68k_a[22] & ~(m68k_uds_n & m68k_lds_n)) ;   //~int_ack
+ wire m68k_e ;
+@@ -1826,7 +2053,11 @@ reg fg_enable;
+ reg sp_enable;
+ 
+ // fx68k clock generation
++`ifdef MISTER_DE25
++reg fx68_phi1 = 0;
++`else
+ reg fx68_phi1;
++`endif
+ 
+ always @(posedge clk_sys) begin
+     if ( clk_20M == 1 ) begin
+@@ -1839,12 +2070,21 @@ end
+ // Only this final stage drives the CPU's synchronous reset inputs.
+ (* preserve, dont_merge, altera_attribute = {"-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS"} *) reg cpu_reset_meta = 1'b1;
+ (* preserve, dont_merge, altera_attribute = {"-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS"} *) reg cpu_reset_sync = 1'b1;
++`ifdef MISTER_DE25
++always @(posedge clk_sys or posedge reset) begin
++`else
+ always @(posedge clk_20M or posedge reset) begin
++`endif
+     if (reset) begin
+         cpu_reset_meta <= 1'b1;
+         cpu_reset_sync <= 1'b1;
++`ifdef MISTER_DE25
++    end else if (ce_20M) begin
++        cpu_reset_meta <= 1'b0;
++`else
+     end else begin
+         cpu_reset_meta <= 1'b0;
++`endif
+         cpu_reset_sync <= cpu_reset_meta;
+     end
+ end
+@@ -1852,9 +2092,15 @@ end
+ 
+ fx68k fx68k (
+     // input
++`ifdef MISTER_DE25
++    .clk( clk_sys ),
++    .enPhi1(fx68_phi1 & ce_20M),
++    .enPhi2(~fx68_phi1 & ce_20M),
++`else
+     .clk( clk_20M ),
+     .enPhi1(fx68_phi1),
+     .enPhi2(~fx68_phi1),
++`endif
+ 
+     .extReset(cpu_reset_sync),
+     .pwrUp(cpu_reset_sync),
+@@ -1892,25 +2138,37 @@ fx68k fx68k (
+ 
+ 
+ // z80 audio 
++`ifndef MISTER_DE25
+ wire    [7:0] z80_rom_data;
++`endif
+ wire    [7:0] z80_rom_2_data;
++`ifndef MISTER_DE25
+ wire    [7:0] z80_banked_data;
+ wire    [7:0] z80_ram_data;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire   [15:0] z80_addr;
+ reg     [7:0] z80_din;
+ wire    [7:0] z80_dout;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire z80_wr_n;
+ wire z80_rd_n;
++`endif
+ //wire z80_wait_n = ~(z80_banked_cs & ~z80_banked_valid ) ;
++`ifndef MISTER_DE25
+ reg z80_wait_n;
+ reg  z80_irq_n;
+ reg  z80_nmi_n;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire IORQ_n;
+ wire MREQ_n;
+ wire M1_n;
++`endif
+ 
+ T80pa z80 (
+     .RESET_n    ( ~reset ),
+@@ -1934,28 +2192,44 @@ T80pa z80 (
+     .IORQ_n     ( IORQ_n ),
+     .M1_n       ( M1_n ), // for interrupt ack
+     .BUSAK_n    (),
++`ifdef MISTER_DE25
++    .HALT_n     ( ),
++`else
+     .HALT_n     ( 1'b1 ),
++`endif
+     .MREQ_n     ( MREQ_n ),
++`ifndef MISTER_DE25
+     .Stop       (),
++`endif
+     .REG        ()
+ );
+ 
+ reg opl_wait ;
++`ifndef MISTER_DE25
+ reg z80_nmi_suppress;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg     io_port_a_wr ;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg        opn_wr;
++`endif
+ reg        opn_addr ;
+ reg  [7:0] opn_data ;
+ 
+ reg        opll_wr;
++`ifndef MISTER_DE25
+ reg        opll_addr ;
+ reg  [7:0] opll_data ;
++`endif
+ 
+ // sound ic write enable
+ 
++`ifndef MISTER_DE25
+ reg signed [15:0] opll_sample;
++`endif
+ wire signed [15:0] opn_fm_sample;
+ wire [9:0] opn_psg_sample;
+ 
+@@ -2000,10 +2274,16 @@ jt03 ym2203 (
+ 
+     .fm_snd(opn_fm_sample),
+     .psg_snd(opn_psg_sample),
++`ifdef MISTER_DE25
++    .IOA_in(8'd0),
++    .IOB_in(8'd0),
++`endif
+     .snd()
+ );
+ 
++`ifndef MISTER_DE25
+ reg  signed  [7:0] dac ;
++`endif
+ wire signed [15:0] dac_sample = { ~dac[7], dac[6:0], 8'h0 } ;
+ 
+ wire [15:0] mono_sample;
+@@ -2019,9 +2299,11 @@ reg [17:0] gfx2_addr;
+ reg [7:0] gfx1_dout;
+ reg [7:0] gfx2_dout;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] m68k_ram_dout;
+ wire [15:0] m68k_sprite_dout;
+ wire [15:0] m68k_pal_dout;
++`endif
+ 
+ // ioctl download addressing    
+ wire rom_download = ioctl_download && (ioctl_index==0);
+@@ -2031,6 +2313,11 @@ wire z80_ioctl_wr   = rom_download & ioctl_wr & (ioctl_addr >= 24'h080000) & (io
+ wire z80_ioctl_2_wr = rom_download & ioctl_wr & (ioctl_addr >= 24'h088000) & (ioctl_addr < 24'h090000) ;
+ 
+ // main 68k ram high    
++`ifdef MISTER_DE25
++snk_dualram #(.LEN(8192)) ram8kx8_H (.clk(clk_sys), .ce_a(ce_20M), .address_a(m68k_a[13:1]), .wren_a(!m68k_rw & m68k_ram_cs & !m68k_uds_n),
++    .data_a(m68k_dout[15:8]), .q_a(m68k_ram_dout[15:8]), .address_b(hs_main ? hs_address[13:1] : mcu_addr),
++    .wren_b(hs_main ? (hs_write && hs_address[0] == 1'b0) : mcu_wh), .data_b(hs_main ? hs_data_to_ram : mcu_din), .q_b(hs_main_hi));
++`else
+ dual_port_ram #(.LEN(8192)) ram8kx8_H (
+     .clock_a ( clk_20M ),
+     .address_a ( m68k_a[13:1] ),
+@@ -2045,8 +2332,14 @@ dual_port_ram #(.LEN(8192)) ram8kx8_H (
+     .q_b( hs_main_hi )
+ 
+     );
++`endif
+ 
+ // main 68k ram low     
++`ifdef MISTER_DE25
++snk_dualram #(.LEN(8192)) ram8kx8_L (.clk(clk_sys), .ce_a(ce_20M), .address_a(m68k_a[13:1]), .wren_a(!m68k_rw & m68k_ram_cs & !m68k_lds_n),
++    .data_a(m68k_dout[7:0]), .q_a(m68k_ram_dout[7:0]), .address_b(hs_main ? hs_address[13:1] : mcu_addr),
++    .wren_b(hs_main ? (hs_write && hs_address[0] == 1'b1) : mcu_wl), .data_b(hs_main ? hs_data_to_ram : mcu_din), .q_b(hs_main_lo));
++`else
+ dual_port_ram #(.LEN(8192)) ram8kx8_L (
+     .clock_a ( clk_20M ),
+     .address_a ( m68k_a[13:1] ),
+@@ -2060,12 +2353,20 @@ dual_port_ram #(.LEN(8192)) ram8kx8_L (
+     .data_b ( hs_main ? hs_data_to_ram : mcu_din ),
+     .q_b( hs_main_lo )
+     );
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [13:0] sprite_ram_addr;
+ wire [15:0] sprite_ram_dout /* synthesis keep */;
++`endif
+ 
+ // main 68k sprite ram high  
+ // 2kx16
++`ifdef MISTER_DE25
++snk_cpuram #(.LEN(16384)) sprite_ram_H (.clk(clk_sys), .ce_a(sprite_port_ce), .address_a(hs_sprite ? hs_address[14:1] : m68k_a[14:1]),
++    .wren_a(hs_sprite ? (hs_write && hs_address[0] == 1'b0 && hs_address[1]) : (!m68k_rw & m68k_spr_cs & !m68k_uds_n)),
++    .data_a(hs_sprite ? hs_data_to_ram : m68k_dout[15:8]), .q_a(m68k_sprite_dout[15:8]), .address_b(sprite_ram_addr), .q_b(sprite_ram_dout[15:8]));
++`else
+ dual_port_ram #(.LEN(16384),.CLOCK_ENABLE_A("NORMAL")) sprite_ram_H (
+     .clock_a ( clk_sys ),
+     .clocken_a ( sprite_port_ce ),
+@@ -2082,8 +2383,14 @@ dual_port_ram #(.LEN(16384),.CLOCK_ENABLE_A("NORMAL")) sprite_ram_H (
+     .data_b ( 8'b0 ),
+     .q_b ( sprite_ram_dout[15:8] )
+     );
++`endif
+ 
+ // main 68k sprite ram low     
++`ifdef MISTER_DE25
++snk_cpuram #(.LEN(16384)) sprite_ram_L (.clk(clk_sys), .ce_a(sprite_port_ce), .address_a(hs_sprite ? hs_address[14:1] : m68k_a[14:1]),
++    .wren_a(hs_sprite ? (hs_write && hs_address[0] == 1'b1) : (!m68k_rw & m68k_spr_cs & !m68k_lds_n)),
++    .data_a(hs_sprite ? hs_data_to_ram : m68k_dout[7:0]), .q_a(m68k_sprite_dout[7:0]), .address_b(sprite_ram_addr), .q_b(sprite_ram_dout[7:0]));
++`else
+ dual_port_ram #(.LEN(16384),.CLOCK_ENABLE_A("NORMAL")) sprite_ram_L (
+     .clock_a ( clk_sys ),
+     .clocken_a ( sprite_port_ce ),
+@@ -2100,12 +2407,19 @@ dual_port_ram #(.LEN(16384),.CLOCK_ENABLE_A("NORMAL")) sprite_ram_L (
+     .data_b ( 8'b0 ),
+     .q_b ( sprite_ram_dout[7:0] )
+     );
++`endif
+ 
+    
++`ifndef MISTER_DE25
+ wire [10:0] fg_ram_addr /* synthesis keep */;
+ wire [15:0] fg_ram_dout /* synthesis keep */;
++`endif
+ 
++`ifdef MISTER_DE25
++assign      m68k_fg_ram_dout[15:8] = 8'd0;       // there is no upper byte: Quartus 17 reads 0
++`else
+ wire [15:0] m68k_fg_ram_dout;
++`endif
+ 
+ wire fg_u_w = !m68k_rw & m68k_fg_ram_cs & !m68k_uds_n ;
+ wire fg_l_w = !m68k_rw & m68k_fg_ram_cs & !m68k_lds_n ;
+@@ -2127,6 +2441,10 @@ wire fg_l_w = !m68k_rw & m68k_fg_ram_cs & !m68k_lds_n ;
+ //    );
+ 
+ // foreground low
++`ifdef MISTER_DE25
++snk_cpuram #(.LEN(2048)) ram_fg_l (.clk(clk_sys), .ce_a(ce_20M), .address_a(m68k_a[11:1]), .wren_a(fg_l_w | fg_u_w),
++    .data_a(m68k_dout[7:0]), .q_a(m68k_fg_ram_dout[7:0]), .address_b(fg_ram_addr), .q_b(fg_ram_dout[7:0]));
++`else
+ dual_port_ram #(.LEN(2048)) ram_fg_l (
+     .clock_a ( clk_20M ),
+     .address_a ( m68k_a[11:1] ),
+@@ -2140,15 +2458,22 @@ dual_port_ram #(.LEN(2048)) ram_fg_l (
+     .data_b ( ),
+     .q_b( fg_ram_dout[7:0] )
+     );
++`endif
+     
+     
++`ifndef MISTER_DE25
+ reg tile_pal_wr;
+ reg  [11:0] tile_pal_addr;
+ wire [15:0] tile_pal_dout;
++`endif
+ wire [15:0] tile_pal_din;
+ 
+     
+ // tile palette high   
++`ifdef MISTER_DE25
++snk_cpuram #(.LEN(4096)) tile_pal_h (.clk(clk_sys), .ce_a(ce_20M), .address_a(m68k_a[12:1]), .wren_a(!m68k_rw & m68k_pal_cs & !m68k_uds_n),
++    .data_a(m68k_dout[15:8]), .q_a(m68k_pal_dout[15:8]), .address_b(tile_pal_addr), .q_b(tile_pal_dout[15:8]));
++`else
+ dual_port_ram #(.LEN(4096)) tile_pal_h (
+     .clock_a ( clk_20M ),
+     .address_a ( m68k_a[12:1] ),
+@@ -2162,8 +2487,13 @@ dual_port_ram #(.LEN(4096)) tile_pal_h (
+     .data_b ( tile_pal_din ),
+     .q_b( tile_pal_dout[15:8] )
+     );
++`endif
+ 
+ //  tile palette low
++`ifdef MISTER_DE25
++snk_cpuram #(.LEN(4096)) tile_pal_l (.clk(clk_sys), .ce_a(ce_20M), .address_a(m68k_a[12:1]), .wren_a(!m68k_rw & m68k_pal_cs & !m68k_lds_n),
++    .data_a(m68k_dout[7:0]), .q_a(m68k_pal_dout[7:0]), .address_b(tile_pal_addr), .q_b(tile_pal_dout[7:0]));
++`else
+ dual_port_ram #(.LEN(4096)) tile_pal_l (
+     .clock_a ( clk_20M ),
+     .address_a ( m68k_a[12:1] ),
+@@ -2177,9 +2507,12 @@ dual_port_ram #(.LEN(4096)) tile_pal_l (
+     .data_b ( ),
+     .q_b( tile_pal_dout[7:0] )
+     );    
++`endif
+     
+ //z80 program rom
++`ifndef MISTER_DE25
+ reg   [4:0] z80_bank;
++`endif
+ wire [18:0] z80_rom_addr = { z80_bank[4:0], z80_addr[13:0] }; // ( z80_rom_cs == 1 )    ? { 4'b0, z80_addr[14], z80_addr[13:0] } : 
+ //                            ( z80_banked_cs == 1 ) ? {      z80_bank[4:0], z80_addr[13:0] } : 
+ //                            0;
+@@ -2192,6 +2525,10 @@ wire [18:0] z80_rom_addr = { z80_bank[4:0], z80_addr[13:0] }; // ( z80_rom_cs ==
+ //end
+ 
+ // sky adventure 
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(32768)) z80_rom (.clk(clk_sys), .we(z80_ioctl_wr), .wa(ioctl_addr[14:0]), .wd(ioctl_dout),
++    .re(ce_6M), .ra(z80_addr[14:0]), .q(z80_rom_data));
++`else
+ dual_port_ram #(.LEN(32768)) z80_rom (
+     .clock_a ( clk_6M ),
+     .address_a ( z80_addr[14:0] ),   
+@@ -2205,7 +2542,12 @@ dual_port_ram #(.LEN(32768)) z80_rom (
+     .data_b ( ioctl_dout  ),
+     .q_b( )
+     );
++`endif
+     
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(32768)) z80_rom_bank2 (.clk(clk_sys), .we(z80_ioctl_2_wr), .wa(ioctl_addr[14:0]), .wd(ioctl_dout),
++    .re(ce_6M), .ra(z80_addr[14:0]), .q(z80_rom_2_data));
++`else
+ dual_port_ram #(.LEN(32768)) z80_rom_bank2 (
+     .clock_a ( clk_6M ),
+     .address_a ( z80_addr[14:0] ),   
+@@ -2219,8 +2561,13 @@ dual_port_ram #(.LEN(32768)) z80_rom_bank2 (
+     .data_b ( ioctl_dout  ),
+     .q_b( )
+     );
++`endif
+     
+ // z80 ram 
++`ifdef MISTER_DE25
++snk_cpuram #(.LEN(2048)) z80_ram (.clk(clk_sys), .ce_a(ce_6M), .address_a(z80_addr[10:0]), .wren_a(z80_ram_cs & ~z80_wr_n),
++    .data_a(z80_dout), .q_a(z80_ram_data), .address_b(11'd0), .q_b());
++`else
+ dual_port_ram #(.LEN(2048)) z80_ram (
+     .clock_b ( clk_6M ), 
+     .address_b ( z80_addr[10:0] ),
+@@ -2228,6 +2575,7 @@ dual_port_ram #(.LEN(2048)) z80_ram (
+     .data_b ( z80_dout ),
+     .q_b ( z80_ram_data )
+     );
++`endif
+     
+ //reg [16:0] upd_addr ;
+ //wire [7:0] upd_dout ;
+@@ -2255,6 +2603,9 @@ reg  [63:0] sprite_buffer_din;
+ wire [63:0] sprite_buffer_dout;
+ reg  sprite_buffer_w;
+ 
++`ifdef MISTER_DE25
++// sprite_buffer: nothing writes or reads it
++`else
+ dual_port_ram #(.LEN(512), .DATA_WIDTH(64)) sprite_buffer (
+     .clock_a ( clk_sys ),
+     .address_a ( sprite_buffer_addr ),
+@@ -2269,19 +2620,30 @@ dual_port_ram #(.LEN(512), .DATA_WIDTH(64)) sprite_buffer (
+     .q_b( )
+ 
+     );
++`endif
+     
++`ifndef MISTER_DE25
+ reg          line_buf_fg_w;
+ reg   [9:0]  line_buf_addr_w;
+ reg   [9:0]  line_buf_addr_r ; 
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [15:0]  line_buf_fg_din;
+ wire [15:0]  line_buf_fg_out;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg   [9:0]  spr_buf_addr_w;
+ reg          spr_buf_w;
+ reg  [15:0]  spr_buf_din;
+ wire [15:0]  spr_buf_dout;
++`endif
+     
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(1024), .DW(16)) spr_buffer_ram (.clk(clk_sys), .we(spr_buf_w), .wa(spr_buf_addr_w), .wd(spr_buf_din),
++    .re(1'b1), .ra(line_buf_addr_r), .q(spr_buf_dout));
++`else
+ dual_port_ram #(.LEN(1024), .DATA_WIDTH(16)) spr_buffer_ram (
+     .clock_a ( clk_sys ),
+     .address_a ( spr_buf_addr_w ),
+@@ -2294,8 +2656,13 @@ dual_port_ram #(.LEN(1024), .DATA_WIDTH(16)) spr_buffer_ram (
+     .wren_b ( 0 ),
+     .q_b ( spr_buf_dout )
+     ); 
++`endif
+     
+ // two line buffer
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(1024), .DW(16)) line_buffer_ram_fg (.clk(clk_sys), .we(line_buf_fg_w), .wa(line_buf_addr_w), .wd(line_buf_fg_din),
++    .re(1'b1), .ra(line_buf_addr_r), .q(line_buf_fg_out));
++`else
+ dual_port_ram #(.LEN(1024), .DATA_WIDTH(16)) line_buffer_ram_fg (
+     .clock_a ( clk_sys ),
+     .address_a ( line_buf_addr_w ),
+@@ -2308,20 +2675,29 @@ dual_port_ram #(.LEN(1024), .DATA_WIDTH(16)) line_buffer_ram_fg (
+     .wren_b ( 0 ),
+     .q_b ( line_buf_fg_out )
+     );    
++`endif
+ 
+ 
++`ifndef MISTER_DE25
+ wire z80_banked_valid;
++`endif
+    
++`ifndef MISTER_DE25
+ wire [15:0] m68k_rom_data;
+ wire        m68k_rom_valid;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] m68k_rom_2_data;
+ wire        m68k_rom_2_valid;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg         sprite_rom_cs;
+ reg  [19:0] sprite_rom_addr;
+ wire [31:0] sprite_rom_data;
+ wire        sprite_rom_valid;
++`endif
+ 
+ wire        sprite_cache_cs;
+ wire [19:0] sprite_cache_addr;
+@@ -2333,8 +2709,10 @@ wire        sprite_cache_valid;
+ //wire        upd_rom_cs;
+ //wire        upd_rom_valid;
+ 
++`ifndef MISTER_DE25
+ reg [15:0] fg_rom_addr;
+ reg  [7:0] fg_rom_data;
++`endif
+ 
+ //10000,11000,00000,01000, 10001,11001,00001,01001
+ //00000,00001,00010,00011, 00100,00101,00110,00111
+@@ -2346,6 +2724,10 @@ reg  [7:0] fg_rom_data;
+ // swizzle the tile bitmap loading so each 4 pixels is one 16 bit read
+ //wire [15:0] fg_ioctl_addr = { ioctl_addr[15:5], ioctl_addr[2:0], ~ioctl_addr[4], ioctl_addr[3] } ;
+ 
++`ifdef MISTER_DE25
++snk_sdp #(.LEN(65536)) fg_rom (.clk(clk_sys), .we(fg_ioctl_wr), .wa(ioctl_addr[15:0]), .wd(ioctl_dout),
++    .re(1'b1), .ra(fg_rom_addr), .q(fg_rom_data));
++`else
+ dual_port_ram #(.LEN(65536)) fg_rom (
+     .clock_a ( clk_sys ),
+     .address_a ( fg_rom_addr ),
+@@ -2359,16 +2741,29 @@ dual_port_ram #(.LEN(65536)) fg_rom (
+     .data_b ( ioctl_dout  ),
+     .q_b( )
+     );   
++`endif
+    
++`ifdef MISTER_DE25
++// no program cache in this core: a counter that nobody reads looks at these two
++wire        prog_cache_rom_cs = 1'b0;
++wire [15:0] prog_cache_data;
++wire        prog_cache_valid = 1'b0;
++`else
+ wire        prog_cache_rom_cs;    
+ wire [15:0] prog_cache_data;
+ wire        prog_cache_valid;    
++`endif
+ wire [23:1] prog_cache_addr;
+ 
+ wire        sound_cache_rom_cs;    
+ wire [7:0]  sound_cache_data;
+ wire        sound_cache_valid;    
++`ifdef MISTER_DE25
+ wire [23:1] sound_cache_addr;
++assign sound_cache_addr[23:20] = 4'd0;
++`else
++wire [23:1] sound_cache_addr;
++`endif
+ 
+ reg  [39:0] global_count;
+ reg  [23:0] rom_count;
+@@ -2475,7 +2870,11 @@ rom_controller rom_controller
+     // to rom controller
+     .sound_rom_cs(sound_cache_rom_cs),
+     .sound_rom_oe(1),
++`ifdef MISTER_DE25
++    .sound_rom_addr(sound_cache_addr[19:1]),
++`else
+     .sound_rom_addr(sound_cache_addr),
++`endif
+     .sound_rom_data(sound_cache_data),
+     .sound_rom_data_valid(sound_cache_valid),
+ 
+@@ -2548,27 +2947,43 @@ sound_cache sound_cache
+ 
+     // to rom controller
+     .rom_req(sound_cache_rom_cs),
++`ifdef MISTER_DE25
++    .rom_addr(sound_cache_addr[19:1]),
++`else
+     .rom_addr(sound_cache_addr),
++`endif
+     .rom_data(sound_cache_data),
+     .rom_valid(sound_cache_valid)
+ 
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ reg  [22:0] sdram_addr;
+ reg  [31:0] sdram_data;
+ reg         sdram_we;
+ reg         sdram_req;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        sdram_ack;
+ wire        sdram_valid;
+ wire [31:0] sdram_q;
++`endif
+ 
++`ifdef MISTER_DE25
++snk_sdram_a5 #(.READ_WAIT(6)) sdram
++(
++  .cap_clk(clk_sdram_capture),
++`else
+ sdram #(.CLK_FREQ( (CLKSYS+0.0))) sdram
+ (
++`endif
+   .reset(~pll_locked),
+   .clk(clk_sys),
++`ifndef MISTER_DE25
+   .capture_clk(clk_sdram_capture),
++`endif
+ 
+   // controller interface
+   .addr(sdram_addr),

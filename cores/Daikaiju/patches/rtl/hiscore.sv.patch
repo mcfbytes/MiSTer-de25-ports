@@ -1,0 +1,14 @@
+diff --git a/rtl/hiscore.sv b/rtl/hiscore.sv
+index 215bedaf34b1316560abb88aca57e19397946032..aead401ba97b1c0ebf127d34c8b1b05ff00df7af 100644
+--- a/rtl/hiscore.sv
++++ b/rtl/hiscore.sv
+@@ -1,6 +1,9 @@
+ // Daikaiju hiscore.dat-compatible RAM image and MiSTer NVRAM transport.
+ // The byte order and ranges come from the installed MAME hiscore.dat entry.
++// Quartus Pro refuses untyped ports under "none" (17440).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module daikaiju_hiscore #(
+     parameter logic [19:0] RETRY_CYCLES = 20'd960000

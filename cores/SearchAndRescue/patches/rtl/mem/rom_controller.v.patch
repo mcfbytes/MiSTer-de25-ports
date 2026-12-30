@@ -1,0 +1,110 @@
+diff --git a/rtl/mem/rom_controller.v b/rtl/mem/rom_controller.v
+index 0865abeaa7d6942e08fd56bf4a2bd96621548766..b21a140312527bba3f0e582d4661901c43514fa1 100644
+--- a/rtl/mem/rom_controller.v
++++ b/rtl/mem/rom_controller.v
+@@ -1,5 +1,7 @@
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module rom_controller 
+ (
+@@ -53,6 +55,14 @@ module rom_controller
+     input  sdram_valid,
+     input  [31:0] sdram_q
+   );
++`ifdef MISTER_DE25
++// declared here: Quartus Prime Pro makes a net of its own of a name used above its declaration
++wire prog_rom_ctrl_req, prog_rom_2_ctrl_req, sprite_rom_ctrl_req, sound_rom_ctrl_req, prog_rom_ctrl_hit, prog_rom_2_ctrl_hit,
++     sprite_rom_ctrl_hit, sound_rom_ctrl_hit, download_req;
++wire [22:0] prog_rom_ctrl_addr, prog_rom_2_ctrl_addr, sprite_rom_ctrl_addr, sound_rom_ctrl_addr;
++wire [31:0] download_data;
++reg sdram_valid_reg;
++`endif
+ 
+ localparam NONE         = 0; 
+ localparam PROG_ROM     = 1;
+@@ -66,10 +76,12 @@ reg [2:0] next_rom;
+ reg [2:0] pending_rom;
+ 
+ // ROM request wires
++`ifndef MISTER_DE25
+ reg prog_rom_ctrl_req;
+ reg prog_rom_2_ctrl_req;
+ reg sprite_rom_ctrl_req;
+ reg sound_rom_ctrl_req;
++`endif
+ 
+ // ROM acknowledge wires
+ reg prog_rom_ctrl_ack;
+@@ -77,10 +89,12 @@ reg prog_rom_2_ctrl_ack;
+ reg sprite_rom_ctrl_ack;
+ reg sound_rom_ctrl_ack;
+ 
++`ifndef MISTER_DE25
+ reg prog_rom_ctrl_hit;
+ reg prog_rom_2_ctrl_hit;
+ reg sprite_rom_ctrl_hit;
+ reg sound_rom_ctrl_hit;
++`endif
+ 
+ // ROM valid wires
+ reg prog_rom_ctrl_valid;
+@@ -89,15 +103,22 @@ reg sprite_rom_ctrl_valid;
+ reg sound_rom_ctrl_valid;
+ 
+ // address mux wires
++`ifndef MISTER_DE25
+ reg [22:0] prog_rom_ctrl_addr;
+ reg [22:0] prog_rom_2_ctrl_addr;
+ reg [22:0] sprite_rom_ctrl_addr;
+ reg [22:0] sound_rom_ctrl_addr;
++`endif
+ 
+ // download wires
+ reg [22:0] download_addr;
++`ifdef MISTER_DE25
++`else
+ reg [32:0] download_data;
++`endif
++`ifndef MISTER_DE25
+ reg download_req;
++`endif
+ 
+ // control wires
+ reg ctrl_req;
+@@ -132,7 +153,11 @@ segment
+     .ctrl_valid(prog_rom_ctrl_valid),
+     .ctrl_hit(prog_rom_ctrl_hit),
+     .ctrl_data(sdram_q),
++`ifdef MISTER_DE25
++    .rom_addr(prog_rom_addr[16:0]),
++`else
+     .rom_addr(prog_rom_addr),
++`endif
+     .rom_data(prog_rom_data)
+ );
+ 
+@@ -153,7 +178,11 @@ segment
+     .ctrl_valid(prog_rom_2_ctrl_valid),
+     .ctrl_hit(prog_rom_2_ctrl_hit),
+     .ctrl_data(sdram_q),
++`ifdef MISTER_DE25
++    .rom_addr(prog_rom_2_addr[16:0]),
++`else
+     .rom_addr(prog_rom_2_addr),
++`endif
+     .rom_data(prog_rom_2_data)
+ );
+ 
+@@ -223,7 +252,9 @@ always @ (posedge clk, posedge reset) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg sdram_valid_reg;
++`endif
+ 
+    
+ // select cpu data input based on what is active

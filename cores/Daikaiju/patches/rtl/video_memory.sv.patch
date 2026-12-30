@@ -1,0 +1,45 @@
+diff --git a/rtl/video_memory.sv b/rtl/video_memory.sv
+index 8866882a2462384ddd7b87a28c74ef9ca00336ca..b32dea2d126eeafd1cef9bcc70356f955e9bd5f4 100644
+--- a/rtl/video_memory.sv
++++ b/rtl/video_memory.sv
+@@ -16,7 +16,11 @@ module a74_video_memory (
+ );
+     logic [7:0] ram [0:10239]; // c000-e7ff: VRAM, scroll RAM, object RAM
+     logic [7:0] scan_ram [0:10239];
++`ifdef MISTER_DE25
++    logic [7:0] hiscore_ram [0:10239];
++`else
+     wire [7:0] hiscore_cache_data;
++`endif
+     // Explicit FPGA power-on contents match MAME's zeroed shared RAM.
+     // This is configuration initialization, not a RAM reset port.
+     integer power_on_page, power_on_byte;
+@@ -26,6 +30,9 @@ module a74_video_memory (
+             for (power_on_byte=0;power_on_byte<320;power_on_byte=power_on_byte+1) begin
+                 ram[power_on_page*320+power_on_byte]=8'd0;
+                 scan_ram[power_on_page*320+power_on_byte]=8'd0;
++`ifdef MISTER_DE25
++                hiscore_ram[power_on_page*320+power_on_byte]=8'd0;
++`endif
+             end
+     end
+     logic [13:0] cpu_index;
+@@ -49,10 +56,18 @@ module a74_video_memory (
+         if(write_enable) scan_ram[write_address] <= write_data;
+         video_data <= scan_ram[video_address];
+     end
++`ifdef MISTER_DE25
++    // the same answer from block RAM: the old byte in the clock of a write, the new one from the next
++    always_ff @(posedge clk_sys) begin
++        if(write_enable) hiscore_ram[write_address] <= write_data;
++        hiscore_read_data <= hiscore_ram[hiscore_address];
++    end
++`else
+     a74_live_byte_cache #(.AW(14),.INIT_ZERO(1)) hiscore_store(
+         .clk(clk_sys),.write_enable(write_enable),.write_address(write_address),.write_data(write_data),
+         .read_address(hiscore_address),.read_data(hiscore_cache_data));
+     always_ff @(posedge clk_sys) hiscore_read_data <= hiscore_cache_data;
++`endif
+     always_comb cpu_read_data=cpu_valid_q ? cpu_data_q : 8'hff;
+     // synthesis translate_off
+     always @(posedge clk_sys)

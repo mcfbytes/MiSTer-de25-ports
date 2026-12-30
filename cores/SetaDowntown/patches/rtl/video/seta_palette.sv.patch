@@ -1,0 +1,22 @@
+diff --git a/rtl/video/seta_palette.sv b/rtl/video/seta_palette.sv
+index e6a3a7d438481bef7f1e762d80b136097d76ff0a..3965494fed4aa05b4957f98c720bce7123545514 100644
+--- a/rtl/video/seta_palette.sv
++++ b/rtl/video/seta_palette.sv
+@@ -38,7 +38,17 @@ module seta_palette #(
+ 		cpu_rdata <= pal[w_addr];
+ 	end
+ 
++`ifdef MISTER_DE25
++	// the second reader has a copy of its own: one write and one read port each
++	(* ramstyle = "M20K" *) logic [15:0] pal_b [0:ENTRIES-1];
++	always_ff @(posedge clk) begin
++		if (w_we && w_lds) pal_b[w_addr][7:0]  <= w_wdata[7:0];
++		if (w_we && w_uds) pal_b[w_addr][15:8] <= w_wdata[15:8];
++		vid_q <= pal_b[index];
++	end
++`else
+ 	always_ff @(posedge clk) vid_q <= pal[index];
++`endif
+ 
+ 	function automatic logic [7:0] pal5(input logic [4:0] v);
+ 		pal5 = {v, v[4:2]};

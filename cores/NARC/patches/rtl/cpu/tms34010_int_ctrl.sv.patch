@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_int_ctrl.sv b/rtl/cpu/tms34010_int_ctrl.sv
+index 6f5bc3d2df880305bbdfe99ac5bb15094cdbfb2f..448fd8f9642afbad989a6484a420ebe0d1d50991 100644
+--- a/rtl/cpu/tms34010_int_ctrl.sv
++++ b/rtl/cpu/tms34010_int_ctrl.sv
+@@ -26,7 +26,9 @@
+ //   §8.3/§8.4, Table 8-2 (External Interrupt Vectors) / Table 8-3 (Internal).
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_int_ctrl
+   import tms34010_pkg::*;
+ (

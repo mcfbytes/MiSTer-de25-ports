@@ -1,0 +1,259 @@
+diff --git a/Arcade-NARC.sv b/Arcade-NARC.sv
+index 2c8a541aeecae96549c3773f657b9f771073e18b..ac92c3b59989b2f5e3dca8b79a94471f1a0794a5 100644
+--- a/Arcade-NARC.sv
++++ b/Arcade-NARC.sv
+@@ -10,6 +10,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++    `include "sys/emu_ports.vh"
++`else
+     input         CLK_50M,
+     input         RESET,
+     inout  [45:0] HPS_BUS,
+@@ -89,6 +92,7 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
+ 
+ wire reset;
+@@ -111,11 +115,19 @@ assign AUDIO_MIX = 0;
+ // pass the centered signed Williams mixer output immediately on release.
+ wire [15:0] snd_audio_l_out = sound_board_reset ? 16'h0000 : snd_audio_l;
+ wire [15:0] snd_audio_r_out = sound_board_reset ? 16'h0000 : snd_audio_r;
++`ifdef MISTER_DE25
++// declared before their first use
++wire clk_sys, clk_ram, pll_locked;
++`endif
+ narc_audio_cdc snd_audio_cdc (
+     .clk_sys(clk_sys), .clk_audio(CLK_AUDIO), .reset(sound_board_reset),
+     .audio_l_in(snd_audio_l_out), .audio_r_in(snd_audio_r_out),
+     .audio_l_out(AUDIO_L), .audio_r_out(AUDIO_R)
+ );
++`ifdef MISTER_DE25
++// declared before their first use
++wire ioctl_download, ioctl_upload, ioctl_wr, ioctl_rd, ioctl_wait;
++`endif
+ assign LED_USER = ioctl_download;
+ assign LED_POWER = 0;
+ assign LED_DISK = 0;
+@@ -126,6 +138,10 @@ assign DDRAM_DIN = 0; assign DDRAM_BE = 0; assign DDRAM_WE = 0;
+ assign USER_OUT = '1;
+ assign UART_RTS = 0; assign UART_TXD = 0; assign UART_DTR = 0;
+ assign SD_SCK = 0; assign SD_MOSI = 0; assign SD_CS = 1;
++`ifdef MISTER_DE25
++// declared before their first use
++wire [63:0] status;
++`endif
+ 
+ // Pixel scaling, OSD-selectable. Applies to Aspect = Original only; Full Screen
+ // and the [ARC1]/[ARC2] entries are passed through untouched.
+@@ -170,7 +186,11 @@ assign VIDEO_ARY = (!ar) ? (px_int ? 13'd400 : 13'd3) : 13'd0;
+ // adjustment / diagnostic tree -- including the CMOS settings this core
+ // persists -- is unreachable. See reference/narc-main/NARC/NARC.ASM SWTAB.
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "NARC;", `SYS_LW_CAPS ";",
++`else
+     "NARC;;",
++`endif
+     "-;",
+     "O[2:1],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+     // Only affects Aspect = Original. Integer reports the native 512x400 so both
+@@ -178,6 +198,7 @@ localparam CONF_STR = {
+     // authentic 4:3 cabinet aspect, which forces a 2.082x horizontal scale and
+     // makes one-pixel strokes alternate 2/3 output pixels wide.
+     "O[8],Pixel Scaling,Integer 1:1,Normal 4:3;",
++`ifndef MISTER_DE25    // CRT Adjust only times an analog output, which this board has not
+     // CRT Adjust (rmonic79/MiSTer-CRT-Adjust, rtl/video/crt_adjust.sv). All three
+     // controls run through one always-on line buffer and every part of the engine
+     // restarts on the same line reference, so the picture moves and resizes while
+@@ -195,6 +216,7 @@ localparam CONF_STR = {
+     "H1O[22:18],CRT H-Size,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "H1O[29:23],CRT H-Position,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,+16,+17,+18,+19,+20,+21,+22,+23,+24,+25,+26,+27,+28,+29,+30,+31,+32,+33,+34,+35,+36,+37,+38,+39,+40,+41,+42,+43,+44,+45,+46,+47,+48,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,-48,-47,-46,-45,-44,-43,-42,-41,-40,-39,-38,-37,-36,-35,-34,-33,-32,-31,-30,-29,-28,-27,-26,-25,-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "H1O[34:30],CRT V-Shift,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+     "O[5:3],Scandoubler Fx,None,CRT 25%,CRT 50%,CRT 75%;",
+     "-;",
+     "O[6],Pause,Off,On;",
+@@ -206,15 +228,31 @@ localparam CONF_STR = {
+ };
+ 
+ ////////////////////////   CLOCKS   ////////////////////////
++`ifndef MISTER_DE25
+ wire clk_sys, clk_ram, pll_locked;
++`else
++wire clk_sdram, pll_lock;
++`endif
+ pll pll (
+     .refclk_clk(CLK_50M),
+     .reset_reset(1'b0),
+     .outclk0_clk(clk_ram),    // 96.648 MHz  (SDRAM engine)
+     .outclk1_clk(clk_sys),    // 24.162 MHz  (game core)
++`ifdef MISTER_DE25
++    .outclk2_clk(clk_sdram),  // the phase is in de25/core_mhz
++    .locked_export(pll_lock)
++`else
+     .outclk2_clk(SDRAM_CLK),  // 96.648 MHz, 180 deg: centred SDRAM interface (s32 method)
+     .locked_export(pll_locked)
++`endif
+ );
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clock_pin(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++// the lock through two flops: everything it resets is synchronous
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock};
++assign pll_locked = pll_lock_s[1];
++`endif
+ // CLK_VIDEO / CE_PIXEL are driven by arcade_video below.
+ 
+ // Split reset like the proven Sega System 32 core: the video timing generator
+@@ -223,6 +261,10 @@ pll pll (
+ // the HDMI signal alive during boot and makes the pixel path self-verifying.
+ wire video_reset, core_pause;
+ wire nvram_request, nvram_bus_grant, core_pause_ack;
++`ifdef MISTER_DE25
++// declared before their first use
++wire [1:0] buttons;
++`endif
+ narc_run_control run_control (
+     .reset_ext(RESET), .reset_menu(status[0]), .reset_button(buttons[1]),
+     .pll_locked(pll_locked), .ioctl_download(ioctl_download),
+@@ -241,15 +283,21 @@ always @(posedge clk_sys) begin
+ end
+ 
+ ////////////////////////   HPS IO   ////////////////////////
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
+ wire [63:0] status;
+ wire        ioctl_download, ioctl_upload, ioctl_wr, ioctl_rd, ioctl_wait;
++`endif
+ wire [15:0] ioctl_index;
+ wire [26:0] ioctl_addr;
+ wire  [7:0] ioctl_dout, ioctl_din;
+ wire        forced_scandoubler;
+ wire [21:0] gamma_bus;
+ wire [31:0] joystick_0, joystick_1, joystick_2, joystick_3;
++`ifdef MISTER_DE25
++// declared before their first use
++wire nvram_modified;
++`endif
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io (
+     .clk_sys(clk_sys),
+@@ -358,7 +406,9 @@ assign gfx_addr_w = core_gfx_addr;
+ // side owns the main SDRAM client. Reads return the persisted 16Kx16 CMOS image
+ // as a little-endian byte stream without resetting any game state.
+ wire nvram_active;
++`ifndef MISTER_DE25
+ wire nvram_modified;
++`endif
+ assign nvram_request = ioctl_upload && (ioctl_index == 16'd3);
+ assign ioctl_wait = loader_wait | nvram_wait |
+                     (nvram_request && !nvram_bus_grant);
+@@ -436,6 +486,12 @@ generate
+ endgenerate
+ 
+ wire [7:0] r8, g8, b8; wire hs, vs, hbl, vbl, core_ce;
++`ifdef MISTER_DE25
++// declared before their first use
++wire [10:0] snd_cmd_w;
++wire snd_cmd_stb_w;
++wire [31:0] dbg_pc;
++`endif
+ 
+ smashtv_core #(.EXTERNAL_PROG(NARC_EXT_PROG), .EXTERNAL_GFX(NARC_EXT_GFX),
+                .EXTERNAL_MAIN(NARC_EXT_MAIN), .EXTERNAL_CMOS(NARC_EXT_CMOS),
+@@ -446,6 +502,9 @@ smashtv_core #(.EXTERNAL_PROG(NARC_EXT_PROG), .EXTERNAL_GFX(NARC_EXT_GFX),
+                // Calibrated against MAME 0.288's 6 MHz-effective Z-unit:
+                // INPUT_READY 884f vs 891f and INPLAY 1536f vs 1514f.
+                .CPU_PACE_CLKS(4)) core (
++`ifdef MISTER_DE25
++    .clk_ram(clk_ram),                 // the frame buffer's RAM runs at four times clk_sys
++`endif
+     .clk(clk_sys), .rst(reset), .video_rst(video_reset), .ce_pix(ce_pix),
+     .pause(core_pause && !nvram_request), // visual/menu pause
+     .pause_immediate(core_pause && nvram_request), // transaction-safe save pause
+@@ -472,7 +531,9 @@ smashtv_core #(.EXTERNAL_PROG(NARC_EXT_PROG), .EXTERNAL_GFX(NARC_EXT_GFX),
+ // the slave image begins at +0x048000 words.
+ // Master work RAM uses eight M10Ks in two placeable banks; slave work RAM stays
+ // in MLAB. ROMs must remain EXTERNAL (NARC_EXT_SND) for M10K headroom.
++`ifndef MISTER_DE25
+ wire [10:0] snd_cmd_w;  wire snd_cmd_stb_w;
++`endif
+ wire snd_dbg_run, snd_dbg_stall;
+ wire [31:0] snd_dbg_rate, snd_dbg_state, snd_dbg_addr;
+ wire [7:0]  snd_dbg_act;
+@@ -514,7 +575,9 @@ always @(posedge clk_sys) begin
+     if (reset) snd_dbg_cmdtgl <= 1'b0;
+     else if (snd_cmd_stb_w) snd_dbg_cmdtgl <= ~snd_dbg_cmdtgl;
+ end
++`ifndef MISTER_DE25
+ wire [31:0] dbg_pc;
++`endif
+ 
+ ////////////////////////   VIDEO OUT   ////////////////////////
+ // Boot indicator (like the Sega System 32 core): while the game core is held in
+@@ -751,6 +814,7 @@ wire       ov_hb = hbl;
+ wire       ov_vb = vbl;
+ `endif
+ 
++`ifndef MISTER_DE25
+ // ---- CRT Adjust (rmonic79/MiSTer-CRT-Adjust, core-side variant) -----------
+ // rtl/video/crt_adjust.sv, vendored verbatim; licence at rtl/video/CRT_ADJUST_LICENSE.
+ // Core-side placement touches NO framework code, so it stays inside the
+@@ -843,6 +907,8 @@ wire       av_vs = crt_on ? crt_vs : ov_vs;
+ wire       av_hb = crt_on ? crt_hb : ov_hb;
+ wire       av_vb = crt_on ? crt_vb : ov_vb;
+ 
++`endif
++
+ // GAMMA(0) IS LOAD-BEARING -- do not restore the default of 1.
+ //
+ // sys/gamma_corr.sv latches a pixel only on the RISING EDGE of ce_pix
+@@ -867,6 +933,35 @@ wire       av_vb = crt_on ? crt_vb : ov_vb;
+ //
+ // COST: the OSD gamma adjustment does nothing for this core. That is the whole
+ // price, and it buys back half the horizontal resolution.
++`ifdef MISTER_DE25
++// The framework's video modules take one pixel for each rising edge of the enable, so they run on clk_ram here: exactly
++// six clocks a pixel, one enable each. The gamma table then works, too.
++wire vslot2, vslot4;
++a5_slot_phase video_phase(.clk(clk_sys), .fclk(clk_ram), .slot1(), .slot2(vslot2), .slot3(), .slot4(vslot4));
++// two of three clk_sys clocks carry a pixel: the first is taken at their second quarter, the next at the fourth
++reg core_ce_d = 0;
++always @(posedge clk_sys) core_ce_d <= core_ce;
++wire vtake = (vslot2 & core_ce & ~core_ce_d) | (vslot4 & core_ce & core_ce_d);
++reg        vce = 0;
++reg [23:0] vrgb;
++reg        vhs, vvs, vhb, vvb;
++always @(posedge clk_ram) begin
++    vce <= vtake;
++    if (vtake) begin
++        vrgb <= {ov_r, ov_g, ov_b};
++        {vhs, vvs, vhb, vvb} <= {ov_hs, ov_vs, ov_hb, ov_vb};
++    end
++end
++arcade_video #(.WIDTH(512), .DW(24)) arcade_video (
++    .clk_video(clk_ram), .ce_pix(vce),
++    .RGB_in(vrgb),
++    .HBlank(vhb), .VBlank(vvb), .HSync(vhs), .VSync(vvs),
++    .CLK_VIDEO(CLK_VIDEO), .CE_PIXEL(CE_PIXEL),
++    .VGA_R(VGA_R), .VGA_G(VGA_G), .VGA_B(VGA_B),
++    .VGA_HS(VGA_HS), .VGA_VS(VGA_VS), .VGA_DE(VGA_DE), .VGA_SL(VGA_SL),
++    .fx(fx), .forced_scandoubler(forced_scandoubler), .gamma_bus(gamma_bus)
++);
++`else
+ arcade_video #(
+     .WIDTH(512), .DW(24), .HQ2X(0), .LITE_RGB555(1), .CE_LEVEL(1), .GAMMA(0)
+ ) arcade_video (
+@@ -878,5 +973,6 @@ arcade_video #(
+     .VGA_HS(VGA_HS), .VGA_VS(VGA_VS), .VGA_DE(VGA_DE), .VGA_SL(VGA_SL),
+     .fx(fx), .forced_scandoubler(forced_scandoubler), .gamma_bus(gamma_bus)
+ );
++`endif
+ 
+ endmodule

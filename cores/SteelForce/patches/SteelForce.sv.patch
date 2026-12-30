@@ -1,0 +1,86 @@
+diff --git a/SteelForce.sv b/SteelForce.sv
+index f80163ef27ee6924f422b17016d6a9bde1a8ca1d..783be2677cd3df163c6c84013a5a952d6bde065d 100644
+--- a/SteelForce.sv
++++ b/SteelForce.sv
+@@ -11,7 +11,11 @@ module emu(
+     assign AUDIO_S=1;assign AUDIO_MIX=0;
+     `include "build_id.v"
+     localparam CONF_STR={
++`ifdef MISTER_DE25
++        "SteelForce;", `SYS_LW_CAPS ";",
++`else
+         "SteelForce;;",
++`endif
+         // Grouped like the other MeatCore arcade cores: Video / Audio / Game submenus, then Credits and Reset.
+         // Status bits are unchanged. No DIP page: both games keep their settings in the Service-mode EEPROM.
+         "P1,Video Settings;",
+@@ -21,12 +25,14 @@ module emu(
+         "P1O[16:15],HDMI rotation,None,CW,CCW;",
+         "P1O[20],Flip screen,Off,On;",
+         "P1O[4:3],Scandoubler Fx,None,CRT 25%,CRT 50%,CRT 75%;",
++`ifndef MISTER_DE25
+         "P1-;",
+         // CRT Adjust as in the Darkmist core (rtl/steel_crt.sv): the sub-options show only while it is On (status_menumask bit 1).
+         "P1O[30],CRT Adjust,Off,On;",
+         "H1P1O[32:31],CRT H-Size,0,+1,-2,-1;",
+         "H1P1O[37:33],CRT H-Position,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+         "H1P1O[42:38],CRT V-Shift,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+         "P2,Audio Settings;",
+         "P2O[19:18],Audio gain,100%,50%,25%,Mute;",
+         "P2O[22:21],Audio filter,Enhanced,MAME,Raw PCB DAC;",
+@@ -47,10 +53,20 @@ module emu(
+     wire clk_sys,clk_ram,pll_locked;
+     steel_pll pll(.refclk(CLK_50M),.clk(clk_sys),.ram_clk(clk_ram),.locked(pll_locked));
+     reg [2:0] reset_pipe=3'b111;
++`ifdef MISTER_DE25
++    // the IOPLL's lock through two flops, then a synchronous reset: no asynchronous clear in front of the SDRAM pads
++    reg [1:0] pll_lock_s=2'b00;
++    always @(posedge clk_sys)begin
++        pll_lock_s<={pll_lock_s[0],pll_locked};
++        if(!pll_lock_s[1])reset_pipe<=3'b111;
++        else reset_pipe<={reset_pipe[1:0],RESET};
++    end
++`else
+     always @(posedge clk_sys or negedge pll_locked)begin
+         if(!pll_locked)reset_pipe<=3'b111;
+         else reset_pipe<={reset_pipe[1:0],RESET};
+     end
++`endif
+     wire power_reset=|reset_pipe;
+     wire [127:0] status;
+     wire [1:0] buttons;
+@@ -129,10 +145,15 @@ module emu(
+         .ddr_busy(DDRAM_BUSY),.ddr_rd(rom_ddr_rd),.ddr_addr(rom_ddr_addr),.ddr_dout(DDRAM_DOUT),.ddr_dout_ready(DDRAM_DOUT_READY));
+     assign SDRAM_CKE=1;assign {SDRAM_DQMH,SDRAM_DQML}=sdram_dqm;
+     assign SDRAM_DQ=sdram_drive ? sdram_data_out : 16'hzzzz;
++`ifdef MISTER_DE25
++    // clk_ram already has the phase of de25/core_mhz
++    de25_sdram_clk ram_clock_pin(.clk(clk_ram),.SDRAM_CLK(SDRAM_CLK));
++`else
+     altddio_out #(.width(1),.power_up_high("OFF"),.oe_reg("UNREGISTERED"),
+         .extend_oe_disable("OFF"),.intended_device_family("Cyclone V")) ram_clock_pin(
+         .outclock(clk_ram),.outclocken(1'b1),.aclr(1'b0),.aset(1'b0),
+         .datain_h(1'b1),.datain_l(1'b0),.dataout(SDRAM_CLK),.oe(1'b1));
++`endif
+     assign LED_USER=download_active || boot_hold || storage_error || nv_error;
+     // OKI output path. Audio filter: Enhanced (flat windowed-sinc interpolation), MAME (0.289 LOFI
+     // interpolator) or Raw PCB DAC (held ~7.6 kHz samples). The treble exciter applies to the first two.
+@@ -153,8 +174,17 @@ module emu(
+     // Off is a pure bypass of the native stream. The credits overlay draws on the picture actually shown.
+     wire [7:0] crt_r,crt_g,crt_b;
+     wire crt_hs,crt_vs,crt_hb,crt_vb,crt_ce,crt_active;
++`ifdef MISTER_DE25
++    steel_crt crt(.clk(clk_sys),.reset(power_reset),.ce_in(ce_pixel),.enable(1'b0),
++`else
+     steel_crt crt(.clk(clk_sys),.reset(power_reset),.ce_in(ce_pixel),.enable(status[30]),
++`endif
++`ifdef MISTER_DE25
++        // CRT Adjust re-times the same 366 pixels for an analog screen, which this board has not: a value saved on a DE10 must not act
++        .hsize_option(2'd0),.hpos_option(5'd0),.vpos_option(5'd0),
++`else
+         .hsize_option(status[32:31]),.hpos_option(status[37:33]),.vpos_option(status[42:38]),
++`endif
+         .r_in(rgb[23:16]),.g_in(rgb[15:8]),.b_in(rgb[7:0]),.hs_in(hs),.vs_in(vs),.hb_in(hblank),.vb_in(vblank),
+         .ce_out(crt_ce),.active(crt_active),.r_out(crt_r),.g_out(crt_g),.b_out(crt_b),
+         .hs_out(crt_hs),.vs_out(crt_vs),.hb_out(crt_hb),.vb_out(crt_vb),.read_period());

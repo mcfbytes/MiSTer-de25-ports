@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_shifter.sv b/rtl/cpu/tms34010_shifter.sv
+index d13a908b75eec03f8a1e20306f2459d5b01fa7ff..f1704c450ff3b3c96873b1d50bc8e813f69b4baa 100644
+--- a/rtl/cpu/tms34010_shifter.sv
++++ b/rtl/cpu/tms34010_shifter.sv
+@@ -34,7 +34,9 @@
+ //   - No `/`, no `%`, no `initial`, no runtime loops.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_shifter
+   import tms34010_pkg::*;
+ (

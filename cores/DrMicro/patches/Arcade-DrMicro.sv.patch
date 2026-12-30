@@ -1,0 +1,33 @@
+diff --git a/Arcade-DrMicro.sv b/Arcade-DrMicro.sv
+index dbdc681201af89805beaeed053b26aba3cfd7f97..f6184d428f92d7dc00c71ab93189c7da76eca204 100644
+--- a/Arcade-DrMicro.sv
++++ b/Arcade-DrMicro.sv
+@@ -6,8 +6,16 @@ module emu (
+  import drmicro_pkg::*;
+  assign ADC_BUS='z;assign USER_OUT='1;
+  assign {UART_RTS,UART_TXD,UART_DTR}=3'd0;
++`ifdef MISTER_DE25
++ assign {SD_SCK,SD_MOSI,SD_CS}=3'b001;
++ // no SDRAM is used: CKE low, so both chips ignore every command
++ assign SDRAM_DQ='z;
++ assign {SDRAM_A,SDRAM_BA,SDRAM_CLK,SDRAM_CKE}='0;
++ assign {SDRAM_DQML,SDRAM_DQMH,SDRAM_nWE,SDRAM_nCAS,SDRAM_nRAS,SDRAM_nCS}='1;
++`else
+  assign {SD_SCK,SD_MOSI,SD_CS}=3'bzzz;
+  assign {SDRAM_DQ,SDRAM_A,SDRAM_BA,SDRAM_CLK,SDRAM_CKE,SDRAM_DQML,SDRAM_DQMH,SDRAM_nWE,SDRAM_nCAS,SDRAM_nRAS,SDRAM_nCS}='z;
++`endif
+  assign VGA_F1=0;assign VGA_SCALER=0;assign VGA_DISABLE=0;
+  assign HDMI_FREEZE=0;assign HDMI_BLACKOUT=0;assign HDMI_BOB_DEINT=0;
+  assign AUDIO_S=1;assign AUDIO_MIX=0;assign AUDIO_R=AUDIO_L;
+@@ -18,7 +26,11 @@ module emu (
+  wire [35:0] ext_bus;
+  assign ext_bus[32]=1'b0;assign ext_bus[15:0]=16'd0;
+  wire download,wr;wire [15:0] index;wire [26:0] address;wire [7:0] data;
++`ifdef MISTER_DE25
++ localparam CONF_STR={"DrMicro;",`SYS_LW_CAPS ";","O[2],Orientation,Vertical,Native;","O[5:3],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
++`else
+  localparam CONF_STR={"DrMicro;;","O[2],Orientation,Vertical,Native;","O[5:3],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
++`endif
+  "O[7:6],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];","DIP;","-;","T[0],Reset;","R[0],Reset and close OSD;",
+  "J1,Action,Start 1,Start 2,Coin,Service;","jn,A,Start,Select,R,L;","V,Source development;"};
+  hps_io #(.CONF_STR(CONF_STR),.WIDE(0)) hps(

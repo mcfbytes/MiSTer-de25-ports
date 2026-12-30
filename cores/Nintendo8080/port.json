@@ -1,0 +1,10 @@
+{
+ "upstream": {
+  "url": "https://github.com/meathax/meatsauce",
+  "commit": "00383ea96e0ba72af8039b32b895a952eec2d832",
+  "folder": "cores/sheriff"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "1630ccb9b9fb9cb35375d1c7947cb7a41fd584b4"
+}

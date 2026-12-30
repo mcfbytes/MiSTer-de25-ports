@@ -1,0 +1,16 @@
+diff --git a/rtl/smashtv_video.sv b/rtl/smashtv_video.sv
+index ac464e52f18b0acf62cb880deca8d71cedb026bc..432f16f00c0c36e91965e9a2adb212a0fd4d719d 100644
+--- a/rtl/smashtv_video.sv
++++ b/rtl/smashtv_video.sv
+@@ -192,7 +192,11 @@ module smashtv_video #(
+   // register (M10K output registers have no async clear). Keeping the read out of
+   // the big output pipeline is what lets Quartus infer it -- inline, gated by
+   // ce_pix and mixed with reset logic, it became a 4096:1 mux + 65 K registers.
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K" *) logic [15:0] paletteram [0:4095];
++`else
+   (* ramstyle = "M10K" *) logic [15:0] paletteram [0:4095];
++`endif
+   logic [15:0] pal_rd;
+   always_ff @(posedge clk) if (pal_we) paletteram[pal_addr] <= pal_data;           // write port
+   always_ff @(posedge clk) if (ce_pix) pal_rd <= paletteram[scan_pen];             // scan read port

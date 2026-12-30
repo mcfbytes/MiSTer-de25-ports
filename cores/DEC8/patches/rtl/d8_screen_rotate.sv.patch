@@ -1,0 +1,119 @@
+diff --git a/rtl/d8_screen_rotate.sv b/rtl/d8_screen_rotate.sv
+index 8b6caa13f19872741cf64704ad54902dc5fcd469..2a8b04b3333ad19d7bd95ea0370bc6a3abfc9bd4 100644
+--- a/rtl/d8_screen_rotate.sv
++++ b/rtl/d8_screen_rotate.sv
+@@ -68,6 +68,22 @@ module d8_screen_rotate
+ 
+ parameter MEM_BASE    = 7'b0010010; // buffer at 0x24000000, 3x8MB
+ 
++`ifdef MISTER_DE25
++// declared before their first use
++wire inactive=no_rotate && !flip;
++reg [1:0] i_fb,o_fb;
++reg [61:0] ram_q,head;
++reg read_pending=0,head_valid=0,output_valid=0;
++reg  [2:0] fb_en = 0;
++wire capture_en=fb_en[2];
++reg [11:0] hsz = 320, vsz = 240;
++reg [11:0] bwidth;
++reg [22:0] bufsize;
++wire [13:0] stride = {bwidth[11:2], 4'd0};
++reg [22:0] ram_addr, next_addr;
++reg [31:0] ram_data;
++reg        ram_wr;
++`endif
+ reg  do_flip;
+ 
+ assign DDRAM_CLK      = CLK_VIDEO;
+@@ -83,7 +99,11 @@ assign FB_FORMAT = 5'b00110;
+ assign FB_BASE   = {MEM_BASE,o_fb,23'd0};
+ assign FB_STRIDE = stride;
+ 
++`ifdef MISTER_DE25
++function automatic [1:0] buf_next;   // called from two blocks: no shared arguments
++`else
+ function [1:0] buf_next;
++`endif
+ 	input [1:0] a,b;
+ 	begin
+ 		buf_next = 1;
+@@ -109,11 +129,21 @@ end
+ 
+ end
+ 
++`ifndef MISTER_DE25
+ reg [1:0] i_fb,o_fb;
++`endif
+ 
+ // One complete 256-pixel DEC8 active line; this is a capacity, not a promise
+ // about the DDR controller's maximum stall. Two synchronous read stages add
+ // service latency; sustained service is one tuple every two video clocks.
++`ifdef MISTER_DE25
++// Four times deeper: this board's DDR port can stay busy for longer than the DE10's (de25/NOTES.md, "DDR").
++localparam DEPTH=1024;
++(* ramstyle="M20K, no_rw_check" *) reg [61:0] tuples[0:DEPTH-1];
++reg [9:0] wrptr=0,rdptr=0;
++reg [10:0] stored=0;
++reg [10:0] pending[0:2];
++`else
+ localparam DEPTH=256;
+ (* ramstyle="M10K, no_rw_check" *) reg [61:0] tuples[0:DEPTH-1];
+ reg [7:0] wrptr=0,rdptr=0;
+@@ -121,13 +151,18 @@ reg [8:0] stored=0;
+ reg [61:0] ram_q,head;
+ reg read_pending=0,head_valid=0,output_valid=0;
+ reg [9:0] pending[0:2];
++`endif
+ reg [2:0] frame_done=0,frame_bad=0,fresh=0;
+ reg [1:0] last_finished_bank=0;
+ reg last_source_vs=0,last_fb_vbl=0;
++`ifndef MISTER_DE25
+ wire inactive=no_rotate && !flip;
++`endif
+ wire source_edge=VGA_VS && !last_source_vs;
+ wire display_edge=FB_VBL && !last_fb_vbl;
++`ifndef MISTER_DE25
+ wire capture_en=fb_en[2];
++`endif
+ wire want=ram_wr && capture_en && !inactive && !frame_bad[i_fb];
+ wire enqueue=want && stored<DEPTH && !reset;
+ wire accept=head_valid && !DDRAM_BUSY && !inactive && !reset;
+@@ -215,12 +250,18 @@ initial begin
+ 	fb_en = 0;
+ end
+ 
++`ifndef MISTER_DE25
+ reg  [2:0] fb_en = 0;
+ reg [11:0] hsz = 320, vsz = 240;
+ reg [11:0] bwidth;
+ reg [22:0] bufsize;
++`endif
+ always @(posedge CLK_VIDEO) begin
++`ifdef MISTER_DE25
++	reg [11:0] hcnt, vcnt;
++`else
+ 	reg [11:0] hcnt = 0, vcnt = 0;
++`endif
+ 	reg old_vs, old_de;
+ 
+ 	if(reset || inactive) begin
+@@ -248,13 +289,19 @@ always @(posedge CLK_VIDEO) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [13:0] stride = {bwidth[11:2], 4'd0};
+ 
+ reg [22:0] ram_addr, next_addr;
+ reg [31:0] ram_data;
+ reg        ram_wr;
++`endif
+ always @(posedge CLK_VIDEO) begin
++`ifdef MISTER_DE25
++	reg [13:0] hcnt;
++`else
+ 	reg [13:0] hcnt = 0;
++`endif
+ 	reg old_vs, old_de;
+ 
+ 	if(reset || inactive) begin

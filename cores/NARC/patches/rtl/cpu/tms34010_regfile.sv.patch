@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_regfile.sv b/rtl/cpu/tms34010_regfile.sv
+index 8ada494a711a39a9a8eb39818ac36a6f1ee05b71..827a8b00524963a2d143867b10a3aec18d7af8d6 100644
+--- a/rtl/cpu/tms34010_regfile.sv
++++ b/rtl/cpu/tms34010_regfile.sv
+@@ -36,7 +36,9 @@
+ //   third_party/TMS34010_Info/bibliography/hdl-reimplementation/03-registers.md
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_regfile
+   import tms34010_pkg::*;
+ (

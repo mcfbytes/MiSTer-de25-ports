@@ -1,0 +1,12 @@
+diff --git a/rtl/narc_nvram_arbiter.sv b/rtl/narc_nvram_arbiter.sv
+index cb8da51e6b403076098f192f4304d020e2fa6d9d..713c431933fae1fe8bbce0686cdacbc6b1536bec 100644
+--- a/rtl/narc_nvram_arbiter.sv
++++ b/rtl/narc_nvram_arbiter.sv
+@@ -1,5 +1,7 @@
+ `timescale 1ns/1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Transaction-safe handoff of the shared main-RAM SDRAM client to MiSTer NVRAM
+ // upload. A save request first stops the TMS34010 at an instruction boundary;
+ // only after the core reports its bus idle may the upload client issue reads.

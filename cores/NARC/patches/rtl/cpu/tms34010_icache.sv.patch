@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_icache.sv b/rtl/cpu/tms34010_icache.sv
+index 8394051ba422011f587d6b7af4bedf40ebc44646..60d6217d55a6f85cc703424c71e5674a13aebdff 100644
+--- a/rtl/cpu/tms34010_icache.sv
++++ b/rtl/cpu/tms34010_icache.sv
+@@ -29,7 +29,9 @@
+ // `mem_ack` as the fetch-complete handshake; `fetch_word` is the 16-bit opcode.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_icache
+   import tms34010_pkg::*;
+ (

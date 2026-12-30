@@ -1,0 +1,34 @@
+diff --git a/rtl/n8080_mcs48.sv b/rtl/n8080_mcs48.sv
+index a9e62e90d7d0fd61f37f940b2a4ec052ba814442..27b4e3f5cb0f6e154d7d4531ccfc277f82ad754d 100644
+--- a/rtl/n8080_mcs48.sv
++++ b/rtl/n8080_mcs48.sv
+@@ -20,6 +20,9 @@ module n8080_mcs48 (
+     output wire [7:0] ram_dout,
+     output wire sn_enable, sn_vco_mode, sn_mixer_b, sn_vco_5v
+ );
++`ifdef MISTER_DE25
++    wire [7:0] rom_q, ram_q;
++`else
+     reg [7:0] rom[0:1023];
+     reg [7:0] ram[0:63];
+     integer i;
+@@ -28,13 +31,19 @@ module n8080_mcs48 (
+         for(i=0;i<64;i=i+1) ram[i]=0;
+     end
+     reg [7:0] rom_q, ram_q;
++`endif
+     assign program_data=rom_q;
++`ifdef MISTER_DE25
++    sdp_a5 #(.AW(10)) rom (.clk(clk),.we(load_wr),.wa(load_addr),.d(load_data),.ra(program_address[9:0]),.q(rom_q));
++    sdp_a5 #(.AW(6)) ram (.clk(clk),.we(!pause && ram_write),.wa(ram_address[5:0]),.d(ram_dout),.ra(ram_address[5:0]),.q(ram_q));
++`else
+     always @(posedge clk) begin
+         rom_q<=rom[program_address[9:0]];
+         ram_q<=ram[ram_address[5:0]];
+         if(load_wr) rom[load_addr]<=load_data;
+         if(!pause && ram_write) ram[ram_address[5:0]]<=ram_dout;
+     end
++`endif
+     // One master domain, 6 MHz crystal enables. T48 then divides by 3 and
+     // five clock states to reach the actual 400 kHz machine-cycle rate.
+     reg [5:0] accumulator=0;

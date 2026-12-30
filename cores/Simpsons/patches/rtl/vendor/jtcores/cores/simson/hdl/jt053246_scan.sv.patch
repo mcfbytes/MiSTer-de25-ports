@@ -1,0 +1,21 @@
+diff --git a/rtl/vendor/jtcores/cores/simson/hdl/jt053246_scan.sv b/rtl/vendor/jtcores/cores/simson/hdl/jt053246_scan.sv
+index b8058a264e9c5cfc6424c3ce4dbc037df49be218..0895d7a8e8eac1956f031f8a89cee3254ab40efc 100644
+--- a/rtl/vendor/jtcores/cores/simson/hdl/jt053246_scan.sv
++++ b/rtl/vendor/jtcores/cores/simson/hdl/jt053246_scan.sv
+@@ -71,11 +71,16 @@ localparam [ 9:0] HDUMP_MIN = 10'h020,
+ 
+ reg  [18:0] yz_add;
+ reg [9:0] legacy_ydiff_b;
++`ifndef MISTER_DE25
+ wire [9:0] legacy_y2=y+{1'b0,ymove};
++`endif
+ wire [9:0] legacy_ydiff=yz_add[6+:10];
+ reg  [11:0] vzoom;
+ reg  [ 9:0] y, y2, x, ydiff, ydiff_b, xadj, yadj, x2;
+ reg  [ 8:0] vlatch, ymove, vscl, hscl;
++`ifdef MISTER_DE25 // after its operands' declarations
++wire [9:0] legacy_y2=y+{1'b0,ymove};
++`endif
+ reg  [ 7:0] scan_obj/*, zcode*/; // max 256 objects
+ reg  [ 3:0] size;
+ reg  [ 2:0] hstep, hcode, hsum, vsum;

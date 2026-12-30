@@ -1,0 +1,16 @@
+diff --git a/rtl/madmotor_memory.sv b/rtl/madmotor_memory.sv
+index 70d368ff42922c73a1a9fa36a02c7b2605e78777..80966d24734ba43227a6e8c0c81c31ff63b8a5cf 100644
+--- a/rtl/madmotor_memory.sv
++++ b/rtl/madmotor_memory.sv
+@@ -2,7 +2,11 @@
+ // Same-clock CPU/video memory, using the staged JTFRAME whole-byte banks.
+ // Reads retire after one edge. Read-during-write returns the previous word.
+ module madmotor_memory #(parameter SERVICE_ENABLE=0)(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input wire clk,
+     input wire [23:0] address,
+     input wire [15:0] write_data,

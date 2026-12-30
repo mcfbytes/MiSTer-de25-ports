@@ -1,0 +1,10 @@
+diff --git a/de25/sdc_disposition b/de25/sdc_disposition
+index 6585dd0dc112c33a2811915d6f89552e6da3ac05..8356814ea7da72a5bf20c693e2a8eed27b572221 100644
+--- a/de25/sdc_disposition
++++ b/de25/sdc_disposition
+@@ -4,4 +4,4 @@
+ #   <path>|dropped|<reason>
+ #   <path>|ported as <de25 path>       (the DE25 copy, listed in de25/files_de25.qip after de25.sdc, its clock
+ #                                       names rewritten for the IOPLL's: port-check --post matches them to the STA)
+-Template.sdc|dropped|derive_pll_clocks and derive_clock_uncertainty only; de25.sdc and the IP SDCs cover it
++Arcade-TaitoSJ.sdc|dropped|written by the timing analyzer: the framework's own constraints again, and one of the core's own, a clock on the net clkm_6MHZ, which is an enable here

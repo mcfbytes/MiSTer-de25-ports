@@ -1,0 +1,58 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..2b2373c38670d116d2290a7bc33876674893d678 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,47 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# DoCastle's files for the DE25-Nano build: the DE10 project's (DoCastle.qsf), packages first, without its Cyclone V PLL.
++# Not listed, because nothing here uses them: the other T80 wrappers, jt12_*, jt5205_interpol2x.v, joy_db15.v and docastle_pcb_sprite.sv (NOTES.md).
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freak.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/arcade_video.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/sdp_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t80/T80_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t80/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t80/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t80/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t80/T80.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/t80/T80se.vhd ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt89/jt89.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt89/jt89_tone.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt89/jt89_noise.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt89/jt89_vol.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt89/jt89_mixer.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt5205/jt5205.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt5205/jt5205_adpcm.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jt5205/jt5205_timing.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jtframe/jtframe_frac_cen.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jtframe/jtframe_rst_sync.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jtframe_osd/jtframe_resync.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jtframe_osd/jtframe_rpwp_ram.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jtframe_osd/jtframe_linebuf.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/jtframe_osd/jtframe_hsize.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/pause.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_profile.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_analog.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_rom.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_main.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_sub.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_spritecpu.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_cf37201.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_crtc.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_video.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_adpcm.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_audio_filter.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/docastle_core.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Universal_DoCastle.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../DoCastle_DE25.sdc ]

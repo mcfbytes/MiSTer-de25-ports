@@ -1,0 +1,18 @@
+diff --git a/rtl/heavyunit_loader.sv b/rtl/heavyunit_loader.sv
+index ac0ee9dbd1623a2ed0bb95b75707d9b2c8d12561..02973bc7701eb922813cd4ace27b9b18fec0a4db 100644
+--- a/rtl/heavyunit_loader.sv
++++ b/rtl/heavyunit_loader.sv
+@@ -58,8 +58,13 @@ module heavyunit_loader (
+             mermaid_rom[ioctl_addr[11:1]] <= ioctl_dout;
+     end
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [15:0] main_rom [0:65535];
++    (* ramstyle = "M20K" *) logic [15:0] sub_rom [0:32767];
++`else
+     (* ramstyle = "M10K" *) logic [15:0] main_rom [0:65535];
+     (* ramstyle = "M10K" *) logic [15:0] sub_rom [0:32767];
++`endif
+     logic [15:0] main_word, sub_word;
+     logic main_high, sub_high;
+     wire image_write = accepting && ioctl_addr == {2'd0,(starting ? 25'd0 : next_addr)} && !ioctl_addr[0];

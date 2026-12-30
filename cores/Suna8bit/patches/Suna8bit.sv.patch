@@ -1,0 +1,122 @@
+diff --git a/Suna8bit.sv b/Suna8bit.sv
+index 8bdabd779bafc4f4e3a1ac3b4dd4e35fc88665c4..0de456e726463845553b5e6a3a49e12547f467fb 100644
+--- a/Suna8bit.sv
++++ b/Suna8bit.sv
+@@ -3,6 +3,12 @@ module emu
+     `include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++wire clk_sys;
++wire vga_de_raw;
++wire vertical_profile;
++`endif
++
+ assign ADC_BUS = 'Z;
+ wire [1:0] pcb_start_leds;
+ wire [1:0] pcb_coin_counters;
+@@ -13,8 +19,14 @@ assign VGA_F1 = 0;
+ // The framework's own scaler/analog-disable controls, driven from the OSD
+ // rather than tied off, so a CRT user can take the raw 15 kHz path and an
+ // HDMI-only user can drop the analog output.
++`ifdef MISTER_DE25
++// no analog video on this board: a setting saved on a DE10 must not act
++assign VGA_SCALER  = 1'b0;
++assign VGA_DISABLE = 1'b0;
++`else
+ assign VGA_SCALER  = status[41];
+ assign VGA_DISABLE = status[42];
++`endif
+ assign HDMI_FREEZE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+@@ -87,7 +99,11 @@ wire ioctl_wait;
+ logic [7:0] dip_switch_1 = 8'hff;
+ logic [7:0] dip_switch_2 = 8'hff;
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "Suna8bit;", `SYS_LW_CAPS ";",
++`else
+     "Suna8bit;;",
++`endif
+     "-;",
+     "O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+     // video_freak's SCALE encoding, in its own order: 0 normal,
+@@ -97,11 +113,13 @@ localparam CONF_STR = {
+     "O[39],Force Scandoubler,Off,On;",
+     "O[45:44],Spinner (Brick Zone),1x,2x,4x,0.5x;",
+     "-;",
++`ifndef MISTER_DE25
+     "P2,CRT;",
+     "P2-,15 kHz / analog output.;",
+     "P2O[41],VGA Scaler,Off,On;",
+     "P2O[42],Analog Video,On,Off;",
+     "-;",
++`endif
+     // Hidden (status_menumask bit 0) until an MRA with a hiscore config
+     // has loaded. Default (0) is On: scores save when the OSD opens.
+     "H0O[60],Autosave Hiscores,On,Off;",
+@@ -159,16 +177,31 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+     .ps2_key(ps2_key),
+     .gamma_bus(gamma_bus)
+ );
++`ifdef MISTER_DE25
++wire clk_sdram;
++`else
+ wire clk_sys;
++`endif
+ wire clk_video;
+ wire clk_sys_locked;
++`ifdef MISTER_DE25
++wire pll_locked;
++logic [1:0] pll_lock_s = 2'b00;
++always_ff @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_locked};
++assign clk_sys_locked = pll_lock_s[1];
++`endif
+ pll pll
+ (
+     .refclk(CLK_50M),
+     .rst(1'b0),
+     .outclk_0(clk_sys),
+     .outclk_1(clk_video),
++`ifdef MISTER_DE25
++    .outclk_2(clk_sdram),
++    .locked(pll_locked)
++`else
+     .locked(clk_sys_locked)
++`endif
+ );
+ 
+ // MiSTer Main sends an MRA <switches> block as byte writes on index 254.
+@@ -448,6 +481,9 @@ suna8_core core
+ suna8_media_sdram media
+ (
+     .clk(clk_sys),
++`ifdef MISTER_DE25
++    .clk_sdram(clk_sdram),
++`endif
+     .reset(memory_reset),
+     .runtime_enable(profile_valid && media_ready_sys &&
+                     !ioctl_download && !media_write_busy),
+@@ -625,7 +661,9 @@ video_mixer #(.LINE_LENGTH(260), .HALF_DEPTH(0), .GAMMA(1)) video_out
+ // Integer-scaling and CRT geometry. video_freak owns VIDEO_ARX/ARY, so the
+ // aspect-ratio option and the Scale option both act through it instead of
+ // the previous fixed assignment, which the OSD could not change.
++`ifndef MISTER_DE25
+ wire vga_de_raw;
++`endif
+ wire [1:0] ar = status[122:121];
+ wire [11:0] arx_in = (ar == 2'd1) ? 12'd0 : (vertical_profile ? 12'd3 : 12'd4);
+ wire [11:0] ary_in = (ar == 2'd1) ? 12'd0 : (vertical_profile ? 12'd4 : 12'd3);
+@@ -648,7 +686,11 @@ video_freak video_freak
+     .SCALE(status[36:34])
+ );
+ 
++`ifdef MISTER_DE25
++assign vertical_profile = profile_valid &&
++`else
+ wire vertical_profile = profile_valid &&
++`endif
+     ((profile_id == 3'd3) || (profile_id == 3'd5));
+ wire no_rotate = !vertical_profile || direct_video;
+ 

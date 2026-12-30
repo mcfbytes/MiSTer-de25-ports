@@ -1,0 +1,42 @@
+diff --git a/rtl/mem/sdram.sv b/rtl/mem/sdram.sv
+index 5bccc3b23752038989ee03126c86e9108e7fafa2..a1f256c78a669d61c4ebc8db54f7581d8a474ed2 100644
+--- a/rtl/mem/sdram.sv
++++ b/rtl/mem/sdram.sv
+@@ -108,7 +108,15 @@ module sdram #(
+     output reg        snd_ack
+ );
+ 
++`ifdef MISTER_DE25
++    // the pads' own registers, loaded on every clock: an I/O cell has one clock enable for all (14996)
++    (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg [15:0] dq_out;
++    (* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg dq_oe;
++    reg [1:0] dqm;
++    initial dq_oe = 1'b0;
++`else
+     reg [15:0] dq_out; reg dq_oe; reg [1:0] dqm;
++`endif
+     assign SDRAM_CKE  = 1'b1;
+     assign SDRAM_DQML = dqm[0];
+     assign SDRAM_DQMH = dqm[1];
+@@ -255,6 +263,9 @@ module sdram #(
+     endtask
+ 
+     always @(posedge clk) begin
++`ifdef MISTER_DE25
++        dq_out <= din_r;
++`endif
+         cmd   <= CMD_NOP;
+         dq_oe <= 1'b0;
+ 
+@@ -366,7 +377,11 @@ module sdram #(
+                 cmd <= CMD_WRITE; SDRAM_BA <= xfer_addr[24:23];
+                 SDRAM_A <= {1'b0, (COLBITS > 10) ? xfer_addr[11] : 1'b0,
+                             1'b0, xfer_addr[10:1]};   // A10=0: leave row open
++`ifdef MISTER_DE25
++                dq_oe <= 1'b1; dqm <= ~be_r;    // dq_out takes din_r on every clock
++`else
+                 dq_out <= din_r; dq_oe <= 1'b1; dqm <= ~be_r;
++`endif
+                 wrrc_cnt <= 3'd4; state <= ST_WRRC;
+             end
+             ST_WRRC: begin

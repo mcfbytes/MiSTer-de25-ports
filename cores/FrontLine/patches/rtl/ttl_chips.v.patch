@@ -1,0 +1,26 @@
+diff --git a/rtl/ttl_chips.v b/rtl/ttl_chips.v
+index 4dcff1102918b173c9cd0217b809e019f62ed95a..e2dda3f1834503a6724c678d882e7a32960169da 100644
+--- a/rtl/ttl_chips.v
++++ b/rtl/ttl_chips.v
+@@ -720,6 +720,9 @@ assign QH = {QoutC[0],QoutB[0],QoutA[0]};
+ endmodule*/
+ module ls166x3 (
+   input        clk,
++`ifdef MISTER_DE25
++  input        ce,   // high in the clock before the DE10's clk rises
++`endif
+   input  [7:0] pinA,
+   input  [7:0] pinB,
+   input  [7:0] pinC,
+@@ -735,7 +738,11 @@ module ls166x3 (
+   wire [7:0] shrB = {1'b0, QoutB[7:1]};
+   wire [7:0] shrC = {1'b0, QoutC[7:1]};
+ 
++`ifdef MISTER_DE25
++  always @(posedge clk) if (ce) begin
++`else
+   always @(posedge clk) begin
++`endif
+     if (!clr) begin
+       // synchronous clear
+       QoutA <= 8'd0;

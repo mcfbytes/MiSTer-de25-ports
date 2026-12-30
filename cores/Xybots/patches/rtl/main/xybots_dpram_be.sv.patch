@@ -1,0 +1,27 @@
+diff --git a/rtl/main/xybots_dpram_be.sv b/rtl/main/xybots_dpram_be.sv
+index b18646b4e16b456607ce5fbf1bf33890b1b05bbe..365d3f5c9398bcef4e4752eef44a6f75d7d43856 100644
+--- a/rtl/main/xybots_dpram_be.sv
++++ b/rtl/main/xybots_dpram_be.sv
+@@ -35,6 +35,15 @@ module xybots_dpram_be #(
+ 	output logic [15:0]   b_dout
+ );
+ 
++`ifdef MISTER_DE25
++	// one RAM for each lane and reader; a read of the word being written gives the old one, as below
++	genvar g;
++	generate for (g = 0; g < 2; g = g + 1) begin : lane
++		wire we = g ? a_we_hi : a_we_lo;
++		xybots_sdp #(.AW(AW), .DW(8)) ram_a (.clk(clk), .we(we), .wa(a_addr), .wd(a_din[8*g +: 8]), .ra(a_addr), .q(a_dout[8*g +: 8]));
++		xybots_sdp #(.AW(AW), .DW(8)) ram_b (.clk(clk), .we(we), .wa(a_addr), .wd(a_din[8*g +: 8]), .ra(b_addr), .q(b_dout[8*g +: 8]));
++	end endgenerate
++`else
+ 	localparam int WORDS = 1 << AW;
+ 
+ 	logic [7:0] mem_hi [0:WORDS-1];
+@@ -57,5 +66,6 @@ module xybots_dpram_be #(
+ 		a_dout <= {mem_hi[a_addr], mem_lo[a_addr]};
+ 		b_dout <= {mem_hi[b_addr], mem_lo[b_addr]};
+ 	end
++`endif
+ 
+ endmodule

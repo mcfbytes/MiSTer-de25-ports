@@ -1,0 +1,67 @@
+diff --git a/rtl/ddram_write_fifo.sv b/rtl/ddram_write_fifo.sv
+index f7dc04db1d485ac1765a683b62d1c22c1acee662..f7909542c83a92a214d561dea7ec5d368ffe68a8 100644
+--- a/rtl/ddram_write_fifo.sv
++++ b/rtl/ddram_write_fifo.sv
+@@ -26,9 +26,20 @@ module daikaiju_ddram_write_fifo #(
+     // MLAB with asynchronous read feeding the head register. Every case where
+     // read_address equals wr_ptr during a push (count 0, or count 1 with
+     // pop+push) loads head_data from the input instead, so no_rw_check holds.
++`ifdef MISTER_DE25
++    // block RAM with its own output register; head_direct holds the word that did not come from it
++    (* ramstyle = "M20K, no_rw_check" *) logic [TUPLE_W-1:0] fifo_mem [0:DEPTH-1];
++    logic [TUPLE_W-1:0] head_ram, head_direct;
++    logic head_from_ram;
++`else
+     (* ramstyle = "MLAB, no_rw_check" *) logic [TUPLE_W-1:0] fifo_mem [0:DEPTH-1];
++`endif
+     logic [PTR_W-1:0] rd_ptr, wr_ptr;
++`ifdef MISTER_DE25
++    wire [TUPLE_W-1:0] head_data = head_from_ram ? head_ram : head_direct;
++`else
+     logic [TUPLE_W-1:0] head_data;
++`endif
+     logic head_valid;
+     logic [COUNT_W-1:0] count;
+     logic [PTR_W-1:0] read_address;
+@@ -36,12 +47,21 @@ module daikaiju_ddram_write_fifo #(
+ 
+     assign occupancy = count;
+     assign read_address = pop ? rd_ptr + {{(PTR_W-1){1'b0}},1'b1} : rd_ptr;
++`ifdef MISTER_DE25
++    // this board's DDR port makes its busy from the write: a write that waits for busy would be a loop
++    assign ddram_write = head_valid && (count != 0);
++`else
+     assign ddram_write = head_valid && (count != 0) && !ddram_busy;
++`endif
+     assign ddram_address = head_data[108:80];
+     assign ddram_data = head_data[79:16];
+     assign ddram_byteenable = head_data[15:8];
+     assign ddram_burstcount = head_data[7:0];
++`ifdef MISTER_DE25
++    assign pop = ddram_write && !ddram_busy;
++`else
+     assign pop = ddram_write;
++`endif
+     assign room = (count < DEPTH) || pop;
+     assign push = in_valid && room;
+ 
+@@ -51,12 +71,19 @@ module daikaiju_ddram_write_fifo #(
+ 
+         // Advance the synchronous read address with the popped head so the
+         // next queued tuple is available without an output bubble.
++`ifdef MISTER_DE25
++        head_ram <= fifo_mem[read_address];
++        if (in_valid) head_direct <= {in_address, in_data, in_byteenable, in_burstcount};
++        if (!reset && (count != 0)) head_from_ram <= !((count == 1) && pop && push);
++        else if (!reset && push) head_from_ram <= 1'b0;
++`else
+         if (!reset && (count != 0) && !((count == 1) && pop && push))
+             head_data <= fifo_mem[read_address];
+         else if (!reset && (count == 0) && push)
+             head_data <= {in_address, in_data, in_byteenable, in_burstcount};
+         else if (!reset && (count == 1) && pop && push)
+             head_data <= {in_address, in_data, in_byteenable, in_burstcount};
++`endif
+ 
+         if (reset) begin
+             rd_ptr <= '0;

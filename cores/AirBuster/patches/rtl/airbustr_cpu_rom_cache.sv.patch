@@ -1,0 +1,16 @@
+diff --git a/rtl/airbustr_cpu_rom_cache.sv b/rtl/airbustr_cpu_rom_cache.sv
+index 7d081bff675d9b332b668822abdc448252fcd87a..ddfe53ad2a9d8e0391a37340a7d52a15bc4ebdb9 100644
+--- a/rtl/airbustr_cpu_rom_cache.sv
++++ b/rtl/airbustr_cpu_rom_cache.sv
+@@ -78,7 +78,11 @@ module airbustr_cpu_rom_cache (
+  end
+  genvar bank;
+  generate for(bank=0;bank<3;bank=bank+1) begin: cache_bank
++`ifdef MISTER_DE25
++  (* ramstyle="M20K" *) logic [39:0] memory [0:255];
++`else
+   (* ramstyle="M10K" *) logic [39:0] memory [0:255];
++`endif
+   always_ff @(posedge clk) begin
+    if(write_enable[bank]) memory[write_index[bank]]<=write_word[bank];
+    cache_q[bank]<=memory[read_index[bank]];

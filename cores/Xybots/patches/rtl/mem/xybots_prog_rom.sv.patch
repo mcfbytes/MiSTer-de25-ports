@@ -1,0 +1,18 @@
+diff --git a/rtl/mem/xybots_prog_rom.sv b/rtl/mem/xybots_prog_rom.sv
+index 11189e6e9489581e687b28b2af974afc0090a0c7..04ffc416764f8b07acde2db577af93bbfeef31ac 100644
+--- a/rtl/mem/xybots_prog_rom.sv
++++ b/rtl/mem/xybots_prog_rom.sv
+@@ -78,8 +78,13 @@ module xybots_prog_rom
+ 	wire        a16_eff = prom1 ? 1'b0 : rd_a[15];
+ 	wire [16:0] rd_addr = {rd_a[16], a16_eff, rd_a[14], bank_ab, rd_a[11:0]};
+ 
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem_hi [0:WORDS-1];   // even download byte -> D15:8
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem_lo [0:WORDS-1];   // odd  download byte -> D7:0
++`else
+ 	logic [7:0] mem_hi [0:WORDS-1];   // even download byte -> D15:8
+ 	logic [7:0] mem_lo [0:WORDS-1];   // odd  download byte -> D7:0
++`endif
+ 
+ 	// Power-up to 0.  Quartus zeroes M10K contents on configuration; the loop is
+ 	// sim-only (keeps iverilog/verilator free of X on an unwritten hole) and is

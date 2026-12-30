@@ -1,0 +1,16 @@
+diff --git a/rtl/video/madmotor_bac06.v b/rtl/video/madmotor_bac06.v
+index 912098492d8619c1d07aa7d0bd955c8f697bc29e..e09b7ef06a34c64bfef447ac50a3e1a075ebcd6a 100644
+--- a/rtl/video/madmotor_bac06.v
++++ b/rtl/video/madmotor_bac06.v
+@@ -36,7 +36,11 @@ module madmotor_bac06 #(
+     WIDE=0,     // One BAC06 chip will be the timing master
+               SIMFILE="ba0.bin"
+ ) (
++`ifdef MISTER_DE25
++    input wire        bandit,
++`else
+     input tri0        bandit,
++`endif
+     input             rst,
+     input             clk,
+     input             chip_cen,        // 12MHz original

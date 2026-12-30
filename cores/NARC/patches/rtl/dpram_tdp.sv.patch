@@ -1,0 +1,32 @@
+diff --git a/rtl/dpram_tdp.sv b/rtl/dpram_tdp.sv
+index e81bbff445fcf2e46bed5f47bc59ad990f0fc53e..9bf7117a61c59d9dc06c46ea312291e5465c7d07 100644
+--- a/rtl/dpram_tdp.sv
++++ b/rtl/dpram_tdp.sv
+@@ -26,6 +26,20 @@ module dpram_tdp #(
+   input  wire            we_b,
+   output wire [DW-1:0]   q_b
+ );
++`ifdef MISTER_DE25
++  // Agilex 5 has no true dual-port RAM of this kind. The palette, its only user here, writes through port A alone:
++  // a copy for each reader. The frame buffer has de25/rtl/a5_slot_ram.sv.
++  (* ramstyle = "M20K" *) reg [DW-1:0] mem [0:(1<<AW)-1];
++  reg [DW-1:0] ra, rb, da;
++  reg          wa;
++  always @(posedge clk) begin
++    if (we_a) mem[addr_a] <= din_a;
++    ra <= mem[addr_a]; rb <= mem[addr_b];
++    wa <= we_a; da <= din_a;
++  end
++  assign q_a = wa ? da : ra;    // port A reads its own write
++  assign q_b = rb;
++`else
+ `ifdef VERILATOR
+   // Behavioral true dual-port (simulation only)
+   reg [DW-1:0] mem [0:(1<<AW)-1];
+@@ -87,5 +101,6 @@ module dpram_tdp #(
+     .eccstatus(), .rden_a(1'b1), .rden_b(1'b1)
+   );
+ `endif
++`endif
+ endmodule
+ `default_nettype wire

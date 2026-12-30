@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Simpsons on the DE25-Nano (Agilex 5)
+QUARTUS_VERSION = "26.3"
+PROJECT_REVISION = "Simpsons_DE25"

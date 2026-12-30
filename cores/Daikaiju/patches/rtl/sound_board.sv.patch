@@ -1,0 +1,63 @@
+diff --git a/rtl/sound_board.sv b/rtl/sound_board.sv
+index 9b3e224c54262e29ff92f05ae83809b2c3dd0c14..6fa95ef073f33fea40dd3542e59ad5d008df936c 100644
+--- a/rtl/sound_board.sv
++++ b/rtl/sound_board.sv
+@@ -1,7 +1,10 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Copyright (c) 2026 Daikaiju no Gyakushu MiSTer core contributors
+ 
++// Quartus Pro refuses untyped ports under "none" (17440).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module daikaiju_sound_board #(
+     parameter ROM_FILE = ""
+@@ -35,7 +38,9 @@ module daikaiju_sound_board #(
+     // diagnostic window E000-EFFF is retained after the 0000-7FFF ROM.
+     // Other address ranges are RAM/I/O/unmapped, so need no physical ROM bits.
+     logic [15:0] sound_rom_words [0:18431];
++`ifndef MISTER_DE25
+     logic [7:0] sound_ram [0:2047];
++`endif
+     integer rom_index;
+ `ifdef SIMULATION
+     reg [15:0] file_rom_words[0:32767];
+@@ -149,6 +154,12 @@ module daikaiju_sound_board #(
+             ym2149_addr <= cpu_data_out[3:0];
+     end
+ 
++`ifdef MISTER_DE25
++    // in block RAM, one clock later: the CPU takes the byte 16 clocks after it gives the address
++    wire [7:0] sound_ram_q;
++    sdp_a5 #(.AW(11)) sound_ram(.clk(clk_sys), .we(sound_reset_n && ce_3mhz && mem_write && cpu_addr >= 16'h8000 && cpu_addr <= 16'h87FF),
++        .wa(cpu_addr[10:0]), .d(cpu_data_out), .ra(cpu_addr[10:0]), .q(sound_ram_q));
++`endif
+     wire [7:0] ym2203_data_in;
+     always @* begin
+         cpu_data_in = 8'hFF;
+@@ -156,7 +167,11 @@ module daikaiju_sound_board #(
+             if (cpu_addr <= 16'h7FFF)
+                 cpu_data_in = sound_rom_byte;
+             else if (cpu_addr >= 16'h8000 && cpu_addr <= 16'h87FF)
++`ifdef MISTER_DE25
++                cpu_data_in = sound_ram_q;
++`else
+                 cpu_data_in = sound_ram[cpu_addr[10:0]];
++`endif
+             else if (ym2203_sel)
+                 cpu_data_in = ym2203_data_in;
+             else if (cpu_addr == 16'hD000)
+@@ -168,10 +183,12 @@ module daikaiju_sound_board #(
+         end
+     end
+ 
++`ifndef MISTER_DE25
+     always_ff @(posedge clk_sys) begin
+         if (sound_reset_n && ce_3mhz && mem_write && cpu_addr >= 16'h8000 && cpu_addr <= 16'h87FF)
+             sound_ram[cpu_addr[10:0]] <= cpu_data_out;
+     end
++`endif
+ 
+     wire [7:0] ym2203_ioa_out;
+     wire [7:0] ym2203_iob_out;

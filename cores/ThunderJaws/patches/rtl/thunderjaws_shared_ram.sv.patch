@@ -1,0 +1,46 @@
+diff --git a/rtl/thunderjaws_shared_ram.sv b/rtl/thunderjaws_shared_ram.sv
+index 9fa8a056ad662430c906aa027fcff312a83e4d60..aebcebfb97e0a947cc2c5ef5fde1cd85baa23953 100644
+--- a/rtl/thunderjaws_shared_ram.sv
++++ b/rtl/thunderjaws_shared_ram.sv
+@@ -13,13 +13,35 @@ module thunderjaws_shared_ram (
+     input wire [1:0] request_lanes,
+     input wire [15:0] request_data,
+     output reg response_valid,
++`ifdef MISTER_DE25
++    output wire [15:0] response_data
++);
++`else
+     output reg [15:0] response_data
+ );
+     reg [7:0] ram_hi[0:32767];
+     reg [7:0] ram_lo[0:32767];
+     integer i;
+     initial for(i=0;i<32768;i=i+1) begin ram_hi[i]=0;ram_lo[i]=0;end
++`endif
+     assign request_ready=!init_reset;
++`ifdef MISTER_DE25
++    // the RAM's own output register, and one bit that shows zero after a reset or a write
++    wire write_now=!init_reset && request_valid && !request_read;
++    wire read_now=!init_reset && request_valid && request_read;
++    wire [15:0] ram_q;
++    reg shown;
++    thunderjaws_sdp #(.AW(15),.DW(8)) hi_ram(.clk(clk_sys),.we(write_now && request_lanes[1]),.wa(word_address),.wd(request_data[15:8]),
++        .re(read_now),.ra(word_address),.q(ram_q[15:8]));
++    thunderjaws_sdp #(.AW(15),.DW(8)) lo_ram(.clk(clk_sys),.we(write_now && request_lanes[0]),.wa(word_address),.wd(request_data[7:0]),
++        .re(read_now),.ra(word_address),.q(ram_q[7:0]));
++    assign response_data=shown ? ram_q : 16'd0;
++    always @(posedge clk_sys) begin
++        response_valid<=!init_reset && request_valid;
++        if(init_reset) shown<=0;
++        else if(request_valid) shown<=request_read;
++    end
++`else
+     always @(posedge clk_sys) begin
+         response_valid<=0;
+         if(init_reset) response_data<=0;
+@@ -33,4 +55,5 @@ module thunderjaws_shared_ram (
+             end
+         end
+     end
++`endif
+ endmodule

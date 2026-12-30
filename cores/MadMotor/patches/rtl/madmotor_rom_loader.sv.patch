@@ -1,0 +1,16 @@
+diff --git a/rtl/madmotor_rom_loader.sv b/rtl/madmotor_rom_loader.sv
+index 5d1a1165c6737391968f31c840ea82e28bce022e..0cf091c3a955bbdd1b75639cb623bd9d61324dc9 100644
+--- a/rtl/madmotor_rom_loader.sv
++++ b/rtl/madmotor_rom_loader.sv
+@@ -1,7 +1,11 @@
+ // MiSTer byte-stream adapter for the unified Mad Motor ROM image.
+ // All inputs, outputs, and memory handshakes use the existing clk_sys root.
+ module madmotor_rom_loader (
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input  logic        clk_sys,
+     input  logic        reset,
+ 

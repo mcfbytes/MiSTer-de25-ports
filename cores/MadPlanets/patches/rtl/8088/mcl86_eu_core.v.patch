@@ -1,0 +1,24 @@
+diff --git a/rtl/8088/mcl86_eu_core.v b/rtl/8088/mcl86_eu_core.v
+index f3a31419f8ba2a39817d2aef378ca0f6dd0b4042..a214ba105dbe005b50d20e22dfc737a71b233100 100644
+--- a/rtl/8088/mcl86_eu_core.v
++++ b/rtl/8088/mcl86_eu_core.v
+@@ -115,6 +115,9 @@ wire eu_flag_a;
+ wire eu_flag_p;
+ wire eu_flag_c;
+ wire eu_opcode_jump_call;
++`ifdef MISTER_DE25
++wire new_instruction, eu_nmi_pending, eu_flag_temp;
++`endif
+ wire intr_asserted;
+ wire eu_jump_boolean;
+ reg  [12:0] eu_rom_address;
+@@ -246,6 +249,9 @@ assign eu_jump_boolean = (eu_opcode_jump_cond==4'h0)
+ 
+                                                   
+ // Consolidated system signals
++`ifdef MISTER_DE25
++assign {system_signals[15:14], system_signals[10]} = 3'b000;   // no driver upstream: 0 there too
++`endif
+ assign system_signals[13]   = eu_add_carry8;      
+ assign system_signals[12]   = BIU_CLK_COUNTER_ZERO;   
+ assign system_signals[11]   = eu_add_overflow16;      

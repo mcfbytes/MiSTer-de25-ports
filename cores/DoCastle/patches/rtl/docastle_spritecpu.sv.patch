@@ -1,0 +1,37 @@
+diff --git a/rtl/docastle_spritecpu.sv b/rtl/docastle_spritecpu.sv
+index 0862c2751ce7c21c398a5e39bae659f45bb3e153..271f4aa2a27a14a061278e9f4dcd454461a63973 100644
+--- a/rtl/docastle_spritecpu.sv
++++ b/rtl/docastle_spritecpu.sv
+@@ -65,22 +65,32 @@ T80se #(.Mode(0), .T2Write(1), .IOWait(1)) cpu
+ assign rom_addr = cpu_addr[8:0];
+ assign cpu_addr_debug = cpu_addr;
+ 
++`ifdef MISTER_DE25
++wire [7:0] staging_q, work_q;
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] staging_ram [0:511];
+ (* ramstyle = "M10K, no_rw_check" *) reg [7:0] work_ram [0:2047];
+ reg [7:0] staging_q, work_q;
++`endif
+ wire stage_cs = (cpu_addr >= 16'h8000) && (cpu_addr <= 16'h81ff);
+ wire ram_cs = (cpu_addr >= 16'h4000) && (cpu_addr <= 16'h47ff);
+ wire cf_cs = (cpu_addr >= 16'hc000) && (cpu_addr <= 16'hc7ff);
+ wire mem_wr = ~mreq_n & ~wr_n & rfsh_n & ce_cpu;
+ wire ram_wr = mem_wr & ram_cs;
+ wire cf_wr = mem_wr & cf_cs;
++`ifdef MISTER_DE25
++sdp_a5 #(.AW(9)) staging_ram (.clk(clk), .we(main_we), .wa(main_addr), .d(main_data), .ra(cpu_addr[8:0]), .q(staging_q));
++sdp_a5 #(.AW(11)) work_ram (.clk(clk), .we(ram_wr), .wa(cpu_addr[10:0]), .d(cpu_dout), .ra(cpu_addr[10:0]), .q(work_q));
++`endif
+ wire copy_window = (cpu_addr >= 16'h4321) && (cpu_addr <= 16'h4520);
+ 
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	staging_q <= staging_ram[cpu_addr[8:0]];
+ 	work_q <= work_ram[cpu_addr[10:0]];
+ 	if (main_we) staging_ram[main_addr] <= main_data;
+ 	if (ram_wr) work_ram[cpu_addr[10:0]] <= cpu_dout;
++`endif
+ 
+ 	copy_we <= 0;
+ 	cf_we <= 0;

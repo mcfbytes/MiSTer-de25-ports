@@ -1,0 +1,442 @@
+diff --git a/rtl/cpu/tms34010_core.sv b/rtl/cpu/tms34010_core.sv
+index cc10349aa093bee97e2ab4db1bcb7350df2ac451..23ed18a6e4118130a21c21acc06a1387abbd9aa7 100644
+--- a/rtl/cpu/tms34010_core.sv
++++ b/rtl/cpu/tms34010_core.sv
+@@ -41,7 +41,9 @@
+ //              1988_TI_TMS34010_Users_Guide.pdf
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_core
+   import tms34010_pkg::*;
+ #(
+@@ -141,6 +143,11 @@ module tms34010_core
+   // ---------------------------------------------------------------------------
+   instr_word_t    instr_word_q;
+   decoded_instr_t decoded;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic ic_fetch_req, ic_fetch_done, ic_busy;
++  logic [15:0] ic_fetch_word;
++`endif
+ 
+   always_ff @(posedge clk) begin
+     if (rst) begin
+@@ -256,6 +263,12 @@ module tms34010_core
+   // step when k5 == 0 (and suppress the SP -64 update via the alu_b mux).
+   logic trap_skip_push;
+   assign trap_skip_push = (decoded.iclass == INSTR_TRAP) && (decoded.k5 == 5'd0);
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic pixt_rmw;
++  logic [DATA_WIDTH-1:0] pix_dest_q;
++  logic [DATA_WIDTH-1:0] mem_rdata_eff;
++`endif
+ 
+   always_ff @(posedge clk) begin
+     if (rst) begin
+@@ -340,6 +353,10 @@ module tms34010_core
+   logic [15:0]           fill_x_q, fill_y_q;
+   logic [DATA_WIDTH-1:0] fill_psize_ext;
+   logic                  fill_row_end, fill_done;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [15:0] io_psize;
++`endif
+   assign fill_psize_ext = {{(DATA_WIDTH-FIELD_SIZE_WIDTH){1'b0}}, io_psize[FIELD_SIZE_WIDTH-1:0]};
+   assign fill_row_end   = (fill_x_q == fill_dx_q - 16'd1);
+   assign fill_done      = fill_row_end && (fill_y_q == fill_dy_q - 16'd1);
+@@ -349,11 +366,24 @@ module tms34010_core
+   // CVXYL: ((Y<<(31-CONVDP)) | (X<<log2 PSIZE)) + OFFSET.
+   logic [4:0]            fill_xy_yshift;
+   logic [DATA_WIDTH-1:0] fill_xy_linear, fill_start;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [15:0] io_convdp;
++`endif
+   assign fill_xy_yshift = 5'd31 - io_convdp[4:0];
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [DATA_WIDTH-1:0] rf_rs3_data;
++  logic [4:0] pix_xy_xsh;
++`endif
+   assign fill_xy_linear =
+       (({{16{fill_daddr_raw_q[DATA_WIDTH-1]}}, fill_daddr_raw_q[DATA_WIDTH-1:16]} << fill_xy_yshift)
+        | ({16'b0, fill_daddr_raw_q[15:0]} << pix_xy_xsh))
+       + rf_rs3_data;   // OFFSET (B4) at SETUP
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic is_fill, fill_is_xy, is_pblt;
++`endif
+   assign fill_start = fill_is_xy ? fill_xy_linear : fill_daddr_raw_q;
+ 
+   // FILL pixel processing (Task 0093). Each pixel is a read-modify-write: step
+@@ -392,6 +422,11 @@ module tms34010_core
+   assign fill_arr_y0 = fill_daddr_raw_q[DATA_WIDTH-1:16];
+   assign fill_arr_x1 = fill_arr_x0 + fill_dx_q - 16'd1;   // last column
+   assign fill_arr_y1 = fill_arr_y0 + fill_dy_q - 16'd1;   // last row
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [DATA_WIDTH-1:0] rf_rs1_data;
++  logic [DATA_WIDTH-1:0] rf_rs2_data;
++`endif
+   assign fill_array_inside =
+         (fill_arr_x0 >= rf_rs1_data[15:0]) && (fill_arr_x1 <= rf_rs2_data[15:0])
+      && (fill_arr_y0 >= rf_rs1_data[DATA_WIDTH-1:16]) && (fill_arr_y1 <= rf_rs2_data[DATA_WIDTH-1:16]);
+@@ -415,13 +450,33 @@ module tms34010_core
+   // overlapped (1 if the array is entirely outside the window, else 0).
+   // DRAV per-pixel window write-back (CORE_WRITEBACK, W!=0): V = NOT inside.
+   logic drav_win_wb;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [1:0] drav_w_q;
++  logic is_drav;
++`endif
+   assign drav_win_wb = (state_q == CORE_WRITEBACK) && is_drav && (drav_w_q != 2'd0);
+   // LINE W=3 writes V at the d-writeback (V = NOT last-pixel-inside; no WVP).
+   logic line_win_wb;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic line_win_en;
++`endif
+   assign line_win_wb = (state_q == CORE_LINE_WB_D) && line_win_en;
+   // Windowed XY PIXT writes V (and maybe WVP) at CORE_WRITEBACK, like DRAV.
+   logic pixt_win_wb;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic pixt_xy_win;
++`endif
+   assign pixt_win_wb = (state_q == CORE_WRITEBACK) && pixt_xy_win;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic pblt_w1_q, pblt_array_hit;
++  logic drav_inside_q;
++  logic line_last_inside_q;
++  logic pixt_inside_q;
++`endif
+   assign fill_win_violation = (state_q == CORE_FILL_WIN_MISS)
+                             || (state_q == CORE_PBLT_WIN_MISS)
+                             || ((state_q == CORE_FILL_WIN_HIT) && !fill_array_hit)
+@@ -429,6 +484,10 @@ module tms34010_core
+                             || (drav_win_wb && !drav_inside_q)
+                             || (line_win_wb && !line_last_inside_q)
+                             || (pixt_win_wb && !pixt_inside_q);
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic pblt_w2_q;
++`endif
+   assign fill_win_flag_wb   = (state_q == CORE_FILL_WIN_MISS)
+                             || ((state_q == CORE_FILL_WB) && fill_w2_q)
+                             || (state_q == CORE_PBLT_WIN_MISS)
+@@ -438,6 +497,12 @@ module tms34010_core
+                             || drav_win_wb
+                             || line_win_wb
+                             || pixt_win_wb;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic line_aborted_q;
++  logic [15:0] io_control;
++  logic wvp_set;
++`endif
+   // WVP requested on a W=2 miss / W=1 hit for the array engines; for DRAV (per
+   // pixel) on a W=1 hit (pixel inside) or a W=2 miss (pixel outside).
+   assign wvp_set = (state_q == CORE_FILL_WIN_MISS)
+@@ -450,6 +515,10 @@ module tms34010_core
+                  || (pixt_win_wb && (((io_control[CTRL_W_HI:CTRL_W_LO] == 2'd1) && pixt_inside_q)
+                                   || ((io_control[CTRL_W_HI:CTRL_W_LO] == 2'd2) && !pixt_inside_q)));
+   assign fill_pixel_mask  = (32'd1 << io_psize[FIELD_SIZE_WIDTH-1:0]) - 32'd1;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [15:0] io_pmask;
++`endif
+   assign fill_pmask_field = {{(DATA_WIDTH-16){1'b0}}, io_pmask} & fill_pixel_mask;
+   assign fill_processed   = ppop_apply(fill_color_q, fill_dest_q,
+                                        io_control[CTRL_PPOP_HI:CTRL_PPOP_LO], fill_pixel_mask);
+@@ -588,7 +657,9 @@ module tms34010_core
+   // WV interrupt are not implemented (A0031).
+   logic [DATA_WIDTH-1:0] pblt_dst_xy_raw_q, pblt_wstart_q, pblt_wend_q;
+   logic                  pblt_win_en_q;    // W=3 per-pixel clip active
++`ifndef MISTER_DE25
+   logic                  pblt_w2_q;        // W=2 (miss detection) active
++`endif
+   logic [15:0]           pblt_px, pblt_py;
+   logic                  pblt_in_window, pblt_clip_out;
+   assign pblt_px = pblt_dst_xy_raw_q[15:0]            + pblt_x_q;
+@@ -611,7 +682,9 @@ module tms34010_core
+      && (pblt_arr_y0 >= rf_rs1_data[DATA_WIDTH-1:16]) && (pblt_arr_y1 <= rf_rs2_data[DATA_WIDTH-1:16]);
+   // W=1 (hit detection): never draws; overlap test from the LATCHED WSTART/WEND
+   // (valid in CORE_PBLT_WIN_HIT). Mirrors the FILL W=1 path.
++`ifndef MISTER_DE25
+   logic pblt_w1_q, pblt_array_hit;
++`endif
+   assign pblt_array_hit = !(
+         (pblt_arr_x1 < pblt_wstart_q[15:0]) || (pblt_arr_x0 > pblt_wend_q[15:0])
+      || (pblt_arr_y1 < pblt_wstart_q[DATA_WIDTH-1:16]) || (pblt_arr_y0 > pblt_wend_q[DATA_WIDTH-1:16]));
+@@ -623,6 +696,10 @@ module tms34010_core
+   // linear address at SETUP (source via CONVSP, dest via CONVDP, + OFFSET on
+   // read port 3, + log2 PSIZE = pix_xy_xsh). Same shift form as CVXYL/FILL XY.
+   logic [DATA_WIDTH-1:0] pblt_src_conv, pblt_dst_conv;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [15:0] io_convsp;
++`endif
+   assign pblt_src_conv =
+       (({{16{pblt_src_addr_q[DATA_WIDTH-1]}}, pblt_src_addr_q[DATA_WIDTH-1:16]} << (5'd31 - io_convsp[4:0]))
+        | ({16'b0, pblt_src_addr_q[15:0]} << pix_xy_xsh)) + rf_rs3_data;
+@@ -759,8 +836,10 @@ module tms34010_core
+   // is drawn only for W=0, or W=2/W=3 when inside. V (W!=0) = NOT inside; WVP is
+   // requested for W=1 inside (hit) or W=2 outside (miss). The advance always
+   // happens. Reuses the shared fill_win_flag_wb / wvp_set V-write path.
++`ifndef MISTER_DE25
+   logic [1:0]            drav_w_q;          // CONTROL.W latched at EXECUTE
+   logic                  drav_inside_q;     // Rd's pixel lies inside the window
++`endif
+   logic                  drav_in_window;    // combinational test at SETUP_WIN
+   logic                  drav_draw;         // pixel is actually written
+   assign drav_in_window =
+@@ -785,6 +864,10 @@ module tms34010_core
+   // Rd advanced by Rs: independent 16-bit X and Y adds, no carry X->Y.
+   assign drav_advance = {drav_rd_q[DATA_WIDTH-1:16] + drav_rs_q[DATA_WIDTH-1:16],
+                          drav_rd_q[15:0]            + drav_rs_q[15:0]};
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic [DATA_WIDTH-1:0] pix_xy_dst_linear;
++`endif
+ 
+   always_ff @(posedge clk) begin
+     if (rst) begin
+@@ -846,10 +929,14 @@ module tms34010_core
+   // the end reflects whether the last pixel calculated was inside. W=1/W=2
+   // (abort modes) are deferred (A0031). WSTART/WEND read at CORE_LINE_SETUP_WIN.
+   logic [DATA_WIDTH-1:0] line_wstart_q, line_wend_q;
++`ifndef MISTER_DE25
+   logic                  line_last_inside_q;  // inside status of the last pixel
+   logic                  line_aborted_q;      // W=1/W=2 aborted on a violation
++`endif
+   logic [1:0]            line_w_mode;
++`ifndef MISTER_DE25
+   logic                  line_win_en;         // any window mode active (W!=0)
++`endif
+   logic                  line_in_window, line_draw_pixel, line_clip_out, line_abort;
+   assign line_w_mode    = io_control[CTRL_W_HI:CTRL_W_LO];
+   assign line_win_en    = (line_w_mode != 2'd0);
+@@ -883,6 +970,10 @@ module tms34010_core
+       : {line_daddr_q[DATA_WIDTH-1:16] + line_inc2_q[DATA_WIDTH-1:16],
+          line_daddr_q[15:0]            + line_inc2_q[15:0]};
+   assign line_count_next = line_count_q - 32'd1;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic is_line;
++`endif
+ 
+   always_ff @(posedge clk) begin
+     if (rst) begin
+@@ -1094,13 +1185,19 @@ module tms34010_core
+   // Register-file ports.
+   reg_file_t              rf_rs1_file;
+   reg_idx_t               rf_rs1_idx;
++`ifndef MISTER_DE25
+   logic [DATA_WIDTH-1:0]  rf_rs1_data;
++`endif
+   reg_file_t              rf_rs2_file;
+   reg_idx_t               rf_rs2_idx;
++`ifndef MISTER_DE25
+   logic [DATA_WIDTH-1:0]  rf_rs2_data;
++`endif
+   reg_file_t              rf_rs3_file;
+   reg_idx_t               rf_rs3_idx;
++`ifndef MISTER_DE25
+   logic [DATA_WIDTH-1:0]  rf_rs3_data;
++`endif
+   logic                   rf_wr_en;
+   reg_file_t              rf_wr_file;
+   reg_idx_t               rf_wr_idx;
+@@ -1158,7 +1255,9 @@ module tms34010_core
+   // FILL reads its implied B-file operands across two cycles via the three
+   // read ports: at EXECUTE — DADDR(B2) on port1, DPTCH(B3) on port2,
+   // DYDX(B7) on port3; at CORE_FILL_SETUP — COLOR1(B9) on port1.
++`ifndef MISTER_DE25
+   logic is_fill, fill_is_xy, is_pblt;
++`endif
+   assign is_fill    = (decoded.iclass == INSTR_FILL_L) || (decoded.iclass == INSTR_FILL_XY);
+   assign fill_is_xy = (decoded.iclass == INSTR_FILL_XY);
+   // PIXBLT reads its 5 implied B-file operands across two cycles: at EXECUTE —
+@@ -1167,12 +1266,16 @@ module tms34010_core
+   assign is_pblt    = (decoded.iclass == INSTR_PIXBLT_LL);
+   // DRAV: at EXECUTE — Rs on port1, Rd on port2, OFFSET(B4) on port3 (for the
+   // XY->linear conversion of Rd); in CORE_DRAV — COLOR1(B9) on port1.
++`ifndef MISTER_DE25
+   logic is_drav;
++`endif
+   assign is_drav    = (decoded.iclass == INSTR_DRAV);
+   // LINE: 3 setup cycles read the implied B operands —
+   //   SETUP1: d(B0)/DYDX(B7)/COUNT(B10);  SETUP2: INC1(B11)/INC2(B12)/OFFSET(B4);
+   //   SETUP3: DADDR(B2)/COLOR1(B9).  All reads are from the B file.
++`ifndef MISTER_DE25
+   logic is_line;
++`endif
+   assign is_line    = (decoded.iclass == INSTR_LINE);
+   logic line_rd_b;   // LINE is doing B-file setup reads this cycle
+   assign line_rd_b  = is_line && ((state_q == CORE_LINE_SETUP1)
+@@ -1347,9 +1450,13 @@ module tms34010_core
+   //      merged = (processed & ~pmask) | (dest & pmask).
+   // `pixt_rmw` selects this path; a regular MOVE store (no force_pixel) stays
+   // a single write.
++`ifndef MISTER_DE25
+   logic                  pixt_rmw;
++`endif
+   logic [DATA_WIDTH-1:0] pixt_pmask_field;
++`ifndef MISTER_DE25
+   logic [DATA_WIDTH-1:0] pix_dest_q;     // dest pixel latched at the read step
++`endif
+   logic [DATA_WIDTH-1:0] pixt_processed; // PPOP(src, dest)
+   logic                  pixt_transp;    // transparency inhibits this write
+   logic [DATA_WIDTH-1:0] pixt_merged;    // value written at step 1
+@@ -1367,9 +1474,13 @@ module tms34010_core
+   // tested. Drawn for W=0, or W=2/W=3 when inside; W=1 never draws. V (W!=0) =
+   // NOT inside; WVP on a W=1 hit (inside) or W=2 miss (outside). Gated by
+   // pixt_xy_win so a regular MOVE / non-XY PIXT / W=0 PIXT is unaffected.
++`ifndef MISTER_DE25
+   logic                  pixt_xy_win;
++`endif
+   logic [DATA_WIDTH-1:0] pixt_wstart_q, pixt_wend_q;
++`ifndef MISTER_DE25
+   logic                  pixt_inside_q;     // latched at the RMW write step
++`endif
+   logic                  pixt_in_window, pixt_clip_out;
+   assign pixt_xy_win  = pixt_rmw && decoded.xy_addr
+                      && (io_control[CTRL_W_HI:CTRL_W_LO] != 2'd0);
+@@ -1405,7 +1516,9 @@ module tms34010_core
+   // (store), CONVSP for a source pointer (load). OFFSET = B4 (read port 3).
+   logic [15:0]           pix_xy_conv;
+   logic [4:0]            pix_xy_yshift;
++`ifndef MISTER_DE25
+   logic [4:0]            pix_xy_xsh;
++`endif
+   logic [DATA_WIDTH-1:0] pix_xy_linear;
+   assign pix_xy_conv   = is_mv_store ? io_convdp : io_convsp;
+   assign pix_xy_yshift = 5'd31 - pix_xy_conv[4:0];
+@@ -1431,7 +1544,9 @@ module tms34010_core
+   // pix_xy_linear above converts the SOURCE pointer (mv_ptr = rf_rs1 for the
+   // M2M) with CONVSP; the M2M destination (rf_rs2) converts with CONVDP.
+   logic [4:0]            pix_xy_dst_yshift;
++`ifndef MISTER_DE25
+   logic [DATA_WIDTH-1:0] pix_xy_dst_linear;
++`endif
+   assign pix_xy_dst_yshift = 5'd31 - io_convdp[4:0];
+   assign pix_xy_dst_linear =
+       (({{16{rf_rs2_data[DATA_WIDTH-1]}}, rf_rs2_data[DATA_WIDTH-1:16]} << pix_xy_dst_yshift)
+@@ -1480,7 +1595,16 @@ module tms34010_core
+   // pushes done). Only when context was actually pushed (an NMI with NMIM=1
+   // saves nothing, so SP is unchanged). Highest-priority regfile write.
+   logic int_sp_wb;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic int_push_q;
++`endif
+   assign int_sp_wb = (state_q == CORE_INT_DONE) && int_push_q;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic is_div, is_divu, is_modu, is_divs, is_mods;
++  logic div_signed_ovf, div_v;
++`endif
+   assign rf_wr_en   = ((state_q == CORE_WRITEBACK)
+                        && decoded.wb_reg_en
+                        && dsj_precondition
+@@ -1493,6 +1617,11 @@ module tms34010_core
+                    || int_sp_wb;
+   assign rf_wr_file = int_sp_wb ? REG_FILE_A
+                     : graphics_wb ? REG_FILE_B : decoded.rd_file;
++`ifdef MISTER_DE25
++  // declared before their first use
++  logic is_mpy, mpy_signed, mpy_rd_even;
++  logic is_pair_wb, pair_second_pass, pair_wb_step;
++`endif
+   assign rf_wr_idx  = int_sp_wb ? REG_SP_IDX
+                     : line_wb_count              ? B_COUNT_IDX
+                     : (fill_wb || pblt_wb_daddr || line_wb_daddr) ? B_DADDR_IDX
+@@ -1621,7 +1750,9 @@ module tms34010_core
+   // inference) and written back over 1 cycle (odd Rd: low 32 to Rd) or 2
+   // cycles (even Rd: hi 32 to Rd, then lo 32 to Rd+1). pair_wb_step (shared
+   // with DIVU) selects the second pass.
++`ifndef MISTER_DE25
+   logic                  is_mpy, mpy_signed, mpy_rd_even;
++`endif
+   logic signed [63:0]    mpy_sprod;
+   logic        [63:0]    mpy_uprod, mpy_product, mpy_product_q;
+   assign is_mpy      = (decoded.iclass == INSTR_MPYS) || (decoded.iclass == INSTR_MPYU);
+@@ -1660,7 +1791,9 @@ module tms34010_core
+   // runs the multi-cycle divider via CORE_DIVIDE. The divider itself is
+   // unsigned; for the signed variants the core feeds |operands| and
+   // sign-conditions the results.
++`ifndef MISTER_DE25
+   logic                  is_div, is_divu, is_modu, is_divs, is_mods;
++`endif
+   logic                  is_signed_div, is_div_mod, div_rd_even, div_use_pair;
+   logic [2*DATA_WIDTH-1:0] div_dividend;
+   logic [DATA_WIDTH-1:0]   div_divisor, div_quotient, div_remainder;
+@@ -1741,7 +1874,9 @@ module tms34010_core
+   //   positive result: |q| >= 2^31  -> overflow
+   //   negative result: |q| >  2^31  -> overflow (|q|==2^31 is -2^31, valid)
+   // (div_overflow already covers Rs=0 and |q| >= 2^32.)
++`ifndef MISTER_DE25
+   logic div_signed_ovf, div_v;
++`endif
+   assign div_signed_ovf = div_overflow
+     || (is_signed_div &&
+         (div_result_neg ? (div_quotient[DATA_WIDTH-1] && (div_quotient[DATA_WIDTH-2:0] != '0))
+@@ -1752,7 +1887,9 @@ module tms34010_core
+   // Ops that write the {Rd, Rd+1} register pair over two WRITEBACK cycles.
+   // pair_wb_step selects the second pass (Rd+1). DIVU on overflow writes
+   // nothing, so it is not a pair-writeback op then.
++`ifndef MISTER_DE25
+   logic is_pair_wb, pair_second_pass, pair_wb_step;
++`endif
+   assign is_pair_wb = (is_mpy && mpy_rd_even)
+                    || (div_use_pair && !div_v);   // DIVU/DIVS even (not MOD; not on overflow)
+   assign pair_second_pass = is_pair_wb && (pair_wb_step == 1'b0);
+@@ -2254,17 +2391,21 @@ module tms34010_core
+   // 16-bit; the core accesses them with 16-bit fields (set FS=16).
+   logic                  io_is_io;
+   logic [15:0]           io_rdata16;
++`ifndef MISTER_DE25
+   logic [15:0]           io_psize;     // PSIZE register (pixel size, for PIXT/CVXYL)
+   logic [15:0]           io_convdp;    // CONVDP register (XY->linear dest pitch)
+   logic [15:0]           io_convsp;    // CONVSP register (XY->linear source pitch)
+   logic [15:0]           io_control;   // CONTROL register (PPOP, T, window mode, ...)
+   logic [15:0]           io_pmask;     // PMASK register (plane mask)
++`endif
+   logic [15:0]           io_intenb;    // INTENB register (maskable-interrupt enables)
+   logic [15:0]           io_intpend;   // INTPEND register (maskable-interrupt pending)
+   logic [15:0]           io_hstctlh;   // HSTCTLH register (host control; NMI/NMIM bits)
+   logic                  nmi_clear;    // pulse to clear HSTCTLH.NMI on taking the NMI
++`ifndef MISTER_DE25
+   logic                  wvp_set;      // pulse to set INTPEND.WV on a window violation
+   logic [DATA_WIDTH-1:0] mem_rdata_eff;
++`endif
+   logic                  mem_we_int;   // the FSM's write intent (pre-I/O gating)
+   tms34010_io_regs u_io_regs (
+     .clk      (clk),
+@@ -2354,8 +2495,10 @@ module tms34010_core
+   // (CONTROL bit 15) bypasses the cache; Smash TV runs with the cache enabled.
+   // Functionally transparent — verified by the boot differential.
+   // ---------------------------------------------------------------------------
++`ifndef MISTER_DE25
+   logic                  ic_fetch_req, ic_fetch_done, ic_busy;
+   logic [15:0]           ic_fetch_word;
++`endif
+   logic                  ic_mem_req;
+   logic [ADDR_WIDTH-1:0] ic_mem_addr;
+   assign ic_fetch_req = (state_q == CORE_FETCH) && !cpu_halted && pace_ok
+@@ -2377,7 +2520,9 @@ module tms34010_core
+   // nmi_clear pulses in CORE_INT_DONE when the latched entry was an NMI.
+   logic [ADDR_WIDTH-1:0] int_vec_q;
+   logic                  int_is_nmi_q;
++`ifndef MISTER_DE25
+   logic                  int_push_q;
++`endif
+   always_ff @(posedge clk) begin
+     if (rst) begin
+       int_vec_q    <= '0;

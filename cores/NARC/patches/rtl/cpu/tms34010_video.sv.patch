@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_video.sv b/rtl/cpu/tms34010_video.sv
+index bf3f0f24aaed751a1e899ae1376c122961be7a07..d2c19a07474895a7581bf99bf192b70db53e50cb 100644
+--- a/rtl/cpu/tms34010_video.sv
++++ b/rtl/cpu/tms34010_video.sv
+@@ -28,7 +28,9 @@
+ //   §"Video Timing"; HESYNC page 5-?, HEBLNK page 5-?.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_video
+   import tms34010_pkg::*;
+ (

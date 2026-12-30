@@ -1,0 +1,22 @@
+diff --git a/rtl/steel_dpram8.sv b/rtl/steel_dpram8.sv
+index aec736c29c70b1e6e9ae3f66e189763e4e535f45..97af9742fc16dc0fb1372ad293ff714d6b860bb6 100644
+--- a/rtl/steel_dpram8.sv
++++ b/rtl/steel_dpram8.sv
+@@ -12,6 +12,11 @@ module steel_dpram8 #(parameter AW=15)(
+     input wire [AW-1:0] video_addr,
+     output wire [7:0] video_q
+ );
++`ifdef MISTER_DE25
++    // no true dual-port here: a copy of the RAM for each reader; a port that nobody reads costs nothing
++    steel_sdp #(.AW(AW),.DW(8)) cpu_side(.clk(clk),.we(cpu_we),.wa(cpu_addr),.wd(cpu_data),.re(1'b1),.ra(cpu_addr),.q(cpu_q));
++    steel_sdp #(.AW(AW),.DW(8)) video_side(.clk(clk),.we(cpu_we),.wa(cpu_addr),.wd(cpu_data),.re(video_en),.ra(video_addr),.q(video_q));
++`else
+ `ifdef SIMULATION
+     reg [7:0] memory [0:(1<<AW)-1];
+     reg [7:0] aq,bq;
+@@ -48,4 +53,5 @@ module steel_dpram8 #(parameter AW=15)(
+         .eccstatus()
+     );
+ `endif
++`endif
+ endmodule

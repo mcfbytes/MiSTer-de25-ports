@@ -1,0 +1,53 @@
+diff --git a/rtl/smashtv_vram.sv b/rtl/smashtv_vram.sv
+index 3001dc51b6c2711dc89f65b8538c3d8e317c39c4..566af1260771c4d64a2a6382736483ea7e341d5d 100644
+--- a/rtl/smashtv_vram.sv
++++ b/rtl/smashtv_vram.sv
+@@ -32,6 +32,9 @@
+ 
+ `default_nettype none
+ module smashtv_vram (
++`ifdef MISTER_DE25
++  input  wire        clk_ram,        // four times clk, for the RAM
++`endif
+   input  wire        clk,
+ 
+   // --- CPU port: byte-granular multi-pixel access (MAME vram_w / vram_r) -----
+@@ -141,8 +144,16 @@ module smashtv_vram (
+   logic        erase_active = 1'b0;
+   logic [8:0]  erase_line;
+   logic [9:0]  erase_col;
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K" *) logic [11:0] ae_cache [0:1023];
++`else
+   logic [11:0] ae_cache [0:1023];    // src cache: line 510 @ [0:511], 511 @ [512:1023]
++`endif
+   wire  [17:0] ae_dest_addr = {erase_line, 9'd0} + {9'd0, erase_col[8:0]};
++`ifdef MISTER_DE25
++  // declared before their first use
++  wire erase_slot;
++`endif
+ 
+   // Next-state of erase_col/erase_line (mirrors the always_ff updates below) --
+   // used to prefetch the correct src word one cycle ahead into esrc_r.
+@@ -175,7 +186,11 @@ module smashtv_vram (
+   // esrc_rdy holds the very first write of each line off by one cycle so esrc_r
+   // (loaded at the trigger edge) is settled before it is consumed -- a single
+   // 1-of-512 bubble per line, not the per-write bubble that would halve throughput.
++`ifdef MISTER_DE25
++  assign erase_slot = !scan_slot && !fill_slot && erase_active && esrc_rdy;
++`else
+   wire erase_slot = !scan_slot && !fill_slot && erase_active && esrc_rdy;
++`endif
+   always_comb begin
+     pb_we  = 1'b0; pb_din = esrc_r; pb_addr = scan_idx;
+     if      (fill_slot)  begin pb_addr = ae_fill_baddr; end
+@@ -183,6 +198,9 @@ module smashtv_vram (
+   end
+ 
+   dpram_tdp #(.AW(18), .DW(12)) u_vram (
++`ifdef MISTER_DE25
++    .clk_ram(clk_ram),
++`endif
+     .clk    (clk),
+     .addr_a (a_addr),  .din_a (a_din), .we_a (a_we), .q_a (q_a),
+     .addr_b (pb_addr), .din_b (pb_din), .we_b (pb_we), .q_b (q_b)

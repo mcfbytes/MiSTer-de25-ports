@@ -1,0 +1,20 @@
+diff --git a/rtl/n8080_video_mixer.sv b/rtl/n8080_video_mixer.sv
+index 03e3b0419665432b3d020bf5047c06f8a57ef69c..730baa08db685b58ccde8240443f05fe25d1dc66 100644
+--- a/rtl/n8080_video_mixer.sv
++++ b/rtl/n8080_video_mixer.sv
+@@ -36,9 +36,15 @@ module n8080_video_mixer
+ 	inout     [21:0] gamma_bus,
+ 
+ 	// color
++`ifdef MISTER_DE25
++	input [(HALF_DEPTH ? 3 : 7):0] R,
++	input [(HALF_DEPTH ? 3 : 7):0] G,
++	input [(HALF_DEPTH ? 3 : 7):0] B,
++`else
+ 	input [DWIDTH:0] R,
+ 	input [DWIDTH:0] G,
+ 	input [DWIDTH:0] B,
++`endif
+ 
+ 	// Positive pulses.
+ 	input            HSync,

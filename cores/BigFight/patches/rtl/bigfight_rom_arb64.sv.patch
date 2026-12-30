@@ -1,0 +1,14 @@
+diff --git a/rtl/bigfight_rom_arb64.sv b/rtl/bigfight_rom_arb64.sv
+index 95f18a8a16948dba3cd6fa29c0039d7f0f3f7d67..83bc6dbbc6e75b4a08340db915d15f06ad3ffa1e 100644
+--- a/rtl/bigfight_rom_arb64.sv
++++ b/rtl/bigfight_rom_arb64.sv
+@@ -51,6 +51,9 @@ module bigfight_rom_arb64 #(
+     always_comb begin
+         integer c, d;
+         logic blocked;
++`ifdef MISTER_DE25
++        c = 0; d = 0; blocked = 1'b0;    // values in the arm that does not use them, so no latch
++`endif
+         grant = '0;
+         pick_valid = 1'b0;
+         pick = '0;

@@ -1,0 +1,16 @@
+diff --git a/rtl/madmotor_rom_bridge.sv b/rtl/madmotor_rom_bridge.sv
+index a5d99095d349a96ce4b731380de25806ed58c42c..80cced6c92f10cc598b821cf34477ab516a048ff 100644
+--- a/rtl/madmotor_rom_bridge.sv
++++ b/rtl/madmotor_rom_bridge.sv
+@@ -5,7 +5,11 @@
+ // Main CPU has16direct-mapped8-byte lines; graphics each have one line.
+ // No inferred clocks or timing cuts.
+ module madmotor_rom_bridge(
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
+     input logic clk,reset,
+     input logic main_cs,
+     input logic [17:0] main_addr,

@@ -1,0 +1,40 @@
+diff --git a/rtl/d8_mcu.sv b/rtl/d8_mcu.sv
+index 884fbc0e9d2644780e15727d6fc7e1bcbc127903..91129bc254dc9b166496bfab913f9ca46dd22d0b 100644
+--- a/rtl/d8_mcu.sv
++++ b/rtl/d8_mcu.sv
+@@ -57,19 +57,35 @@ module d8_mcu (
+   always_ff @(posedge clk) rom_addr <= pre_rom;
+ 
+   // internal RAM, 128 bytes, cleared during reset (jtframe_ram_rst)
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K" *) logic [7:0] ram [0:127] /* verilator public_flat_rd */;
++`else
+   logic [7:0] ram [0:127] /* verilator public_flat_rd */;
++`endif
+   logic [6:0] rst_cnt;
+   logic       rstl;
+   always_ff @(posedge clk) begin
+     rstl <= rst;
+     if (rstl) rst_cnt <= rst_cnt + 7'd1;
+     else rst_cnt <= '0;
++`ifdef MISTER_DE25
++  end
++  // the same writes and reads, each through one port with one address
++  wire       ram_wr = rstl || (cen && ram_we);
++  wire [6:0] ram_wa = rstl ? rst_cnt : ram_addr;
++  wire [7:0] ram_wd = rstl ? 8'd0 : ram_data;
++  always_ff @(posedge clk) begin
++    if (ram_wr) ram[ram_wa] <= ram_wd;
++    if (!rstl && cen) ram_q <= ram[ram_addr];
++  end
++`else
+     if (rstl) ram[rst_cnt] <= 8'd0;
+     else if (cen) begin
+       ram_q <= ram[ram_addr];
+       if (ram_we) ram[ram_addr] <= ram_data;
+     end
+   end
++`endif
+ 
+   logic sfr_wr;
+   logic [7:0] sfr_wa, sfr_wd;

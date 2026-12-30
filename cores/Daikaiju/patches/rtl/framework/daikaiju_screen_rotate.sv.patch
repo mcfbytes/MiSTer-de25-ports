@@ -1,0 +1,42 @@
+diff --git a/rtl/framework/daikaiju_screen_rotate.sv b/rtl/framework/daikaiju_screen_rotate.sv
+index 8ac5ebe7abafac73048003a47a2a6548e0b5e40c..41a6e1751f6c74c17ad2fdc847fdcdbbcfb7348f 100644
+--- a/rtl/framework/daikaiju_screen_rotate.sv
++++ b/rtl/framework/daikaiju_screen_rotate.sv
+@@ -41,6 +41,21 @@ module daikaiju_screen_rotate (
+ 
+ parameter MEM_BASE = 7'b0010010; // byte 0x24000000, three 8 MiB buffers
+ 
++`ifdef MISTER_DE25
++// declared before their first use
++reg [1:0] i_fb, o_fb;
++reg [1:0] completed_fb;
++reg completed_pending;
++reg display_valid;
++reg [2:0] fb_en;
++reg [11:0] hsz, vsz;
++reg [11:0] bwidth;
++reg [22:0] bufsize;
++reg [22:0] ram_addr, next_addr;
++reg [31:0] ram_data;
++reg ram_wr;
++wire [13:0] stride = {bwidth[11:2], 4'd0};
++`endif
+ reg do_flip;
+ // FB_VBL originates at ascal.o_vbl in clk_hdmi. sys_top samples it once
+ // into clk_vid; retain a complete local synchronizer before edge decoding.
+@@ -72,6 +87,7 @@ function [1:0] buf_next;
+ 	end
+ endfunction
+ 
++`ifndef MISTER_DE25
+ reg [1:0] i_fb, o_fb;
+ reg [1:0] completed_fb;
+ reg completed_pending;
+@@ -84,6 +100,7 @@ reg [22:0] ram_addr, next_addr;
+ reg [31:0] ram_data;
+ reg ram_wr;
+ wire [13:0] stride = {bwidth[11:2], 4'd0};
++`endif
+ 
+ always @(posedge CLK_VIDEO) begin : framebuffer_control
+ 	reg old_vbl, old_vs;

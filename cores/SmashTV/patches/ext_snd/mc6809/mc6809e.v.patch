@@ -1,0 +1,29 @@
+diff --git a/ext_snd/mc6809/mc6809e.v b/ext_snd/mc6809/mc6809e.v
+index 7f32f7b9f860d72aada9eac330516736b4643792..da53002b55eb376b53467a0b0da7c1e51547abdc 100644
+--- a/ext_snd/mc6809/mc6809e.v
++++ b/ext_snd/mc6809/mc6809e.v
+@@ -19,6 +19,11 @@
+ //
+ //////////////////////////////////////////////////////////////////////////////////
+ module mc6809e(
++`ifdef MISTER_DE25
++    input   clk,
++    input   CE_E,
++    input   CE_Q,
++`endif
+     input   [7:0] D,
+     output  [7:0] DOut,
+     output  [15:0] ADDR,
+@@ -41,7 +46,11 @@ module mc6809e(
+ 
+ 
+ 
+-mc6809i cpucore (.D(D), .DOut(DOut), .ADDR(ADDR), .RnW(RnW), .E(E), .Q(Q), .BS(BS), .BA(BA), .nIRQ(nIRQ), .nFIRQ(nFIRQ), 
++mc6809i cpucore (
++`ifdef MISTER_DE25
++                .clk(clk), .CE_E(CE_E), .CE_Q(CE_Q),
++`endif
++                .D(D), .DOut(DOut), .ADDR(ADDR), .RnW(RnW), .E(E), .Q(Q), .BS(BS), .BA(BA), .nIRQ(nIRQ), .nFIRQ(nFIRQ), 
+                 .nNMI(nNMI), .AVMA(AVMA), .BUSY(BUSY), .LIC(LIC), .nHALT(nHALT), .nRESET(nRESET), .nDMABREQ(1'b1), .RegData(RegData)
+                 );
+ 

@@ -1,0 +1,36 @@
+diff --git a/rtl/mem/xybots_mem.sv b/rtl/mem/xybots_mem.sv
+index 557bcb72f67accbc4ea09441921f84854b7a10d6..ee572e2757dba0f79b6056b565bde9c934a02396 100644
+--- a/rtl/mem/xybots_mem.sv
++++ b/rtl/mem/xybots_mem.sv
+@@ -88,6 +88,9 @@ module xybots_mem #(
+ )(
+ 	input  logic        clk,
+ 	input  logic        init_reset,      // ~pll_locked ONLY — see header
++`ifdef MISTER_DE25
++	input  logic        clk_sdram,       // the SDRAM's clock
++`endif
+ 
+ 	// ---- HPS ioctl download / upload ----
+ 	input  logic        ioctl_download,
+@@ -198,7 +201,11 @@ module xybots_mem #(
+ 	// 8 KB, one 2764 fitted in a socket drawn for a 27128.  Address =
+ 	// code*16 + row*2 + half; the code's bit 9 does not reach the fitted part,
+ 	// which is the video side's concern, not this ROM's.
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *) logic [7:0] char_rom [0:8191];
++`else
+ 	logic [7:0] char_rom [0:8191];
++`endif
+ `ifndef ALTERA_RESERVED_QIS
+ 	initial for (int i = 0; i < 8192; i++) char_rom[i] = '0;
+ `endif
+@@ -255,6 +262,9 @@ module xybots_mem #(
+ 		.CLK_KHZ (57273), .ROW_BITS (13), .COL_BITS (9)
+ 	) u_sdram (
+ 		.clk        (clk),
++`ifdef MISTER_DE25
++		.clk_sdram  (clk_sdram),
++`endif
+ 		.reset      (init_reset),
+ 		.addr       (sd_addr),
+ 		.wdata      (sd_wdata),

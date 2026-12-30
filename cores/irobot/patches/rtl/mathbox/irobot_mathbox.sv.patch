@@ -1,0 +1,90 @@
+diff --git a/rtl/mathbox/irobot_mathbox.sv b/rtl/mathbox/irobot_mathbox.sv
+index a8eff47ffaee9c95e34c0c9bb37691db828bd490..ae198cc4de2d07798cfc1a225a8314aff08a5cee 100644
+--- a/rtl/mathbox/irobot_mathbox.sv
++++ b/rtl/mathbox/irobot_mathbox.sv
+@@ -30,6 +30,21 @@ module irobot_mathbox (
+ 	// four-bit planes separate so a later plane cannot overwrite the partial
+ 	// word state of an earlier plane.  Each array is a complete memory word
+ 	// write, which preserves block-RAM inference in Quartus.
++`ifdef MISTER_DE25
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane0 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane1 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane2 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane3 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane4 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane5 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane6 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane7 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane8 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane9 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane10 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane11 [0:1023];
++	(* ramstyle="M20K, no_rw_check" *) logic [3:0] micro_plane12 [0:1023];
++`else
+ 	(* ramstyle="M10K, no_rw_check" *) logic [3:0] micro_plane0 [0:1023];
+ 	(* ramstyle="M10K, no_rw_check" *) logic [3:0] micro_plane1 [0:1023];
+ 	(* ramstyle="M10K, no_rw_check" *) logic [3:0] micro_plane2 [0:1023];
+@@ -43,10 +58,13 @@ module irobot_mathbox (
+ 	(* ramstyle="M10K, no_rw_check" *) logic [3:0] micro_plane10 [0:1023];
+ 	(* ramstyle="M10K, no_rw_check" *) logic [3:0] micro_plane11 [0:1023];
+ 	(* ramstyle="M10K, no_rw_check" *) logic [3:0] micro_plane12 [0:1023];
++`endif
++`ifndef MISTER_DE25
+ 	logic [3:0] micro_plane0_q, micro_plane1_q, micro_plane2_q, micro_plane3_q;
+ 	logic [3:0] micro_plane4_q, micro_plane5_q, micro_plane6_q, micro_plane7_q;
+ 	logic [3:0] micro_plane8_q, micro_plane9_q, micro_plane10_q, micro_plane11_q;
+ 	logic [3:0] micro_plane12_q;
++`endif
+ 	logic [51:0] ir /* verilator public_flat_rd */; logic [9:0] fetched_pc;
+ 	logic [3:0] areg,breg; logic [9:0] base_function,next_address;
+ 	logic [2:0] jump_type,operation_cycles;
+@@ -63,10 +81,33 @@ module irobot_mathbox (
+ 	logic [2:0] wait_count;
+ 	logic seq_step;
+ 
++`ifdef MISTER_DE25
++	// Read without a reset, which would keep the planes out of the block RAMs; cleared behind them.
++	logic [3:0] micro_q [0:12];
++	logic micro_clr;
++	always_ff @(posedge clk_12m096) begin
++		micro_clr <= reset;
++		micro_q[0] <= micro_plane0[micro_pc];
++		micro_q[1] <= micro_plane1[micro_pc];
++		micro_q[2] <= micro_plane2[micro_pc];
++		micro_q[3] <= micro_plane3[micro_pc];
++		micro_q[4] <= micro_plane4[micro_pc];
++		micro_q[5] <= micro_plane5[micro_pc];
++		micro_q[6] <= micro_plane6[micro_pc];
++		micro_q[7] <= micro_plane7[micro_pc];
++		micro_q[8] <= micro_plane8[micro_pc];
++		micro_q[9] <= micro_plane9[micro_pc];
++		micro_q[10] <= micro_plane10[micro_pc];
++		micro_q[11] <= micro_plane11[micro_pc];
++		micro_q[12] <= micro_plane12[micro_pc];
++	end
++	assign ir=micro_clr ? 52'd0 : {micro_q[12],micro_q[11],micro_q[10],micro_q[9],micro_q[8],micro_q[7],micro_q[6],micro_q[5],micro_q[4],micro_q[3],micro_q[2],micro_q[1],micro_q[0]};
++`else
+ 	assign ir={micro_plane12_q,micro_plane11_q,micro_plane10_q,micro_plane9_q,
+ 		micro_plane8_q,micro_plane7_q,micro_plane6_q,micro_plane5_q,
+ 		micro_plane4_q,micro_plane3_q,micro_plane2_q,micro_plane1_q,
+ 		micro_plane0_q};
++`endif
+ 
+ 	mathbox_decode decode(ir,areg,breg,base_function,next_address,direct_address,
+ 		latch_mask,flags,ram_select,jump_type,operation_cycles,direct_enable,decoded_done);
+@@ -131,6 +172,7 @@ module irobot_mathbox (
+ 				default: ;
+ 			endcase
+ 		end
++`ifndef MISTER_DE25
+ 		if(reset) begin
+ 			micro_plane0_q<=0; micro_plane1_q<=0; micro_plane2_q<=0;
+ 			micro_plane3_q<=0; micro_plane4_q<=0; micro_plane5_q<=0;
+@@ -152,6 +194,7 @@ module irobot_mathbox (
+ 			micro_plane11_q<=micro_plane11[micro_pc];
+ 			micro_plane12_q<=micro_plane12[micro_pc];
+ 		end
++`endif
+ 		fetched_pc <= micro_pc;
+ 		done <= 0;
+ 		if(reset) begin busy<=0;wait_count<=0;prev_mult<=0;prev_div<=0;first_op<=1;fetched_pc<=10'h3ff;

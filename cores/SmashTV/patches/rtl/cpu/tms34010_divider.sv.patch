@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_divider.sv b/rtl/cpu/tms34010_divider.sv
+index 82151720f62a4a0453369af896c114cf7d91a041..47551bd6bb3dbcaf72ff26ba448efdbea8b4eaf3 100644
+--- a/rtl/cpu/tms34010_divider.sv
++++ b/rtl/cpu/tms34010_divider.sv
+@@ -22,7 +22,9 @@
+ // Single clock, synchronous active-high reset (project convention A0003).
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_divider
+   import tms34010_pkg::*;
+ (

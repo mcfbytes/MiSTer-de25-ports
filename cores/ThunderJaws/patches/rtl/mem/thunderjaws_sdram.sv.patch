@@ -1,0 +1,38 @@
+diff --git a/rtl/mem/thunderjaws_sdram.sv b/rtl/mem/thunderjaws_sdram.sv
+index 62954ee77898ec4570863fa4c904adc577a85306..e84667becff6fb65a47dd2b43d10bafb8e49788e 100644
+--- a/rtl/mem/thunderjaws_sdram.sv
++++ b/rtl/mem/thunderjaws_sdram.sv
+@@ -155,11 +155,21 @@ always_ff @(posedge clk) begin
+ 	wdata_r <= wdata_l;
+ end
+ 
++`ifdef MISTER_DE25
++assign SDRAM_CKE = 1'b1;
++`else
+ assign SDRAM_CKE = ~reset;
++`endif
+ 
+ assign SDRAM_A   = a_r;
+ assign SDRAM_BA  = ba_r;
+ assign SDRAM_DQ  = dqoe_r ? wdata_r : 16'hzzzz;
++`ifdef MISTER_DE25
++// The pads, every clock: the DE10's sample on the DE10's edge, in a register without an enable (I/O cell).
++logic [15:0] dq_in;
++always_ff @(posedge clk) dq_in <= SDRAM_DQ;
++assign rdata = dq_in;
++`endif
+ assign {SDRAM_DQMH, SDRAM_DQML} = 2'b00;
+ // A due refresh blocks the host only once it is also permitted, so a waiting
+ // refresh never stalls the clients.
+@@ -212,7 +222,11 @@ always_ff @(posedge clk) begin
+ 		// inside that beat, then publish the registered word to the host.
+ 		S_BURST: begin
+ 			bcyc <= bcyc + 4'd1;
++`ifdef MISTER_DE25
++			if (bcyc >= 4'(CL)) valid <= 1'b1;
++`else
+ 			if (bcyc >= 4'(CL)) begin rdata <= SDRAM_DQ; valid <= 1'b1; end
++`endif
+ 			if (bcyc == (4'(CL) + {1'b0, blen_l})) begin state <= S_RECOV; dly <= tRP[15:0]-1'b1; end
+ 		end
+ 		S_WR:    begin state <= S_RECOV; dly <= tRP[15:0]-1'b1; end

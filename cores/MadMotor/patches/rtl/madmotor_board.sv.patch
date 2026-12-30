@@ -1,0 +1,36 @@
+diff --git a/rtl/madmotor_board.sv b/rtl/madmotor_board.sv
+index 76020e8b251d8b4ac540096fa338da4c34ce70d3..202cff3b65c7d8635e0a21c035175b21567ca7b3 100644
+--- a/rtl/madmotor_board.sv
++++ b/rtl/madmotor_board.sv
+@@ -5,9 +5,21 @@ module madmotor_board #(
+     parameter integer SYS_HZ=48000000
+ )(
+ 
++`ifdef MISTER_DE25
++    input wire bandit,
++`else
+     input tri0 bandit,
++`endif
++`ifdef MISTER_DE25
++    input wire [31:0] joystick_0,joystick_1,
++`else
+     input tri0 [31:0] joystick_0,joystick_1,
++`endif
++`ifdef MISTER_DE25
++    input wire [15:0] right_stick_0,right_stick_1,
++`else
+     input tri0 [15:0] right_stick_0,right_stick_1,
++`endif
+     output wire [23:0] rgb24,
+     input wire clk,reset,soft_reset,rom_loaded,pause,
+     input wire [15:0] controls,dips,
+@@ -29,6 +41,9 @@ module madmotor_board #(
+     output wire [20:0] debug_sound_address,
+     output wire [7:0] debug_sound_data,
+     output wire debug_sound_write,
++`ifdef MISTER_DE25
++    input wire clk_dq,
++`endif
+     inout wire [15:0] sdram_dq,
+ `ifdef VERILATOR
+     output wire [15:0] sdram_din,

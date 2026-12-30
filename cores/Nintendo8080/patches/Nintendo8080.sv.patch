@@ -1,0 +1,114 @@
+diff --git a/Nintendo8080.sv b/Nintendo8080.sv
+index 5570a0e24bb4eda4e885aa5385e77c2a83da6826..c53ec94cd5809f1f0f0744115acbba1927727389 100644
+--- a/Nintendo8080.sv
++++ b/Nintendo8080.sv
+@@ -27,8 +27,16 @@ module emu
+ assign ADC_BUS='Z;
+ assign USER_OUT='1;
+ assign {UART_RTS,UART_TXD,UART_DTR}=0;
++`ifdef MISTER_DE25
++assign {SD_SCK,SD_MOSI,SD_CS}=3'b001;
++// no SDRAM is used: CKE low, so both chips ignore every command
++assign SDRAM_DQ='Z;
++assign {SDRAM_A,SDRAM_BA,SDRAM_CLK,SDRAM_CKE}='0;
++assign {SDRAM_DQML,SDRAM_DQMH,SDRAM_nWE,SDRAM_nCAS,SDRAM_nRAS,SDRAM_nCS}='1;
++`else
+ assign {SD_SCK,SD_MOSI,SD_CS}='Z;
+ assign {SDRAM_DQ,SDRAM_A,SDRAM_BA,SDRAM_CLK,SDRAM_CKE,SDRAM_DQML,SDRAM_DQMH,SDRAM_nWE,SDRAM_nCAS,SDRAM_nRAS,SDRAM_nCS}='Z;
++`endif
+ assign VGA_F1=0;
+ assign VGA_SCALER=0;
+ assign VGA_DISABLE=0;
+@@ -36,7 +44,14 @@ assign HDMI_FREEZE=0;
+ assign HDMI_BLACKOUT=0;
+ assign HDMI_BOB_DEINT=0;
+ assign AUDIO_S=1;
++`ifdef MISTER_DE25
++// declared before their first use, which Quartus Prime Pro asks for
++wire game_paused;
++wire signed [15:0] board_audio;
++assign AUDIO_L=game_paused ? 16'd0 : board_audio;
++`else
+ assign AUDIO_L=game_paused ? 16'd0 : board_audio;
++`endif
+ assign AUDIO_R=game_paused ? 16'd0 : board_audio;
+ assign AUDIO_MIX=0;
+ assign LED_DISK=0;
+@@ -45,7 +60,11 @@ assign BUTTONS=0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR={
++`ifdef MISTER_DE25
++    "Sheriff;",`SYS_LW_CAPS ";",
++`else
+     "Sheriff;;",
++`endif
+     "F,Sheriff ROM;",
+     "P1,DIP switches;",
+     "P1O[9:8],Lives,3,4,5,6;",
+@@ -61,10 +80,12 @@ localparam CONF_STR={
+     "O[32],Rotate 180,Off,On;",
+     "H1O[35:33],Scale,Normal,V-Integer,HV-Integer-,HV-Integer+,HV-Integer;",
+     "O[15:13],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
++`ifndef MISTER_DE25
+     "H1O[16],CRT Adjust,Off,On;",
+     "H2O[20:17],CRT H-Size,0,+1,+2,+3,+4,-1,-2,-3,-4;",
+     "H2O[24:21],CRT H-Position,0,+4,+8,+12,+16,-4,-8,-12,-16;",
+     "H2O[28:25],CRT V-Position,0,+1,+2,+3,+4,-1,-2,-3,-4;",
++`endif
+     "H0O[29],Autosave Hiscore,On,Off;",
+     "O[30],Pause,Off,On;",
+     "J,Fire,Start 1,Start 2,Coin,Aim Right,Aim Left,Aim Up,Aim Down,Pause;",
+@@ -72,8 +93,17 @@ localparam CONF_STR={
+     "R[0],Reset and close OSD;",
+     "V,v",`BUILD_DATE
+ };
++`ifdef MISTER_DE25
++wire clk_sys,pll_locked_a;
++// The lock comes at any time: two flip-flops before the resets read it.
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] lock_s = 2'b00;
++always @(posedge clk_sys) lock_s <= {lock_s[0],pll_locked_a};
++wire pll_locked=lock_s[1];
++pll pll(.refclk(CLK_50M),.rst(1'b0),.outclk_0(clk_sys),.locked(pll_locked_a));
++`else
+ wire clk_sys,pll_locked;
+ pll pll(.refclk(CLK_50M),.rst(1'b0),.outclk_0(clk_sys),.locked(pll_locked));
++`endif
+ wire [127:0] status;
+ wire [1:0] buttons;
+ wire [31:0] joy0,joy1;
+@@ -84,7 +114,11 @@ wire hs_pause,hs_configured,ioctl_upload,hs_upload_req;
+ wire [15:0] hs_address;
+ wire [7:0] hs_from_ram,hs_to_ram,hs_to_hps;
+ wire hs_write,hs_read_intent,hs_write_intent;
++`ifdef MISTER_DE25
++assign game_paused=board_paused||hs_pause||status[30];
++`else
+ wire game_paused=board_paused||hs_pause||status[30];
++`endif
+ wire forced_scandoubler,video_rotated,direct_video;
+ wire [21:0] gamma_bus;
+ wire ioctl_download,ioctl_wr;
+@@ -122,7 +156,9 @@ n8080_controls controls(
+ );
+ wire [7:0] input3={!status[10],~status[40:36],status[9:8]};
+ wire [2:0] board_rgb;
++`ifndef MISTER_DE25
+ wire signed [15:0] board_audio;
++`endif
+ wire board_ce;
+ wire board_hblank,board_vblank,board_hsync,board_vsync;
+ hiscore #(.HS_ADDRESSWIDTH(16),.HS_SCOREWIDTH(2),.CFG_ADDRESSWIDTH(1)) persistence (
+@@ -151,7 +187,12 @@ wire video_de;
+ n8080_video video (
+     .clk(clk_sys),.reset(reset),.ce_native(board_ce),.rgb(board_rgb),
+     .hblank(board_hblank),.vblank(board_vblank),.hsync(board_hsync),.vsync(board_vsync),
++`ifdef MISTER_DE25
++    // CRT Adjust is for the analog picture, which this board has not; some settings also crop the scaler's (NOTES.md)
++    .effects(status[15:13]),.forced_scandoubler(forced_scandoubler),.crt_enabled(1'b0),
++`else
+     .effects(status[15:13]),.forced_scandoubler(forced_scandoubler),.crt_enabled(status[16]&&!direct_video),
++`endif
+     .hsize_setting(status[20:17]),.hpos_setting(status[24:21]),.vpos_setting(status[28:25]),.gamma_bus(gamma_bus),
+     .clk_video(CLK_VIDEO),.ce_video(CE_PIXEL),.red(VGA_R),.green(VGA_G),.blue(VGA_B),
+     .hs(VGA_HS),.vs(VGA_VS),.de(video_de),.scanlines(VGA_SL)

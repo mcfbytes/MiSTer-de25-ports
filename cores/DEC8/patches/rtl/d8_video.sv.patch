@@ -1,0 +1,24 @@
+diff --git a/rtl/d8_video.sv b/rtl/d8_video.sv
+index 1cdf1242a9a85bcc35c81c27799ef736978577c6..7a1428f6396d964547cfbbad5d754fce3b5edc7a 100644
+--- a/rtl/d8_video.sv
++++ b/rtl/d8_video.sv
+@@ -111,6 +111,9 @@ module d8_video #(
+     output logic [9:0]  o_dbg_pen        // palette index of the output pixel
+ );
+ 
++`ifdef MISTER_DE25
++  logic [3:0]  ph;             // declared before its first use
++`endif
+   localparam logic [21:0] BG_BASE  = 22'h000000;
+   localparam logic [21:0] SPR_BASE = 22'h080000;
+   localparam logic [21:0] FIX_BASE = 22'h100000;
+@@ -952,7 +955,9 @@ module d8_video #(
+   // counters, 1 mixer result registered, 2 palette addressed, 3 entry
+   // registered; the colour is registered at the next pixel enable (one
+   // pixel of pipeline delay on every output).
++`ifndef MISTER_DE25
+   logic [3:0]  ph;
++`endif
+   logic [9:0]  ma;
+   logic [15:0] col;
+   always_ff @(posedge clk) begin

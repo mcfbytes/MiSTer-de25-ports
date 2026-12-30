@@ -1,0 +1,14 @@
+diff --git a/rtl/cpu/tms34010_status_reg.sv b/rtl/cpu/tms34010_status_reg.sv
+index 2294f4242993a0684d335d1287df13b67d127207..bc7ace02ae99a354dc7b89db545dbe5bc48e9e26 100644
+--- a/rtl/cpu/tms34010_status_reg.sv
++++ b/rtl/cpu/tms34010_status_reg.sv
+@@ -35,7 +35,9 @@
+ //   - No latches, no `/`, no `%`, no `initial`, no loops.
+ // -----------------------------------------------------------------------------
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module tms34010_status_reg
+   import tms34010_pkg::*;
+ (
