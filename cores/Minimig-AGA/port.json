@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Minimig-AGA_MiSTer",
+  "commit": "375e34427c1076298454fb553680e5c1afa62f77"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "cb9bac4e47da39f4031d4aec0b8a16c7fec1a4ce"
+}

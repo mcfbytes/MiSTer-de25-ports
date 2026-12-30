@@ -1,0 +1,16 @@
+diff --git a/rtl/akiko_nvram.v b/rtl/akiko_nvram.v
+index 5b937e2d68e860f7735497aaffc6389c45ff0508..c1e67a145f86f98a6ff3343e241f617347839104 100644
+--- a/rtl/akiko_nvram.v
++++ b/rtl/akiko_nvram.v
+@@ -1,7 +1,11 @@
+ 
+ module akiko_nvram
+ #(
++`ifdef MISTER_DE25
++	parameter INIT_FILE = "rtl/init/nvram_init.hex" // MISTER_DE25: de25/rtl/bram_a5.sv reads $readmemh
++`else
+ 	parameter INIT_FILE = "rtl/init/nvram_init.mif"
++`endif
+ )
+ (
+ 	input  wire        clk,

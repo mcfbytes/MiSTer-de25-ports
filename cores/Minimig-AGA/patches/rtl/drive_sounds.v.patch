@@ -1,0 +1,16 @@
+diff --git a/rtl/drive_sounds.v b/rtl/drive_sounds.v
+index a3755815e8065fc03e3996c9526ba86ec6ec928f..efd311d38f08bf1d6f24f41128ae9d9abc413cb6 100644
+--- a/rtl/drive_sounds.v
++++ b/rtl/drive_sounds.v
+@@ -1,6 +1,11 @@
+ // Drive sounds after drivesounds.vhd by Alastair M. Robinson (MinimigAGA-MiST-TC64)
+ 
++`ifdef MISTER_DE25
++`include "de25/rtl/minimig_ddr_map.vh"
++module drive_sounds #(parameter [9:0] DS_BASE = `MM_DDR_DS_BASE10)
++`else
+ module drive_sounds #(parameter [9:0] DS_BASE = 10'h09E)
++`endif
+ (
+ 	input             clk,
+ 	input             rst,

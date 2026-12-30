@@ -722,5 +722,15 @@
   "revision": "PSX_DE25",
   "rbf_sha256": "f550d622d56d4c344e84dcea166a2a260b37856e570a26029a26e7a5b27020fa",
   "json_sha256": "e884c0e55d5cf470b73ea665f580ee91243ecc2db9ef752e2013dc8c35a64e36"
+ },
+ "Minimig-AGA": {
+  "name": "Amiga (Minimig-AGA)",
+  "repo": "mcfbytes/Minimig-AGA_MiSTer",
+  "tag": "de25-minimig-20261225",
+  "folder": "_Computer",
+  "file": "Minimig_20261225",
+  "revision": "Minimig_DE25",
+  "rbf_sha256": "276d90a58217bc2ec6040d8dc4d625e3ba491a972a0fc0d512bbb75d7f5be48e",
+  "json_sha256": "dc3830ab813372461ff99761836287eb80d68e4e8901f10cd3826ab082411d62"
  }
 }

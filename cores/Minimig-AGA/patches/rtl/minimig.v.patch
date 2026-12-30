@@ -1,0 +1,212 @@
+diff --git a/rtl/minimig.v b/rtl/minimig.v
+index f1c0b3647f27c9963820f63b2bcfc391bbec77ef..3bc57597f08355b1efabfa14e2c6e3bb153b3b78 100644
+--- a/rtl/minimig.v
++++ b/rtl/minimig.v
+@@ -163,6 +163,20 @@ module minimig
+ 	output 	     _cpu_dtack,  // m68k data acknowledge
+ 	output 	     _cpu_reset,  // m68k reset
+ 	input 	     _cpu_reset_in,//m68k reset in
++`ifdef MISTER_DE25
++	input         cram_hold,   // MISTER_DE25: Paula held until the fabric DDR serves (de25/ROUTEA-NOTES.md, MR3)
++	// MISTER_DE25: the STAGE copier's 0xF0 frames into userio in place of the link's (de25/BUILD2.md)
++	input         feed_own,
++	input         feed_ena,
++	input         feed_strobe,
++	input   [7:0] feed_din,
++	output        feed_wait,
++	output        feed_hlt,
++	// MISTER_DE25: the floppy's WORDS roles (de25/BUILD3.md): DiskStanding's store, {DiskFifo, DiskRequest}
++	input         fdd_lw_we,
++	input  [15:0] fdd_lw_std,
++	output [47:0] fdd_lw_rd,
++`endif
+ 	input  [31:0] nmi_addr,    // m68k NMI address
+ 	output 	     ovr,         // NMI address decoding override
+ 	input         cart_ar,     // the cartridge is the Action Replay (AR5, DeMoN v2), not HRTmon
+@@ -453,7 +467,18 @@ wire        IO_WAIT_PAULA, IO_WAIT_OSD;
+ wire [15:0] IO_DOUT_PAULA;
+ 
+ assign      IO_DOUT = IO_DOUT_PAULA;
++`ifdef MISTER_DE25
++// MISTER_DE25: while the copier owns userio, the link sees no userio wait (de25/BUILD2.md); a ring-1 track word
++// waits on paula's floppy (BUILD3.md)
++wire        uio_ena, uio_strobe, uio_lwait, fdd_lw_wait;
++wire [15:0] uio_din;
++minimig_uio_feed uio_feed(.own(feed_own), .f_ena(feed_ena), .f_strobe(feed_strobe), .f_din(feed_din),
++	.f_wait(feed_wait), .l_ena(IO_UIO), .l_strobe(IO_STROBE), .l_din(IO_DIN), .l_wait(uio_lwait), .u_ena(uio_ena),
++	.u_strobe(uio_strobe), .u_din(uio_din), .u_wait(IO_WAIT_OSD));
++assign      IO_WAIT = IO_WAIT_PAULA | uio_lwait | fdd_lw_wait;
++`else
+ assign      IO_WAIT = IO_WAIT_PAULA | IO_WAIT_OSD;
++`endif
+ 
+ //--------------------------------------------------------------------------------------
+ 
+@@ -461,19 +486,28 @@ wire        bls;					//blitter slowdown - required for sharing bus cycles betwee
+ 
+ wire        cpurst;
+ wire        cpuhlt;
++`ifdef MISTER_DE25
++assign      feed_hlt  = cpuhlt;     // MISTER_DE25: the copier's copy state (de25/BUILD2.md)
++`endif
+ 
+ wire        int7;					//int7 interrupt request from Action Replay
+ wire  [2:0] _iplx;			   //interrupt request lines from Paula
+ wire        sel_cart;			//Action Replay RAM select
+ wire [15:0] cart_data_out;
+ wire [15:0] cart_data_mask;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/SPEC.md 7 #1)
++wire  [7:0] memory_config;		//memory configuration
++`endif
+ wire        ar_on = cart_ar & memory_config[6];
+ wire        ar_vsel;
+ wire [23:1] ar_vadr;
+ 
+ wire        usrrst;				//user reset from osd interface
+ wire        hires;				//hires signal from Denise for interpolation filter enable in Amber
++`ifndef MISTER_DE25
+ wire  [7:0] memory_config;		//memory configuration
++`endif
+ wire  [4:0] floppy_config;		//floppy drives configuration (external settings, drive number and speed)
+ wire  [11:0] floppy_ext_drive; // external floppy drive config
+ reg         floppy_disabled = 1'b0;
+@@ -512,7 +546,15 @@ wire [3:0] floppy_sel = {_sel3,_sel2,_sel1,_sel0} | {4{floppy_disabled}};
+ assign pwr_led = ~_led;
+ 
+ assign memcfg = {memory_config[7],memory_config[5:0]};
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/SPEC.md 7 #1)
++reg ovl; //kickstart overlay enable
++`endif
+ wire force_turbo  = ~ovl;
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/SPEC.md 7 #1)
++wire [2:0] cachecfg_pre;
++`endif
+ assign cachecfg = {cachecfg_pre[2],
+                    force_turbo,
+                    force_turbo};
+@@ -588,7 +630,11 @@ paula PAULA1
+ 	.clk7_en (clk7_en),
+ 	.clk7n_en (clk7n_en),
+ 	.cck(cck),
++`ifdef MISTER_DE25
++	.reset(reset | cram_hold),
++`else
+ 	.reset(reset),
++`endif
+ 	.reg_address_in(reg_address),
+ 	.data_in(custom_data_in),
+ 	.data_out(paula_data_out),
+@@ -636,12 +682,21 @@ paula PAULA1
+ 	.enable_mister_floppy(user_port_mode),	
+ 	.mister_floppy_status(mister_floppy_status),
+ 	.drive_snd(drive_snd),
++`ifdef MISTER_DE25
++	.IO_UIO(IO_UIO),
++	.fdd_lw_wait(fdd_lw_wait),
++	.fdd_lw_we(fdd_lw_we),
++	.fdd_lw_std(fdd_lw_std),
++	.fdd_lw_rd(fdd_lw_rd),
++`endif
+ 
+ 	.USER_IN(USER_IN),
+ 	.USER_OUT(USER_OUT)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [2:0] cachecfg_pre;
++`endif
+ //instantiate user IO
+ userio USERIO1 
+ (	
+@@ -665,10 +720,17 @@ userio USERIO1
+ 	.kms_level(kms_level),
+ 	.kbd_mouse_data(kbd_mouse_data), 
+ 	.aud_mix(aud_mix),
++`ifdef MISTER_DE25
++	.IO_ENA(uio_ena),
++	.IO_STROBE(uio_strobe),
++	.IO_WAIT(IO_WAIT_OSD),
++	.IO_DIN(uio_din),
++`else
+ 	.IO_ENA(IO_UIO),
+ 	.IO_STROBE(IO_STROBE),
+ 	.IO_WAIT(IO_WAIT_OSD),
+ 	.IO_DIN(IO_DIN),
++`endif
+ 	.memory_config(memory_config),
+ 	.chipset_config(chipset_config),
+ 	.floppy_config(floppy_config),
+@@ -785,6 +847,10 @@ assign chip32_en = cpucfg[1] & (chipset_config[4] | (chipset_config[3] & ~cpucfg
+ assign ram_long  = cpu_long_en & ~dbr & |bank[3:0];
+ 
+ //instantiate cpu bridge
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/SPEC.md 7 #1)
++wire        a2065_nrdy;
++`endif
+ minimig_m68k_bridge CPU1 
+ (
+ 	.clk(clk),
+@@ -995,7 +1061,9 @@ minimig_syscontrol CONTROL1
+ 	.reset(sys_reset)
+ );
+ 
++`ifndef MISTER_DE25
+ reg ovl; //kickstart overlay enable
++`endif
+ always @(posedge clk) begin
+ 	if(~_cpu_reset | ~_cpu_reset_in)       ovl <= 1;
+ 	else if(sel_cia_a & (cpu_lwr|cpu_hwr)) ovl <= 0;
+@@ -1003,9 +1071,15 @@ end
+ 
+ //-------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/SPEC.md 7 #1)
++reg [63:0] rtc_reg;
++`endif
+ wire [15:0] rtc_out = (sel_rtc && cpu_rd && !chipset_config[6]) ? {12'h000, rtc_reg[{cpu_address_out[5:2], 2'b00} +:4]} : 16'h0000;
+ 
++`ifndef MISTER_DE25
+ reg [63:0] rtc_reg;
++`endif
+ always @(posedge clk) begin
+ 	reg old_flg;
+ 	reg [31:0] cnt;
+@@ -1049,11 +1123,17 @@ toccata #(
+ // core sees only the 68k bus, an interrupt, and one memory port.
+ 
+ wire [15:0] a2065_dout;
++`ifndef MISTER_DE25
+ wire        a2065_nrdy;
++`endif
+ 
+ a2065 a2065_inst (
+ 	.clk_sys          (clk),
++`ifdef MISTER_DE25
++	.rst_n_sys        (1'b0),  // MISTER_DE25: the card is off (owner ruling 2026-12-20, de25/MAIN-OCRAM-CONTRACT.md)
++`else
+ 	.rst_n_sys        (~reset),
++`endif
+ 
+ 	.cpu_addr         (cpu_address_out[23:1]),
+ 	.cpu_data_in      (cpu_data_out),
+@@ -1208,9 +1288,15 @@ assign custom_data_out[15:0] = agnus_data_out[15:0]
+ 
+ //--------------------------------------------------------------------------------------
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: declared before its first use (Quartus Prime Pro, de25/SPEC.md 7 #1)
++reg _rst;
++`endif
+ assign _cpu_reset = _rst;
+ 
++`ifndef MISTER_DE25
+ reg _rst;
++`endif
+ always @(posedge clk) begin
+ 	reg r;
+ 	r <= ~(cpurst || sys_reset);

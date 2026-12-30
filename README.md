@@ -106,6 +106,7 @@ original MiSTer cores do.
 | [Sharp X68000](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-x68000-20261225) | `_Computer` | starts | [X68000](https://github.com/MiSTer-devel/X68000_MiSTer/tree/4ed1454d6ae6e04249e46a5cfe269399f307c9cc) | [notes](cores/X68000/files/de25/NOTES.md) |
 | [Sinclair ZX80/ZX81](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zx81-20261225) | `_Computer` | starts | [ZX81](https://github.com/MiSTer-devel/ZX81_MiSTer/tree/9b24af6d924f9032ddd4a7dee9cd52ba97d41bd2) | [notes](cores/ZX81/files/de25/NOTES.md) |
 | [ZX Spectrum Next](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zxnext-20261225) | `_Computer` | starts | [ZXNext](https://github.com/MiSTer-devel/ZXNext_MISTer/tree/7daebd1983ec4d04f4d22541d2f52d92badbbe5f) | [notes](cores/ZXNext/files/de25/NOTES.md) |
+| [Amiga (Minimig-AGA)](https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases/tag/de25-minimig-20261225) | `_Computer` | starts | [Minimig-AGA](https://github.com/MiSTer-devel/Minimig-AGA_MiSTer/tree/375e34427c1076298454fb553680e5c1afa62f77) | [notes](cores/Minimig-AGA/files/de25/NOTES.md) |
 
 ### Utilities
 
