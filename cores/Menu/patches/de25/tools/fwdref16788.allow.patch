@@ -1,0 +1,10 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..e98357249feba78e842c381563687fe17cba2d2a 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,5 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# menu.sv: the picture's phase vvc steps by 6 a frame, so its bit 0 never changes; upstream's, as on the DE10
++menu.sv vvc[0]
