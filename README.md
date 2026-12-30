@@ -112,6 +112,7 @@ original MiSTer cores do.
 
 | core | folder on the card | tried on the board | original | port |
 |---|---|---|---|---|
+| [Memory test](https://github.com/mcfbytes/MemTest_MiSTer/releases/tag/de25-memtest-20261225) | `_Utility` | runs, no errors | [MemTest](https://github.com/MiSTer-devel/MemTest_MiSTer/tree/86f89561b325d329ab96dfa6097d895e79ded36a) | [notes](cores/MemTest/patches/README.md.patch) |
 
 The releases of SNES, N64, NES, PlayStation, Amiga, the memory test and the Menu are in repositories of their own, where these
 ports began; the links in the tables go there. Their source is that repository at the release's tag, and the same port is here.

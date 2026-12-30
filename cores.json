@@ -732,5 +732,15 @@
   "revision": "Minimig_DE25",
   "rbf_sha256": "276d90a58217bc2ec6040d8dc4d625e3ba491a972a0fc0d512bbb75d7f5be48e",
   "json_sha256": "dc3830ab813372461ff99761836287eb80d68e4e8901f10cd3826ab082411d62"
+ },
+ "MemTest": {
+  "name": "Memory test",
+  "repo": "mcfbytes/MemTest_MiSTer",
+  "tag": "de25-memtest-20261225",
+  "folder": "_Utility",
+  "file": "MemTest_20261225",
+  "revision": "memtest_DE25",
+  "rbf_sha256": "5227dfa70a01981a54fd2123cf6733d51c5b94d565bdde21977bfa5e6a9d3ba4",
+  "json_sha256": "1d1887bd901a5196e91df45160c93eada46425d7a2ff67a5df90c1b46b37f75a"
  }
 }

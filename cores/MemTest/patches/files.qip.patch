@@ -1,0 +1,10 @@
+diff --git a/files.qip b/files.qip
+index 1c6e94c7be19afdec8a6f5158188ae67d6e88eff..f186a37c18f6968bf3b574ca48f4c9ed1b5a4211 100644
+--- a/files.qip
++++ b/files.qip
+@@ -1,4 +1,4 @@
+-set_global_assignment -name QIP_FILE [join [list rtl/vpll. [regexp -inline {[0-9]+} $quartus(version)] .qip] {}] 
++set_global_assignment -name QIP_FILE rtl/vpll.17.qip
+ set_global_assignment -name VERILOG_FILE rtl/sdram.v
+ set_global_assignment -name VERILOG_FILE rtl/vgaout.v
+ set_global_assignment -name VERILOG_FILE rtl/rnd_vec_gen.v
