@@ -1,0 +1,22 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..a122289448f0bb19e4f78d6d2727da7ccf4afa05 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,17 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# The core's savestate word arrays (ss_out and its like): only the bits a unit saves are driven, the rest keep the
++# declaration's '0', as on the DE10; the report names each array's first undriven bit. Seen in the 2026-12-10 build.
++memctrl.vhd ss_out[1][31]
++joypad.vhd ss_out[0][31]
++sio.vhd ss_out[1][31]
++irq.vhd ss_out[0][31]
++dma.vhd ss_out[0][31]
++timer.vhd ss_out[0][31]
++cd_top.vhd ss_out[1][31]
++gpu.vhd ss_gpu_out[2][31]
++gpu.vhd ss_timing_out[0][31]
++mdec.vhd ss_out[1][28]
++spu.vhd ss_out[0][31]
++cpu.vhd ss_out[17][31]

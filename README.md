@@ -58,6 +58,7 @@ original MiSTer cores do.
 | [Super Nintendo / Super Famicom](https://github.com/mcfbytes/SNES_MiSTer/releases/tag/de25-snes-20261225) | `_Console` | starts, sound, controls | [SNES](https://github.com/MiSTer-devel/SNES_MiSTer/tree/03fd65267b8fade7436e4680778dc0ed846985cc) | [notes](cores/SNES/files/de25/ROUTEA-NOTES.md) |
 | [Nintendo 64](https://github.com/mcfbytes/N64_MiSTer/releases/tag/de25-n64-20261225) | `_Console` | starts, sound, controls | [N64](https://github.com/MiSTer-devel/N64_MiSTer/tree/5725381706e0710c1eb6d38b46f6675fc05a12ce) | [notes](cores/N64/files/de25/ROUTEA-NOTES.md) |
 | [NES / Famicom](https://github.com/mcfbytes/NES_MiSTer/releases/tag/de25-nes-20261226) | `_Console` | starts, sound, controls, saves | [NES](https://github.com/MiSTer-devel/NES_MiSTer/tree/ea777285778d91c05ae4001e61acd490985960da) | [notes](cores/NES/files/docs/DE25-NES.md) |
+| [PlayStation](https://github.com/mcfbytes/PSX_MiSTer/releases/tag/de25-psx-20261225) | `_Console` | starts, sound | [PSX](https://github.com/MiSTer-devel/PSX_MiSTer/tree/a6da93c36ea7d2cbfe6cfb51177a4b30098b73a6) | [notes](cores/PSX/files/de25/NOTES.md) |
 
 ### Computers
 

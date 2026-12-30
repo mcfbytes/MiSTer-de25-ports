@@ -1,0 +1,62 @@
+diff --git a/PSX.qsf b/PSX.qsf
+index 27ec72fbb389086c9252b1e7679ada088dba3e7d..f25c25dc33fd0ea42c0feb4498bef22bb2e4200a 100644
+--- a/PSX.qsf
++++ b/PSX.qsf
+@@ -60,14 +60,54 @@ set_global_assignment -name VERILOG_MACRO "MISTER_DOWNSCALE_NN=1"
+ #set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_ADAPTIVE=1"
+ 
+ # Disable YC / Composite output to save some resources
+-#set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_YC=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_YC=1"
+ 
+ # Disable ALSA audio output to save some resources
+ set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_ALSA=1"
+ 
++# Disable the VGA scaler output and the analog OSD (the menu shows on HDMI only) to save resources
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_VGA_SCALER=1"
++
++# Remove the scaler's downscale path (TEST BUILD: an HDMI window smaller than the picture breaks it)
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_DOWNSCALE=1"
++
++# Scaler output lines at most 2048 pixels (only a custom video_mode wider than 2048 without pr breaks)
++set_global_assignment -name VERILOG_MACRO "MISTER_SMALL_HRES=1"
++
++# LW bridge + OCRAM mailbox (docs/LW_BRIDGE.md, docs/OCRAM_MAILBOX.md): the default disc-core set, "LW pads, OCRAM
++# bulk, SPI status". Without these macros sys/ and PSX.sv compile as stock. LW carries the pads only; the mailbox
++# carries the OSD image, the CD (hps_io slot 1, one 2352-byte raw sector = 588 words a frame, BLKSZ 3), both memory
++# cards as mount slots (hps_io slots 2, 3: one 1,024-byte block = 256 words) and downloads (ring 1). Status and
++# events stay on the link. PROVISIONAL (test builds).
++set_global_assignment -name VERILOG_MACRO "MISTER_LW=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_LW_PAD=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_OSD=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_SECTOR_SLOT=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_SECTOR_FRAME=588"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_SECTOR_GAP=2"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_BLKSZ=3"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_MOUNT0_SLOT=2"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_MOUNT1_SLOT=3"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_MOUNT_FRAME=256"
++set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_FIO=1"
++
++# Area-critical only, never a default: compiles out the link's pad write arms. A stock HPS binary then has no pad
++# input on this core (keyboard and mouse still work). Needs MISTER_LW_PAD.
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_SPI_PAD=1"
++# Compile out the link's OSD row writes (the image rides ring 2) and its block arms 0x16-0x18: slots 1-3 are on
++# mailbox tiers, slot 0 is unused (mask 1). A stock HPS binary then has no OSD image and no CD or card on this core.
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_SPI_OSD=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_SPI_BLK=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_SPI_BLK_UNUSED=1"
++
++# LW window diagnostics (SCRATCH), debug builds only
++#set_global_assignment -name VERILOG_MACRO "MISTER_LW_DIAG=1"
++
+ source sys/sys.tcl
+ source sys/sys_analog.tcl
+ source files.qip
+ set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008
+ set_global_assignment -name VHDL_SHOW_LMF_MAPPING_MESSAGES OFF
+-set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+\ No newline at end of file
++set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
++set_global_assignment -name FITTER_AGGRESSIVE_ROUTABILITY_OPTIMIZATION ALWAYS

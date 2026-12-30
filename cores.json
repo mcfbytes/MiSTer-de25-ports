@@ -712,5 +712,15 @@
   "revision": "NES_DE25",
   "rbf_sha256": "a72facdecc5bc8f25f5571e8a9d1defbd2987ac05ddf04f16385a3d8796c5c14",
   "json_sha256": "0cb3018d5bdc9f260d2be0894e848b99c9354d3248996f55796012f7d9b10794"
+ },
+ "PSX": {
+  "name": "PlayStation",
+  "repo": "mcfbytes/PSX_MiSTer",
+  "tag": "de25-psx-20261225",
+  "folder": "_Console",
+  "file": "PSX_20261225",
+  "revision": "PSX_DE25",
+  "rbf_sha256": "f550d622d56d4c344e84dcea166a2a260b37856e570a26029a26e7a5b27020fa",
+  "json_sha256": "e884c0e55d5cf470b73ea665f580ee91243ecc2db9ef752e2013dc8c35a64e36"
  }
 }

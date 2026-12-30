@@ -1,0 +1,98 @@
+diff --git a/README.md b/README.md
+index e30076722410819c5781a403a33298ba17d2b9a4..e324009a1f3d57346b66969dcf749cab792f4d48 100644
+--- a/README.md
++++ b/README.md
+@@ -226,3 +226,93 @@ MDEC   : 90%
+ CD     : 90%
+ - accurate CD access model for correct seek times should be added
+ - drive and controller logic should be seperated
++
++## DE25-Nano (Terasic, Agilex 5)
++
++This fork also builds the core for the Terasic DE25-Nano, on the DE25 framework from
++[mcfbytes/Template_MiSTer `de25-framework`](https://github.com/mcfbytes/Template_MiSTer/tree/de25-framework).
++This branch is on the framework's route A ([docs/DE25-VIDEO-INTERFACE.md](docs/DE25-VIDEO-INTERFACE.md)): the HDMI
++pixel PLL alone runs from pin V16, which the framework retunes and trims, and every clock the core sees comes from
++pin BF23, which nothing moves.
++It is a test build. Everything above describes the DE10-Nano core; the DE25 build changes `PSX.sv` only inside
++`MISTER_DE25` blocks, and the DE10 project builds the same text as before.
++
++**Build.** Quartus Prime Pro 26.3, in the framework's pinned container; one build at a time:
++
++```sh
++de25/tools/fetch-baseline.sh      # once: Altera's baseline at the pinned commit
++de25/tools/build.sh PSX_DE25      # writes output_files/PSX_DE25.core.rbf and PSX_DE25.core.json
++```
++
++See [`de25/README.md`](de25/README.md) for the steps, the licence variables and the reports.
++
++**Release files.** Each `de25-psx-YYYYMMDD` pre-release carries `PSX_DE25.core.rbf` and its manifest
++`PSX_DE25.core.json`. Copy both to `_Console` on a DE25 card under one name: `_Console/PSX_YYYYMMDD.rbf` and
++`_Console/PSX_YYYYMMDD.json`. The BIOS goes in `games/PSX`, as on the DE10-Nano.
++
++**Clocks.** The board's PLLs are integer-N from 50 MHz, and the core's are fixed while it runs. All of them take
++BF23, so a video mode change or a pixel-clock trim does not reach them.
++
++- Core clocks: cascaded from `pll_up`, a small PLL of the framework's on BF23 (`de25/core_up`): 50 MHz × 249 ÷ 4 ÷
++  110 = 28.295455 MHz, then × 79 ÷ 66, 33 and 22 = 33.868802, 67.737603 and 101.606405 MHz. That is 0.05 ppm above
++  the DE10's 33.8688 MHz, with the 1:2:3 ratios exact. The `de25-psx-20261206` release ran 11.2 ppm below the DE10
++  (297 ÷ 5 ÷ 57, then × 39 ÷ 60, 30 and 20, from the HDMI pixel PLL). One PLL from 50 MHz gets no closer than 432 ppm.
++- Video clock, NTSC: 53.693182 MHz (`de25/vid_mhz`), +0.13 ppm against the DE10.
++- Video clock, PAL: 53.205128 MHz from a second fixed PLL (`de25/vid_alt_mhz`), +32 ppm against the DE10's
++  53.203425 MHz. A glitch-free clock switch picks the rate from the disc's region while the core runs.
++- Nine of the device's eleven PLLs are used; the sites are in [docs/DE25_PLL.md](docs/DE25_PLL.md), section 1.1.
++
++**Memory.**
++
++- SDRAM: the board's own 128 MB of 1.8 V SDRAM (two IS42VM16320G-6); no add-on module. CAS latency 2 and the DE10's
++  request latency (4, 5 and 2 core cycles for a read, a cache line and a write). SDRAM clock: the 101.6 MHz clock at
++  4921 ps, 180 degrees.
++- DDRAM2: the fabric-side LPDDR4, the core's own workspace. It holds the GPU's video RAM, the frames the core draws,
++  SPU RAM, the memory-card mirrors and rewind. The savestate slots stay in `DDRAM` (HPS memory), where Main reads
++  them. The LPDDR4 calibrates at each core load, about 1.2 s, and the core is held in reset until then.
++
++**Missing against the DE10-Nano.**
++
++- No fast-forward, and no debug video-clock retune: both retune the video PLL on the DE10.
++- The "DDR3 Framebuffer" debug option garbles the picture. It is off by default and not needed for play.
++- HDMI modes other than the 1080p60 family need a host that sends the pixel PLL's counters as route A takes them
++  ([docs/DE25-VIDEO-INTERFACE.md](docs/DE25-VIDEO-INTERFACE.md), section 2). Otherwise the picture stays at 148.5 MHz.
++- SNAC, analog video and direct video are not built.
++
++**Run on a board.** One DE25-Nano, owner's bench:
++
++- 2026-12-06, the build before the cascade (core clock from one PLL, 432 ppm slow): Castlevania: Symphony of the
++  Night (USA) plays with picture and sound; savestates and the memory card work; a PAL disc switches the video clock
++  to 53.205 MHz and an NTSC disc back to 53.693 MHz.
++- 2026-12-06, the cascade build (tag `de25-psx-20261206`): the same game boots and plays with picture and sound, and
++  takes a savestate. MemTest at this core's SDRAM clock, phase and CAS latency ran without an error.
++- 2026-12-08, the same build on a freshly written DE25 test card: FMV and play fine, and a memory-card save
++  written to the SD card.
++- 2026-12-10, route A with the core clocks still at the earlier 11.2 ppm setting (commit `0f40329`): every PLL
++  locked and none lost lock; the NTSC frame rate counted against BF23 was 59.8173 Hz, the rate its video clock
++  gives.
++- 2026-12-15, this build (commit `ce03a4e`) and a bench build of it with clock meters: it loads and every PLL
++  locks. Each clock counted against BF23, two runs of 512 windows (43 s each): the core clock 33.868802 MHz, within
++  0.01 ppm of its counters, and the video, audio and DDR clocks within 0.01 ppm of theirs. `pll_up` and the
++  core's PLLs lost lock in no run. With a development Main that sends route A's video-mode requests, the pixel
++  clock followed the core's frame rate under `vsync_adjust=2`.
++
++**Since that build**, none of it built or run on a board yet:
++
++- The framework of 2026-12-23 (Template_MiSTer `152b982`), with the same clocks.
++- "480i to 480p Hack" behaves as on the DE10-Nano: in the builds above the vertical crop, "Fixed VBlank" and "Render
++  24 Bit" options stayed in force beside it.
++- Upstream's `main` at `a6da93c`: 17 fixes to the GPU, DMA, CD, CPU and MDEC. The list, and a game to try for each, is in
++  [de25/NOTES.md](de25/NOTES.md).
++- DDRAM2 through the framework's low-latency port (`MISTER_DE25_DDRAM2_LL`, `_AP`): 8 to 13 % less drawing time in
++  simulation.
++
++Not yet run on the build of 2026-12-15: a game played, savestates and the memory card (run on the builds above), a PAL disc,
++more than one board, long sessions.
++
++Framework documents:
++[DE25.md](https://github.com/mcfbytes/Template_MiSTer/blob/de25-framework/docs/DE25.md),
++[de25/README.md](https://github.com/mcfbytes/Template_MiSTer/blob/de25-framework/de25/README.md),
++[DE25_PLL.md](https://github.com/mcfbytes/Template_MiSTer/blob/de25-framework/docs/DE25_PLL.md) (PLL limits and the
++cascade),
++[DE25-PIXEL-CLOCK.md](https://github.com/mcfbytes/Template_MiSTer/blob/de25-framework/docs/DE25-PIXEL-CLOCK.md).
