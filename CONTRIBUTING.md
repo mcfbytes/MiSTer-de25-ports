@@ -56,4 +56,5 @@ The pull request then contains `cores/<Core>` and nothing else. We add the line 
 ## Licence
 
 Your new files are GPL-3.0-or-later unless you say otherwise in them. Changes to an original file stay under that file's licence.
-Check that the original project has a licence that allows passing on a changed version; without one we cannot take the port.
+Check that the original project has a licence that allows passing on a changed version, or ask its author for permission and say so in the
+pull request; without one of the two we cannot take the port.

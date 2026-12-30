@@ -138,7 +138,7 @@ An arcade core needs its game files (`.mra`) as well. They are in the release, f
 
 No copy of the cores, only the difference. `cores/<Core>` holds
 
-- `port.json`: the exact commit of the original core and of the
+- `port.json`: the exact commit of the original core (with its folder, if the original repository holds several cores) and of the
   [DE25 framework](https://github.com/mcfbytes/Template_MiSTer/tree/de25-framework), and the Git tree that must come out,
 - `patches/`: one patch for each original file that changed,
 - `files/`: the new files. `files/de25/NOTES.md` explains the port,
@@ -156,6 +156,12 @@ To add a core or fix one, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licences
 
-Each core keeps the licence of its original project; most are GPL-2.0-or-later or GPL-3.0. The new files are GPL-3.0-or-later
+Each core keeps the licence of its original project; most are GPL-2.0-or-later or GPL-3.0. Some files name no licence; the
+`NOTES.md` of the arcade ports lists what each file says. The new files are GPL-3.0-or-later
 unless they say otherwise ([COPYING.GPL3](COPYING.GPL3)). Some original files allow **non-commercial use only**, among them files in
-Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / Genesis, Master System, MSX, NES / Famicom, Commodore PET 2001, TRS-80 Model I, Sinclair ZX80/ZX81: do not sell these cores or devices with them.
+Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / Genesis, Master System, MSX, NES / Famicom, Commodore PET 2001, TRS-80 Model I, Sinclair ZX80/ZX81, Nintendo Donkey Kong hardware: do not sell these cores or devices with them.
+
+Files by Dar say "Educational use only" and do not allow a synthesized file to be passed on together with ROMs. They are in Namco Galaga, Williams Defender
+and Robotron, and Midway MCR1, MCR2, MCR3, MCR3 Mono and MCR3 Scroll. Our releases hold no ROMs: do not put these cores and ROMs into one package.
+
+Most of Meathax's cores have no licence file in the original. They are published here with Meathax's permission.

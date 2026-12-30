@@ -4,6 +4,7 @@
   port compose CORE DIR    write the complete source tree of a core to the new folder DIR
   port check [CORE...]     compose in memory and compare with the tree in port.json
   port export CORE CLONE FRAMEWORK [URL]   maintainers: write cores/CORE from the HEAD of a finished clone
+  port export CORE CLONE FRAMEWORK URL COMMIT FOLDER   the same for a core that is one folder of a larger repository
   port list                pins of every core
 """
 import json, os, re, subprocess, sys, tempfile, shutil
@@ -23,8 +24,9 @@ def git(repo, *a, data=None, index=None):
     return p.stdout
 
 
-def store(core):
-    d = os.path.join(CACHE, core)
+def store(core, up={}):
+    # cores from folders of one repository share its objects
+    d = os.path.join(CACHE, "_".join(up["url"].split("/")[-2:]) if up.get("folder") else core)
     if not os.path.isdir(d):
         subprocess.run(["git", "init", "-q", "--bare", d], check=True, env=ENV)
     return d
@@ -35,6 +37,11 @@ def fetch(repo, url, commit):
         sys.exit("not a full commit: " + commit)
     if subprocess.run(["git", "-C", repo, "cat-file", "-e", commit + "^{tree}"], capture_output=True, env=ENV).returncode:
         git(repo, "fetch", "-q", "--depth=1", url, commit)
+
+
+def source(up):
+    """the original's tree: the whole commit, or the core's folder in it"""
+    return up["commit"] + (":" + up["folder"] if up.get("folder") else "")
 
 
 def values(name, text):
@@ -64,7 +71,7 @@ def values(name, text):
 
 def derive(repo, upstream, rule):
     """a memory image in another text form, made from upstream's own file"""
-    text = git(repo, "cat-file", "blob", upstream + ":" + rule["from"]).decode("latin1")
+    text = git(repo, "cat-file", "blob", upstream + ("/" if ":" in upstream else ":") + rule["from"]).decode("latin1")
     if rule["form"] == "head":
         return "".join(l + "\n" for l in text.split("\n")[:rule["size"]]).encode()
     v = values(rule["from"], text)
@@ -102,12 +109,13 @@ def base(repo, idx, upstream, framework):
 def compose(core):
     d = os.path.join(ROOT, "cores", core)
     pin = json.load(open(os.path.join(d, "port.json")))
-    repo = store(core)
+    upstream = source(pin["upstream"])
+    repo = store(core, pin["upstream"])
     fetch(repo, pin["upstream"]["url"], pin["upstream"]["commit"])
     fetch(repo, FRAMEWORK, pin["framework"])
     with tempfile.TemporaryDirectory() as t:
         idx = os.path.join(t, "index")
-        base(repo, idx, pin["upstream"]["commit"], pin["framework"])
+        base(repo, idx, upstream, pin["framework"])
         if pin["removed"]:
             gone = b"".join(b"0 " + b"0" * 40 + b"\t" + p.encode() + b"\0" for p in pin["removed"])
             git(repo, "update-index", "-z", "--index-info", data=gone, index=idx)
@@ -116,7 +124,7 @@ def compose(core):
                 git(repo, "apply", "--cached", "--whitespace=nowarn", os.path.join(r, f), index=idx)
         rows = []
         for path, rule in pin.get("derived", {}).items():
-            blob = git(repo, "hash-object", "-w", "--stdin", data=derive(repo, pin["upstream"]["commit"], rule)).decode().strip()
+            blob = git(repo, "hash-object", "-w", "--stdin", data=derive(repo, upstream, rule)).decode().strip()
             rows.append(("100644 %s 0\t%s" % (blob, path)).encode())
         top = os.path.join(d, "files")
         for r, _, fs in os.walk(top):
@@ -133,12 +141,16 @@ def compose(core):
     return repo, tree
 
 
-def export(core, clone, framework, url=None):
-    up = git(clone, "rev-parse", "--verify", "-q", "origin/HEAD").decode().strip()
-    upstream = git(clone, "merge-base", "HEAD", up).decode().strip()
-    url = url or git(clone, "remote", "get-url", "origin").decode().strip().removesuffix(".git")
-    repo = store(core)
-    fetch(repo, clone, upstream)
+def export(core, clone, framework, url=None, commit=None, folder=None):
+    if folder:
+        up = {"url": url, "commit": commit, "folder": folder}
+    else:
+        top = git(clone, "rev-parse", "--verify", "-q", "origin/HEAD").decode().strip()
+        up = {"url": url or git(clone, "remote", "get-url", "origin").decode().strip().removesuffix(".git"),
+              "commit": git(clone, "merge-base", "HEAD", top).decode().strip()}
+    upstream = source(up)
+    repo = store(core, up)
+    fetch(repo, url if folder else clone, up["commit"])
     fetch(repo, FRAMEWORK, framework)
     git(repo, "fetch", "-q", clone, "HEAD")
     head = git(repo, "rev-parse", "FETCH_HEAD^{tree}").decode().strip()
@@ -175,7 +187,7 @@ def export(core, clone, framework, url=None):
         open(out, "wb").write(data)
         if st == "A" and mode == "100755":
             os.chmod(out, 0o755)
-    pin = {"upstream": {"url": url, "commit": upstream}, "framework": framework, "removed": sorted(removed), "tree": head}
+    pin = {"upstream": up, "framework": framework, "removed": sorted(removed), "tree": head}
     if derived:
         pin["derived"] = derived
     json.dump(pin, open(os.path.join(d, "port.json"), "w"), indent=1)
@@ -206,7 +218,7 @@ def main(a):
         for c in names:
             p = json.load(open(os.path.join(ROOT, "cores", c, "port.json")))
             print("%-20s upstream %s framework %s" % (c, p["upstream"]["commit"][:10], p["framework"][:10]))
-    elif a[:1] == ["export"] and len(a) in (4, 5):
+    elif a[:1] == ["export"] and len(a) in (4, 5, 7):
         export(a[1], os.path.abspath(a[2]), a[3], *a[4:])
     else:
         sys.exit(__doc__)
