@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/N64_MiSTer",
+  "commit": "5725381706e0710c1eb6d38b46f6675fc05a12ce"
+ },
+ "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
+ "removed": [],
+ "tree": "3e2296974e3eea1f8da0530e2f2d8c87d8922f1b"
+}

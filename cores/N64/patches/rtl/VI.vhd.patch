@@ -1,0 +1,24 @@
+diff --git a/rtl/VI.vhd b/rtl/VI.vhd
+index f86e728f9dbdcb22c65261f9185508eded283692..4d633ef4fef1b25964ed0990fb847111d89d34e1 100644
+--- a/rtl/VI.vhd
++++ b/rtl/VI.vhd
+@@ -41,6 +41,8 @@ entity VI is
+       errorEna         : in  std_logic;
+       errorCode        : in  unsigned(31 downto 0);
+       fpscountOn       : in  std_logic;
++      dbg_origin       : out unsigned(23 downto 0);  -- DE25 debug overlay (N64_DE25_DBGSTAT)
++      dbg_ctrl         : out unsigned(9 downto 0);
+       
+       rdram_request    : out std_logic := '0';
+       rdram_rnw        : out std_logic := '0'; 
+@@ -155,6 +157,10 @@ architecture arch of VI is
+ 
+ begin 
+ 
++   dbg_origin <= VI_ORIGIN;
++   dbg_ctrl   <= VI_CTRL_AA_MODE & VI_CTRL_TEST_MODE & VI_CTRL_SERRATE & VI_CTRL_VBUS_CLOCK_ENABLE & VI_CTRL_DIVOT_ENABLE &
++                 VI_CTRL_GAMMA_ENABLE & VI_CTRL_GAMMA_DITHER_ENABLE & VI_CTRL_TYPE;
++
+    process (clk1x)
+    begin
+       if rising_edge(clk1x) then

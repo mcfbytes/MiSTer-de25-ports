@@ -1,0 +1,13 @@
+diff --git a/rtl/VI_linefetch.vhd b/rtl/VI_linefetch.vhd
+index 28142da8c52519ed25e5aefa0c6db9b4f9f2ca92..e91da507d9d271c1ba05748aa18696a4ec256db4 100644
+--- a/rtl/VI_linefetch.vhd
++++ b/rtl/VI_linefetch.vhd
+@@ -188,7 +188,7 @@ begin
+                   
+                when REQUESTLINE =>
+                   state           <= WAITDONE;
+-                  rdram_address   <= to_unsigned(to_integer("0000" & VI_ORIGIN) + to_integer(ram_offset), rdram_address'length);
++                  rdram_address   <= unsigned(to_signed(to_integer("0000" & VI_ORIGIN) + to_integer(ram_offset), rdram_address'length));
+                   ram_offset      <= ram_offset + to_integer(lineWidth);
+                   rdram_finished  <= '1';
+                   rdram9_finished <= '1';

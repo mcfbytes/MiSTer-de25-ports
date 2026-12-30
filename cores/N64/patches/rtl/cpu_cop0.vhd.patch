@@ -1,0 +1,59 @@
+diff --git a/rtl/cpu_cop0.vhd b/rtl/cpu_cop0.vhd
+index 59d91b2575fbc64d5c92766cb73857a953ae9083..3ee155b7f988e953a679272a94cd4b1667cbb0c9 100644
+--- a/rtl/cpu_cop0.vhd
++++ b/rtl/cpu_cop0.vhd
+@@ -23,6 +23,8 @@ entity cpu_cop0 is
+             
+       error_exception         : out std_logic := '0';
+       error_TLB               : out std_logic := '0';
++      dbg_epc                 : out unsigned(31 downto 0);  -- DE25 debug overlay (N64_DE25_DBGSTAT)
++      dbg_code                : out unsigned(4 downto 0);
+             
+       irqRequest              : in  std_logic;
+       irqCartRequest          : in  std_logic;
+@@ -50,6 +52,7 @@ entity cpu_cop0 is
+       exception               : out std_logic := '0';
+       exceptionStage1         : out std_logic := '0';
+             
++      COP0_usable             : out std_logic;
+       COP1_enable             : out std_logic;
+       COP2_enable             : out std_logic;
+       fpuRegMode              : out std_logic;
+@@ -135,6 +138,7 @@ architecture arch of cpu_cop0 is
+    signal COP0_12_SR_exceptionLevel       : std_logic := '0';
+    signal COP0_12_SR_errorLevel           : std_logic := '0';
+    signal COP0_12_SR_privilegeMode        : unsigned(1 downto 0)  := (others => '0');
++   signal currentMode                     : unsigned(1 downto 0)  := (others => '0'); -- kernel in an exception
+    signal COP0_12_SR_userExtendedAddr     : std_logic := '0';
+    signal COP0_12_SR_supervisorAddr       : std_logic := '0';
+    signal COP0_12_SR_kernelExtendedAddr   : std_logic := '0';
+@@ -328,10 +332,16 @@ architecture arch of cpu_cop0 is
+ 
+ begin 
+ 
++   dbg_epc  <= COP0_14_EPC(31 downto 0);
++   dbg_code <= COP0_13_CAUSE_exceptionCode;
++
++   -- eret: the instruction behind it is decoded before the exception level falls
++   COP0_usable   <= '1' when (COP0_12_SR_enable_cop0 = '1' or COP0_12_SR_privilegeMode = "00") else
++                    (COP0_12_SR_exceptionLevel or COP0_12_SR_errorLevel) and (not eret);
+    COP1_enable   <= COP0_12_SR_enable_cop1;
+    COP2_enable   <= COP0_12_SR_enable_cop2;
+    fpuRegMode    <= COP0_12_SR_floatingPointMode;
+-   privilegeMode <= COP0_12_SR_privilegeMode;
++   privilegeMode <= currentMode;
+    bit64region   <= bit64mode;
+    
+    TagLo_Valid   <= COP0_28_TAGLO_primaryCacheState(1);
+@@ -788,9 +798,10 @@ begin
+                -- set mode
+                mode := COP0_12_SR_privilegeMode;
+                if (mode > 2) then mode := "10"; end if;
+-               if (COP0_12_SR_exceptionLevel = '1') then mode := "00"; end if;
++               if (COP0_12_SR_exceptionLevel = '1' and (eret = '0' or exception = '1' or exceptionStage1 = '1')) then mode := "00"; end if;
+                if (COP0_12_SR_errorLevel     = '1') then mode := "00"; end if;
+                -- should also switch endian mode, but we don't allow little endian in this CPU implementation!
++               currentMode <= mode;
+                case (mode) is
+                   when "00" => bit64mode <= COP0_12_SR_kernelExtendedAddr;
+                   when "01" => bit64mode <= COP0_12_SR_supervisorAddr;

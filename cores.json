@@ -692,5 +692,15 @@
   "revision": "SNES_DE25",
   "rbf_sha256": "a367dc2b6ecc7c137e48c2ea823b78093dec2d14b3400d5a62f07b6b61eec9b9",
   "json_sha256": "1caf0a2af0dde9738a2d65abdbf28e80d075026b0ee6e14251edb97a4e2fe2f3"
+ },
+ "N64": {
+  "name": "Nintendo 64",
+  "repo": "mcfbytes/N64_MiSTer",
+  "tag": "de25-n64-20261225",
+  "folder": "_Console",
+  "file": "N64_20261225",
+  "revision": "N64_DE25",
+  "rbf_sha256": "8a958f9b2626e9b2a63bf1bf781823364d02b9ac75fd82a0c4a9c4d5b7a27f9d",
+  "json_sha256": "19450cd64e7f68d510ac209a6bb14a321b34f9821acb699dc3d6cd9820742f95"
  }
 }

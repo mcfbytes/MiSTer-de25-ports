@@ -1,0 +1,12 @@
+diff --git a/rtl/N64.qip b/rtl/N64.qip
+index b75ae9577958c64978a1e0dad68b5b7ab887ba0c..3cba9c3df9a839b18ab4d142c42e71e3c68a15dd 100644
+--- a/rtl/N64.qip
++++ b/rtl/N64.qip
+@@ -63,6 +63,7 @@ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) RDP_RGBACo
+ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) RDP_PerspCorr.vhd ]
+ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) RDP_LOD.vhd ]
+ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) RDP_pipeline.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) RDP_pace.vhd ]
+ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) RDP.vhd ]
+ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) DDR3Mux.vhd ]
+ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) SDRamMux.vhd ]

@@ -1,0 +1,25 @@
+diff --git a/rtl/savestates.vhd b/rtl/savestates.vhd
+index f3ae54d3f4c8eca6d4fe54e37eebef7a8b7a4e9e..502bbe0b8c45ce364130b01a47d8aeb3bb8676d1 100644
+--- a/rtl/savestates.vhd
++++ b/rtl/savestates.vhd
+@@ -63,7 +63,9 @@ entity savestates is
+       rdram_writeMask         : out std_logic_vector(7 downto 0) := (others => '0'); 
+       rdram_dataWrite         : out std_logic_vector(63 downto 0) := (others => '0');
+       rdram_done              : in  std_logic;
+-      rdram_dataRead          : in  std_logic_vector(63 downto 0)
++      rdram_dataRead          : in  std_logic_vector(63 downto 0);
++      dbg_state               : out unsigned(4 downto 0);  -- DE25 debug overlay (N64_DE25_DBGSTAT): state, copy progress
++      dbg_addr                : out unsigned(7 downto 0)
+    );
+ end entity;
+ 
+@@ -163,6 +165,9 @@ architecture arch of savestates is
+ 
+ begin 
+ 
++   dbg_state <= to_unsigned(tstate'pos(state), 5);
++   dbg_addr  <= RAMAddrNext(20 downto 13);
++
+    saving_savestate <= '0';
+ 
+    savestate_busy <= '0' when state = IDLE else '1';

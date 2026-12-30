@@ -1,0 +1,544 @@
+diff --git a/N64.sv b/N64.sv
+index a92350d44af704b40e053047f0b4c4ce56c83cda..cf37a6856fe101bdaa8c41170bb59e29fcc8943a 100644
+--- a/N64.sv
++++ b/N64.sv
+@@ -19,159 +19,7 @@
+ 
+ module emu
+ (
+-	//Master input clock
+-	input         CLK_50M,
+-
+-	//Async reset from top-level module.
+-	//Can be used as initial reset.
+-	input         RESET,
+-
+-	//Must be passed to hps_io module
+-	inout  [48:0] HPS_BUS,
+-
+-	//Base video clock. Usually equals to CLK_SYS.
+-	output        CLK_VIDEO,
+-
+-	//Multiple resolutions are supported using different CE_PIXEL rates.
+-	//Must be based on CLK_VIDEO
+-	output        CE_PIXEL,
+-
+-	//Video aspect ratio for HDMI. Most retro systems have ratio 4:3.
+-	//if VIDEO_ARX[12] or VIDEO_ARY[12] is set then [11:0] contains scaled size instead of aspect ratio.
+-	output [12:0] VIDEO_ARX,
+-	output [12:0] VIDEO_ARY,
+-
+-	output  [7:0] VGA_R,
+-	output  [7:0] VGA_G,
+-	output  [7:0] VGA_B,
+-	output        VGA_HS,
+-	output        VGA_VS,
+-	output        VGA_DE,    // = ~(VBlank | HBlank)
+-	output        VGA_F1,
+-	output [1:0]  VGA_SL,
+-	output        VGA_SCALER, // Force VGA scaler
+-	output        VGA_DISABLE, // analog out is off
+-
+-	input  [11:0] HDMI_WIDTH,
+-	input  [11:0] HDMI_HEIGHT,
+-   output         HDMI_FREEZE,
+-   output         HDMI_BLACKOUT,
+-   output         HDMI_BOB_DEINT,
+-
+-`ifdef MISTER_FB
+-	// Use framebuffer in DDRAM
+-	// FB_FORMAT:
+-	//    [2:0] : 011=8bpp(palette) 100=16bpp 101=24bpp 110=32bpp
+-	//    [3]   : 0=16bits 565 1=16bits 1555
+-	//    [4]   : 0=RGB  1=BGR (for 16/24/32 modes)
+-	//
+-	// FB_STRIDE either 0 (rounded to 256 bytes) or multiple of pixel size (in bytes)
+-	output        FB_EN,
+-	output  [4:0] FB_FORMAT,
+-	output [11:0] FB_WIDTH,
+-	output [11:0] FB_HEIGHT,
+-	output [31:0] FB_BASE,
+-	output [13:0] FB_STRIDE,
+-	input         FB_VBL,
+-	input         FB_LL,
+-	output        FB_FORCE_BLANK,
+-
+-`ifdef MISTER_FB_PALETTE
+-	// Palette control for 8bit modes.
+-	// Ignored for other video modes.
+-	output        FB_PAL_CLK,
+-	output  [7:0] FB_PAL_ADDR,
+-	output [23:0] FB_PAL_DOUT,
+-	input  [23:0] FB_PAL_DIN,
+-	output        FB_PAL_WR,
+-`endif
+-`endif
+-
+-	output        LED_USER,  // 1 - ON, 0 - OFF.
+-
+-	// b[1]: 0 - LED status is system status OR'd with b[0]
+-	//       1 - LED status is controled solely by b[0]
+-	// hint: supply 2'b00 to let the system control the LED.
+-	output  [1:0] LED_POWER,
+-	output  [1:0] LED_DISK,
+-
+-	// I/O board button press simulation (active high)
+-	// b[1]: user button
+-	// b[0]: osd button
+-	output  [1:0] BUTTONS,
+-
+-	input         CLK_AUDIO, // 24.576 MHz
+-	output [15:0] AUDIO_L,
+-	output [15:0] AUDIO_R,
+-	output        AUDIO_S,   // 1 - signed audio samples, 0 - unsigned
+-	output  [1:0] AUDIO_MIX, // 0 - no mix, 1 - 25%, 2 - 50%, 3 - 100% (mono)
+-
+-	//ADC
+-	inout   [3:0] ADC_BUS,
+-
+-	//SD-SPI
+-	output        SD_SCK,
+-	output        SD_MOSI,
+-	input         SD_MISO,
+-	output        SD_CS,
+-	input         SD_CD,
+-
+-	//High latency DDR3 RAM interface
+-	//Use for non-critical time purposes
+-	output        DDRAM_CLK,
+-	input         DDRAM_BUSY,
+-	output  [7:0] DDRAM_BURSTCNT,
+-	output [28:0] DDRAM_ADDR,
+-	input  [63:0] DDRAM_DOUT,
+-	input         DDRAM_DOUT_READY,
+-	output        DDRAM_RD,
+-	output [63:0] DDRAM_DIN,
+-	output  [7:0] DDRAM_BE,
+-	output        DDRAM_WE,
+-
+-	//SDRAM interface with lower latency
+-	output        SDRAM_CLK,
+-	output        SDRAM_CKE,
+-	output [12:0] SDRAM_A,
+-	output  [1:0] SDRAM_BA,
+-	inout  [15:0] SDRAM_DQ,
+-	output        SDRAM_DQML,
+-	output        SDRAM_DQMH,
+-	output        SDRAM_nCS,
+-	output        SDRAM_nCAS,
+-	output        SDRAM_nRAS,
+-	output        SDRAM_nWE,
+-
+-`ifdef MISTER_DUAL_SDRAM
+-	//Secondary SDRAM
+-	//Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0
+-	input         SDRAM2_EN,
+-	output        SDRAM2_CLK,
+-	output [12:0] SDRAM2_A,
+-	output  [1:0] SDRAM2_BA,
+-	inout  [15:0] SDRAM2_DQ,
+-	output        SDRAM2_nCS,
+-	output        SDRAM2_nCAS,
+-	output        SDRAM2_nRAS,
+-	output        SDRAM2_nWE,
+-`endif
+-
+-	input         UART_CTS,
+-	output        UART_RTS,
+-	input         UART_RXD,
+-	output        UART_TXD,
+-	output        UART_DTR,
+-	input         UART_DSR,
+-
+-	// Open-drain User port.
+-	// 0 - D+/RX
+-	// 1 - D-/TX
+-	// 2..6 - USR2..USR6
+-	// Set USER_OUT to 1 to read from USER_IN.
+-	input   [6:0] USER_IN,
+-	output  [6:0] USER_OUT,
+-
+-	input         OSD_STATUS
++	`include "sys/emu_ports.vh"
+ );
+ 
+ assign HDMI_FREEZE = 0;
+@@ -191,7 +39,9 @@ assign ADC_BUS  = 'Z;
+ 
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifndef MISTER_DE25
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign FB_BASE    = video_FB_base;
+ assign FB_EN      = video_FB_en;
+@@ -209,6 +59,45 @@ wire clk_2x;
+ wire clk_vid;
+ wire pll_locked;
+ 
++`ifdef MISTER_DE25
++wire clk_sdram;  // pll's phase-shifted output; rtl/sdram.sv's de25_sdram_clk drives SDRAM_CLK from it
++wire pll2_locked_ntsc, pll2_locked_pal, pll2_locked_mpal;
++wire pll_iopll_rst;   // the core IOPLL's reset: pll2's NTSC PLL is cascaded from clk_1x
++wire [1:0] pll2_region;  // status's region, assigned below its declaration
++
++pll pll
++(
++	.refclk(CLK_50M),
++	.rst(0),
++	.outclk_0(clk_1x),
++	.outclk_1(clk_93),
++	.outclk_2(clk_2x),
++	.outclk_3(clk_sdram),
++	.locked(pll_locked),
++	.iopll_rst(pll_iopll_rst)
++);
++
++pll2 pll2
++(
++	.refclk(PLL_REFCLK),
++	.rst(PLL_REFRST),
++	.clk_fab(CLK_50M),
++	.casc_ref(clk_1x),
++	.casc_rst(pll_iopll_rst),
++	.casc_permit(pll_locked),
++	.region(pll2_region),
++	.outclk_0(clk_vid),
++	.locked_ntsc(pll2_locked_ntsc),
++	.locked_pal(pll2_locked_pal),
++	.locked_mpal(pll2_locked_mpal)
++);
++
++// Any of the four PLLs unlocked, two flops into clk_1x; it feeds n64top's pll_unlocked (error bit 31).
++reg [1:0] pll_unlocked_sr = 2'b11;
++always @(posedge clk_1x)
++	pll_unlocked_sr <= {pll_unlocked_sr[0], ~(pll_locked & pll2_locked_ntsc & pll2_locked_pal & pll2_locked_mpal)};
++wire pll_unlocked = pll_unlocked_sr[1];
++`else
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+@@ -288,6 +177,7 @@ always @(posedge CLK_50M) begin : cfg_block
+ 		endcase
+ 	end
+ end
++`endif
+ 
+ wire reset_or = RESET | buttons[1] | status[0];
+ 
+@@ -301,15 +191,41 @@ wire reset_or = RESET | buttons[1] | status[0];
+ 
+ `include "build_id.v"
+ parameter CONF_STR = {
++`ifdef MISTER_DE25
++	"N64;", `SYS_LW_CAPS "SS3C000000:1000000;",
++`else
+ 	"N64;SS3C000000:1000000;",
++`endif
+    "FS1,N64z64n64v64,Load,32000000;",
+ 	"F3,NDDndd,Load 64DD Disk,36000000;",
+    "F4,N64z64n64v64binrom,Load 64DD IPL,30C00000;",
+ 	"F2,GBCGB ,Load GB-Transfer;",
+    "-;",
++`ifdef MISTER_DE25
++`ifdef N64_DE25_MEMTEST
++`ifdef N64_DE25_CONSOLESI
++   "-,Test H: console speed on;",
++   "O[108],Drawing Speed,Console,Fast;",
++`elsif N64_DE25_CONSOLERDP
++   "-,Test E: console drawing speed;",
++   "O[108],Drawing Speed,Console,Fast;",
++`elsif N64_DE25_CONSOLEADD
++   "-,Test D: console CPU and ADD;",
++`elsif N64_DE25_CONSOLECPU
++   "-,Test C: console CPU;",
++`elsif N64_DE25_CONSOLEWAITS
++   "-,Memory test B: console waits;",
++`else
++   "-,Memory test A: old waits;",
++`endif
++   "-;",
++`endif
++`endif
++`ifndef MISTER_DE25
+    "C,Cheats;",
+    "O[103],Cheats Enabled,Yes,No;",
+    "-;",
++`endif
+ 	"R[40],Reload Backup RAM;",
+ 	"R[41],Save Backup RAM;",
+ 	"O[42],Autosave,On,Off;",
+@@ -413,6 +329,10 @@ parameter CONF_STR = {
+ 
+ wire  [1:0] buttons;
+ wire [127:0] status;
++`ifdef MISTER_DE25
++// the DE10's region (NTSC 0, PAL 1, MPAL 2), as its cfg_block reads it
++assign pll2_region = status[80:79];
++`endif
+ wire        forced_scandoubler;
+ 
+ localparam [1:0] REGION_NTSC = 2'b00;
+@@ -472,7 +392,11 @@ wire [31:0] img_size;
+ wire [3:0] rumble;
+ wire [64:0] RTC;
+ 
++`ifdef MISTER_DE25
++hps_io #(.CONF_STR(CONF_STR), .CONF_STR_BRAM(1), .WIDE(1)) hps_io
++`else
+ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
++`endif
+ (
+ 	.clk_sys(clk_1x),
+ 	.HPS_BUS(HPS_BUS),
+@@ -583,6 +507,9 @@ reg        cartDDIplData_download;
+ reg        cart_loaded = 0;
+ reg        ddDisk_loaded = 0;
+ reg        ddIpl_loaded = 0;
++reg        ioctl_got_wr = 0;
++// hps_io ends a download with no word at the address set + 2 (Template 7768007); ioctl_size is a3139ec's value
++wire [26:0] ioctl_size = ioctl_got_wr ? ioctl_addr : ioctl_addr - 27'd2;
+ 
+ localparam CARTN64_START = 16777216;
+ localparam CARTGB_START  = 8388608;
+@@ -597,9 +524,15 @@ always @(posedge clk_1x) begin
+    cartDDIplData_download <= ioctl_download & (ioctl_index[5:0] == 5);
+    
+    ioctl_download_1 <= ioctl_download;
++   if (ioctl_download & ~ioctl_download_1) ioctl_got_wr <= 0;
++   if (ioctl_wr) ioctl_got_wr <= 1;
+ 
+    romcopy_start <= 0;
++`ifdef MISTER_DE25
++   if(ramdownload_ready) ioctl_wait <= 0;  // held from the GB write request until SDRAM channel 2 has taken it
++`else
+    ioctl_wait <= 0;
++`endif
+    ramdownload_wr <= 0;
+ 
+    if (cartN64_download) begin
+@@ -617,12 +550,12 @@ always @(posedge clk_1x) begin
+    end
+ 
+    if (~ioctl_download && ioctl_download_1 && ioctl_index[5:0] == 1) begin
+-      romcopy_size    <= ioctl_addr;
++      romcopy_size    <= ioctl_size;
+       romcopy_start   <= 1;
+-      cart_loaded     <= |ioctl_addr;
++      cart_loaded     <= |ioctl_size;
+    end
+    if (~ioctl_download && ioctl_download_1 && ioctl_index[5:0] == 3) begin
+-      ddDisk_loaded <= |ioctl_addr;
++      ddDisk_loaded <= |ioctl_size;
+    end
+    if (~ioctl_download && ioctl_download_1 && ioctl_index[5:0] == 4) begin
+       romcopy_size  <= N64DD_IPL_SIZE;
+@@ -631,7 +564,7 @@ always @(posedge clk_1x) begin
+       ddIpl_loaded  <= 1;
+    end
+    if (~ioctl_download && ioctl_download_1 && ioctl_index[5:0] == 5) begin
+-      ddIpl_loaded <= |ioctl_addr;
++      ddIpl_loaded <= |ioctl_size;
+    end
+ 
+ 	if(cartGB_download) begin
+@@ -645,7 +578,9 @@ always @(posedge clk_1x) begin
+             ioctl_wait                <= 1;
+          end
+       end
++`ifndef MISTER_DE25
+       if(ramdownload_ready) ioctl_wait <= 0;
++`endif
+ 	end
+    
+ end
+@@ -655,8 +590,13 @@ assign BUTTONS[0] = osd_btn;
+ assign BUTTONS[1] = 0;
+ 
+ reg osd_btn = 0;
++`ifdef MISTER_DE25
++integer timeout = 0;  // osd_block's, at module scope (an initial value in an always block is re-applied)
++`endif
+ always @(posedge clk_1x) begin : osd_block
++`ifndef MISTER_DE25
+ 	integer timeout = 0;
++`endif
+ 
+ 	if(!RESET) begin
+ 		osd_btn <= 0;
+@@ -775,15 +715,131 @@ wire [9:0] video_FB_sizeY;
+ wire video_blockVIFB;
+ wire video_ce;
+ 
++`ifdef MISTER_DE25
++// No user port, so no SNAC: n64top's SNAC side declared before its use, answered as a pad that is not there.
++wire       snac, command_start, toPad_ena;
++wire [1:0] command_padindex;
++wire [5:0] command_sendCnt, command_receiveCnt;
++wire [7:0] toPad_data;
++wire       toPad_ready = 1'b1, toPIF_timeout = 1'b1, toPIF_ena = 1'b0;
++wire [7:0] toPIF_data = 8'd0;
++`endif
++
+ assign DDRAM_CLK = clk_2x;
+ //assign DDRAM_CLK = clk_1x;
+ 
++`ifdef MISTER_DE25
++// The core's DDR master (dds_*). With DDRAM2: RDRAM and the read-behind word on DDRAM2 (B), the rest on DDRAM (A).
++wire        dds_busy, dds_dout_ready, dds_rd, dds_we;
++wire  [7:0] dds_burstcnt, dds_be;
++wire [28:0] dds_addr;
++wire [63:0] dds_dout, dds_din;
++`ifdef MISTER_DE25_DDRAM2
++wire        dda_busy, dda_dout_ready, dda_rd, dda_we;
++wire  [7:0] dda_burstcnt, dda_be;
++wire [28:0] dda_addr;
++wire [63:0] dda_dout, dda_din;
++// rst: the shell's RESET, never the core's (de25/SPEC.md 2.3): every owed word still comes, as DDR3Mux needs.
++reg [1:0] dds_rst = 2'b11;
++always @(posedge clk_2x) dds_rst <= {dds_rst[0], RESET};
++de25_ddram_split #(.A_LO(29'h0618_0000), .A_HI(29'h0800_0000)) ddr_split
++(
++   .clk(clk_2x), .rst(dds_rst[1]),
++   .m_addr(dds_addr), .m_burstcnt(dds_burstcnt), .m_busy(dds_busy), .m_dout(dds_dout),
++   .m_dout_ready(dds_dout_ready), .m_rd(dds_rd), .m_din(dds_din), .m_be(dds_be), .m_we(dds_we),
++   .a_addr(dda_addr), .a_burstcnt(dda_burstcnt), .a_busy(dda_busy), .a_dout(dda_dout),
++   .a_dout_ready(dda_dout_ready), .a_rd(dda_rd), .a_din(dda_din), .a_be(dda_be), .a_we(dda_we),
++   .b_addr(DDRAM2_ADDR), .b_burstcnt(DDRAM2_BURSTCNT), .b_busy(DDRAM2_BUSY), .b_dout(DDRAM2_DOUT),
++   .b_dout_ready(DDRAM2_DOUT_READY), .b_rd(DDRAM2_RD), .b_din(DDRAM2_DIN), .b_be(DDRAM2_BE), .b_we(DDRAM2_WE)
++);
++assign DDRAM2_CLK = clk_2x;
++`ifdef N64_DE25_NO_APOST
++assign DDRAM_ADDR = dda_addr;  assign DDRAM_BURSTCNT = dda_burstcnt; assign DDRAM_RD = dda_rd;
++assign DDRAM_DIN = dda_din;    assign DDRAM_BE = dda_be;             assign DDRAM_WE = dda_we;
++assign dda_busy = DDRAM_BUSY;  assign dda_dout = DDRAM_DOUT;         assign dda_dout_ready = DDRAM_DOUT_READY;
++`else
++// Port A's writes posted (de25/SPEC.md 2.3), so a write held behind the scaler does not hold DDRAM2's traffic.
++n64_ddr_apost ddr_apost
++(
++   .clk(clk_2x),
++   .s_addr(dda_addr), .s_burstcnt(dda_burstcnt), .s_busy(dda_busy), .s_dout(dda_dout),
++   .s_dout_ready(dda_dout_ready), .s_rd(dda_rd), .s_din(dda_din), .s_be(dda_be), .s_we(dda_we),
++   .m_addr(DDRAM_ADDR), .m_burstcnt(DDRAM_BURSTCNT), .m_busy(DDRAM_BUSY), .m_dout(DDRAM_DOUT),
++   .m_dout_ready(DDRAM_DOUT_READY), .m_rd(DDRAM_RD), .m_din(DDRAM_DIN), .m_be(DDRAM_BE), .m_we(DDRAM_WE)
++);
++`endif
++`else
++assign DDRAM_ADDR = dds_addr;  assign DDRAM_BURSTCNT = dds_burstcnt; assign DDRAM_RD = dds_rd;
++assign DDRAM_DIN = dds_din;    assign DDRAM_BE = dds_be;             assign DDRAM_WE = dds_we;
++assign dds_busy = DDRAM_BUSY;  assign dds_dout = DDRAM_DOUT;         assign dds_dout_ready = DDRAM_DOUT_READY;
++`endif
++`endif
++
++`ifdef MISTER_DE25
++`ifdef N64_DE25_DBGSTAT
++// The debug overlay's shell-side bits (n64top gDbg1); the word's layout is in de25/ROUTEA-NOTES.md.
++localparam [1:0] N64_DBGSTAT = 2'd3;
++`ifdef MISTER_DE25_DDRAM2
++wire [7:0] n64_dbg_ext = {1'b0, DDRAM_BUSY, DDRAM2_BUSY, dda_busy, dds_busy, RESET, ~pll_unlocked, cart_loaded};
++`else
++wire [7:0] n64_dbg_ext = {1'b0, DDRAM_BUSY, 2'b00, dds_busy, RESET, ~pll_unlocked, cart_loaded};
++`endif
++`else
++localparam [1:0] N64_DBGSTAT = 2'd2;  // '0', the generic's default
++wire [7:0] n64_dbg_ext = 8'd0;
++`endif
++`ifdef N64_DE25_CONSOLEWAITS
++localparam [1:0] N64_CONSOLEWAITS = 2'd3;
++`else
++localparam [1:0] N64_CONSOLEWAITS = 2'd2;  // '0', the generic's default
++`endif
++`ifdef N64_DE25_CONSOLECPU
++localparam [1:0] N64_CONSOLECPU = 2'd3;
++`else
++localparam [1:0] N64_CONSOLECPU = 2'd2;
++`endif
++`ifdef N64_DE25_CONSOLEADD
++localparam [1:0] N64_CONSOLEADD = 2'd3;
++`else
++localparam [1:0] N64_CONSOLEADD = 2'd2;
++`endif
++`ifdef N64_DE25_CONSOLERDP
++localparam [1:0] N64_CONSOLERDP = 2'd3;
++`else
++localparam [1:0] N64_CONSOLERDP = 2'd2;
++`endif
++`ifdef N64_DE25_CONSOLESI
++localparam [1:0] N64_CONSOLESI = 2'd3;
++`else
++localparam [1:0] N64_CONSOLESI = 2'd2;
++`endif
++`endif
++
+ n64top 
+ #(
++`ifdef MISTER_DE25
++   .DE25_DBGSTAT(N64_DBGSTAT),
++   .DE25_CONSOLEWAITS(N64_CONSOLEWAITS),
++   .DE25_CONSOLELOADS(N64_CONSOLECPU),
++   .DE25_CONSOLECVTSD(N64_CONSOLECPU),
++   .DE25_CONSOLEMULD(N64_CONSOLECPU),
++   .DE25_CONSOLEADD(N64_CONSOLEADD),
++   .DE25_CONSOLERDP(N64_CONSOLERDP),
++   .DE25_CONSOLESI(N64_CONSOLESI),
++   // Quartus Pro maps a value to a std_logic generic by enumeration position ('U' 0, 'X' 1, '0' 2, '1' 3)
++   .DE25_ERRBITS(3),
++   .use2Xclock(3)
++`else
+    .use2Xclock(1'b1)
++`endif
+ )
+ n64top
+ (
++`ifdef MISTER_DE25
++   .pll_unlocked(pll_unlocked),
++   .dbg_ext(n64_dbg_ext),
++   .CONSOLERDP(~status[108]),
++`endif
+    .clk1x(clk_1x),          
+    .clk93(clk_93),          
+    //.clk93(clk_1x),          
+@@ -848,6 +904,17 @@ n64top
+    .pifrom_wren       (pifrom_wren     ),
+                       
+    // RDRAM           
++`ifdef MISTER_DE25
++   .ddr3_BUSY         (dds_busy        ),
++   .ddr3_BURSTCNT     (dds_burstcnt    ),
++   .ddr3_ADDR         (dds_addr        ),
++   .ddr3_DOUT         (dds_dout        ),
++   .ddr3_DOUT_READY   (dds_dout_ready  ),
++   .ddr3_RD           (dds_rd          ),
++   .ddr3_DIN          (dds_din         ),
++   .ddr3_BE           (dds_be          ),
++   .ddr3_WE           (dds_we          ),
++`else
+    .ddr3_BUSY         (DDRAM_BUSY      ),
+    .ddr3_BURSTCNT     (DDRAM_BURSTCNT  ),
+    .ddr3_ADDR         (DDRAM_ADDR      ),
+@@ -857,6 +924,7 @@ n64top
+    .ddr3_DIN          (DDRAM_DIN       ),
+    .ddr3_BE           (DDRAM_BE        ),
+    .ddr3_WE           (DDRAM_WE        ),
++`endif
+                       
+    // ROM+SRAM+FLASH  
+    .cartAvailable     (cart_loaded       ),
+@@ -1009,6 +1077,9 @@ assign VIDEO_ARY = (!ar) ? ARCoreY : 12'd0;
+ 
+ ////////////////////////////  SNAC  ///////////////////////////////////
+ 
++`ifdef MISTER_DE25
++assign USER_OUT = '1;
++`else
+ wire snac;
+ wire dataIn;
+ wire dataOut;
+@@ -1072,5 +1143,6 @@ N64_SNAC N64_SNAC_inst
+ 	.receiveCnt(command_receiveCnt),
+ 	.sendCnt(command_sendCnt)
+ );
++`endif
+ 
+ endmodule
