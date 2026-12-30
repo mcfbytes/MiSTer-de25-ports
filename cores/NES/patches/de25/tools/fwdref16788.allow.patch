@@ -1,0 +1,15 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..6ea8f5848a50721a1a7d0cabe27a84a57afac0de 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,10 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# the savestate words' spare bits: nothing in the core writes these bits of a mapper's or the PPU's word, and the
++# savestate register saves them as 0; upstream's, as on the DE10
++Namco.sv SS_MAP1_BACK[12]
++VRC.sv SS_MAP1_BACK[2]
++ppu.sv SS_PAL_BACK[3][63]
++ppu.sv SS_PPU_BACK[49]
++ppu.sv SS_vram_BACK[54]

@@ -1,0 +1,98 @@
+diff --git a/rtl/mappers/VRC.sv b/rtl/mappers/VRC.sv
+index 58fdbdf417ef6aa88636e91c649fc9a463ffcefd..39d0b7e2c0fcae3d60fd7eba334c53b7277d319d 100644
+--- a/rtl/mappers/VRC.sv
++++ b/rtl/mappers/VRC.sv
+@@ -1,6 +1,9 @@
+ // Konami VRC Mappers
+ 
+ // VRC1 (75)
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module VRC1(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk
+@@ -46,7 +49,11 @@ assign audio_b      = enable ? {1'b0, audio_in[15:1]} : 16'hZ;
+ wire [21:0] prg_aout, chr_aout;
+ wire prg_allow;
+ wire chr_allow;
++`ifdef MISTER_DE25
++logic vram_a10;
++`else
+ wire vram_a10;
++`endif
+ wire vram_ce;
+ reg [15:0] flags_out = {12'h0, 1'b1, 3'b0};
+ 
+@@ -305,7 +312,11 @@ assign audio_b      = enable ? {1'b0, audio_in[15:1]} : 16'hZ;
+ wire [21:0] prg_aout, chr_aout;
+ wire prg_allow;
+ wire chr_allow;
++`ifdef MISTER_DE25
++logic vram_a10;
++`else
+ wire vram_a10;
++`endif
+ wire vram_ce;
+ wire irq;
+ reg [15:0] flags_out = {12'h0, 1'b1, 3'b0};
+@@ -1083,6 +1094,11 @@ module vrc6_mixed (
+ 	output      [63:0]  SaveStateBus_Dout
+ );
+ 
++`ifdef MISTER_DE25
++wire [3:0] vrc6sq1_out;
++wire [3:0] vrc6sq2_out;
++wire [4:0] vrc6saw_out;
++`endif
+ vrc6sound snd_vrc6 (
+ 	.clk(clk),
+ 	.ce(ce),
+@@ -1106,9 +1122,11 @@ vrc6sound snd_vrc6 (
+ //sound
+ //    wire [5:0] vrc6_out;
+ //	assign exp6 = 0;
++`ifndef MISTER_DE25
+ 	wire [3:0] vrc6sq1_out;
+ 	wire [3:0] vrc6sq2_out;
+ 	wire [4:0] vrc6saw_out;
++`endif
+ 
+ 	// VRC6 sound is mixed before amplification, and them amplified linearly
+ 	wire [5:0] exp_audio = vrc6sq1_out + vrc6sq2_out + vrc6saw_out;
+@@ -1322,7 +1340,11 @@ module VRC5(
+ 	input         Savestate_MAPRAMRdEn,    
+ 	input         Savestate_MAPRAMWrEn,    
+ 	input  [7:0]  Savestate_MAPRAMWriteData,
++`ifdef MISTER_DE25
++	output logic [7:0]  Savestate_MAPRAMReadData
++`else
+ 	output [7:0]  Savestate_MAPRAMReadData
++`endif
+ );
+ 
+ assign prg_aout_b   = enable ? prg_aout : 22'hZ;
+@@ -1342,7 +1364,11 @@ wire [7:0] prg_dout;
+ wire prg_allow;
+ wire chr_allow;
+ wire [7:0] chr_dout;
++`ifdef MISTER_DE25
++logic vram_a10;
++`else
+ wire vram_a10;
++`endif
+ wire vram_ce;
+ wire irq;
+ wire [15:0] flags_out = {12'h0, 1'b1, 1'b0, prg_bus_write, has_chr_dout};
+@@ -1357,7 +1383,11 @@ reg ppu_bkg;
+ reg [2:0] attributes;
+ reg [6:0] JIS_col;
+ reg [6:0] JIS_row;
++`ifdef MISTER_DE25
++logic [6:0] prg_tmp;
++`else
+ wire [6:0] prg_tmp;
++`endif
+ wire overdump = (flags[13:11] == 3'd5); // 256KB chr is an overdump; use alternate mapping
+ 
+ // Block RAM, otherwise we need to time multiplex..

@@ -1,0 +1,14 @@
+diff --git a/rtl/mappers/MMC1.sv b/rtl/mappers/MMC1.sv
+index 12276045546505b5c1e7b80ff80f8df10fb10f2a..37f3164174b927992556338bc830aa1c16aff90f 100644
+--- a/rtl/mappers/MMC1.sv
++++ b/rtl/mappers/MMC1.sv
+@@ -1,6 +1,9 @@
+ // MMC1 mapper chip. Maps prg or chr addresses into a linear address.
+ 
+ // If vram_ce is set, {vram_a10, chr_aout[9:0]} are used to access the NES internal VRAM instead.
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module MMC1(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk

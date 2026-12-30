@@ -1,0 +1,32 @@
+diff --git a/rtl/composite_decoder.sv b/rtl/composite_decoder.sv
+index 56aeea11cf8b932db8a87b313dc5341ae870e925..f00bdb0061e14067dcd1a3affcaeeeaa93c22858 100644
+--- a/rtl/composite_decoder.sv
++++ b/rtl/composite_decoder.sv
+@@ -218,6 +218,19 @@ wire  [HCNT_W:0]   comb_ahead = {1'b0, hcnt} + 1'b1;
+ wire  [HCNT_W-1:0] comb_rd = (comb_ahead >= {1'b0, line_len}) ?
+ 	comb_ahead[HCNT_W-1:0] - line_len : comb_ahead[HCNT_W-1:0];
+ 
++`ifdef MISTER_DE25
++nes_wide_ram #(.ABITS(HCNT_W), .BYTES(2)) linebuf
++(
++	.clock     (clk),
++	.address_a (hcnt_d),
++	.wren_a    (ce),
++	.byteena_a (2'b11),
++	.data_a    ($unsigned(c16)),
++	.q_a       (),
++	.address_b (comb_rd),
++	.q_b       (ram_rd)
++);
++`else
+ dpram #(.widthad_a(HCNT_W), .width_a(16)) linebuf
+ (
+ 	.clock_a   (clk),
+@@ -234,6 +247,7 @@ dpram #(.widthad_a(HCNT_W), .width_a(16)) linebuf
+ 	.data_b    (16'd0),
+ 	.q_b       (ram_rd)
+ );
++`endif
+ 
+ logic [1:0] lines_seen;
+ 

@@ -1,0 +1,14 @@
+diff --git a/rtl/mappers/MMC3.sv b/rtl/mappers/MMC3.sv
+index 04d8ca59adce663e26fe43f1d9b8a424b99d6ac2..b6df3217ea9de27368aa245f6df8857da383173a 100644
+--- a/rtl/mappers/MMC3.sv
++++ b/rtl/mappers/MMC3.sv
+@@ -1,6 +1,9 @@
+ // MMC3 style mappers. Some of these can probably be consolidated.
+ 
+ // iNES mapper 64 and 158 - Tengen's version of MMC3
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module Rambo1(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk

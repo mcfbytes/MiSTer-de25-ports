@@ -1,0 +1,81 @@
+diff --git a/rtl/mappers/Sunsoft.sv b/rtl/mappers/Sunsoft.sv
+index 58e88fd3331ec5e15b61354c5798c1804f137648..585f7c40577e85a51aea17755ce04a38e261bd34 100644
+--- a/rtl/mappers/Sunsoft.sv
++++ b/rtl/mappers/Sunsoft.sv
+@@ -1,4 +1,7 @@
+ // 69 - Sunsoft FME-7
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module Mapper69(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk
+@@ -214,6 +217,9 @@ module SS5b_mixed (
+ 	output      [63:0]  SaveStateBus_Dout
+ );
+ 
++`ifdef MISTER_DE25
++wire [15:0] exp_out;
++`endif
+ SS5b_audio snd_5b (
+ 	.clk(clk),
+ 	.ce(ce),
+@@ -236,7 +242,9 @@ SS5b_audio snd_5b (
+ // The expansion audio is much louder than APU audio, so we reduce it to 68% prior to
+ // mixing.
+ 
++`ifndef MISTER_DE25
+ wire [15:0] exp_out;
++`endif
+ wire [17:0] exp_adj = {exp_out, exp_out[1:0]};
+ wire [18:0] audio_mix = {3'b000, audio_in} + {1'b0, exp_adj} + {2'b00, exp_adj[17:1]};
+ 
+@@ -395,7 +403,11 @@ end else if (ce) begin
+ 
+ end
+ 
++`ifdef MISTER_DE25
++logic output_a, output_b, output_c;
++`else
+ wire output_a, output_b, output_c;
++`endif
+ 
+ always_comb begin
+ 	case ({tone_dis_a, noise_dis_a})
+@@ -530,7 +542,11 @@ assign audio_b      = enable ? {1'b0, audio_in[15:1]} : 16'hZ;
+ wire [21:0] prg_aout, chr_aout;
+ wire prg_allow;
+ wire chr_allow;
++`ifdef MISTER_DE25
++logic vram_a10;
++`else
+ wire vram_a10;
++`endif
+ wire vram_ce;
+ reg irq;
+ reg [15:0] flags_out = {12'h0, 1'b1, 3'b0};
+@@ -710,9 +726,17 @@ assign audio_b      = enable ? {1'b0, audio_in[15:1]} : 16'hZ;
+ 
+ wire [21:0] prg_aout, chr_aout;
+ wire prg_allow;
++`ifdef MISTER_DE25
++logic ram_enable;
++`else
+ wire ram_enable;
++`endif
+ wire chr_allow;
++`ifdef MISTER_DE25
++logic vram_a10;
++`else
+ wire vram_a10;
++`endif
+ wire vram_ce;
+ reg [15:0] flags_out = {12'h0, 1'b1, 3'b0};
+ 
+@@ -809,4 +833,4 @@ eReg_SavestateV #(SSREG_INDEX_MAP1, 64'h0000000000000000) iREG_SAVESTATE_MAP1 (c
+ 
+ assign SaveStateBus_Dout = enable ? SaveStateBus_Dout_active : 64'h0000000000000000;
+ 
+-endmodule
+\ No newline at end of file
++endmodule

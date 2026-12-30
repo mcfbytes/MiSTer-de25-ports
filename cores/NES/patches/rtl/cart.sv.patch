@@ -1,0 +1,142 @@
+diff --git a/rtl/cart.sv b/rtl/cart.sv
+index b2f5ad0d2e2db0dacac2606a548babc49192ca8e..379c3f0d2b2af5bd98556f52bb2b062f88f8d39e 100644
+--- a/rtl/cart.sv
++++ b/rtl/cart.sv
+@@ -462,6 +462,10 @@ MMC4 mmc4(
+ // Notes  : Uses expansion audio and PPU hacks. Could use a thorough review.   //
+ // Games  : Castlevania III, Just Breed                                        //
+ //*****************************************************************************//
++`ifdef MISTER_DE25
++wire [15:0] mmc5_audio;
++wire [7:0] mmc5_data;
++`endif
+ MMC5 mmc5(
+ 	.clk        (clk),
+ 	.ce         (ce),
+@@ -946,6 +950,9 @@ Mapper68 map68(
+ // Notes  : Audio needs better mixing/processing                               //
+ // Games  : Gimmick!, Barcode World, Hebereke                                  //
+ //*****************************************************************************//
++`ifdef MISTER_DE25
++wire [15:0] ss5b_audio;
++`endif
+ Mapper69 map69(
+ 	.clk        (clk),
+ 	.ce         (ce),
+@@ -1782,6 +1789,9 @@ VRC5 vrc5(
+ // Notes  : External audio needs to be mixed correctly.                        //
+ // Games  : Akamajou Densetsu, Esper Dream 2, Mouryou Senki Madara             //
+ //*****************************************************************************//
++`ifdef MISTER_DE25
++wire [15:0] vrc6_audio;
++`endif
+ VRC6 vrc6(
+ 	.clk        (clk),
+ 	.ce         (ce),
+@@ -1820,6 +1830,9 @@ VRC6 vrc6(
+ // Notes  : Audio mixing needs evaluation                                      //
+ // Games  : Lagrange Point, Tiny Toon Aventures 2 (j)                          //
+ //*****************************************************************************//
++`ifdef MISTER_DE25
++wire [15:0] vrc7_audio;
++`endif
+ VRC7 vrc7(
+ 	.clk        (clk),
+ 	.ce         (ce),
+@@ -1851,6 +1864,10 @@ VRC7 vrc7(
+ // Notes  : This mapper requires submappers for correct operation              //
+ // Games  : Digital Devil Story, Battle Fleet, Famista                         //
+ //*****************************************************************************//
++`ifdef MISTER_DE25
++wire [15:0] n163_audio;
++wire [7:0] n163_data;
++`endif
+ N163 n163(
+ 	.clk        (clk),
+ 	.ce         (ce),
+@@ -2350,6 +2367,10 @@ Mapper413 map413 (
+ // Games  : Bio Miracle for audio, Various unlicensed games for compatibility. //
+ //*****************************************************************************//
+ tri0 [1:0] fds_diskside;
++`ifdef MISTER_DE25
++wire [15:0] fds_audio;
++wire [7:0] fds_data;
++`endif
+ MapperFDS mapfds(
+ 	.clk        (clk),
+ 	.ce         (ce),
+@@ -2435,7 +2456,9 @@ NSF nsfplayer(
+ 	.fds_din    (fds_data)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] ss5b_audio;
++`endif
+ SS5b_mixed snd_5bm (
+ 	.clk(clk),
+ 	.ce(ce),
+@@ -2454,8 +2477,10 @@ SS5b_mixed snd_5bm (
+ 	.SaveStateBus_Dout (SaveStateBus_wired_or[13])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] n163_audio;
+ wire [7:0] n163_data;
++`endif
+ namco163_mixed snd_n163 (
+ 	.clk(clk),
+ 	.ce(ce),
+@@ -2483,8 +2508,10 @@ namco163_mixed snd_n163 (
+ 	.Savestate_MAPRAMReadData (SaveStateRAM_wired_or[0])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] mmc5_audio;
+ wire [7:0] mmc5_data;
++`endif
+ mmc5_mixed snd_mmc5 (
+ 	.clk(clk),
+ 	.ce(ce),
+@@ -2505,8 +2532,10 @@ mmc5_mixed snd_mmc5 (
+ 	.SaveStateBus_Dout (SaveStateBus_wired_or[17])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] fds_audio;
+ wire [7:0] fds_data;
++`endif
+ fds_mixed snd_fds (
+ 	.clk(clk),
+ 	.pal_master(pal_master),
+@@ -2528,7 +2557,9 @@ fds_mixed snd_fds (
+ 	.Savestate_MAPRAMReadData (SaveStateRAM_wired_or[3])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] vrc7_audio;
++`endif
+ vrc7_mixed snd_vrc7 (
+ 	.clk(clk),
+ 	.pal_master(pal_master),
+@@ -2542,7 +2573,9 @@ vrc7_mixed snd_vrc7 (
+ 	.audio_out(vrc7_audio)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] vrc6_audio;
++`endif
+ vrc6_mixed snd_vrc6 (
+ 	.clk(clk),
+ 	.ce(ce),
+@@ -2563,7 +2596,11 @@ vrc6_mixed snd_vrc6 (
+ );
+ 
+ 
++`ifdef MISTER_DE25
++logic [1023:0] me;
++`else
+ wire [1023:0] me;
++`endif
+ 
+ always @* begin
+ 	me = 1024'd0;

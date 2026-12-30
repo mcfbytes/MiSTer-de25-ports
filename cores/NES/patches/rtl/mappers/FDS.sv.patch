@@ -1,0 +1,45 @@
+diff --git a/rtl/mappers/FDS.sv b/rtl/mappers/FDS.sv
+index bf6032a9d4a3803cc7e41e6445408ed397063036..ef67f1c0f00802b2861a7d8e6fd185292223b270 100644
+--- a/rtl/mappers/FDS.sv
++++ b/rtl/mappers/FDS.sv
+@@ -1,5 +1,8 @@
+ //Famicom Disk System
+ 
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module MapperFDS(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk
+@@ -582,6 +585,9 @@ module fds_mixed (
+ );
+ 
+ //expansion audio
++`ifdef MISTER_DE25
++wire [11:0] audio_exp;
++`endif
+ fds_audio fds_audio
+ (
+ 	.clk(clk),
+@@ -601,7 +607,9 @@ fds_audio fds_audio
+ 	.ss_do                    (Savestate_MAPRAMReadData)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [11:0] audio_exp;
++`endif
+ 
+ reg [2:0] div_fds;
+ reg fds_filter_ce;
+@@ -732,7 +740,11 @@ wire [19:0] wave_pitch = $unsigned(temp3[11:4]) * wave_frequency;
+ // Volume math
+ wire [11:0] mul_out = wave_latch * (vol_pwm_lat[5] ? 6'd32 : vol_pwm_lat);
+ 
++`ifdef MISTER_DE25
++logic [15:0] level_out;
++`else
+ wire [15:0] level_out;
++`endif
+ assign audio_out = level_out[11:0];
+ 
+ always_comb begin

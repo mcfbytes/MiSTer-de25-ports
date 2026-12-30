@@ -1,0 +1,12 @@
+diff --git a/tb/de25/all.sh b/tb/de25/all.sh
+index 76cff69b1a8064fe061edff462ef8b0f490cd1b3..30de839ec223b9c90558bc64e6409e4310e0fc1b 100755
+--- a/tb/de25/all.sh
++++ b/tb/de25/all.sh
+@@ -68,6 +68,7 @@ one powerup tb/de25/powerup.sh
+ one tools tb/de25/tools.sh
+ one de10_same tb/de25/de10_same.sh
+ one de10_same_faults tb/de25/de10_same_faults.sh
++one nes_de10_same tb/de25/nes_de10_same.sh
+ one parity tb/de25/parity.sh
+ one static tb/de25/static.sh
+ if [ "$MODE" = full ]; then

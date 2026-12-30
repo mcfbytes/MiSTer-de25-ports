@@ -1,0 +1,16 @@
+diff --git a/rtl/mappers/pt554_speech.sv b/rtl/mappers/pt554_speech.sv
+index 223639297e751d0132ce599f79d8bedbba6181a2..0ba2e7e61621d222e8b2b05550651f1d941974e6 100644
+--- a/rtl/mappers/pt554_speech.sv
++++ b/rtl/mappers/pt554_speech.sv
+@@ -31,7 +31,11 @@ module pt554_speech
+ 	input               SaveStateBus_wren,
+ 	input               SaveStateBus_rst,
+ 	input               SaveStateBus_load,
++`ifdef MISTER_DE25
++	output logic [63:0] SaveStateBus_Dout
++`else
+ 	output       [63:0] SaveStateBus_Dout
++`endif
+ );
+ 
+ // Resonator: 640 kHz from the master clock, one enable per CLK edge

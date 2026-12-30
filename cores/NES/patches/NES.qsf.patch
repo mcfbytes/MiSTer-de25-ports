@@ -1,0 +1,22 @@
+diff --git a/NES.qsf b/NES.qsf
+index b4fa3a659c1086d2888940f0a57aadfdd27c5320..0f161d216999660d65a3f4ad93b8815c19014d06 100644
+--- a/NES.qsf
++++ b/NES.qsf
+@@ -54,6 +54,17 @@ set_global_assignment -name ROUTER_REGISTER_DUPLICATION ON
+ set_global_assignment -name FITTER_AGGRESSIVE_ROUTABILITY_OPTIMIZATION ALWAYS
+ set_global_assignment -name SEED 5
+ 
++# LW bridge framework (docs/LW_BRIDGE.md): the HPS lightweight-bridge window beside hps_io. Without MISTER_LW
++# sys/ and NES.sv compile as stock. Tiers: pads, the status/event causes and the OSD image. No SECTOR block: the
++# one hps_io slot (0, the backup RAM) stays on SPI. No frame lane.
++set_global_assignment -name VERILOG_MACRO "MISTER_LW=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_LW_PAD=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_LW_EVT=1"
++set_global_assignment -name VERILOG_MACRO "MISTER_LW_OSD=1"
++
++# LW window diagnostics (SCRATCH, SECTOR counters/timestamps): 0 = shipping, 1 = debug builds
++set_global_assignment -name VERILOG_MACRO "LW_DIAG=0"
++
+ source sys/sys.tcl
+ source sys/sys_analog.tcl
+ source files.qip

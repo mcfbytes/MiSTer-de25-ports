@@ -1,0 +1,25 @@
+diff --git a/rtl/mappers/Namco.sv b/rtl/mappers/Namco.sv
+index 83778144a11298f588f959dfef78d7768ab10a43..9fea8f3e5d17a9df8445a9ece949c1ac1c378a51 100644
+--- a/rtl/mappers/Namco.sv
++++ b/rtl/mappers/Namco.sv
+@@ -1,5 +1,8 @@
+ // Namco mappers
+ 
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module N163(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk
+@@ -483,7 +486,11 @@ module namco163_sound(
+ 	input         Savestate_MAPRAMRdEn,    
+ 	input         Savestate_MAPRAMWrEn,    
+ 	input  [7:0]  Savestate_MAPRAMWriteData,
++`ifdef MISTER_DE25
++	output logic [7:0]  Savestate_MAPRAMReadData
++`else
+ 	output [7:0]  Savestate_MAPRAMReadData
++`endif
+ );
+ 
+ reg carry;

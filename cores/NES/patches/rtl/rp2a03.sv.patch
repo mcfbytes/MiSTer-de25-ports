@@ -1,0 +1,25 @@
+diff --git a/rtl/rp2a03.sv b/rtl/rp2a03.sv
+index c96421b10f31049c6c385914f7aafdad1e0b4362..e94f7a3616763a4ef62f0be0b31de9b7a4f9ab14 100644
+--- a/rtl/rp2a03.sv
++++ b/rtl/rp2a03.sv
+@@ -42,6 +42,9 @@ module rp2a03 (
+ 	// Framework only: board strobes, pause qualifiers and savestates
+ 	output        cart_ce,        // mapper strobe, two master clocks before M2 falls; off in reset
+ 	output        cart_pre,       // CPU SDRAM prefetch window
++`ifdef MISTER_DE25
++	output        cart_pre_soon,  // it opens one clock from now (PAL and Dendy: one or two)
++`endif
+ 	output        halt,           // RDY low
+ 	output        sync_pos,       // divider sits where div_sync loads it
+ 	input  [63:0] SaveStateBus_Din,
+@@ -78,6 +81,10 @@ wire rdy2_halt = pin30 & pal;
+ (* keep *) wire cart_ce_k = (div == div_n - 5'd2) && mclk_ce && (~reset_dma | test_mode);
+ assign cart_ce  = cart_ce_k;
+ assign cart_pre = (div >= div_n - ((pal | dendy) ? 5'd8 : 5'd6)) && (div <= div_n - 5'd2);
++`ifdef MISTER_DE25
++
++assign cart_pre_soon = (pal | dendy) ? (div == div_n - 5'd9 || div == div_n - 5'd10) : (div == div_n - 5'd7);
++`endif
+ 
+ always @(posedge clk) begin
+ 	if (div_sync)

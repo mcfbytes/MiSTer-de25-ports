@@ -1,0 +1,14 @@
+diff --git a/rtl/mappers/MMC2.sv b/rtl/mappers/MMC2.sv
+index ce5da3a84f06067544fa8ced602caba92c3b8490..081f97e42b0e7b980227fd21925df2284ee7fe8f 100644
+--- a/rtl/mappers/MMC2.sv
++++ b/rtl/mappers/MMC2.sv
+@@ -1,6 +1,9 @@
+ // MMC 2 and 4 mappers. These can probably be consolidated.
+ 
+ // MMC2 mapper chip. PRG ROM: 128kB. Bank Size: 8kB. CHR ROM: 128kB
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module MMC2(
+ 	input        clk,         // System clock
+ 	input        ce,          // M2 ~cpu_clk

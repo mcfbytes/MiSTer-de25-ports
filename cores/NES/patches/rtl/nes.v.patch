@@ -1,0 +1,171 @@
+diff --git a/rtl/nes.v b/rtl/nes.v
+index 23f762fe181e860ef6b3dcb345226b8c6d0a453c..15d882e9b90e3a7c295227b795085a019abbd24b 100644
+--- a/rtl/nes.v
++++ b/rtl/nes.v
+@@ -1,6 +1,9 @@
+ // Copyright (c) 2012-2013 Ludvig Strigeus
+ // This program is GPL Licensed. See COPYING for the full license.
+ 
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module NES(
+ 	input         clk,
+ 	input         reset_nes,
+@@ -15,6 +18,9 @@ module NES(
+ 								  // 12 and 13 are half a master after 5 and 11, 14 is 12 with a late core
+ 	input   [7:0] vs_dip_switches,
+ 	output  [2:0] nes_div,
++`ifdef MISTER_DE25
++	output        mem_quiet,      // no PPU or CPU memory request can start in the next two clocks (NTSC: one)
++`endif
+ 	output  [2:0] video_div,      // nes_div, kept running through a pause
+ 	input  [63:0] mapper_flags,
+ 	output [15:0] sample,         // sample generated from APU
+@@ -176,6 +182,10 @@ wire       div_sync = restart || pause_active || (~reset_nes && pause_hold);
+ // SDRAM slot counter, one count per master clock, wrapping each dot.
+ reg  [2:0] div_sys = 3'd0;
+ assign nes_div = div_sys;
++`ifdef MISTER_DE25
++wire cart_pre_soon;
++assign mem_quiet = (div_sys < 3'd3) & ~cart_pre_soon;
++`endif
+ 
+ always @(posedge clk) begin
+ 	last_sys_type <= sys_type;
+@@ -289,6 +299,13 @@ assign refresh    = pause_settled && pause_dot_ce;
+ assign cycle      = fake_dot ? 9'd340 : pause_cycle;
+ assign scanline   = pause_scanline;
+ 
++`ifdef MISTER_DE25
++wire [63:0] SaveStateBus_Din;
++wire [9:0] SaveStateBus_Adr;
++wire SaveStateBus_wren, SaveStateBus_rst;
++wire reset_ss, loading_savestate;
++
++`endif
+ 
+ /**********************************************************/
+ /*************         CPU (RP2A03)         ***************/
+@@ -355,6 +372,9 @@ rp2a03 cpu(
+ 
+ 	.cart_ce           (cart_ce),
+ 	.cart_pre          (cart_pre),
++`ifdef MISTER_DE25
++	.cart_pre_soon     (cart_pre_soon),
++`endif
+ 	.halt              (pause_cpu),
+ 	.sync_pos          (cpu_sync_pos),
+ 
+@@ -393,6 +413,13 @@ wire  [7:0] chr_to_ppu;
+ 
+ wire signed [23:0] ppu_pin_a, ppu_pin_b;
+ 
++`ifdef MISTER_DE25
++wire [7:0] Savestate_OAMAddr;
++wire Savestate_OAMRdEn;
++wire Savestate_OAMWrEn;
++wire [7:0] Savestate_OAMWriteData;
++wire [7:0] Savestate_OAMReadData;
++`endif
+ PPU ppu(
+ 	.clk              (clk),
+ 	.rst_behavior     (ppu_rst_behavior),
+@@ -533,6 +560,16 @@ assign save_written = has_flashsaves ? (!prg_linaddr[24] && prg_write && prg_all
+ 
+ assign mapper_has_flashsaves = has_flashsaves;
+ 
++`ifdef MISTER_DE25
++wire Savestate_MAPRAMactive;
++wire [12:0] Savestate_MAPRAMAddr;
++wire Savestate_MAPRAMRdEn;
++wire Savestate_MAPRAMWrEn;
++wire [7:0] Savestate_MAPRAMWriteData;
++wire [7:0] Savestate_MAPRAMReadData;
++wire fds_eject_cart;
++wire [15:0] audio_mappers;
++`endif
+ cart_top multi_mapper (
+ 	// FPGA specific
+ 	.clk               (clk),
+@@ -678,7 +715,9 @@ assign ppumem_dout  = chr_from_ppu;
+ /*************   Controllers and expansion  ***************/
+ /**********************************************************/
+ 
++`ifndef MISTER_DE25
+ wire fds_eject_cart;
++`endif
+ 
+ // With port diodes the board only pulls the controller lines high through resistors. The
+ // controller sees CLK and OUT rise 23 masters late, and D0 then rises slowly and falls fast:
+@@ -737,7 +776,11 @@ VsCoinInput vs_coin_input
+ 
+ // The cart mixes the APU into its own audio unless only cart audio is enabled.
+ wire [15:0] sample_inverted = 16'hFFFF - sample_apu;
++`ifdef MISTER_DE25
++assign audio_mappers = (~int_audio & ext_audio) ? 16'd0 : sample_inverted;
++`else
+ wire [15:0] audio_mappers   = (~int_audio & ext_audio) ? 16'd0 : sample_inverted;
++`endif
+ assign sample = ext_audio ? sample_ext : int_audio ? sample_inverted : 16'd0;
+ 
+ 
+@@ -745,9 +788,11 @@ assign sample = ext_audio ? sample_ext : int_audio ? sample_inverted : 16'd0;
+ /*************       Savestates             ***************/
+ /**********************************************************/
+ 
++`ifndef MISTER_DE25
+ wire [63:0] SaveStateBus_Din;
+ wire [9:0] SaveStateBus_Adr;
+ wire SaveStateBus_wren, SaveStateBus_rst;
++`endif
+ 
+ wire [7:0]  Savestate_RAMWriteData;
+ wire [7:0]  Savestate_RAMReadData;
+@@ -759,7 +804,9 @@ wire [2:0]  Savestate_RAMType;
+ localparam SAVESTATE_MODULES    = 4;
+ wire [63:0] SaveStateBus_wired_or[0:SAVESTATE_MODULES-1];
+ 
++`ifndef MISTER_DE25
+ wire reset_ss;
++`endif
+ wire reset_delay;
+ wire savestate_savestate;
+ wire savestate_loadstate;
+@@ -777,7 +824,9 @@ assign {SS_TOP_BACK[63:22], SS_TOP_BACK[16:9], SS_TOP_BACK[0]} = 51'd0; // free
+ 
+ wire [63:0] SaveStateBus_Dout  = SaveStateBus_wired_or[0] | SaveStateBus_wired_or[1] | SaveStateBus_wired_or[2] | SaveStateBus_wired_or[3] | SaveStateExt_Dout;
+ 
++`ifndef MISTER_DE25
+ wire loading_savestate;
++`endif
+ wire saving_savestate;
+ wire sleep_savestates;
+ wire sleep_rewind;
+@@ -787,6 +836,18 @@ assign Savestate_SDRAMRdEn      = Savestate_RAMRdEn && (Savestate_RAMType > 1);
+ assign Savestate_SDRAMWrEn      = Savestate_RAMWrEn && (Savestate_RAMType > 1);
+ assign Savestate_SDRAMWriteData = Savestate_RAMWriteData;
+ 
++`ifdef MISTER_DE25
++assign Savestate_OAMAddr = Savestate_RAMAddr[7:0];
++assign Savestate_OAMRdEn = Savestate_RAMRdEn && (Savestate_RAMType == 0);
++assign Savestate_OAMWrEn = Savestate_RAMWrEn && (Savestate_RAMType == 0);
++assign Savestate_OAMWriteData = Savestate_RAMWriteData;
++
++assign Savestate_MAPRAMactive = loading_savestate | saving_savestate;
++assign Savestate_MAPRAMAddr = Savestate_RAMAddr[12:0];
++assign Savestate_MAPRAMRdEn = Savestate_RAMRdEn && (Savestate_RAMType == 1);
++assign Savestate_MAPRAMWrEn = Savestate_RAMWrEn && (Savestate_RAMType == 1);
++assign Savestate_MAPRAMWriteData = Savestate_RAMWriteData;
++`else
+ wire [7:0] Savestate_OAMAddr      = Savestate_RAMAddr[7:0];
+ wire       Savestate_OAMRdEn      = Savestate_RAMRdEn && (Savestate_RAMType == 0);
+ wire       Savestate_OAMWrEn      = Savestate_RAMWrEn && (Savestate_RAMType == 0);
+@@ -799,6 +860,7 @@ wire        Savestate_MAPRAMRdEn      = Savestate_RAMRdEn && (Savestate_RAMType
+ wire        Savestate_MAPRAMWrEn      = Savestate_RAMWrEn && (Savestate_RAMType == 1);
+ wire [7:0]  Savestate_MAPRAMWriteData = Savestate_RAMWriteData;
+ wire [7:0]  Savestate_MAPRAMReadData;
++`endif
+ 
+ assign Savestate_RAMReadData = (Savestate_RAMType == 0) ? Savestate_OAMReadData :
+ 										 (Savestate_RAMType == 1) ? Savestate_MAPRAMReadData :

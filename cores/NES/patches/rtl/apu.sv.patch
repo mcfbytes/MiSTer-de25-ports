@@ -1,0 +1,14 @@
+diff --git a/rtl/apu.sv b/rtl/apu.sv
+index 1deb2dfa4bfa6b1f553433639415e1398d108177..20ae085026be1eb7259b263d38014cadd4a61846 100644
+--- a/rtl/apu.sv
++++ b/rtl/apu.sv
+@@ -1,6 +1,9 @@
+ // Rewritten 6/4/2020 by Kitrinx
+ // This code is GPLv3.
+ 
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module LenCounterUnit (
+ 	input  logic       clk,
+ 	input  logic       reset,

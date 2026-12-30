@@ -57,6 +57,7 @@ original MiSTer cores do.
 | [Sega Saturn](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-saturn-20261230) | `_Console` | starts, controls | [Saturn](https://github.com/MiSTer-devel/Saturn_MiSTer/tree/964714a0655ca10321c735da2dfb7d828d9966e0) | [notes](cores/Saturn/files/de25/NOTES.md) |
 | [Super Nintendo / Super Famicom](https://github.com/mcfbytes/SNES_MiSTer/releases/tag/de25-snes-20261225) | `_Console` | starts, sound, controls | [SNES](https://github.com/MiSTer-devel/SNES_MiSTer/tree/03fd65267b8fade7436e4680778dc0ed846985cc) | [notes](cores/SNES/files/de25/ROUTEA-NOTES.md) |
 | [Nintendo 64](https://github.com/mcfbytes/N64_MiSTer/releases/tag/de25-n64-20261225) | `_Console` | starts, sound, controls | [N64](https://github.com/MiSTer-devel/N64_MiSTer/tree/5725381706e0710c1eb6d38b46f6675fc05a12ce) | [notes](cores/N64/files/de25/ROUTEA-NOTES.md) |
+| [NES / Famicom](https://github.com/mcfbytes/NES_MiSTer/releases/tag/de25-nes-20261226) | `_Console` | starts, sound, controls, saves | [NES](https://github.com/MiSTer-devel/NES_MiSTer/tree/ea777285778d91c05ae4001e61acd490985960da) | [notes](cores/NES/files/docs/DE25-NES.md) |
 
 ### Computers
 
@@ -145,4 +146,4 @@ To add a core or fix one, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Each core keeps the licence of its original project; most are GPL-2.0-or-later or GPL-3.0. The new files are GPL-3.0-or-later
 unless they say otherwise ([COPYING.GPL3](COPYING.GPL3)). Some original files allow **non-commercial use only**, among them files in
-Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / Genesis, Master System, MSX, Commodore PET 2001, TRS-80 Model I, Sinclair ZX80/ZX81: do not sell these cores or devices with them.
+Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / Genesis, Master System, MSX, NES / Famicom, Commodore PET 2001, TRS-80 Model I, Sinclair ZX80/ZX81: do not sell these cores or devices with them.

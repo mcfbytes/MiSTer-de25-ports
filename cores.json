@@ -702,5 +702,15 @@
   "revision": "N64_DE25",
   "rbf_sha256": "8a958f9b2626e9b2a63bf1bf781823364d02b9ac75fd82a0c4a9c4d5b7a27f9d",
   "json_sha256": "19450cd64e7f68d510ac209a6bb14a321b34f9821acb699dc3d6cd9820742f95"
+ },
+ "NES": {
+  "name": "NES / Famicom",
+  "repo": "mcfbytes/NES_MiSTer",
+  "tag": "de25-nes-20261226",
+  "folder": "_Console",
+  "file": "NES_20261226",
+  "revision": "NES_DE25",
+  "rbf_sha256": "a72facdecc5bc8f25f5571e8a9d1defbd2987ac05ddf04f16385a3d8796c5c14",
+  "json_sha256": "0cb3018d5bdc9f260d2be0894e848b99c9354d3248996f55796012f7d9b10794"
  }
 }

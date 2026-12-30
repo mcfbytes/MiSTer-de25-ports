@@ -1,0 +1,14 @@
+diff --git a/rtl/EEPROM_24C0x.sv b/rtl/EEPROM_24C0x.sv
+index cbe829f5d17a8c233c517a6b98d3c23a24733eb6..57c688ca0997e5a2c0a47287d8f5660bb658817a 100644
+--- a/rtl/EEPROM_24C0x.sv
++++ b/rtl/EEPROM_24C0x.sv
+@@ -1,6 +1,9 @@
+ // 24C01, 24C02 EEPROM support
+ // by GreyRogue for NES MiSTer
+ 
++`ifdef MISTER_DE25
++import regs_savestates::*;
++`endif
+ module EEPROM_24C0x
+ (
+ 	// Replace type_24C01 with EEPROM size and command size (Test State y/n and address bytes)?

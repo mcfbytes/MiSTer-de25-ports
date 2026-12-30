@@ -1,0 +1,26 @@
+diff --git a/rtl/mos6502/mos6502.sv b/rtl/mos6502/mos6502.sv
+index 14b8bd61ede4b2d343ef6317f8905153c3c1a4e0..2411e32691a919f944940ac0caa59f6fb0c515f9 100644
+--- a/rtl/mos6502/mos6502.sv
++++ b/rtl/mos6502/mos6502.sv
+@@ -102,6 +102,10 @@ module mos6502
+ 	logic [7:0] a, x, y, s, p, dl, pcl, pch;
+ 	logic       acr_now;
+ 
++`ifdef MISTER_DE25
++	logic [117:0] ss_ctl_out;
++	logic [138:0] ss_dp_out;
++`endif
+ 	mos6502_ctl #(.BCD_EN(BCD_EN)) ctl (
+ 		.clk_sys(clk_sys), .phi1_en(phi1_en), .phi2_en(phi2_en),
+ 		.res_n(res_n), .rdy(rdy), .irq_n(irq_n), .nmi_n(nmi_n), .so_n(so_n),
+@@ -112,8 +116,10 @@ module mos6502
+ 		.dbg_res_active(dbg_res_active), .dbg_tg(dbg_tg),
+ 		.ss_load(ss_load), .ss_in(ss_in[117:0]), .ss_out(ss_ctl_out)
+ 	);
++`ifndef MISTER_DE25
+ 	logic [117:0] ss_ctl_out;
+ 	logic [138:0] ss_dp_out;
++`endif
+ 
+ 	mos6502_dp #(.BCD_EN(BCD_EN), .MAGIC(MAGIC)) dp (
+ 		.clk_sys(clk_sys), .phi1_en(phi1_en), .phi2_en(phi2_en),
