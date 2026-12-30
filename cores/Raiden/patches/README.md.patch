@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 423b62bd50acef2b2ca8ed088bb7592c492daf57..1c8a30b16a45a513e90a4e397d2863f54326f4f3 100644
+index 423b62bd50acef2b2ca8ed088bb7592c492daf57..35a979eb1ad23bef34702999f5766c9ae6a0cb82 100644
 --- a/README.md
 +++ b/README.md
 @@ -362,3 +362,7 @@ and preservation purposes under **GNU GPL v3 or later**. Original ROM data
@@ -9,4 +9,4 @@ index 423b62bd50acef2b2ca8ed088bb7592c492daf57..1c8a30b16a45a513e90a4e397d2863f5
 +
 +## DE25-Nano
 +
-+The project is `Raiden_DE25`: ported; no finished build yet, not run on a board. The sprite ROM is read from the DDR, which answers later on this board; see `de25/NOTES.md`.
++The project is `Raiden_DE25`: built, timing met; all six MRAs start on a DE25-Nano with the right picture. Sound, controls and rotation are not checked. The sprite ROM is read from the DDR, which answers later on this board; see `de25/NOTES.md`.

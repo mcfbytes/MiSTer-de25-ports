@@ -1,6 +1,6 @@
 # Raiden on the DE25-Nano: port notes
 
-**Status, 2026-12-30: Quartus Prime Pro 26.3 was run several times; there is no finished build yet, and nothing was run on a board.**
+**Status, 2026-12-30: built with Quartus Prime Pro 26.3, timing met, and run on a DE25-Nano.** Size: 37,300 ALMs, 258 M20K blocks. Games that started, showed the right picture and ran the demo: all six MRAs (World; World set 2, newer hardware; Japan; US; Korea; Taiwan). Sound, controls and rotation were not checked.
 Everything below was written before that. Where it says "not built", "not run on a board" or "estimate", it describes that earlier time.
 
 Before the first build: Status: **ported; elaborated and benched, not built.** No whole-`emu` or rotation bench is written. No Quartus run, no board run.

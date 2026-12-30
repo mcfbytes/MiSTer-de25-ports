@@ -1138,5 +1138,14 @@
   "revision": "irobot_DE25",
   "rbf_sha256": "23f9209d4dece5c4b9b2aebe4b3070782a476127d02d73094f51c109d5f0a06e",
   "json_sha256": "a611c07a46c19474df6deb05085276c9d67d4ec58d4d01e81173d479a5f22212"
+ },
+ "Raiden": {
+  "name": "Raiden",
+  "tag": "de25-raiden-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Raiden_20261230",
+  "revision": "Raiden_DE25",
+  "rbf_sha256": "74a4f5487b39294098acb1398fcc13ebcf21e6921c07dd8e757010c2919e96ed",
+  "json_sha256": "2f1b085670f48347854b095f44f1608fd4e1736a6a2247537353fbd3cbbb41ee"
  }
 }
