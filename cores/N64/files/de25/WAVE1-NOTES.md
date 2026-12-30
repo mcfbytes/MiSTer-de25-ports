@@ -67,7 +67,7 @@ Deviations and findings of the wave-1 tasks, one dated section per task group.
   `0x3000_0000` is the one core window the aperture does not hold; HOST.md says so under H0/H1.
 - Not decided here (stated in HOST.md as INFERRED): that H2's barrier is needed, and what the host sees when it
   reads the 64DD image back through the aperture while the scaler is busy.
-- `upstream Main` is the checkout `/mnt/source/Main_MiSTer_master` as it was on 2026-12-08; HOST.md does not name that
+- `upstream Main` is the checkout `Main_MiSTer_master` as it was on 2026-12-08; HOST.md does not name that
   path's last commit message.
 
 ## 2026-12-08 T08 (clocks)
@@ -249,7 +249,7 @@ Deviations and findings of the wave-1 tasks, one dated section per task group.
   random per pair. Both benches were checked to fail on a planted fault (sign semantics changed; enable forced on).
 - `n64_small.sh` takes about 9 minutes for 10^6 pairs: iverilog evaluates the 64x64 model slowly. `N64_MUL_PAIRS`
   lowers it.
-- Intel's `altera_mf.v` was taken from `/mnt/source/scratch-n64-t04/intel/` (T04's copy); it is not committed.
+- Intel's `altera_mf.v` was taken from `scratch-n64-t04/intel/` (T04's copy); it is not committed.
 
 ### T07a sign-loss audit
 - Full list in `de25/bench/t07-vhdl.md`. **For Opus review**: my verdicts, nothing in `rtl/` changed.
@@ -450,7 +450,7 @@ Deviations and findings of the wave-1 tasks, one dated section per task group.
 ## 2026-12-08 T15 (SDRAM phase sweep: tester, simulation, builds)
 
 - MemTest_MiSTer branch `de25-memtest-n64ctl` (local commit 24e3fe7 off `de25-memtest-nesctl` 310bba1, not pushed),
-  worktree `/mnt/source/MemTest_MiSTer-n64ctl`: `rtl/sdram_n64.sv` is this branch's `rtl/sdram.sv` at af62620 (T09's
+  worktree `MemTest_MiSTer-n64ctl`: `rtl/sdram_n64.sv` is this branch's `rtl/sdram.sv` at af62620 (T09's
   DE25 form, blob fba06ce), module renamed; `rtl/tester_n64.sv` drives it as N64 does: ch1 32-bit burst reads with
   the next word requested on `ch1_reqprocessed` (SDRamMux), ch1 byte-masked writes, ch2 single writes held to
   `ch2_ready` (GB ROM download), ch3 tied off, both chips. Loop: fill (ch1 even words, ch2 odd), verify in bursts of
@@ -458,7 +458,7 @@ Deviations and findings of the wave-1 tasks, one dated section per task group.
   back, a random 1-64 burst), verify. `de25/core_mhz` there is `62.500000 62.500000@<P>ps`.
 - **Deviation: MemTest's `de25/tools/build.sh` replaced by the framework's 8b290c9 copy** (the nesctl branch had the
   one without the build-slot lock; the only difference).
-- Simulation (`/mnt/source/de25-bench/n64ctl-tester/SIM.md`, iverilog 14 against two timing-model chips, burst 2):
+- Simulation (`de25-bench/n64ctl-tester/SIM.md`, iverilog 14 against two timing-model chips, burst 2):
   9500, 11500, 13000, 14500 ps clean over 2 loops; 8000 ps errors everywhere; model sweep clean 9500-15000 ps. Stuck
   bits on each chip, and a chip that ignores a WRITE to a closed bank, are caught and flagged by chip and by phase.
   The model's delays are guesses; the board decides the window.
@@ -473,7 +473,7 @@ Deviations and findings of the wave-1 tasks, one dated section per task group.
   26.3.0 Build 114. Every core PLL implemented as asked; `sta.rpt` shows outclk1 at exactly 8.000, 9.500, 11.500,
   13.000, 14.500 ns. Timing met in all (TNS 0; the controller's clock setup 8.432 ns, hold 0.092 ns); stage 1 PASS;
   HPS IO hash `DF9589F2...` at 0x6A374. Images, manifests, timing and fit summaries, README with the board steps:
-  `/mnt/source/de25-bench/T15/` (also `n64-sdram-sweep-20261208`).
+  `de25-bench/T15/` (also `n64-sdram-sweep-20261208`).
 - Not done: the board run (3 minutes a phase, `T15/run.sh`) and so the chosen phase; `de25/core_mhz` here keeps
   11500 ps. No DE10 build (T15 names none).
 
@@ -483,7 +483,7 @@ Deviations and findings of the wave-1 tasks, one dated section per task group.
   `docs/`, `tb/` by `git archive` (MemTest's own `de25/files_de25.qip` and `de25/rtl/pll.sv` kept); 1f28824 is
   ddrlat: `rtl/ddrlat.sv`, `rtl/ddrlat_vid.sv`, `rtl/ddrlat_pll.v` (DE10), `memtest.sv` hooks, both qsf files,
   `de25/core_mhz` `62.500000 125.000000`, `tb/ddrlat_tb.sv`, `tb/ddrlat.sh`, `DDRLAT.md` (the result layout).
-  Worktrees `/mnt/source/MemTest_MiSTer-ddrlat` and `-ddrlat-de10`. Builds and the board procedure:
+  Worktrees `MemTest_MiSTer-ddrlat` and `-ddrlat-de10`. Builds and the board procedure:
   `BENCH:G0b/README.md`.
 - Simulation (`tb/ddrlat.sh`, Icarus 12 + Verilator 5 in `r513-vl:local`): every record word equals its closed
   form for L 4, 5, 13, 32, 64 and W 1, 2, 3, 9, 32 on both ports (30 runs), L 130 for the last histogram bin,
@@ -597,11 +597,11 @@ ac7f6b0 ("wave-1 review fixes").
 
 ### Board runs needed (ask first)
 
-1. **T15**, DE25: `/mnt/source/de25-bench/T15/`: `./deploy.sh 8000 9500 11500 13000 14500`, then
+1. **T15**, DE25: `de25-bench/T15/`: `./deploy.sh 8000 9500 11500 13000 14500`, then
    `./run.sh 11500:180 9500:180 13000:180 8000:180 14500:180`, then fill `RESULTS.md`. Pass: 3 adjacent clean
    phases; the middle one goes into `de25/core_mhz`. First digit B at every phase means the A10 problem above.
-2. **G0b**, DE25 and DE10: rbf files in `/mnt/source/de25-bench/G0b/de25/` and `.../de10/`, procedure in
-   `/mnt/source/de25-bench/G0b/README.md` (pages 0-4 per port, both input sizes; OSD "Page cycle" for unattended
+2. **G0b**, DE25 and DE10: rbf files in `de25-bench/G0b/de25/` and `.../de10/`, procedure in
+   `de25-bench/G0b/README.md` (pages 0-4 per port, both input sizes; OSD "Page cycle" for unattended
    screenshots). Results to `BENCH:ddrlat-<date>/RESULTS.md`, then `de25/bench/g0-decision.md`.
 3. **G0a**, DE10 rig: the release rbf with "DDR3 Delay" swept, attract demos of Super Mario 64 and GoldenEye
    007, 10 minutes each (`de25/bench/g0a-de10.md`).

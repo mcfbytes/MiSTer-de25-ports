@@ -25,7 +25,7 @@ Fit 3's image:
 - `output_files/Minimig_DE25.core.rbf`, 3,842,048 bytes, sha256
   `82af3b647c7cc8b21c3cb06343a347a67d5d52bbcf03e4ff7bcd06fa2258a45a`;
   sof sha256 `3f11767f2afcff031404beb7d10ea2b39384e05457d1f1e9895381a55d1f1ba4`.
-- Copies with the reports are in `/mnt/source/minimig-artefacts/fit3/`.
+- Copies with the reports are in `minimig-artefacts/fit3/`.
 - HPS IO hash `DF9589F2122209AF6D453BEE8BA0DD18F3192FA556B0B6E245CD3CB1A8FE4B1F` at 0x6A374, generation 1, count 1.
   It is the same as G1's.
 
@@ -85,13 +85,13 @@ for this stage was 6 full fits. Fits 1-3 were the core's; fits 4-6 were tester a
 
 | Fit | Tree | Result |
 |---|---|---|
-| 4 | 6000/6000 at 60d1fe4+58d5b97 | Fitter Internal Error after register packing: `u2b2_re_network_tracer.cpp` line 196, in `U2B2_HVIO_HVIOWR_CONFIG_CREATOR_MODULE::rpi_map` / `l_rpi_port_map_ddio_signals`. Log `/mnt/source/de25-bench/minimig-sdt-6000-6000-try1.log`. |
+| 4 | 6000/6000 at 60d1fe4+58d5b97 | Fitter Internal Error after register packing: `u2b2_re_network_tracer.cpp` line 196, in `U2B2_HVIO_HVIOWR_CONFIG_CREATOR_MODULE::rpi_map` / `l_rpi_port_map_ddio_signals`. Log `de25-bench/minimig-sdt-6000-6000-try1.log`. |
 | 5 | 6000/6000 at 2e363d6 (BA[1] kept at 0 as in the core, so the I/O packing count is the core's 78) | The same Internal Error. Log `...-try2.log`. The framework's SDRAM probe hit the same error, and the fix is the probe's (TESTER.md). |
 | 6 | 6000/6000 at 06ac3cf (no fast output or output-enable register on `SDRAM_DQ`; the core's c1 multicycle into `ram1`) | **Compiles and meets timing.** build.sh's reports step stopped on the tester's own `da[2]` Warning 16788 (DDRAM2 reads step by 8). It was allowed in 596d36c, and `build.sh --from reports` then passed (HPS IO hash, manifest). Logs `minimig-sdt-6000-6000.log` and `-reports.log`. |
 
 **Tester T1: P_PAL 6000 ps, P_NTSC 6000 ps** (the core image's own phases):
 
-- `/mnt/source/minimig-sdt-6000-6000/output_files/Minimig_DE25.core.rbf`, 2,101,248 bytes, sha256
+- `minimig-sdt-6000-6000/output_files/Minimig_DE25.core.rbf`, 2,101,248 bytes, sha256
   `ce0c652089d3560ed970fac982c020890ec1c4ea6e20c6340acbe8a2ebac9e5c`.
 - HPS IO hash `DF9589F2...4B1F`, the same as the core's.
 - 15,973 ALMs (34 %), 22,722 registers, 69 RAM blocks.
@@ -102,11 +102,11 @@ for this stage was 6 full fits. Fits 1-3 were the core's; fits 4-6 were tester a
 - Recovery at least 5.268, removal at least 0.247, minimum pulse width at least 0.220. No failing endpoint.
 
 **Tester T2: P_PAL 7000 / P_NTSC 5000** (PAL {6, 7} ns and NTSC {5, 6} ns with T1): the tree
-`/mnt/source/minimig-sdt-7000-5000` is made from 596d36c, with the allow file. It is **not built**, because fits 4
-and 5 used its budget. It needs one fit: `run-queue.sh "/mnt/source/minimig-sdt-7000-5000:Minimig_DE25:minimig-sdt-7000-5000"`.
+`minimig-sdt-7000-5000` is made from 596d36c, with the allow file. It is **not built**, because fits 4
+and 5 used its budget. It needs one fit: `run-queue.sh "minimig-sdt-7000-5000:Minimig_DE25:minimig-sdt-7000-5000"`.
 
 What T1's pin timing differs in, from `report_datasheet` on both databases (all corners; ns from `clk_bf23`). The
-reports are in `/mnt/source/minimig-artefacts/`.
+reports are in `minimig-artefacts/`.
 
 | Path | Core (fit 3) PAL / NTSC | Tester T1 PAL / NTSC |
 |---|---|---|
@@ -124,13 +124,13 @@ margin.
 
 ## Build 3 (one fit, 2026-12-21)
 
-Tree `/mnt/source/minimig-b3`: `git archive` of 77194bd with `de25/baseline` (8d88fc5) copied in; one
-`run-queue.sh` fit, log `/mnt/source/de25-bench/minimig-b3.log`. Compiles, meets timing at every corner, and
+Tree `minimig-b3`: `git archive` of 77194bd with `de25/baseline` (8d88fc5) copied in; one
+`run-queue.sh` fit, log `de25-bench/minimig-b3.log`. Compiles, meets timing at every corner, and
 `build.sh` passes (check..manifest). Contents and benches: BUILD3.md "Build 3 as built".
 
 - `output_files/Minimig_DE25.core.rbf`, 3,887,104 bytes, sha256
   `2cdfdfb6705ab3b2b6b7bcaf201f7606a63a247b636ce50f7ab5ab313956a1fe`; sof sha256
-  `df0d0bc7fac02e09249fdede282e0b777e281ca51784ba8b6ade609cedd82554`. Copies in `/mnt/source/minimig-artefacts/b3/`.
+  `df0d0bc7fac02e09249fdede282e0b777e281ca51784ba8b6ade609cedd82554`. Copies in `minimig-artefacts/b3/`.
 - HPS IO hash `DF9589F2...4B1F` at 0x6A374, count 1, as fit 3's.
 - 40,791 ALMs (87 %; fit 3 had 40,189), 52,051 registers, 264 RAM blocks, 2,443,988 block RAM bits, 57 DSP.
   The WORDS mirrors stay in registers (`mir` has ramstyle logic; synthesis reports it uninferred).
@@ -249,12 +249,12 @@ DE10; a CD32 title that loads to fast RAM; an RTG copy from fast RAM; twenty PAL
 ## DE10 (Quartus 17.0.2 Lite)
 
 The branch at 596d36c was compiled with `quartus_sh --flow compile Minimig` in `theypsilon/quartus-lite-c5:17.0.2`,
-from a `git archive` copy (`/mnt/source/minimig-de10-q17`). Log: `/mnt/source/de25-bench/minimig-de10-q17.log`.
+from a `git archive` copy (`minimig-de10-q17`). Log: `de25-bench/minimig-de10-q17.log`.
 
 - Full Compilation succeeded with 0 errors in 17:55. 32,859 ALMs (78 %), 40,942 registers, 2,426,415 block memory bits.
 - **`output_files/Minimig.rbf` is byte-identical to the upstream base's.** Both are 4,055,328 bytes with sha256
   `ade98edbbcd3891322a53fb455311b0518d312ed19d06d6844540e13fd592300`. The base is 375e344, compiled the same way in
-  `/mnt/source/minimig-de10-up` (its 250 rtl/sys/project files equal 375e344, apart from the qsf's
+  `minimig-de10-up` (its 250 rtl/sys/project files equal 375e344, apart from the qsf's
   `LAST_QUARTUS_VERSION` that Quartus rewrites). Both builds have the same `BUILD_DATE` (261221). So the DE10
   bitstream is unchanged, not just equivalent.
 - The timing is the base's: worst setup -0.128 ns (TNS -0.264) on `emu|pll` counter 0 and worst hold 0.210, the same
@@ -263,9 +263,9 @@ from a `git archive` copy (`/mnt/source/minimig-de10-q17`). Log: `/mnt/source/de
   Its 8 failures in the first run were only the generated `build_id.v` date. `sys/mt32pi.sv` (not in that check)
   gives the same token stream under no macros and under `MISTER_LW` (`iverilog -E`).
 
-## Framework suites with the sys/ changes (Template clone /mnt/source/minimig-fwtest)
+## Framework suites with the sys/ changes (Template clone minimig-fwtest)
 
-Run in `/mnt/source/minimig-fwtest`, a Template clone carrying FR2 and SELF_HOLD (`sys/ocram_cfg.vh`, `sys/hps_io.sv`,
+Run in `minimig-fwtest`, a Template clone carrying FR2 and SELF_HOLD (`sys/ocram_cfg.vh`, `sys/hps_io.sv`,
 `sys/de25/sys_top_de25.sv`):
 
 - `tb/run.sh` with `LW_TB_ARMS="S O D J X U Q"`: arms S, O and D PASSED (49 and 51 checks each, 0 failures). Arm J

@@ -72,7 +72,7 @@ Both were built on FW 8b290c9: MemTest `de25-memtest-n64ctl` 24e3fe7 (T15, five 
 ## Checks after the sync (2026-12-18)
 
 All of them pass. Images: `de25-tb-iv:diffutils` (iverilog 12, verilator), GHDL on the host, Intel's `altera_mf` from
-`/mnt/source/scratch-n64-t04/intel/`. Logs: `/mnt/source/n64-sync-out/`.
+`scratch-n64-t04/intel/`. Logs: `n64-sync-out/`.
 
 | Check | Result |
 |---|---|
@@ -93,10 +93,10 @@ These framework checks do not apply to this tree: `tb/offstate.sh` and `tb/stati
 
 1. The DE10 compile, Quartus 17.0.2 (`theypsilon/quartus-lite-c5:17.0.2`), revision `N64`. Run it in a
    `git archive` export of this commit, so it cannot clash with the DE25 build's `output_files/`. Use
-   `/mnt/source/de25-bench/G0b/de10-build.sh`'s slot pattern. It is the acceptance for T02, T25 and the
+   `de25-bench/G0b/de10-build.sh`'s slot pattern. It is the acceptance for T02, T25 and the
    VI_linefetch fix, the `RDP_pipeline` port maps (below), and now also for the DE10 `sys/` moved to 89fc960.
 2. `de25/tools/fetch-baseline.sh` (not Quartus), then T13a `de25/tools/build.sh --ipgen-only N64_DE25` in
-   `/mnt/source/N64_MiSTer`.
+   `N64_MiSTer`.
 3. T13b, the first DE25 build: `de25/tools/build.sh --detached N64_DE25`, then `--from reports`. Expect the HPS IO
    hash `DF9589F2…` at 0x6A374, 8 of 11 PLLs at the SPEC 5.5 sites, `lint-a5` (P, T, U) and `port-check --post`
    passing.
@@ -124,7 +124,7 @@ Detail and the rejected options: SPEC 3.2-3.4, 5.5, 8 item 2, T26.
   position, so `1'b1` reached n64top's `use2Xclock` and `DE25_ERRBITS` as 'X'. Under `MISTER_DE25` both are `3`
   now ('1'), 79a99f4. No build had run with the bad values.
 
-Checks (logs: `/mnt/source/n64-pll-out/bench/`, framework's `/mnt/source/n64-pll-out/fw/`), all PASS:
+Checks (logs: `n64-pll-out/bench/`, framework's `n64-pll-out/fw/`), all PASS:
 
 | Check | Result |
 |---|---|

@@ -25,7 +25,7 @@ if [ "${1:-}" != quick ]; then
 	bench v4400 "de25/rtl/pll.sv $M" "-P minimig_clksw_tb.VID_START=4400 -P minimig_clksw_tb.SEED=3 -P minimig_clksw_tb.SWITCHES=8" || fail=1
 	bench v7777_p45 "de25/rtl/pll.sv $M" "-P minimig_clksw_tb.VID_START=7777 -P minimig_clksw_tb.P_PS=5000 -P minimig_clksw_tb.SEED=11" || fail=1
 fi
-gen=${MM_CLKMUX_RTL:-/mnt/source/minimig-g1f/de25/ip_core/mm_clkmux/intelclkctrl_201/synth/mm_clkmux_intelclkctrl_201_o5z5vqy.v}
+gen=${MM_CLKMUX_RTL:-de25/ip_core/mm_clkmux/intelclkctrl_201/synth/mm_clkmux_intelclkctrl_201_o5z5vqy.v}
 if [ -f "$gen" ]; then
 	cp "$gen" "$out/gen.v"
 	printf 'module mm_clkmux(input wire inclk0x, inclk1x, clkselect, output wire outclk);\nmm_clkmux_intelclkctrl_201_o5z5vqy g(.inclk0x(inclk0x), .inclk1x(inclk1x), .clkselect(clkselect), .outclk(outclk));\nendmodule\n' > "$out/genw.v"

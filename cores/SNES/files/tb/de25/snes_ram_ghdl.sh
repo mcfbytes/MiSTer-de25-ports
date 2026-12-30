@@ -8,7 +8,6 @@ cd "$(dirname "$0")/../.."
 amf=${1:?usage: tb/de25/snes_ram_ghdl.sh ALTERA_MF_COMPONENTS_VHD LPM_PACK_VHD [BASE]}
 lpm=${2:?usage: tb/de25/snes_ram_ghdl.sh ALTERA_MF_COMPONENTS_VHD LPM_PACK_VHD [BASE]}
 base=${3:-03fd652}
-export PATH="/mnt/source/tools/oss-cad-suite/bin:$PATH"
 out=$(mktemp -d "${TMPDIR:-/tmp}/snes_ghdl.XXXXXX"); trap 'rm -rf "$out"' EXIT
 G="--std=08 -fsynopsys -frelaxed -Wno-binding -Wno-hide -Wno-shared -Wno-library"
 

@@ -5,7 +5,6 @@
 set -eu
 cd "$(dirname "$0")/../.."
 mf=${1:?usage: tb/de25/snes_ram.sh ALTERA_MF_V [CASE ...]}; shift
-export PATH="/mnt/source/tools/oss-cad-suite/bin:$PATH"
 out=$(mktemp -d "${TMPDIR:-/tmp}/snes_ram.XXXXXX"); trap 'rm -rf "$out"' EXIT
 python3 tb/de25/snes_ram_sites.py . > "$out/sites" || { grep FAIL "$out/sites"; exit 1; }
 tail -1 "$out/sites"

@@ -3,10 +3,9 @@
 # REV must hold upstream's 03fd652 (SCPU's JPIO7_DI). Port check: rtl/sdram.sv (Verilator) against xing/sdram_vis.vhd (GHDL); then the core-side GHDL
 # matrix, and the CX4's ROM DMA at every WS1 (a wrong byte: the RAM differs from the ROM) and its RAM/GPR mirrors.
 set -e
-export PATH=/mnt/source/tools/oss-cad-suite/bin:$PATH
 X=$(cd "$(dirname "$0")/xing" && pwd)
 REPO=$(cd "$X/../../.." && pwd)
-S=${1:-/mnt/source/scratch-snes-xing}
+S=${1:-${TMPDIR:-/tmp}/snes-xing}
 REV=${2:-HEAD}
 F="--std=08 -frelaxed -fsynopsys -Wno-hide -Wno-shared -Wno-elaboration"
 rm -rf "$S"; mkdir -p "$S"; cd "$S"

@@ -10,7 +10,7 @@ rings and DDR aperture. The host Main is out of this repository's scope; nothing
   - `N64.sv:N`, `rtl/...:N`, `sys/...:N`, `docs/...:N` are files in this repository.
   - `upstream Main <path>:N` is the upstream MiSTer Main source (a checkout of its master), cited only for what that
     program does today on the DE10. Those lines were re-read when this was written.
-  - `BR docs/...:N` is `/mnt/source/Buildroot_MiSTer/docs/` (the system image's documents).
+  - `BR docs/...:N` is `Buildroot_MiSTer/docs/` (the system image's documents).
 - **INFERRED** means the statement is reasoning, not something a file or a board shows. **UNMEASURED** means it
   needs a board.
 - **Phase 1** is the first board build; **phase 2** adds features one at a time when the host Main serves them

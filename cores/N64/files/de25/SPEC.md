@@ -6,13 +6,13 @@ built or run. This file is the work order for the port.
 ## 0. Conventions
 
 - **Trees and short names.**
-  - `N64:` is `/mnt/source/N64_MiSTer`, branch `de25-n64` at a3139ec. Bare paths (`N64.sv`, `rtl/...`) are in it.
-  - `FW:` is `/mnt/source/wt-de25-fw` (Template_MiSTer `de25-framework`, HEAD 8b290c9). Since 2026-12-18 the tree
-    carries route A, `de25-framework-routea` 89fc960 (`/mnt/source/wt-de25-fw-routea`); `FW:` line numbers in this
+  - `N64:` is `N64_MiSTer`, branch `de25-n64` at a3139ec. Bare paths (`N64.sv`, `rtl/...`) are in it.
+  - `FW:` is `wt-de25-fw` (Template_MiSTer `de25-framework`, HEAD 8b290c9). Since 2026-12-18 the tree
+    carries route A, `de25-framework-routea` 89fc960 (`wt-de25-fw-routea`); `FW:` line numbers in this
     file are 8b290c9's. What route A changed here: `de25/ROUTEA-NOTES.md`.
-  - `PSX:` is `/mnt/source/wt-psx-casc` (`de25-psx-r4-casc`, HEAD 462a228).
-  - `BR:` is `/mnt/source/Buildroot_MiSTer`. `BENCH:` is `/mnt/source/de25-bench`.
-  - `MAIN:` is `/mnt/source/Main_MiSTer_master`, a checkout that follows stock upstream Main. It is cited only for
+  - `PSX:` is `wt-psx-casc` (`de25-psx-r4-casc`, HEAD 462a228).
+  - `BR:` is `Buildroot_MiSTer`. `BENCH:` is `de25-bench`.
+  - `MAIN:` is `Main_MiSTer_master`, a checkout that follows stock upstream Main. It is cited only for
     what stock Main does. The program that drives LW and OCRAM on the DE25 is called **the host Main** and is
     out of this repository's scope.
 - **Evidence marks.**
@@ -39,7 +39,7 @@ built or run. This file is the work order for the port.
   - No Quartus build without the owner's approval. At most 2 builds at once (`DE25_BUILD_SLOTS`,
     FW:de25/tools/build.sh:23). No board access without asking.
   - Long builds run as `build.sh --detached` (FW:de25/tools/build.sh:11) or as foreground chunks under 10 minutes.
-    Build output and scratch go under `/mnt/source`, never under `~` or `/tmp`.
+    Build output and scratch go on the build disk, never under `~` or `/tmp`.
 
 ## 1. Scope and base
 
@@ -48,7 +48,7 @@ built or run. This file is the work order for the port.
 - Base commit: **a3139ec**, the commit that added `releases/N64_20260726.rbf`. All equivalence benches compare
   against the a3139ec text.
 - Framework: remove N64's `sys/`, then run
-  `git -C /mnt/source/wt-de25-fw archive 8b290c9 sys de25 docs tb | tar -x -C /mnt/source/N64_MiSTer`, and name
+  `git -C wt-de25-fw archive 8b290c9 sys de25 docs tb | tar -x -C N64_MiSTer`, and name
   that SHA in the commit message, as PSX did (PSX commits 27fa763, 390bf61 (r)).
   - `git archive` copies tracked files only. A plain copy of the worktree would bring Altera's fetched baseline
     and the generated IP, which are git-ignored there (FW:de25/.gitignore:1-11) and are never committed
@@ -502,7 +502,7 @@ no fractional PLL (FW:docs/DE25_PLL.md:42-44).
 never less accurate than the DE10. Built: NTSC cascaded from the core PLL, and a third PLL for MPAL.
 
 Targets are the console's true values, which upstream adopted in eb5554a. All ppm figures are `pll-search.py`
-output (log: `/mnt/source/n64-pll-out/pll-search.log`); the DE10 columns are arithmetic from its fractional words.
+output (log: `n64-pll-out/pll-search.log`); the DE10 columns are arithmetic from its fractional words.
 
 | Rate | Target (MHz) | File and value | Counters | DE25 error | DE10 a3139ec | DE10 after T20 (eb5554a) |
 |---|---|---|---|---|---|---|
@@ -756,7 +756,7 @@ All in `N64.sv`, all under `MISTER_DE25`:
 
 ### 5.1 Fit
 
-- **No N64 fit report exists on disk** (recon searched `/mnt/source` and `~`). N64's DE10 area is unknown.
+- **No N64 fit report exists on disk** (recon searched the build disk and `~`). N64's DE10 area is unknown.
 - Device: A5EB013BB23BE4SCS, 46,800 ALMs, 358 M20K, 188 DSP, 11 PLLs (PSX:output_files/PSX_DE25.fit.summary).
   The DE10 has 41,910 ALMs (r).
 - Fixed costs, from measured figures where they exist:

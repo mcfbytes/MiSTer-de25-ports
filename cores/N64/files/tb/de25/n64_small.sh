@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 mf=$(readlink -f "${1:?usage: tb/de25/n64_small.sh ALTERA_MF_V}")
 GHDL=${GHDL:-ghdl}
 pairs=${N64_MUL_PAIRS:-1000000}
-sd=${N64_SCRATCH:-/mnt/source/scratch-n64-t06}
+sd=${N64_SCRATCH:-${TMPDIR:-/tmp}/n64_small}
 out=$(mktemp -d "$sd.XXXXXX"); trap 'rm -rf "$out"' EXIT
 here=$PWD
 # name|USE_BRAM|DEPTH|BITS: the two core sites (rtl/RDP_pipeline.vhd:443, 446: 6+1 x 26 bits, 7+1 x 36 bits) and corners

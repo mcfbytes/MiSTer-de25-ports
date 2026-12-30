@@ -2,7 +2,7 @@
 
 Gate G1 must pass before T08-T10. The probe is `de25/probe/` (`g1_emu.sv`, built by `mktree.sh`), using the real
 `de25/rtl/pll.sv`, the real qsf, the real sites and `Minimig_DE25.sdc`. Quartus Prime Pro 26.3.0.114 ran each build
-through `/mnt/source/de25-bench/run-queue.sh`, one at a time. The logs are `/mnt/source/de25-bench/minimig-g1*.log`.
+through `de25-bench/run-queue.sh`, one at a time. The logs are `de25-bench/minimig-g1*.log`.
 
 ## Result: G1 PASSES with selectors that have no clock enable (g1f, S1, build 1 sites); every spec fallback failed
 
@@ -69,7 +69,7 @@ None of the spec's fallbacks a-c fit; option 3 below did, and is now the design.
 
 ## G1 STA readings (g1f database, quartus_sta only, 2026-12-20)
 
-Script: `/mnt/source/minimig-g1f/sta-g1/g1_owed.tcl`, output `g1_owed.txt` there. The SDRAM clock's path from each
+Script: `minimig-g1f/sta-g1/g1_owed.tcl`, output `g1_owed.txt` there. The SDRAM clock's path from each
 PLL's `out_clk[2]` through `mux_sdr` to the `SDRAM_CLK` pin:
 
 | Corner | PAL (`pll_core`) | NTSC (`pll_vid`) | NTSC - PAL |
