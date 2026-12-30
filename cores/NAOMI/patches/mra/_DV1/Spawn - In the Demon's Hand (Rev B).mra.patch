@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/Spawn - In the Demon's Hand (Rev B).mra b/mra/_DV1/Spawn - In the Demon's Hand (Rev B).mra
+index c04656a3f7a3a0c8f50b60dfa8eb7dc1da95838d..ee50aa547c7ab7dbf943f027b8b80e5ca536340c 100644
+--- a/mra/_DV1/Spawn - In the Demon's Hand (Rev B).mra	
++++ b/mra/_DV1/Spawn - In the Demon's Hand (Rev B).mra	
+@@ -3,7 +3,7 @@
+   <setname>spawn</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Attack,Jump,Weapon Change,View,-,-,Start,Coin,Test,Service" default="Y,B,X,A,-,-,Start,Select,-,-" count="4"/>
++  <buttons names="Attack,Jump,Weapon Change,View,-,-,Start,Coin,Test,Service" default="Y,B,X,A,Start,Select,-,-" count="4"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (spawn.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

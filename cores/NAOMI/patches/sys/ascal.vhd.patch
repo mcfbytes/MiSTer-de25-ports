@@ -1,0 +1,22 @@
+diff --git a/sys/ascal.vhd b/sys/ascal.vhd
+index 3764a438160f2c8f996760f57f4b9f31f5b985dd..c4027f0a7828271604be04d998099c9b68326c6e 100644
+--- a/sys/ascal.vhd
++++ b/sys/ascal.vhd
+@@ -381,7 +381,7 @@ ARCHITECTURE rtl OF ascal IS
+ 	SIGNAL i_head : unsigned(127 DOWNTO 0);
+ 	SIGNAL i_acpt : natural RANGE 0 TO 15;
+ 	SIGNAL i_dpram : arr_dw(0 TO BLEN*2-1);
+-	ATTRIBUTE ramstyle OF i_dpram : SIGNAL IS "no_rw_check";
++	ATTRIBUTE ramstyle OF i_dpram : SIGNAL IS "no_rw_check"; -- trial: block RAM here, the DE10 NAOMI needs MLAB
+ 	SIGNAL i_endframe0,i_endframe1,i_vss : std_logic;
+ 	SIGNAL i_wad : natural RANGE  0 TO BLEN*2-1;
+ 	SIGNAL i_dw : unsigned(N_DW-1 DOWNTO 0);
+@@ -494,7 +494,7 @@ ARCHITECTURE rtl OF ascal IS
+ 	SIGNAL o_sh,o_sh1,o_sh2,o_sh3,o_sh4 : std_logic;
+ 	SIGNAL o_reset_na : std_logic;
+ 	SIGNAL o_dpram : arr_dw(0 TO BLEN*2-1);
+-	ATTRIBUTE ramstyle OF o_dpram : SIGNAL IS "no_rw_check";
++	ATTRIBUTE ramstyle OF o_dpram : SIGNAL IS "no_rw_check"; -- trial (the same)
+ 	SIGNAL o_line0,o_line1,o_line2,o_line3 : arr_pix(0 TO OHRESL-1);
+ 	SIGNAL o_linf0,o_linf1,o_linf2,o_linf3 : arr_pix(0 TO OHRESM-1);
+ 

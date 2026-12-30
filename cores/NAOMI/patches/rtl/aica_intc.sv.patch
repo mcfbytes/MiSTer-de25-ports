@@ -1,0 +1,16 @@
+diff --git a/rtl/aica_intc.sv b/rtl/aica_intc.sv
+index d171301cbe3b35fe67b127ea6de35c58aa5b92f3..519d49a01acd6705fe6a3b1aa55388392c44bd3c 100644
+--- a/rtl/aica_intc.sv
++++ b/rtl/aica_intc.sv
+@@ -9,7 +9,11 @@
+ //   the SH-4's side: MCIEB, MCIPD, MCIRE (0x28B4..0x28BC); sh4_irq while one is enabled and pending
+ // Pending bits: 0 INTON, 3 MIDI in, 4 DMA end, 5 SCPU (set by writing), 6..8 timers A..C, 9 MIDI out, 10 sample done
+ // (set every sample). As Flycast's aica.cpp and arm_mem.cpp; the registers are 16 bits at 32-bit steps.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_intc (
+     input  logic        clk,
+     input  logic        rst,

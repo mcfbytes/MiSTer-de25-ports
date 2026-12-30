@@ -1,0 +1,16 @@
+diff --git a/rtl/dbg_log.sv b/rtl/dbg_log.sv
+index a56f9f15762cc140f6bab121dcf6d689669dd5ce..1dcea93d72f5fe44b8f423b279e61cd891a1b127 100644
+--- a/rtl/dbg_log.sv
++++ b/rtl/dbg_log.sv
+@@ -4,7 +4,11 @@
+ // (field: vertical blanks counted, its low seven bits; the address within area 0). Word LOG_BASE holds the count of
+ // records written so far, brought up to date whenever nothing waits. A burst of more than 31 accesses loses the rest
+ // (bit 63 of the count word is then set for good).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module dbg_log #(
+ 	parameter logic [25:0] LOG_BASE = 26'h338_0000      // byte 0x39C00000 (free between the backup SRAM and the frame buffer)
+ ) (

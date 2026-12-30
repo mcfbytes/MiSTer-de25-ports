@@ -1,0 +1,25 @@
+diff --git a/rtl/SH/SH7034/DMAC.sv b/rtl/SH/SH7034/DMAC.sv
+index 86255445905c0beaacf51114e2c87c60407dadd6..4dfcb53b330ee1a91fa6d3fc69d66c735facf09b 100644
+--- a/rtl/SH/SH7034/DMAC.sv
++++ b/rtl/SH/SH7034/DMAC.sv
+@@ -52,6 +52,10 @@ module SH7034_DMAC (
+ 
+ 	import SH7034_PKG::*;
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	CHCRx_t    CHCR_READ;
++`endif
+ 	SARx_t      SAR[4];
+ 	DARx_t      DAR[4];
+ 	TCRx_t      TCR[4];
+@@ -552,7 +556,9 @@ module SH7034_DMAC (
+ 	
+ 	//Registers
+ 	bit [31:0] REG_DO;
++`ifndef MISTER_DE25
+ 	CHCRx_t    CHCR_READ;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+ 			REG_DO <= '0;

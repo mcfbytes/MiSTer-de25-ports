@@ -1,0 +1,78 @@
+diff --git a/rtl/hps2cdd.sv b/rtl/hps2cdd.sv
+index 1f5da2f596781c1ef7daff51e3909c3b6c22cddf..52149c1960f5689919d5a058de8ab638555d4123 100644
+--- a/rtl/hps2cdd.sv
++++ b/rtl/hps2cdd.sv
+@@ -25,6 +25,12 @@ module HPS2CDD (
+ 	output reg         CD_AUDIO
+ );
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit [17:0] CDFIFO_DATA;
++	bit        CDFIFO_WR;
++	bit        CDFIFO_FULL;
++`endif
+ 	bit [96: 0] cd_in;
+ 	bit [96: 0] cd_out;
+ 	hps_ext hps_ext
+@@ -41,9 +47,15 @@ module HPS2CDD (
+ 	bit         CDD_IO_DONE;
+ 	bit         CDD_COMM_RDY;
+ 	bit         CD_IN_MSB = 0;
++`ifdef MISTER_DE25
++	bit         cd_out96_last = 1;
++	bit [ 3: 0] WAIT_CNT = '0;
++`endif
+ 	always @(posedge CLK) begin
++`ifndef MISTER_DE25
+ 		bit         cd_out96_last = 1;
+ 		bit [ 3: 0] WAIT_CNT = '0;
++`endif
+ 	
+ 		CDD_IO_START <= 0;
+ 		if (!RST_N) begin
+@@ -71,8 +83,13 @@ module HPS2CDD (
+ 		bit [ 3: 0] BYTE_POS;
+ 		bit [ 2: 0] BIT_POS;
+ 		bit         COMCLK_OLD;
++`ifndef MISTER_DE25
+ 		bit         CDD_NEXT_BYTE = 0;
+ 		bit [10: 0] DELAY_CNT = '0;
++`else
++		bit         CDD_NEXT_BYTE;
++		bit [10: 0] DELAY_CNT;
++`endif
+ 		
+ 		if (CDD_IO_START) CD_COMREQ_N <= 1;
+ 		if (CDD_NEXT_BYTE) CD_COMREQ_N <= 0;
+@@ -205,12 +222,18 @@ module HPS2CDD (
+ 	assign CD_BUF_ADDR = {CDD_BUF_N,BUF_ADDR ^ {11'b00000000011}};
+ 	
+ 	
++`ifndef MISTER_DE25
+ 	bit [17:0] CDFIFO_DATA;
++`endif
+ 	bit        CDFIFO_RD;
++`ifndef MISTER_DE25
+ 	bit        CDFIFO_WR;
++`endif
+ 	bit [17:0] CDFIFO_Q;
+ 	bit        CDFIFO_EMPTY;
++`ifndef MISTER_DE25
+ 	bit        CDFIFO_FULL;
++`endif
+ 	CDFIFO fifo 
+ 	(
+ 		.clock(CLK),
+@@ -274,7 +297,11 @@ module CDFIFO (
+ 	wire  full = sub_wire1;
+ 	wire [17:0] q = sub_wire2[17:0];
+ 
++`ifndef MISTER_DE25
+ 	scfifo	scfifo_component (
++`else
++	sat_scfifo	scfifo_component (
++`endif
+ 				.clock (clock),
+ 				.data (data),
+ 				.rdreq (rdreq),

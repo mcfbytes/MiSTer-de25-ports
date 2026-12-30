@@ -1,0 +1,14 @@
+diff --git a/de25/de25_sdram2_pins.tcl b/de25/de25_sdram2_pins.tcl
+index fc93fbfe4fa7ef0dfffeed47bc5728e45a843261..9eeb0b0ea33c96f9959d526bedb37eb790ea54bd 100644
+--- a/de25/de25_sdram2_pins.tcl
++++ b/de25/de25_sdram2_pins.tcl
+@@ -58,6 +58,9 @@ set_instance_assignment -name CURRENT_STRENGTH_NEW 6MA -to SDRAM2_nRAS
+ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to SDRAM2_*
+ set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to SDRAM2_DQ[*]
+ set_instance_assignment -name FAST_INPUT_REGISTER ON -to SDRAM2_DQ[*]
++# about 2.7 ns (slow model) before the input register, for its hold from 107 to 115 MHz (docs/DE25.md, "The clock"); a core
++# at another rate sets its own after this script
++set_instance_assignment -name INPUT_DELAY_CHAIN 33 -to SDRAM2_DQ[*]
+ set_instance_assignment -name ALLOW_SYNCH_CTRL_USAGE OFF -to *|SDRAM2_*
+ # the data pins alone, as sys/sys_dual_sdram.tcl: a bus nobody drives reads all ones (HVIO pulls up input buffers only)
+ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to SDRAM2_DQ[*]

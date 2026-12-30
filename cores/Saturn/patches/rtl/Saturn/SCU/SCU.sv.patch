@@ -1,0 +1,166 @@
+diff --git a/rtl/Saturn/SCU/SCU.sv b/rtl/Saturn/SCU/SCU.sv
+index 999825f64aa200673f4bdd590e81426ed3212ae4..ce60289b6216a6109d82e9622efa2ac58adaf23b 100644
+--- a/rtl/Saturn/SCU/SCU.sv
++++ b/rtl/Saturn/SCU/SCU.sv
+@@ -88,6 +88,21 @@ module SCU
+ );
+ 	import SCU_PKG::*;
+ 	
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit CBRLS;
++	bit [31:0] DSP_DSO;
++	bit        DSP_RA0_SET;
++	bit        DSP_WA0_SET;
++	bit        DSP_DMA_SET;
++	bit        TM0_INT;
++	bit        TM1_INT;
++	bit [ 7: 2] REG_A;
++	bit [31: 0] REG_WDI;
++	bit [ 3: 0] REG_WREN;
++	bit         REG_WWAIT,REG_WWAIT1,REG_WWAIT2,REG_RWAIT;
++	bit [ 2: 0] REG_WAIT_DELAY;
++`endif
+ 	DxR_t       DR[3];
+ 	DxW_t       DW[3];
+ 	DxC_t       DC[3];
+@@ -358,6 +373,10 @@ module SCU
+ 	bit  [ 7:0] DMA_BUF[8];
+ 	bit  [ 2:0] DMA_BUF_WPOS;
+ 	bit  [ 2:0] DMA_BUF_RPOS;
++`ifdef MISTER_DE25
++	// the read index at its own width: "+1" is 32 bits wide, and what Quartus Prime Pro makes of entry 8 is not defined
++	wire [ 2:0] DMA_BUF_RPOS1 = DMA_BUF_RPOS + 3'd1, DMA_BUF_RPOS2 = DMA_BUF_RPOS + 3'd2, DMA_BUF_RPOS3 = DMA_BUF_RPOS + 3'd3;
++`endif
+ 	bit  [ 2:0] DMA_BUF_SIZE;
+ 	bit  [ 3:0] DMA_WBE;
+ 	bit         DMA_BUF_RDY;
+@@ -975,7 +994,11 @@ module SCU
+ 							default: ACS2_N <= 0;
+ 						endcase
+ 						AA <= DMA_WA[25:0];
++`ifndef MISTER_DE25
+ 						ADO <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1]};
++`else
++						ADO <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1]};
++`endif
+ 						AAS_N <= 0;
+ 						AWRL_N <= 0;
+ 						AWRU_N <= 0;
+@@ -1455,8 +1478,13 @@ module SCU
+ 					if (BBUS_RDY) begin
+ 						if (DMA_BUF_SIZE && (DMA_BUF_SIZE[2:1] || DMA_WA[0] || (DMA_WTN_LESS2 && DMA_WTN[0]))) begin
+ 							case (DMA_WA[0])
++`ifndef MISTER_DE25
+ 								1'b0: BDO <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1]};
+ 								1'b1: BDO <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0]};
++`else
++								1'b0: BDO <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1]};
++								1'b1: BDO <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS]};
++`endif
+ 							endcase
+ 							BDTEN_N <= 0;
+ 							BREQ_N <= 0;
+@@ -1495,8 +1523,13 @@ module SCU
+ 							BBUS_ST <= BBUS_DMA_PAGE;
+ 						end else if (DMA_BUF_SIZE && (DMA_BUF_SIZE[2:1] || (DMA_WTN_LESS2 && DMA_WTN[0]))) begin
+ 							case (DMA_WA[0])
++`ifndef MISTER_DE25
+ 								1'b0: BDO <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1]};
+ 								1'b1: BDO <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0]};
++`else
++								1'b0: BDO <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1]};
++								1'b1: BDO <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS]};
++`endif
+ 							endcase
+ 							BDTEN_N <= 0;
+ 							BREQ_N <= 0;
+@@ -1580,14 +1613,25 @@ module SCU
+ 					else if (DMA_WRITE_C && DMA_BUF_SIZE && (DMA_BUF_SIZE[2] || DMA_WA[1:0] || (DMA_WTN_LESS4 && DMA_WTN[1:0]))) begin
+ 						CBUS_A <= {DMA_WA[26:2],2'b00};
+ 						if (DMA_DSP) begin
++`ifndef MISTER_DE25
+ 							CBUS_D <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1],DMA_BUF[DMA_BUF_RPOS+2],DMA_BUF[DMA_BUF_RPOS+3]};
++`else
++							CBUS_D <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1],DMA_BUF[DMA_BUF_RPOS2],DMA_BUF[DMA_BUF_RPOS3]};
++`endif
+ 							CBUS_WR <= 4'b1111;
+ 						end else begin
+ 							case (DMA_WA[1:0])
++`ifndef MISTER_DE25
+ 								2'b00: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1],DMA_BUF[DMA_BUF_RPOS+2],DMA_BUF[DMA_BUF_RPOS+3]};
+ 								2'b01: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1],DMA_BUF[DMA_BUF_RPOS+2]};
+ 								2'b10: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1]};
+ 								2'b11: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+0]};
++`else
++								2'b00: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1],DMA_BUF[DMA_BUF_RPOS2],DMA_BUF[DMA_BUF_RPOS3]};
++								2'b01: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1],DMA_BUF[DMA_BUF_RPOS2]};
++								2'b10: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1]};
++								2'b11: CBUS_D <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS]};
++`endif
+ 							endcase
+ 							if (DMA_WTN_LESS4)
+ 								case (DMA_WA[1:0])
+@@ -1725,7 +1769,11 @@ module SCU
+ 							end
+ 						end else if (DMA_BUF_SIZE && (DMA_BUF_SIZE[2] || (DMA_WTN_LESS4 && DMA_WTN[1:0] && DMA_BUF_SIZE >= {1'b0,DMA_WTN[1:0]}))) begin
+ 							CBUS_A <= {DMA_WA[26:2],2'b00};
++`ifndef MISTER_DE25
+ 							CBUS_D <= {DMA_BUF[DMA_BUF_RPOS+0],DMA_BUF[DMA_BUF_RPOS+1],DMA_BUF[DMA_BUF_RPOS+2],DMA_BUF[DMA_BUF_RPOS+3]};
++`else
++							CBUS_D <= {DMA_BUF[DMA_BUF_RPOS],DMA_BUF[DMA_BUF_RPOS1],DMA_BUF[DMA_BUF_RPOS2],DMA_BUF[DMA_BUF_RPOS3]};
++`endif
+ 							if (DMA_DSP)
+ 								CBUS_WR <= 4'b1111;
+ 							else if (DMA_WTN_LESS4)
+@@ -2496,7 +2544,9 @@ module SCU
+ 	assign CBUS_REQ = (CBUS_ST == CBUS_REQUEST);
+ 	assign CBUS_REL = (CBUS_ST == CBUS_RELEASE) && !DMA_READ_C && !DMA_WRITE_C;
+ 						
++`ifndef MISTER_DE25
+ 	bit CBRLS;
++`endif
+ 	bit CBREQ;
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+@@ -2540,10 +2590,12 @@ module SCU
+ 	
+ 	wire DSP_SEL = REG_SEL && CA[7:0] >= 8'h80 && CA[7:0] <= 8'h8F;	//25FE0080-25FE008F
+ 	
++`ifndef MISTER_DE25
+ 	bit [31:0] DSP_DSO;
+ 	bit        DSP_RA0_SET;
+ 	bit        DSP_WA0_SET;
+ 	bit        DSP_DMA_SET;
++`endif
+ 	bit [31:0] DSP_DO;
+ 	SCU_DSP dsp(
+ 		.CLK(CLK),
+@@ -2695,8 +2747,10 @@ module SCU
+ 	bit        VBIN_INT;
+ 	bit        VBOUT_INT;
+ 	bit        HBIN_INT;
++`ifndef MISTER_DE25
+ 	bit        TM0_INT;
+ 	bit        TM1_INT;
++`endif
+ 	bit        DSP_INT;
+ 	bit        SCSP_INT;
+ 	bit        SM_INT;
+@@ -2940,12 +2994,16 @@ module SCU
+ 	
+ 	
+ 	//Registers
++`ifndef MISTER_DE25
+ 	bit [ 7: 2] REG_A;
+ 	bit [31: 0] REG_WDI;
+ 	bit [ 3: 0] REG_WREN;
++`endif
+ 	bit [31: 0] REG_DO;
++`ifndef MISTER_DE25
+ 	bit         REG_WWAIT,REG_WWAIT1,REG_WWAIT2,REG_RWAIT;
+ 	bit [ 2: 0] REG_WAIT_DELAY;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+ 			T0C <= '0;

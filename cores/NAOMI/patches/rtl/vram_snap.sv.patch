@@ -1,0 +1,51 @@
+diff --git a/rtl/vram_snap.sv b/rtl/vram_snap.sv
+index 08e3d4af969d8003d0596c7b253aab449f57a8e5..a03ccead085402321a1a015e6a280318fdae9003 100644
+--- a/rtl/vram_snap.sv
++++ b/rtl/vram_snap.sv
+@@ -16,7 +16,11 @@
+ // running cannot change sets (the other one is still to be copied): the next pass copies both, as one set did before.
+ // A block written during a pass is marked in the other set (or again: the mark is cleared before the block is read),
+ // so it is copied by the next pass.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module vram_snap #(
+ 	parameter logic [25:0] VRAM_BASE = 26'h322_0000,
+ 	parameter logic [25:0] SNAP_BASE = 26'h370_0000,
+@@ -48,8 +52,10 @@ module vram_snap #(
+ );
+ 	// the marks: one bit a block of 32 words, 32768 blocks (NAOMI 65536), in two sets
+ 	localparam int MB = VW - 5;
++`ifndef MISTER_DE25
+ 	(* ramstyle = "M10K, no_rw_check" *) logic mark0 [0:(1 << MB) - 1];
+ 	(* ramstyle = "M10K, no_rw_check" *) logic mark1 [0:(1 << MB) - 1];
++`endif
+ 	wire  [25:0] w_d = w_word - VRAM_BASE;
+ 	wire         w_hit = w_take && (w_d[25:VW] == '0);
+ 	logic        g;                     // the set writes mark
+@@ -83,6 +89,15 @@ module vram_snap #(
+ 	logic [MB-1:0] rc_i;
+ 	wire         rc_go0 = rc_p && !rc_s && !(w_hit && !g) && !(clr && (sb || !ss));
+ 	wire         rc_go1 = rc_p && rc_s && !(w_hit && g) && !(clr && (sb || ss));
++`ifdef MISTER_DE25
++	// (an M20K has no 1-bit shape: words of 16 marks, a write in two clocks, with the same reads: de25/rtl/aw_a5_marks.sv)
++	wire         mw0 = (w_hit && !g) || (clr && (sb || !ss)) || rc_go0;
++	wire         mw1 = (w_hit && g) || (clr && (sb || ss)) || rc_go1;
++	aw_a5_marks #(.AW(MB)) u_mark0 (.clk, .we(mw0), .wa((w_hit && !g) ? w_d[VW-1:5] : (clr && (sb || !ss)) ? idx[MB-1:0] : rc_i),
++		.wd(w_hit && !g), .ra(idx[MB-1:0]), .q(mq0));
++	aw_a5_marks #(.AW(MB)) u_mark1 (.clk, .we(mw1), .wa((w_hit && g) ? w_d[VW-1:5] : (clr && (sb || ss)) ? idx[MB-1:0] : rc_i),
++		.wd(w_hit && g), .ra(idx[MB-1:0]), .q(mq1));
++`else
+ 	always_ff @(posedge clk)
+ 	begin
+ 		if (w_hit && !g) mark0[w_d[VW-1:5]] <= 1'b1;
+@@ -94,6 +109,7 @@ module vram_snap #(
+ 		mq0 <= mark0[idx[MB-1:0]];
+ 		mq1 <= mark1[idx[MB-1:0]];
+ 	end
++`endif
+ 	always_ff @(posedge clk)
+ 	begin
+ 		if (rc_go0 || rc_go1 || (w_hit && w_d[VW-1:5] == rc_i && g == rc_s)) rc_p <= 1'b0;

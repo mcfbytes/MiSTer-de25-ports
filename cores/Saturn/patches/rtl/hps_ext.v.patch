@@ -1,0 +1,48 @@
+diff --git a/rtl/hps_ext.v b/rtl/hps_ext.v
+index 99e32361f72669089325bcd7d12b27a0134d746e..2065f77b81d9dc952bc3bd42a7f04d528f7b4838 100644
+--- a/rtl/hps_ext.v
++++ b/rtl/hps_ext.v
+@@ -28,6 +28,13 @@ module hps_ext
+ 	output reg [96:0] cd_out
+ );
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	localparam CD_GET = 'h34;
++	localparam CD_SET = 'h35;
++	reg [15:0] io_dout;
++	reg        dout_en = 0;
++`endif
+ assign EXT_BUS[15:0] = io_dout;
+ wire [15:0] io_din = EXT_BUS[31:16];
+ assign EXT_BUS[32] = dout_en;
+@@ -37,18 +44,29 @@ wire io_enable = EXT_BUS[34];
+ localparam EXT_CMD_MIN = CD_GET;
+ localparam EXT_CMD_MAX = CD_SET;
+ 
++`ifndef MISTER_DE25
+ localparam CD_GET = 'h34;
+ localparam CD_SET = 'h35;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [15:0] io_dout;
+ reg        dout_en = 0;
++`endif
+ reg  [9:0] byte_cnt;
+ 
++`ifdef MISTER_DE25
++reg  [7:0] cd_req = 0;
++reg        old_cd = 0;
++reg        old_io_enable = 0;
++`endif
+ always@(posedge clk_sys) begin
+ 	reg [15:0] cmd;
++`ifndef MISTER_DE25
+ 	reg  [7:0] cd_req = 0;
+ 	reg        old_cd = 0;
+ 	reg        old_io_enable = 0;
++`endif
+ 
+ 	old_cd <= cd_in[96];
+ 	if(old_cd ^ cd_in[96]) cd_req <= cd_req + 1'd1; 

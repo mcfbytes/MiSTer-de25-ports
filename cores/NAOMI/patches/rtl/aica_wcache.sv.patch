@@ -1,0 +1,107 @@
+diff --git a/rtl/aica_wcache.sv b/rtl/aica_wcache.sv
+index f66afbbf52bab54f6dfdab69d39fa1a89ca72de2..b50cf38b2f65e42138bd502c4663369ac8a915e0 100644
+--- a/rtl/aica_wcache.sv
++++ b/rtl/aica_wcache.sv
+@@ -18,7 +18,11 @@
+ // The voices' side is aica_vstep's: rd_req held until rd_ack, a byte (rd_byte) or the aligned 16-bit word at rd_addr;
+ // a hit answers two clocks after the request. The DDR3 side is a read-only master (bursts of 4), m_rvalid's beats in
+ // the order the reads were taken.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_wcache #(
+ 	parameter logic [25:0] SND_BASE = 26'h332_0000,
+ 	parameter int LW = 3,                   // 2^LW words a line
+@@ -46,18 +50,78 @@ module aica_wcache #(
+ 	localparam int LA = SA - 3 - LW;            // line address bits
+ 	localparam int TB = LA - SB;            // tag bits
+ 	localparam int DB = SB + LW;            // a way's word index bits
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] cd0 [0:2**DB-1];   // way k's words: {set, word}
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] cd1 [0:2**DB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] cd2 [0:2**DB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] cd3 [0:2**DB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] ct0 [0:2**SB-1];  // way k's tag, for the lookups
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] ct1 [0:2**SB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] ct2 [0:2**SB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] ct3 [0:2**SB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] cx0 [0:2**SB-1];  // the same, for the writes' checks
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] cx1 [0:2**SB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] cx2 [0:2**SB-1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TB-1:0] cx3 [0:2**SB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] cd0 [0:2**DB-1];   // way k's words: {set, word}
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] cd1 [0:2**DB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] cd2 [0:2**DB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] cd3 [0:2**DB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] ct0 [0:2**SB-1];  // way k's tag, for the lookups
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] ct1 [0:2**SB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] ct2 [0:2**SB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] ct3 [0:2**SB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] cx0 [0:2**SB-1];  // the same, for the writes' checks
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] cx1 [0:2**SB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] cx2 [0:2**SB-1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TB-1:0] cx3 [0:2**SB-1];
+ 	logic [3:0]   cv [0:2**SB-1];           // a way holds its line
+ 	logic [1:0]   rr [0:2**SB-1];           // the way a set replaces next
+ 	logic [63:0]  dq [0:3];

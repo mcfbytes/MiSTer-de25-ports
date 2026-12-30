@@ -1,0 +1,67 @@
+diff --git a/rtl/sh4/sh4_cache_mem.sv b/rtl/sh4/sh4_cache_mem.sv
+index fc2a676c488fb028dfcf71973728a1d2b8e947a4..3a2ae093a5151b4bb9ff6a7f6ce7880944363d85 100644
+--- a/rtl/sh4/sh4_cache_mem.sv
++++ b/rtl/sh4/sh4_cache_mem.sv
+@@ -68,8 +68,23 @@ end
+ endgenerate
+ 
+ generate
++`ifdef MISTER_DE25
++if(BL == 1 && !OLD && AW <= 5) begin : g_small
++    (* ramstyle = "MLAB, no_rw_check" *) logic [DW-1:0] ram [0:(1 << AW) - 1];
++    always_ff @(posedge i_CLK) if(i_EN) begin
++        if(i_WE && i_BWE[0]) ram[i_WADDR] <= i_DI;
++        rd_q <= ram[i_RADDR];
++    end
++end
++else
++`endif
+ if(BL == 1 && !OLD) begin : g_whole
+-    (* ramstyle = "M10K, no_rw_check" *) logic [DW-1:0] ram [0:(1 << AW) - 1];
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *)
++`else
++    (* ramstyle = "M10K, no_rw_check" *)
++`endif
++    logic [DW-1:0] ram [0:(1 << AW) - 1];
+     always_ff @(posedge i_CLK) if(i_EN) begin
+         if(i_WE && i_BWE[0]) ram[i_WADDR] <= i_DI;
+         rd_q <= ram[i_RADDR];
+@@ -82,6 +97,10 @@ else if(BL == 1) begin : g_old
+         if(i_WE && i_BWE[0]) ram[i_WADDR] <= i_DI;
+         rd_q <= ram[i_RADDR];
+     end
++`else
++`ifdef MISTER_DE25
++    aw_a5_sdp #(.AW(AW), .BYTES(1), .BSIZE(DW)) u_ram (.clk(i_CLK), .en(i_EN), .we(i_WE && i_BWE[0]), .wa(i_WADDR),
++        .be(1'b1), .wd(i_DI), .ra(i_RADDR), .re(1'b1), .q(rd_q));
+ `else
+     altsyncram #(
+         .operation_mode                     ("DUAL_PORT"),
+@@ -107,6 +126,7 @@ else if(BL == 1) begin : g_old
+         .q_b        (rd_q)
+     );
+ `endif
++`endif
+ end
+ else begin : g_lanes
+ `ifdef VERILATOR
+@@ -116,6 +136,10 @@ else begin : g_lanes
+             if(i_WE && i_BWE[b]) ram[i_WADDR][b] <= i_DI[b*LW +: LW];
+         rd_q <= ram[i_RADDR];
+     end
++`else
++`ifdef MISTER_DE25
++    aw_a5_sdp #(.AW(AW), .BYTES(BL), .BSIZE(LW)) u_ram (.clk(i_CLK), .en(i_EN), .we(i_WE), .wa(i_WADDR), .be(i_BWE),
++        .wd(i_DI), .ra(i_RADDR), .re(1'b1), .q(rd_q));
+ `else
+     altsyncram #(
+         .operation_mode                     ("DUAL_PORT"),
+@@ -144,6 +168,7 @@ else begin : g_lanes
+         .q_b        (rd_q)
+     );
+ `endif
++`endif
+ end
+ endgenerate
+ 

@@ -1,0 +1,64 @@
+diff --git a/rtl/SH/core/SH_pkg.sv b/rtl/SH/core/SH_pkg.sv
+index f26d7c52b30febf557675dca3441abdb3b9f438e..ca8d8bf57f7c461c1e930bd985ba596cf45817a3 100644
+--- a/rtl/SH/core/SH_pkg.sv
++++ b/rtl/SH/core/SH_pkg.sv
+@@ -1386,7 +1386,11 @@ package SH2_PKG;
+ 		WB_t     WB2;
+ 	} PipelineState_t;
+ 	
++`ifndef MISTER_DE25
+ 	function bit[31:0] ByteShiftRigth(input bit[31:0] val, input bit[1:0] s);
++`else
++	function automatic bit[31:0] ByteShiftRigth(input bit[31:0] val, input bit[1:0] s);
++`endif
+ 		bit[31:0] temp0, temp1;
+ 		
+ 		temp1 = s[1] ? val >> 16 : val;
+@@ -1418,7 +1422,11 @@ package SH2_PKG;
+ 
+ 
+ 	//ALU
++`ifndef MISTER_DE25
+ 	function bit [32:0] Adder(input bit [31:0] a, input bit [31:0] b, input bit ci, input bit [3:0] code);
++`else
++	function automatic bit [32:0] Adder(input bit [31:0] a, input bit [31:0] b, input bit ci, input bit [3:0] code);
++`endif
+ 		bit [31:0] b2;
+ 		bit        ci2;
+ 		bit [32:0] sum;
+@@ -1430,7 +1438,11 @@ package SH2_PKG;
+ 		return {sum[32] ^ code[0],sum[31:0]};
+ 	endfunction
+ 	
++`ifndef MISTER_DE25
+ 	function bit [31:0] Log(input bit [31:0] a, input bit [31:0] b, input bit [3:0] code);
++`else
++	function automatic bit [31:0] Log(input bit [31:0] a, input bit [31:0] b, input bit [3:0] code);
++`endif
+ 		bit [31:0] b2;
+ 		bit [31:0] res;
+ 		
+@@ -1445,7 +1457,11 @@ package SH2_PKG;
+ 		return res;
+ 	endfunction
+ 	
++`ifndef MISTER_DE25
+ 	function bit [31:0] Ext(input bit [31:0] a, input bit [31:0] b, input bit [3:0] code);
++`else
++	function automatic bit [31:0] Ext(input bit [31:0] a, input bit [31:0] b, input bit [3:0] code);
++`endif
+ 		bit [31:0] res;
+ 	
+ 		case (code[2:0])
+@@ -1462,7 +1478,11 @@ package SH2_PKG;
+ 		return res;
+ 	endfunction
+ 	
++`ifndef MISTER_DE25
+ 	function bit [32:0] Shifter(input bit [31:0] a, input bit ci, input bit [3:0] code);
++`else
++	function automatic bit [32:0] Shifter(input bit [31:0] a, input bit ci, input bit [3:0] code);
++`endif
+ 		bit [31:0] res;
+ 		bit        ci2;
+ 		bit        co;

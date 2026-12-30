@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/Power Stone.mra b/mra/_DV1/Power Stone.mra
+index 007e703d4bad60df32287ca8035f79fa3b9bfd59..a9d5206fd8a78748cd21b4ac3e92e5948ac914f2 100644
+--- a/mra/_DV1/Power Stone.mra	
++++ b/mra/_DV1/Power Stone.mra	
+@@ -3,7 +3,7 @@
+   <setname>pstone</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Punch,Kick,Jump,-,-,-,Start,Coin,Test,Service" default="Y,B,A,-,-,-,Start,Select,-,-" count="3"/>
++  <buttons names="Punch,Kick,Jump,-,-,-,Start,Coin,Test,Service" default="Y,B,A,Start,Select,-,-" count="3"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (pstone.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

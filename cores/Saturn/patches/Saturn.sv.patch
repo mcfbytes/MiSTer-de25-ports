@@ -1,0 +1,634 @@
+diff --git a/Saturn.sv b/Saturn.sv
+index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840bf0fc6f06 100644
+--- a/Saturn.sv
++++ b/Saturn.sv
+@@ -19,6 +19,53 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	reg bk_ena = 0;
++	wire snac;
++	wire lg_p1_ena;
++	wire lg_p2_ena;
++	wire [127:0] status;
++	wire         forced_scandoubler;
++	wire cdd_download;
++	wire [2:0] cart_sel;
++	reg  [2:0] cart_auto = 3'd0;
++	reg osd_btn = 0;
++	wire clk_sys, clk_ram, locked;
++	wire reset;
++	wire         SMPC_DOTSEL;
++	wire       lg_p1_sensor;
++	wire       lg_p1_a;
++	wire       lg_p1_start;
++	wire       lg_p2_sensor;
++	wire       lg_p2_a;
++	wire       lg_p2_start;
++	wire        cdram_busy,raml_busy,ramh_busy,vdp1vram_busy,vdp1fb_busy,cdbuf_busy,cart_busy,eeprom_busy,bios_busy,bsram_busy,rax_busy;
++	bit [18:1] VDP1_A;
++	bit [15:0] VDP1_D;
++	bit [ 1:0] VDP1_WE;
++	bit        VDP1_RD;
++	reg sav_pending = 0;
++	reg  bk_loading = 0;
++	reg  bk_state   = 0;
++	wire [15:0] tmpram_dout;
++	reg  [8:1] tmpram_addr;
++	reg tmpram_tx_start;
++	reg tmpram_tx_finish;
++	reg tmpram_req;
++	wire PAL;
++	reg new_vmode;
++	reg [3:0] res = 4'b0000;
++	wire [2:0] scale;
++	wire       cofi_hs, cofi_vs, cofi_hbl, cofi_vbl;
++	wire analog_hs, analog_vs;
++	reg  [ 7: 0] SCRN_EN = 8'b11111111;
++	reg  [ 2: 0] SND_EN = 3'b111;
++	reg          DBG_PAUSE = 0;
++	reg          DBG_BREAK = 0;
++	reg          DBG_RUN = 0;
++	reg  [ 7: 0] DBG_EXT = '0;
++`endif
+ 	assign ADC_BUS  = 'Z;
+ 	assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ 	assign BUTTONS   = {1'b0,osd_btn};
+@@ -42,7 +89,11 @@ module emu
+ 	assign HDMI_BOB_DEINT = status[29];
+ 	
+ 	wire [1:0] ar = status[63:62];
++`ifndef MISTER_DE25
+ 	wire [7:0] arx,ary;
++`else
++	logic [7:0] arx,ary;
++`endif
+ 
+ 	
+ 	always_comb begin
+@@ -134,7 +185,11 @@ module emu
+ 	`include "build_id.v"
+ 	localparam CONF_STR = {
+ `ifndef STV_BUILD
++`ifndef MISTER_DE25
+ 		"Saturn;;",
++`else
++		"Saturn;", `SYS_LW_CAPS ";",
++`endif
+ 		"S0,CUECHD,Insert Disc;",
+ 		"FS2,BIN,Load bios;",
+ 		"FS3,BIN,Load cartridge;",
+@@ -182,7 +237,9 @@ module emu
+ 		"P2-;",
+ `ifndef STV_BUILD
+ 		"P2O[76],Swap Joysticks,No,Yes;",
++`ifndef MISTER_DE25
+ 		"P2O[27],Pad 1 SNAC,OFF,ON;",
++`endif
+ 		"P2-;",
+ 		"D5P2O[18:15],Pad 1,Digital,Virt LGun,Wheel,Mission Stick,3D Pad,Dual Mission,Mouse,Keyboard,Off;",
+ 		"P2-;",
+@@ -207,6 +264,11 @@ module emu
+ `endif
+ 		"P3OV,Blurred VDP1 mesh,Off,On;",
+ 
++`ifdef MISTER_DE25
++`ifdef MISTER_DUAL_SDRAM
++		"I,No SDRAM module on JP2: fit it and set SW3 then load the core again;",
++`endif
++`endif
+ 		"-;",
+ 		"R0,Reset;",
+ `ifndef STV_BUILD
+@@ -219,7 +281,9 @@ module emu
+ 		"V,v",`BUILD_DATE
+ 	};
+ 
++`ifndef MISTER_DE25
+ 	wire [127:0] status;
++`endif
+ 	wire [ 15:0] menumask;
+ 	wire [  1:0] buttons;
+ 	wire [ 13:0] joystick_0,joystick_1,joystick_2,joystick_3,joystick_4;
+@@ -248,7 +312,9 @@ module emu
+ 	wire         img_readonly;
+ 	wire [ 63:0] img_size;
+ 	
++`ifndef MISTER_DE25
+ 	wire         forced_scandoubler;
++`endif
+ 	wire [ 10:0] ps2_key;
+ `ifndef STV_BUILD
+ 	wire [  2:0] ps2_kbd_led_status;
+@@ -266,6 +332,17 @@ module emu
+ 	
+ 	wire [ 21:0] gamma_bus;
+ 	wire [ 15:0] sdram_sz;
++`ifdef MISTER_DE25
++`ifdef MISTER_DUAL_SDRAM
++	// the module does not answer: the machine stays in reset and Main shows the note above every 9 s
++	wire         sdr2_ready, sdr2_lost;
++	wire         sdr2_late, sdr2_row_hit;
++	wire [15: 0] sdr2_lq;
++	wire [19:10] sdr2_row;
++	reg  [ 28:0] sdr2_note = 0;
++	always @(posedge clk_sys) sdr2_note <= sdr2_lost ? sdr2_note + 1'd1 : 29'd0;
++`endif
++`endif
+ 	
+ 	hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
+ 	(
+@@ -321,6 +398,12 @@ module emu
+ 	
+ 		.gamma_bus(gamma_bus),
+ 		.sdram_sz(sdram_sz),
++`ifdef MISTER_DE25
++`ifdef MISTER_DUAL_SDRAM
++		.info_req(sdr2_note[28]),
++		.info(8'd1),
++`endif
++`endif
+ 	
+ 		.ps2_key(ps2_key),
+ 		.ps2_kbd_led_status(ps2_kbd_led_status),
+@@ -344,7 +427,11 @@ module emu
+ 	wire save_download = ioctl_download & (ioctl_index[5:2] == 4'b0001);
+ 	wire save_upload = ioctl_upload & (ioctl_index[5:2] == 4'b0001);
+ `ifndef STV_BUILD
++`ifndef MISTER_DE25
+ 	wire cdd_download = ioctl_download & (ioctl_index[5:2] == 4'b0010);
++`else
++	assign cdd_download = ioctl_download & (ioctl_index[5:2] == 4'b0010);
++`endif
+ 	wire cdboot_download = ioctl_download & (ioctl_index[5:2] == 4'b0011);
+ `else
+ 	wire stv_download = ioctl_download & (ioctl_index[5:2] == 6'b000000);
+@@ -362,16 +449,24 @@ module emu
+ `endif
+ 	
+ `ifndef STV_BUILD
++`ifndef MISTER_DE25
+ 	wire [2:0] cart_sel = status[23:21];
++`else
++	assign cart_sel = status[23:21];
++`endif
+ 	reg  [2:0] cart_auto_pending = 3'd0;
++`ifndef MISTER_DE25
+ 	reg  [2:0] cart_auto = 3'd0;
++`endif
+ 	wire [2:0] cart_type = (cart_sel == 3'd0) ? cart_auto : (cart_sel < 3'd6) ? cart_sel : 3'd0;
+ `else
+ 	wire [2:0] cart_type = 3'd5;
+ 	wire bios_sel = status[30] & STV_ALTBIOS;
+ `endif
+ 	
++`ifndef MISTER_DE25
+ 	reg osd_btn = 0;
++`endif
+ //	always @(posedge clk_sys) begin
+ //		integer timeout = 0;
+ //		reg     has_bootrom = 0;
+@@ -392,7 +487,10 @@ module emu
+ //	end
+ 
+ 	///////////////////////////////////////////////////
++`ifndef MISTER_DE25
+ 	wire clk_sys, clk_ram, locked;
++`endif
++`ifndef MISTER_DE25
+ 	pll pll
+ 	(
+ 		.refclk(CLK_50M),
+@@ -471,7 +569,45 @@ module emu
+ 		end
+ 	end 
+ 	
++`else
++	// one fixed IOPLL a rate and a switch that stops the machine while it moves (de25/rtl/pll.sv)
++	wire        clk_sdr;
++`ifdef MISTER_DUAL_SDRAM
++	wire        sdram2_parked;
++`endif
++	wire        clk_quiet, sdram_parked, ddr_parked;
++	wire [ 1:0] clk_rate;
++	wire [ 2:0] dot_phase;
++	reg         mem_parked = 0;
++`ifdef MISTER_DUAL_SDRAM
++	always @(posedge clk_ram) mem_parked <= sdram_parked & sdram2_parked & ddr_parked;
++`else
++	always @(posedge clk_ram) mem_parked <= sdram_parked & ddr_parked;
++`endif
++	pll pll
++	(
++		.refclk(CLK_50M),
++		.refclk_br(PLL_REFCLK),
++		.rst_br(PLL_REFRST),
++		.pal(PAL),
++		.dotsel(SMPC_DOTSEL),
++		.parked(mem_parked),
++		.stop_at(dot_phase == 3'd0),
++		.quiesce(clk_quiet),
++		.outclk_0(clk_sys),
++		.outclk_1(clk_ram),
++		.outclk_2(clk_sdr),
++		.rate(clk_rate),
++		.locked(locked),
++		.status()
++	);
++`endif
++
++`ifndef MISTER_DE25
+ 	wire reset = RESET | status[0] | buttons[1];
++`else
++	assign reset = RESET | status[0] | buttons[1];
++`endif
+ 	
+ 	reg rst_ram = 0, stv_res = 0;
+ 	reg download;
+@@ -488,7 +624,18 @@ module emu
+ 		end
+ 	end
+ 	
++`ifdef MISTER_DE25
++`ifdef MISTER_DUAL_SDRAM
++	// the BIOS is on the module too: wait for its initialisation and test
++	reg  sdr2_run = 0;
++	always @(posedge clk_sys) sdr2_run <= sdr2_ready & ~sdr2_lost;
++	wire rst_sys = reset | download | rst_ram | stv_res | ~sdr2_run;
++`else
++	wire rst_sys = reset | download | rst_ram | stv_res;
++`endif
++`else
+ 	wire rst_sys = reset | download | rst_ram | stv_res;
++`endif
+ 	
+ `ifndef MISTER_DUAL_SDRAM
+ 	wire fast_timing = status[28];
+@@ -553,9 +700,14 @@ module emu
+ 	wire [13:0] joy2 = ~joystick_1[13:0];
+ `endif
+ 
++`ifndef MISTER_DE25
+ 	wire snac = status[27];
++`else
++	assign snac = 0;		// no USER port on this board
++`endif
+ 	reg  [6:0] USERJOYSTICK;
+ 	wire [6:0] USERJOYSTICKOUT;
++`ifndef MISTER_DE25
+ 	always @(posedge clk_sys) begin
+ 		if (snac) begin
+ 			USERJOYSTICK <= {USER_IN[4], USER_IN[6], USER_IN[2], USER_IN[3], USER_IN[5], USER_IN[0], USER_IN[1]};//TH, C(TR), B(TL), R, L, D, U
+@@ -564,6 +716,10 @@ module emu
+ 			USER_OUT <= '1;
+ 		end
+ 	end
++`else
++	assign USERJOYSTICK = '1;
++	assign USER_OUT = '1;
++`endif
+ 	
+ 	
+ 	wire [24: 0] MEM_A;
+@@ -626,7 +782,9 @@ module emu
+ 	wire         SCSP_RAM_RFS;
+ 	wire         SCSP_RAM_RDY;
+ 	
++`ifndef MISTER_DE25
+ 	wire         SMPC_DOTSEL;
++`endif
+ 	wire [ 6: 0] SMPC_PDR1I;
+ 	wire [ 6: 0] SMPC_PDR1O;
+ 	wire [ 6: 0] SMPC_DDR1;
+@@ -683,10 +841,26 @@ module emu
+ 	wire SYS_CE_R =  MCLK_DIV;
+ 	wire SYS_CE_F = ~MCLK_DIV;
+ 	
++`ifndef MISTER_DE25
+ 	reg [31:0] in_clk;
+ 	always @(posedge clk_sys) 
+ 		in_clk <= !PAL ? (!SMPC_DOTSEL ? 53748200 : 57272800) :
+ 	                    (!SMPC_DOTSEL ? 53375000 : 56875000);
++`else
++	// the clock that runs, not the one asked for; one cycle is left out when it changes, so no enable comes early
++	reg [31:0] in_clk;
++	reg [ 1:0] in_rate = 0, in_rate2 = 0;
++	always @(posedge clk_sys) begin
++		in_rate  <= clk_rate;
++		in_rate2 <= in_rate;
++		case (in_rate)
++			2'd0: in_clk <= 53750000;
++			2'd1: in_clk <= 57272727;
++			2'd2: in_clk <= 53375000;
++			2'd3: in_clk <= 56875000;
++		endcase
++	end
++`endif
+ 
+ 	
+ 	wire SCSP_2X_CE;
+@@ -695,13 +869,21 @@ module emu
+ 		.CLK(clk_sys),
+ 		.RST_N(1),
+ 		.IN_CLK(in_clk),
++`ifndef MISTER_DE25
+ 		.IN_CE(1),
++`else
++		.IN_CE(in_rate == in_rate2),
++`endif
+ 		.OUT_CLK(22579200*2),
+ 		.CE(SCSP_2X_CE)
+ 	);
+ 	
+ 	wire SCSP_CE;		//SCSP clock 22.5792MHz
++`ifndef MISTER_DE25
+ 	wire SCSP_DIV;
++`else
++	logic SCSP_DIV;
++`endif
+ 	always @(posedge clk_sys) 
+ 		if (SCSP_2X_CE) SCSP_DIV <= ~SCSP_DIV;
+ 		
+@@ -761,6 +943,19 @@ module emu
+ 		
+ 		.MEM_A(MEM_A),
+ 		.MEM_DI(MEM_DI),
++`ifdef MISTER_DE25
++ `ifdef MISTER_DUAL_SDRAM
++		.MEM_LATE(sdr2_late),
++		.MEM_LQ(sdr2_lq),
++		.RAMH_ROW(sdr2_row),
++		.RAMH_ROW_HIT(sdr2_row_hit),
++ `else
++		.MEM_LATE(1'b0),
++		.MEM_LQ(16'd0),
++		.RAMH_ROW(10'd0),
++		.RAMH_ROW_HIT(),
++ `endif
++`endif
+ 		.MEM_DO(MEM_DO),
+ 		.MEM_DQM_N(MEM_DQM_N),
+ 		.ROM_CS_N(ROM_CS_N),
+@@ -1084,13 +1279,21 @@ module emu
+ 	
+ 	
+ `ifndef DEBUG
++`ifndef MISTER_DE25
+ 	wire lg_p1_ena = (status[18:15]==4'd1);
++`else
++	assign lg_p1_ena = (status[18:15]==4'd1);
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	wire       lg_p1_sensor;
+ 	wire       lg_p1_a;
++`endif
+ 	wire       lg_p1_b;
+ 	wire       lg_p1_c;
++`ifndef MISTER_DE25
+ 	wire       lg_p1_start;
++`endif
+ 
+ 	wire       gun_p1_xy_mode    = status[46];
+ 	wire       gun_p1_btn_mode   = status[47];
+@@ -1141,13 +1344,21 @@ module emu
+ 	);
+ 
+ 
++`ifndef MISTER_DE25
+ 	wire lg_p2_ena = (status[45:42]==4'd1);
++`else
++	assign lg_p2_ena = (status[45:42]==4'd1);
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	wire       lg_p2_sensor;
+ 	wire       lg_p2_a;
++`endif
+ 	wire       lg_p2_b;
+ 	wire       lg_p2_c;
++`ifndef MISTER_DE25
+ 	wire       lg_p2_start;
++`endif
+ 
+ 	wire       gun_p2_xy_mode    = status[57];
+ 	wire       gun_p2_btn_mode   = status[58];
+@@ -1261,6 +1472,13 @@ module emu
+ 		.SDRAM_CKE(SDRAM_CKE),
+ 		
+ 		.clk(clk_ram),
++`ifdef MISTER_DE25
++		.clk_sdr(clk_sdr),
++		.clk_sys(clk_sys),
++		.quiesce(clk_quiet),
++		.parked(sdram_parked),
++		.dot_phase(dot_phase),
++`endif
+ 		.init(rst_ram),
+ 		.sync(DCE_R),
+ 	
+@@ -1315,12 +1533,28 @@ module emu
+ 	
+ 	wire [15:0] cdram_do,raml_do,vdp1vram_do,vdp1fb_do,cdbuf_do,cart_do,eeprom_do,bsram_do,rax_do;
+ 	wire [31:0] ramh_do;
++`ifndef MISTER_DE25
+ 	wire        cdram_busy,raml_busy,ramh_busy,vdp1vram_busy,vdp1fb_busy,cdbuf_busy,cart_busy,eeprom_busy,bios_busy,bsram_busy,rax_busy;
++`endif
++`ifdef MISTER_DE25
++`ifdef MISTER_DUAL_SDRAM
++	wire  [1:0] lo_free, lo_n, lo_be, lo_vp;
++	wire        lo_want, lo_go, lo_we, lo_v, lo_vlast;
++	wire [23:1] lo_a;
++	wire [15:0] lo_d;
++	wire  [4:0] lo_tag, lo_vtag;
++	wire [31:0] lo_q;
++`endif
++`endif
+ 	ddram ddram
+ 	(
+ 		.*,
+ 		.clk(clk_ram),
+ 		.rst(reset || rst_ram),
++`ifdef MISTER_DE25
++		.quiesce(clk_quiet),
++		.parked(ddr_parked),
++`endif
+ 		
+ 		//CPU bus (RAMH)
+ `ifdef MISTER_DUAL_SDRAM
+@@ -1478,6 +1712,20 @@ module emu
+ 		
+ 		.init(rst_ram),
+ 		.clk(clk_ram),
++`ifdef MISTER_DE25
++		.en(SDRAM2_EN),
++		.clk_sys(clk_sys),
++		.quiesce(clk_quiet),
++		.parked(sdram2_parked),
++		.ready(sdr2_ready),
++		.lost(sdr2_lost),
++		.wr_pre(~RAMH_CS_N & ~&MEM_DQM_N),
++		.late(sdr2_late),
++		.late_q(sdr2_lq),
++		.row(sdr2_row),
++		.row_hit(sdr2_row_hit),
++		.*,
++`endif
+ 		
+ 		.addr(MEM_A[19:2]),
+ 		.din(ramh_din),
+@@ -1577,10 +1825,12 @@ module emu
+ 
+ `ifndef SATURN_FULL_FB
+ `ifndef DEBUG
++`ifndef MISTER_DE25
+ 	bit [18:1] VDP1_A;
+ 	bit [15:0] VDP1_D;
+ 	bit [ 1:0] VDP1_WE;
+ 	bit        VDP1_RD;
++`endif
+ 	bit        VDP1_FB0_BUSY;
+ 	bit        VDP1_FB1_BUSY;
+ 	always @(posedge clk_ram) begin
+@@ -1698,11 +1948,18 @@ module emu
+ 	wire bk_save    = status[25];
+ 	wire autosave   = status[26];
+ 
++`ifndef MISTER_DE25
+ 	reg bk_ena = 0;
+ 	reg sav_pending = 0;
++`endif
+ 	always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 		reg old_downloading = 0;
+ 		reg old_change = 0;
++`else
++		reg old_downloading;
++		reg old_change;
++`endif
+ 
+ 		old_downloading <= downloading;
+ 		if(downloading && !old_downloading) bk_ena <= 0;
+@@ -1716,14 +1973,21 @@ module emu
+ 	end
+ 
+ 	wire bk_save_a  = autosave & OSD_STATUS;
++`ifndef MISTER_DE25
+ 	reg  bk_loading = 0;
+ 	reg  bk_state   = 0;
++`endif
+ 	//reg  bk_reload  = 0;
+ 	wire [11:0] last_block = {bk_cart,11'h07F};
+ 
+ 	always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 		reg old_downloading = 0;
+ 		reg old_load = 0, old_save = 0, old_save_a = 0, old_ack;
++`else
++		reg old_downloading;
++		reg old_load, old_save, old_save_a, old_ack;
++`endif
+ 		reg [1:0] state;
+ 
+ 		old_downloading <= downloading;
+@@ -1795,7 +2059,9 @@ module emu
+ 		end
+ 	end
+ 
++`ifndef MISTER_DE25
+ 	wire [15:0] tmpram_dout;
++`endif
+ 	wire [15:0] tmpram_din = {bsram_do[7:0],bsram_do[15:8]};
+ 	wire        tmpram_busy = bsram_busy;
+ 
+@@ -1815,10 +2081,12 @@ module emu
+ 		.q_b(tmpram_sd_buff_q)
+ 	);
+ 
++`ifndef MISTER_DE25
+ 	reg  [8:1] tmpram_addr;
+ 	reg tmpram_tx_start;
+ 	reg tmpram_tx_finish;
+ 	reg tmpram_req;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg state;
+ 		
+@@ -1873,9 +2141,15 @@ module emu
+ 
+ 	
+ /////////////////////////  Video  /////////////////////////////
++`ifndef MISTER_DE25
+ 	wire PAL = (area_code >= 4'hA);//status[7];
++`else
++	assign PAL = (area_code >= 4'hA);//status[7];
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	reg new_vmode;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg old_pal;
+ 		int to;
+@@ -1895,7 +2169,9 @@ module emu
+ 	assign VGA_F1 = FIELD;
+ 	
+ 	//lock resolution for the whole frame.
++`ifndef MISTER_DE25
+ 	reg [3:0] res = 4'b0000;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		reg old_vbl;
+ 		
+@@ -1904,7 +2180,11 @@ module emu
+ 	end
+ 	
+ //`ifndef DEBUG
++`ifndef MISTER_DE25
+ 	wire [2:0] scale = status[3:1];
++`else
++	assign scale = status[3:1];
++`endif
+ 	wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
+ //	wire scandoubler = ~INTERLACE & (|scale | forced_scandoubler);
+ //	wire hq2x = (scale == 1);
+@@ -1940,7 +2220,9 @@ module emu
+ 	wire hcrop_blank = (h_count < crop_amount) || (h_count >= (active_width - crop_amount));
+ 	
+ 	wire [7:0] cofi_r, cofi_g, cofi_b;
++`ifndef MISTER_DE25
+ 	wire       cofi_hs, cofi_vs, cofi_hbl, cofi_vbl;
++`endif
+ 
+ 	cofi coffee (
+ 		.clk(clk_sys),
+@@ -2004,7 +2286,9 @@ module emu
+ 	);
+ 
+ //adjust analog H/V
++`ifndef MISTER_DE25
+ 	wire analog_hs, analog_vs;
++`endif
+ 	
+ `ifdef STV_BUILD
+ 	wire [4:0] hoffset = status[75] ? status[69:65] : 5'd0;
+@@ -2029,13 +2313,17 @@ module emu
+ `endif
+ 	
+ 	//debug
++`ifndef MISTER_DE25
+ 	reg  [ 7: 0] SCRN_EN = 8'b11111111;
+ 	reg  [ 2: 0] SND_EN = 3'b111;
+ 	reg          DBG_PAUSE = 0;
+ 	reg          DBG_BREAK = 0;
+ 	reg          DBG_RUN = 0;
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	reg  [ 7: 0] DBG_EXT = '0;
++`endif
+ 	
+ `ifdef DEBUG
+ 	

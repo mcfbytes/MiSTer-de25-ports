@@ -1,0 +1,17 @@
+diff --git a/sys/de25/sys_top_de25.sv b/sys/de25/sys_top_de25.sv
+index 83115c01b7e89768498d1cf5b98cd632c57b7806..04759a90fc0abd631bae1fd361e42210896aefa2 100644
+--- a/sys/de25/sys_top_de25.sv
++++ b/sys/de25/sys_top_de25.sv
+@@ -3416,7 +3416,11 @@ ddr_axi4 #(.DDR_LO(ASCAL_RAMBASE), .DDR_HI(DDR_WIN_HI), .DDR_OFS(DDR_WIN_OFS), .
+ );
+ `else
+ ddr_axi4 #(.DDR_LO(ASCAL_RAMBASE), .DDR_HI(DDR_WIN_HI), .DDR_OFS(DDR_WIN_OFS), .RD_OUT(4), .WR_OUT(4),
+-           .MAXB(16)) ddr_axi4
++           .MAXB(16)
++`ifdef MISTER_DE25_DDRAM_RO
++           , .RAM1_WR(0)     // the core only reads DDRAM (an image copied to DDRAM2)
++`endif
++           ) ddr_axi4
+ (
+ 	.clk(clk_ddr_f),
+ 	.rst(rst_ddr),

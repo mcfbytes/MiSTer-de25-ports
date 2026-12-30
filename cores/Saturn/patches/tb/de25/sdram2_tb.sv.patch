@@ -1,0 +1,33 @@
+diff --git a/tb/de25/sdram2_tb.sv b/tb/de25/sdram2_tb.sv
+index b845610e30489cf74161cf85f10bdaee2746e83b..f732abf1c8aed07793776d8d555b5b4a9f980187 100644
+--- a/tb/de25/sdram2_tb.sv
++++ b/tb/de25/sdram2_tb.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The second SDRAM bus through the shell (tb/de25/sdram2.sh): sys_top_de25 with MISTER_DUAL_SDRAM and an emu that drives
+-// SDRAM2_* all the time, but for DQ, which it releases while SDRAM2_EN is 0, as sys/emu_ports.vh asks of a core.
++// SDRAM2_* and releases them while SDRAM2_EN is 0, as sys/emu_ports.vh asks of a core.
+ `timescale 1ns/1ps
+ `default_nettype none
+ module emu(
+@@ -12,8 +12,9 @@ assign DDRAM_CLK = 1'b0;
+ reg [12:0] a = 13'h0001; reg [15:0] d = 16'h5A01;
+ always @(posedge CLK_50M) begin a <= {a[11:0], a[12] ^ a[3]}; d <= d + 16'h1235; end
+ assign SDRAM_nCS = 1'b1;
+-assign SDRAM2_A = a; assign SDRAM2_BA = a[5:4]; assign {SDRAM2_nCS, SDRAM2_nWE, SDRAM2_nRAS, SDRAM2_nCAS} = a[9:6];
+-assign SDRAM2_CLK = ~CLK_50M;
++wire sdr2_pin_oe; de25_sdram2_clk ck(.clk(CLK_50M), .en(SDRAM2_EN), .pin_oe(sdr2_pin_oe), .SDRAM_CLK(SDRAM2_CLK));
++assign SDRAM2_A = sdr2_pin_oe ? a : 13'bZ; assign SDRAM2_BA = sdr2_pin_oe ? a[5:4] : 2'bZ;
++assign {SDRAM2_nCS, SDRAM2_nWE, SDRAM2_nRAS, SDRAM2_nCAS} = sdr2_pin_oe ? a[9:6] : 4'bZ;
+ assign SDRAM2_DQ = (SDRAM2_EN & a[0]) ? d : 16'hZZZZ;
+ reg [15:0] din; always @(posedge CLK_50M) din <= SDRAM2_DQ;
+ endmodule
+@@ -57,7 +58,7 @@ initial begin
+ 	sw = 4'h8; #2000; skip; sw = 4'h0; #200; sw = 4'h8; #20000; if (dut.sdr2_en !== 1'b0) bad("a bounce turned the bus on");
+ 	chk = 0; skip; #400; want = 1; chk = 1; #20000;
+ 	// 3. down again: off within four clocks
+-	@(negedge clk) sw = 4'h0; chk = 0; t_sw = $time; wait (CK === 1'bZ); if ($time - t_sw > 90) bad("the bus let go late");
++	@(negedge clk) sw = 4'h0; chk = 0; t_sw = $time; wait (CK === 1'bZ); if ($time - t_sw > 110) bad("the bus let go late");
+ 	want = 0; #1 chk = 1; #4000;
+ 	// 4. up before the release: on as soon as the fabric is released; a warm reset lets go at once and comes back
+ 	chk = 0; force dut.fabric_release = 1'b0; sw = 4'h8; #200 chk = 1; #400 chk = 0; release_fab; #300; want = 1; chk = 1; #4000;

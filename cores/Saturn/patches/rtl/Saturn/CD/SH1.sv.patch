@@ -1,0 +1,16 @@
+diff --git a/rtl/Saturn/CD/SH1.sv b/rtl/Saturn/CD/SH1.sv
+index 19154641b5e6654d6df121d217c2079e48e2575e..11dbf7319cf6076881e516912964d8c2ad25025a 100644
+--- a/rtl/Saturn/CD/SH1.sv
++++ b/rtl/Saturn/CD/SH1.sv
+@@ -208,7 +208,11 @@ module SH1_MEM #(parameter rom_file = "")
+ 	wire [31:0] sub_wire0;
+ 	wire [31:0] q = sub_wire0;
+ 
++`ifndef MISTER_DE25
+ 	altsyncram	altsyncram_component (
++`else
++	sat_syncram	altsyncram_component (
++`endif
+ 				.address_a (wraddress),
+ 				.address_b (rdaddress),
+ 				.clock0 (clock),

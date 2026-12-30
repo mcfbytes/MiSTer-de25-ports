@@ -1,0 +1,37 @@
+diff --git a/rtl/lightgun.sv b/rtl/lightgun.sv
+index 3f76c604aa45d30eafae06c0e9238e86c5b3c8f1..b0eb57241f2baed78ab1d8b039959dfa20564a87 100644
+--- a/rtl/lightgun.sv
++++ b/rtl/lightgun.sv
+@@ -30,17 +30,32 @@ module lightgun
+ 	
+ 	output       CROSS_DRAW,
+ 	
++`ifndef MISTER_DE25
+ 	output       SENSOR,
+ 	output       BTN_A,
+ 	output       BTN_B,
+ 	output       BTN_C,
+ 	output       BTN_START
++`else
++	output logic       SENSOR,
++	output logic       BTN_A,
++	output logic       BTN_B,
++	output logic       BTN_C,
++	output logic       BTN_START
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	reg offscreen = 0;
++	reg draw = 0;
++`endif
+ assign CROSS_DRAW = ~offscreen & draw;
+ 
++`ifndef MISTER_DE25
+ reg offscreen = 0;
+ reg draw = 0;
++`endif
+ 
+ reg  [9:0] lg_x, x;
+ reg  [8:0] lg_y, y;

@@ -1,0 +1,37 @@
+diff --git a/rtl/Saturn/SCU/DSP.sv b/rtl/Saturn/SCU/DSP.sv
+index 3aa3859355005d4a57de850c813fe064e2cdb8d5..4f5c7e9fbf2d0a4a5b8687afcbdfa0ca0fe59931 100644
+--- a/rtl/Saturn/SCU/DSP.sv
++++ b/rtl/Saturn/SCU/DSP.sv
+@@ -28,7 +28,11 @@ module SCU_DSP (
+ 	input             DMA_END,
+ 	
+ 	output            IRQ,
++`ifndef MISTER_DE25
+ 	output DecInst_t  DBG_DECI,
++`else
++	output SCUDSP_PKG::DecInst_t  DBG_DECI,
++`endif
+ 	output     [47:0] DBG_Q,
+ 	output     [47:0] DBG_AC,
+ 	output     [47:0] DBG_P,
+@@ -38,6 +42,10 @@ module SCU_DSP (
+ 	
+ 	import SCUDSP_PKG::*;
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit       DMA_END_PEND;
++`endif
+ 	//Registers
+ 	ALUReg_t   AC;
+ 	ALUReg_t   P;
+@@ -404,7 +412,9 @@ module SCU_DSP (
+ 	
+ 	wire [ 7: 0] TN_VAL = DECI.DMA.CNTM ? DATA_RAM_Q[DECI.DMA.CNTS][7:0] : IC[7:0];
+ 	wire [ 7: 0] TN0_NEXT = TN0 - 8'd1;
++`ifndef MISTER_DE25
+ 		bit       DMA_END_PEND;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		bit       DMA_END_OLD;
+ 		

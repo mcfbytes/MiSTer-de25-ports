@@ -1,0 +1,65 @@
+diff --git a/rtl/sh4_l2.sv b/rtl/sh4_l2.sv
+index 34b31bc8606624b3ec013476f7499d326ec5a5eb..2b2f012c6061415035237f7300a4a70c76641179 100644
+--- a/rtl/sh4_l2.sv
++++ b/rtl/sh4_l2.sv
+@@ -37,7 +37,11 @@
+ //
+ // A set's tags are one word: {the way to replace next, way 1's valid and tag, way 0's valid and tag}. A fill or a line
+ // write keeps the word as it will write it back (tw); a token for that set clears it too.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module sh4_l2 #(
+ 	parameter int AL = 8                // lines a miss reads ahead (with its own; 2 to 8), and reads down
+ ) (
+@@ -132,10 +136,30 @@ module sh4_l2 #(
+ 	// bridge's is under way, as any access outside main RAM.
+ 	wire         c_oram = C.req_addr[28:26] == 3'd7 && !C.req_burst;
+ 	wire  [10:0] ora_a = {C.req_addr[13], C.req_addr[11:2]};
+-	(* ramstyle = "M10K" *) logic [7:0] ora0 [0:2047];
+-	(* ramstyle = "M10K" *) logic [7:0] ora1 [0:2047];
+-	(* ramstyle = "M10K" *) logic [7:0] ora2 [0:2047];
+-	(* ramstyle = "M10K" *) logic [7:0] ora3 [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [7:0] ora0 [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [7:0] ora1 [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [7:0] ora2 [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [7:0] ora3 [0:2047];
+ 	logic [31:0] ora_q;
+ 	wire         ora_we = c_take && c_oram && C.req_write;
+ 	always_ff @(posedge clk)
+@@ -293,7 +317,12 @@ module sh4_l2 #(
+ 		else if (st == S_LOOK) d_ra = {r_set, r_addr[4:2] + (r_pairs ? {1'b0, h_took, 1'b0} : 3'(h_took))};
+ 		else d_ra = {r_set, r_addr[4:2] + (r_pairs ? {hn[1:0] + 2'(h_took), 1'b0} : hn[2:0] + 3'(h_took))};
+ 	end
+-	(* ramstyle = "M10K, no_rw_check" *) logic [TW-1:0] tags [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [TW-1:0] tags [0:2047];
+ 	always_ff @(posedge clk)
+ 	begin
+ 		if (t_we) tags[t_wa] <= t_wd;

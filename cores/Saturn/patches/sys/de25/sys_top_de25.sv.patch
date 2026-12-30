@@ -1,0 +1,45 @@
+diff --git a/sys/de25/sys_top_de25.sv b/sys/de25/sys_top_de25.sv
+index 83115c01b7e89768498d1cf5b98cd632c57b7806..a22109521aba90fe2a5ecb6ab0a399f848b7df59 100644
+--- a/sys/de25/sys_top_de25.sv
++++ b/sys/de25/sys_top_de25.sv
+@@ -3619,17 +3619,8 @@ wire  [6:0] user_out;
+ assign SDRAM_nCS2 = ~SDRAM_nCS;
+ 
+ `ifdef MISTER_DUAL_SDRAM
+-// the module's bus: what the core drives, or nothing. The data bus is the core's own to release (sys/emu_ports.vh)
+-wire [12:0] s2_a;
+-wire  [1:0] s2_ba;
+-wire        s2_ncs, s2_nwe, s2_nras, s2_ncas, s2_clk;
+-assign SDRAM2_A    = sdr2_en ? s2_a    : 13'bZ;
+-assign SDRAM2_BA   = sdr2_en ? s2_ba   : 2'bZ;
+-assign SDRAM2_nCS  = sdr2_en ? s2_ncs  : 1'bZ;
+-assign SDRAM2_nWE  = sdr2_en ? s2_nwe  : 1'bZ;
+-assign SDRAM2_nRAS = sdr2_en ? s2_nras : 1'bZ;
+-assign SDRAM2_nCAS = sdr2_en ? s2_ncas : 1'bZ;
+-assign SDRAM2_CLK  = sdr2_en ? s2_clk  : 1'bZ;
++// the module's bus goes to its pins as the core drives it, and the core releases it (sys/emu_ports.vh; de25_sdram2_clk): an
++// output register fits its pin only beside an enable of its own clock, which the shell does not have
+ `endif
+ 
+ emu emu
+@@ -3770,13 +3761,13 @@ emu emu
+ `ifdef MISTER_DUAL_SDRAM
+ 	.SDRAM2_EN(sdr2_en),
+ 	.SDRAM2_DQ(SDRAM2_DQ),
+-	.SDRAM2_A(s2_a),
+-	.SDRAM2_BA(s2_ba),
+-	.SDRAM2_nCS(s2_ncs),
+-	.SDRAM2_nWE(s2_nwe),
+-	.SDRAM2_nRAS(s2_nras),
+-	.SDRAM2_nCAS(s2_ncas),
+-	.SDRAM2_CLK(s2_clk),
++	.SDRAM2_A(SDRAM2_A),
++	.SDRAM2_BA(SDRAM2_BA),
++	.SDRAM2_nCS(SDRAM2_nCS),
++	.SDRAM2_nWE(SDRAM2_nWE),
++	.SDRAM2_nRAS(SDRAM2_nRAS),
++	.SDRAM2_nCAS(SDRAM2_nCAS),
++	.SDRAM2_CLK(SDRAM2_CLK),
+ `endif
+ 
+ 	.BUTTONS(btn),

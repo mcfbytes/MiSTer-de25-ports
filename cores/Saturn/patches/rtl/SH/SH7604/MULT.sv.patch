@@ -1,0 +1,16 @@
+diff --git a/rtl/SH/SH7604/MULT.sv b/rtl/SH/SH7604/MULT.sv
+index 49ef051e345dd6d035c9a02e2fe0b2e0c64f909b..2daa7fe274c2bfea64709d7653e52bddfbedbd9e 100644
+--- a/rtl/SH/SH7604/MULT.sv
++++ b/rtl/SH/SH7604/MULT.sv
+@@ -32,7 +32,11 @@ module SH7604_MULT (
+ 	
+ 	wire [64:0] SRES =   $signed({MA[31]&SIGNED,MA}) *   $signed({MB[31]&SIGNED,MB});
+ 	wire [63:0] ACC64  = $signed({MACH,MACL}) + $signed(SRES[63:0]);
++`ifndef MISTER_DE25
+ 	wire [32:0] ACC32  = $signed({MACL[31],MACL}) + $signed(SRES[32:0]);
++`else
++	wire [32:0] ACC32  = {ACC64[32] ^ MACH[0] ^ MACL[31],ACC64[31:0]};		//the same carries, one adder
++`endif
+ 	
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		bit [ 2: 0] MM_CYC;

@@ -1,0 +1,29 @@
+diff --git a/rtl/cpu_clk.sv b/rtl/cpu_clk.sv
+index 63f4637ff8bec8fe0b5d76d2c658f77a0cc27c25..c1d6c1b8a2fbb997d9bb073c3a87c38263d15a2d 100644
+--- a/rtl/cpu_clk.sv
++++ b/rtl/cpu_clk.sv
+@@ -13,7 +13,11 @@
+ // (25 x the divider: 50 MHz of 810 / divider). (The Atomiswave port's fifth, a 125 MHz test clock from a PLL of its own,
+ // was taken out at the owner's word, 2026-12-04: it ran no board reliably; back 2026-12-16 as Clock's fifth choice, out
+ // again 2026-12-19: it hung games on the owner's MiSTercade too, on two builds, he14 and lf14.)
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module cpu_clk (
+ 	input  logic       clk_50,
+ 	input  logic [1:0] sel,         // 0 73.64 (the default), 1 90, 2 101.25, 3 115.71 MHz (any clock: two flip-flops)
+@@ -51,8 +55,12 @@ module cpu_clk (
+ 	logic        ena = 1'b0;
+ 	logic [16:0] cnt = '0;
+ 	wire         cm = (cs == 2'd0) ? c0 : (cs == 2'd1) ? c1 : (cs == 2'd2) ? c2 : c3;
++`ifdef MISTER_DE25
++	de25_clkgate u_ena (.inclk(cm), .ena(ena), .outclk(clk_cpu));      // (its enable is latched while the clock is low)
++`else
+ 	cyclonev_clkena #(.clock_type("Auto"), .ena_register_mode("falling edge")) u_ena (.inclk(cm), .ena(ena),
+ 		.outclk(clk_cpu), .enaout());
++`endif
+ 
+ 	assign busy = (st != S_IDLE);
+ 	assign pclk_num = 9'(div_of(cs)) * 9'd25;

@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/Heavy Metal - Geomatrix (Rev B).mra b/mra/_DV1/Heavy Metal - Geomatrix (Rev B).mra
+index 1c9cb90d2739269f79ba3a150ef140c67da97ecd..b1a60e191b0d3a7879035ee7626d976d2195d106 100644
+--- a/mra/_DV1/Heavy Metal - Geomatrix (Rev B).mra	
++++ b/mra/_DV1/Heavy Metal - Geomatrix (Rev B).mra	
+@@ -3,7 +3,7 @@
+   <setname>hmgeo</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Fire,Attack,Jump,Target,-,-,Start,Coin,Test,Service" default="Y,X,B,A,-,-,Start,Select,-,-" count="4"/>
++  <buttons names="Fire,Attack,Jump,Target,-,-,Start,Coin,Test,Service" default="Y,X,B,A,Start,Select,-,-" count="4"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (hmgeo.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

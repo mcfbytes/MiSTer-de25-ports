@@ -1,0 +1,59 @@
+diff --git a/de25/de25_sdram2.sdc b/de25/de25_sdram2.sdc
+index 84d7748be1bcc16a4d8bbfa2385d34b2a9c00e3f..937a78bce35f6b68193287b810dcc394d4cc7acc 100644
+--- a/de25/de25_sdram2.sdc
++++ b/de25/de25_sdram2.sdc
+@@ -4,15 +4,14 @@
+ #
+ #   de25_sdram2_timing RAM_CLOCK ?SDR_CLOCK?   returns the name of the clock it makes on SDRAM2_CLK, for the core's groups
+ #     RAM_CLOCK  the controller's clock (the I/O registers')
+-#     SDR_CLOCK  the PLL output that is SDRAM2_CLK; left out: SDRAM2_CLK is RAM_CLOCK inverted
++#     SDR_CLOCK  the clock of de25_sdram2_clk's DDR register, if another; SDRAM2_CLK is this one inverted
+ #
+ # The limits are the module's (AS4C32M16SB-6): inputs 1.5 ns before and 0.8 ns after its clock; data from 2.5 to 5.4 ns after
+ # it at CAS latency 3, and 0.5 ns for the header and the traces both ways. The controller takes a word at the second edge of
+ # its clock after the module's edge (the DE10 controllers' CL + 1). These are the walls of the measured phase window: a fit
+ # that puts the clock outside it misses timing here, and must not be loaded.
+-set de25_s2_n 0
++set ::de25_s2_n 0          ;# the Timing Analyzer may read this file inside a procedure
+ proc de25_sdram2_timing {ram {sdr {}}} {
+-	global de25_s2_n
+ 	set port [get_ports -nowarn {SDRAM2_CLK}]
+ 	set r [get_clocks -nowarn $ram]
+ 	set m [expr {$sdr eq {} ? $r : [get_clocks -nowarn $sdr]}]
+@@ -21,13 +20,9 @@ proc de25_sdram2_timing {ram {sdr {}}} {
+ 		return {}
+ 	}
+ 	foreach_in_collection c $m { set mn [get_clock_info -name $c]; set src [get_clock_info -targets $c] }
+-	set gen "sdram2_clk_$de25_s2_n"
+-	incr de25_s2_n
+-	if {$sdr eq {}} {
+-		create_generated_clock -add -name $gen -source $src -master_clock $mn -invert $port
+-	} else {
+-		create_generated_clock -add -name $gen -source $src -master_clock $mn $port
+-	}
++	set gen "sdram2_clk_$::de25_s2_n"
++	incr ::de25_s2_n
++	create_generated_clock -add -name $gen -source $src -master_clock $mn -invert $port
+ 	set g [get_clocks $gen]
+ 	set out [get_ports {SDRAM2_A[*] SDRAM2_BA[*] SDRAM2_DQ[*] SDRAM2_nCS SDRAM2_nWE SDRAM2_nRAS SDRAM2_nCAS}]
+ 	set_output_delay -add_delay -clock $g -max 1.5  $out
+@@ -38,10 +33,13 @@ proc de25_sdram2_timing {ram {sdr {}}} {
+ 	return $gen
+ }
+ 
+-# SDRAM2_EN is a switch: it turns the pins on and off once, not a cycle's data
+-set de25_s2_en [get_registers -nowarn {*sys_top|sdr2_en}]
+-if {[get_collection_size $de25_s2_en] > 0} {
+-	set_false_path -from $de25_s2_en
+-} else {
+-	post_message -type critical_warning "de25_sdram2.sdc: no register *sys_top|sdr2_en: SDRAM2_EN is timed as data"
++# SDRAM2_EN is a switch, and so is the core's register that releases the pins with it: neither is a cycle's data
++foreach {de25_s2_r de25_s2_w} {{*sys_top|sdr2_en} {SDRAM2_EN is timed as data}
++		{*|sdr2_pin_oe} {the core does not release SDRAM2_A, BA and the commands with SDRAM2_EN (docs/DE25.md)}} {
++	set de25_s2_en [get_registers -nowarn $de25_s2_r]
++	if {[get_collection_size $de25_s2_en] > 0} {
++		set_false_path -from $de25_s2_en
++	} else {
++		post_message -type critical_warning "de25_sdram2.sdc: no register $de25_s2_r: $de25_s2_w"
++	}
+ }

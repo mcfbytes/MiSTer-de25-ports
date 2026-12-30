@@ -1,0 +1,13 @@
+diff --git a/rtl/sh4/cache_pkg.sv b/rtl/sh4/cache_pkg.sv
+index 08f3fe2a695b6a261b63fc2cb7159f06cc3914bf..0294e9cb58ee676c663e9924684fc65dddd13b46 100644
+--- a/rtl/sh4/cache_pkg.sv
++++ b/rtl/sh4/cache_pkg.sv
+@@ -1,4 +1,8 @@
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ 
+ /*
+     Shared geometry constants and small combinational helpers for the unified

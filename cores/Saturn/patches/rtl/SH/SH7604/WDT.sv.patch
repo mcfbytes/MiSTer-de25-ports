@@ -1,0 +1,70 @@
+diff --git a/rtl/SH/SH7604/WDT.sv b/rtl/SH/SH7604/WDT.sv
+index fc0d4d397dd42e2a37313e7a91919006cca0f4da..26d9574bef38ced63dfb4c112c06c1851f3cbe41 100644
+--- a/rtl/SH/SH7604/WDT.sv
++++ b/rtl/SH/SH7604/WDT.sv
+@@ -33,13 +33,21 @@ module SH7604_WDT
+ 	output            IBUS_ACT,
+ 	
+ 	output            ITI_IRQ,
++`ifndef MISTER_DE25
+ 	output            OVF,
++`else
++	output logic            OVF,
++`endif
+ 	output            PRES,
+ 	output            MRES
+ );
+ 
+ 	import SH7604_PKG::*;
+ 	
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit  [ 7: 0] REG_DO;
++`endif
+ 	WTCNT_t     WTCNT;
+ 	WTCSR_t     WTCSR;
+ 	RSTCSR_t    RSTCSR;
+@@ -62,10 +70,17 @@ module SH7604_WDT
+ 	
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
++`ifndef MISTER_DE25
+ 			// synopsys translate_off
+ 			WDTOVF_N <= 1;
+ 			WRES <= 0;
+ 			// synopsys translate_onn
++`else
++			// synopsys translate_off
++			WDTOVF_N <= 1;
++			WRES <= 0;
++			// synopsys translate_on
++`endif
+ 		end
+ 		else begin
+ 			if (!RES_N) begin
+@@ -94,9 +109,15 @@ module SH7604_WDT
+ 		
+ 		if (!RST_N) begin
+ 			SBY_TME <= 0;
++`ifndef MISTER_DE25
+ 			// synopsys translate_off
+ 			NMI_OLD <= 0;
+ 			// synopsys translate_onn
++`else
++			// synopsys translate_off
++			NMI_OLD <= 0;
++			// synopsys translate_on
++`endif
+ 		end
+ 		else begin
+ 			if (!RES_N) begin
+@@ -204,7 +225,9 @@ module SH7604_WDT
+ 	
+ 	assign ITI_IRQ = WTCSR.OVF;
+ 	
++`ifndef MISTER_DE25
+ 	bit  [ 7: 0] REG_DO;
++`endif
+ 	bit  [ 1: 0] BUSY;
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin

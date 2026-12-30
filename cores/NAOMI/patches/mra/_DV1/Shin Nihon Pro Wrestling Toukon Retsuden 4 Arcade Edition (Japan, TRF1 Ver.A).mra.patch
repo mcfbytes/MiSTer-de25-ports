@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/Shin Nihon Pro Wrestling Toukon Retsuden 4 Arcade Edition (Japan, TRF1 Ver.A).mra b/mra/_DV1/Shin Nihon Pro Wrestling Toukon Retsuden 4 Arcade Edition (Japan, TRF1 Ver.A).mra
+index d0b91201ee37b08f7fd2c29f4e57928ea32d4972..ef5147242adf13b8a5ad59ba2cd18a97118e1b68 100644
+--- a/mra/_DV1/Shin Nihon Pro Wrestling Toukon Retsuden 4 Arcade Edition (Japan, TRF1 Ver.A).mra	
++++ b/mra/_DV1/Shin Nihon Pro Wrestling Toukon Retsuden 4 Arcade Edition (Japan, TRF1 Ver.A).mra	
+@@ -3,7 +3,7 @@
+   <setname>toukon4</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Submission,Throw,Strike,Special,Change Target,-,Start,Coin,Test,Service" default="Y,X,R,B,A,-,Start,Select,-,-" count="5"/>
++  <buttons names="Submission,Throw,Strike,Special,Change Target,-,Start,Coin,Test,Service" default="Y,X,R,B,A,Start,Select,-,-" count="5"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (toukon4.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

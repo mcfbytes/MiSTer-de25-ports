@@ -1,0 +1,40 @@
+diff --git a/rtl/aw_sys.sv b/rtl/aw_sys.sv
+index c24deb18f650511c9e79d2430bee687004010ccf..71ef7e5957cf10bc3dd84d326f9defbe154e287d 100644
+--- a/rtl/aw_sys.sv
++++ b/rtl/aw_sys.sv
+@@ -24,7 +24,11 @@
+ // ("NAO1", flags (bit 0: a netboot image, so the DIMM board; bit 1: the elastic vblank off in Auto;
+ // bits 4:2: the Audio level in Auto; bit 5: sh4_l2.sv holds main RAM's first 16 MB only), cartridge size, key) also holds the EEPROMs' first contents, read after it: the MIE's at +0x100
+ // (128 bytes), the main board's X76F100 at +0x200 and the ROM board's at +0x300 (132 bytes each).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw_sys
+ 	import aw_pkg::*;
+ #(
+@@ -161,6 +165,11 @@ module aw_sys
+ 	logic [15:0] pdtra_cpu, pdtra_in_cpu;
+ 	logic        ret_valid;
+ 	logic [31:0] ret_pc;
++`ifdef MISTER_DE25
++	logic        exc_v;                  // (declared before their first use)
++	logic [31:0] exc_pc, exc_ev, exc_aa;
++	logic [2:0]  fill_ev;
++`endif
+ 	sh4_cpu #(.RESET_PC(32'hA000_0000), .BIG_ENDIAN(1'b0)) u_cpu (
+ 		.i_RST_n(rst_cpu_n), .i_CLK(clk_cpu), .i_CEN(1'b1), .I_BUS(CC),
+ 		.i_PCLK_TICK(pclk_tick), .i_IRL(irl_cpu),
+@@ -187,9 +196,11 @@ module aw_sys
+ 	logic [31:0] pc_c, pc_s1, pc_s2;     // the CPU's last retired PC (below)
+ 	logic [127:0] pvr_dbg;              // the renderer's state (holly_pvr dbg)
+ 	logic [23:0] snap_dbg;               // the texture copy's state (vram_snap dbg)
++`ifndef MISTER_DE25
+ 	logic        exc_v;                  // an exception taken (a debug build counts them)
+ 	logic [31:0] exc_pc, exc_ev, exc_aa;
+ 	logic [2:0]  fill_ev;                // the CPU's caches: an instruction fill, an operand fill, a write-back
++`endif
+ 	logic        sw_q;
+ 	logic [25:0] sw_w;
+ 	logic        audio_tick;             // the AICA's new sample (an audio build logs it, AW_AUDLOG)

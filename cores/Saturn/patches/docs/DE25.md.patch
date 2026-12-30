@@ -1,0 +1,64 @@
+diff --git a/docs/DE25.md b/docs/DE25.md
+index 53fd0e22bf6a3660574e0bdf9c8bc20f1b5e8b1e..dacc23c61e013d2eda446bdbb13decd02441dfd6 100644
+--- a/docs/DE25.md
++++ b/docs/DE25.md
+@@ -599,7 +599,7 @@ each `pll_ddr`, `pll_audio`, `pll_pix` from the top bit down. After a failed loa
+ An option for owners of a MiSTer SDRAM module (measured with one XS-DS v2.9). The core's `SDRAM_*` stays the on-board 1.8 V
+ SDRAM; its `SDRAM2_*` are the 3.3 V module, on the GPIO 1 header (JP2), pin 1 to pin 1. The ports, their directions and
+ their meaning are the DE10's (`sys/emu_ports.vh`, `sys/sys_dual_sdram.tcl`): no CKE, DQML and DQMH on `A[11]` and `A[12]`,
+-`nCS` low for the module's first chip and high for its second. **Simulated only: no dual build has been compiled or run.**
++`nCS` low for the module's first chip and high for its second. **One dual build has been fitted; none has run on a board.**
+ 
+ **A dual build** is a revision of its own, never the core's only one: `<core>_DS_DE25.qpf`/`.qsf` beside `<core>_DE25`, built
+ by name (`de25/tools/build.sh <core>_DS_DE25`; by hand `DE25_PROJECT=<core>_DS_DE25 de25/tools/lint-a5.sh`). Without a name
+@@ -617,31 +617,39 @@ limit for 18 switching outputs a bank; the module's first chip was measured clea
+ **Is a module fitted?** No pin of the module says so. As on a DE10 without an I/O
+ board, `SDRAM2_EN` is `SW[3]`, and here the owner sets it to say "the module is on JP2".
+ 
+-- Switch down, the default: the shell holds every `SDRAM2_*` output at Z, and `LED[7]` blinks (1.5 times a second). The
+-  data pins are the core's to release: with `SDRAM2_EN` 0 it must drive nothing on `SDRAM2_DQ`. `port-check.py` (g) refuses a core
+-  that never reads `SDRAM2_EN`.
+-- Switch up: taken at once at the fabric's release, after 21 ms of a steady level later. Down again: off within four clocks.
++- Switch down, the default: every `SDRAM2_*` pin is at Z, and `LED[7]` blinks (1.5 times a second). The core releases them, as
++  `sys/emu_ports.vh` asks: the clock, address and command pins with `de25_sdram2_clk`'s `pin_oe`, `SDRAM2_DQ` with an output
++  enable of its own. An output register fits its I/O cell only if the enable has its clock, so the shell cannot do this. `port-check.py` (g) refuses a core that never reads `SDRAM2_EN`; the SDC looks for the register.
++- Switch up: taken at once at the fabric's release, after 21 ms of a steady level later. Down again: off within four clocks
++  and the controller's synchroniser.
+ - Switch up and no module: harmless, as nothing answers, and every read is all ones (weak pull-ups on DQ). Only the core can
+   see that: a controller should write and read a few words after its initialisation, keep the machine in reset if they are
+   wrong, and say so on the screen (`info` of `hps_io`).
+ - A controller must initialise the module when `SDRAM2_EN` rises, not only at start.
+ 
+-**The clock.** `SDRAM2_CLK` is made as `SDRAM_CLK` is, with a second `de25_sdram_clk`. The two buses want different phases:
++**The clock.** `SDRAM2_CLK` is made by `de25_sdram2_clk` (`sys/de25/de25_sdram_clk.sv`), not as `SDRAM_CLK` is. The two buses
++want different phases:
+ 
+ | bus | phase after the controller's clock | what it costs |
+ |---|---|---|
+ | on-board, 1.8 V | the core's own, measured (180 to 225 degrees in the released cores) | one PLL output, unless it is 180 degrees |
+-| module, 3.3 V | 180 degrees, 80 to 167 MHz (measured); 70 MHz is the edge | none: `.clk(~clk_ram)`; or one PLL output at half a period |
++| module, 3.3 V | 180 degrees, 80 to 167 MHz (measured); 70 MHz is the edge | none: `.clk(clk_ram)` |
+ 
+-So a second bus needs no PLL output and no PLL site. An HVIO IOPLL at X121_Y31 has two routed outputs: a PLL output for the
+-module would not fit there beside `clk_sys` and `clk_ram`. The inversion is made in a logic cell on the way to the pad. A DDR
+-output register (the GPIO IP; HVIO has them) would put the clock on the data pins' own path; it needs an IP variant that
+-nobody has generated yet, so it is not offered.
++A DDR register in the clock's own I/O cell gives the controller's clock inverted, so clock and data leave from one clock tree
++through like cells. An inversion in a logic cell on the way to the pad is not an option: with an input delay on
++`SDRAM2_DQ` against such a clock Quartus Prime Pro 26.3 stops at the start of placement (Internal Error, `sta_tq2_crpr.cpp`
++line 2123); the same design without the input delay is placed.
++
++The clock leaves as early as the data, so at half a period of phase the module's words end early for the input register in the I/O
++cell, which wants them for 1.3 ns after its clock: without help it missed hold by 0.5 to 0.8 ns at 107 to 115 MHz, with 2.7 ns to
++spare in setup. The pin script therefore sets `INPUT_DELAY_CHAIN` 33 on `SDRAM2_DQ` (0 to 63, about 0.08 ns a step in the slow model, 0.03 in the fast).
++Quartus does not choose it. A faster clock wants less: a core sets its own value after sourcing the script, and the SDC judges it.
++A register in the fabric is no way out: the path to it varies too much between the models for any clock phase.
+ 
+ **The phase must stay inside the measured window**: `max(2.0, T - 7.0) <= phase <= min(T - 0.3, 2T - 8.1)` ns at a period of T,
+ CAS latency 3. Outside it the module's second chip has gone into a state that only a power cycle clears. `de25/de25_sdram2.sdc` turns the
+ window's walls into constraints: the core's SDC calls `de25_sdram2_timing RAM_CLOCK ?SDR_CLOCK?` for each clock its controller runs
+-on. **Do not load a dual image whose fit misses timing on an `SDRAM2_*` pin.** The SDC itself has not been read by Quartus.
++on. **Do not load a dual image whose fit misses timing on an `SDRAM2_*` pin.**
+ 
+ **Bench:** `tb/de25/sdram2.sh` (every pin at Z or the core's, the switch, seven planted faults, the static rules).
+ 

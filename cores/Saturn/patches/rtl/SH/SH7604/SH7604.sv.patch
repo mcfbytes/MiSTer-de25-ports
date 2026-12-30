@@ -1,0 +1,51 @@
+diff --git a/rtl/SH/SH7604/SH7604.sv b/rtl/SH/SH7604/SH7604.sv
+index 07713ee3168a7419e992514f413126739c546ed3..370e6e0bb9265d81f59d5babb0d80478d846c8e1 100644
+--- a/rtl/SH/SH7604/SH7604.sv
++++ b/rtl/SH/SH7604/SH7604.sv
+@@ -14,6 +14,13 @@ module SH7604
+ 	
+ 	output     [26:0] A,
+ 	input      [31:0] DI,
++`ifdef MISTER_DE25
++	input             DI_LATE,	//DI[15:0] comes one CLK later, in DI_LQ
++	input      [15:0] DI_LQ,
++	input     [19:10] ROW,
++	input             EROW_HIT,
++	output            ROW_HIT,	//A[19:10] == ROW
++`endif
+ 	output     [31:0] DO,
+ 	output            BS_N,
+ 	output            CS0_N,
+@@ -487,6 +494,9 @@ module SH7604
+ 	bit         IRD_N;
+ 	bit         IIVECF_N;
+ 	bit         BUS_RLS;
++`ifdef MISTER_DE25
++	bit         IROW_HIT;
++`endif
+ 	SH7604_BSC #(.AREA_TIMIMG(BUS_AREA_TIMIMG), .SIZE_BYTE_DISABLE(BUS_SIZE_BYTE_DISABLE), .SIZE_WORD_DISABLE(BUS_SIZE_WORD_DISABLE)) bsc
+ 	(
+ 		.CLK(CLK),
+@@ -507,6 +517,12 @@ module SH7604
+ 		
+ 		.A(IA),
+ 		.DI(IDI),
++`ifdef MISTER_DE25
++		.DI_LATE(DI_LATE & ~BUS_RLS),
++		.DI_LQ(DI_LQ),
++		.ROW(ROW),
++		.ROW_HIT(IROW_HIT),
++`endif
+ 		.DO(IDO),
+ 		.BS_N(IBS_N),
+ 		.CS0_N(ICS0_N),
+@@ -565,6 +581,9 @@ module SH7604
+ 	assign {BS_N,CS0_N,CS1_N,CS2_N,CS3_N}         = !BUS_RLS ? {IBS_N,ICS0_N,ICS1_N,ICS2_N,ICS3_N}          : {EBS_N,ECS0_N,ECS1_N,ECS2_N,ECS3_N};
+ 	assign {RD_WR_N,CE_N,OE_N,WE_N,RD_N,IVECF_N}  = !BUS_RLS ? {IRD_WR_N,ICE_N,IOE_N,IWE_N,IRD_N,IIVECF_N}  : {ERD_WR_N,ECE_N,EOE_N,EWE_N,ERD_N,EIVECF_N};
+ 	assign EDI = DI;
++`ifdef MISTER_DE25
++	assign ROW_HIT = !BUS_RLS ? IROW_HIT : EROW_HIT;
++`endif
+ 	
+ 	
+ 	SH7604_INTC intc

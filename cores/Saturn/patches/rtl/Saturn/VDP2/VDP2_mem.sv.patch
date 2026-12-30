@@ -1,0 +1,28 @@
+diff --git a/rtl/Saturn/VDP2/VDP2_mem.sv b/rtl/Saturn/VDP2/VDP2_mem.sv
+index c9ead40324a21cbe7c23a35ccea869973aebb920..80fac7f7af0e7e5ab72468cf657e5b6bb50b2237 100644
+--- a/rtl/Saturn/VDP2/VDP2_mem.sv
++++ b/rtl/Saturn/VDP2/VDP2_mem.sv
+@@ -15,7 +15,11 @@ module VDP2_PAL_RAM (
+ 	wire [15:0] sub_wire0;
+ 	wire [15:0] sub_wire1;
+ 
++`ifndef MISTER_DE25
+ 	altsyncram	altsyncram_component (
++`else
++	sat_syncram	altsyncram_component (
++`endif
+ 				.clock0 (CLK),
+ 				.wren_a (|WREN_A),
+ 				.address_b (ADDR_B),
+@@ -117,7 +121,11 @@ module VDP2_WRITE_FIFO (
+ 	assign FULL = AMOUNT[3];
+ 	assign LAST = (AMOUNT == 4'd1);
+ 	
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),

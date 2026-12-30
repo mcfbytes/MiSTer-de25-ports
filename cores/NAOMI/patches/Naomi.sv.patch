@@ -1,0 +1,160 @@
+diff --git a/Naomi.sv b/Naomi.sv
+index ee1c79c9d3e26c9371dd9b5fe5945c22eb0602a3..d2970d677fd310910bae5aa6943489e8ebef210e 100644
+--- a/Naomi.sv
++++ b/Naomi.sv
+@@ -38,6 +38,9 @@ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ `ifdef AW_SDRAM_PINS
++`ifdef MISTER_DE25
++wire        clk_sdram;
++`endif
+ // main RAM (rtl/sdram_main.sv) or sound RAM (rtl/aica_sdram.sv) in the SDRAM module, on the machine's clock: the chip's clock is that clock inverted, its
+ // byte masks follow A12:A11 (the MiSTer boards' convention)
+ wire [12:0] sd_a;
+@@ -51,10 +54,14 @@ assign SDRAM_BA = sd_ba;
+ assign {SDRAM_nCS, SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = sd_cmd;
+ assign SDRAM_CKE = 1'b1;
+ assign {SDRAM_DQMH, SDRAM_DQML} = sd_a[12:11];
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdclk (.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));      // clk_sys at de25/core_mhz's phase
++`else
+ altddio_out #(.extend_oe_disable("OFF"), .intended_device_family("Cyclone V"), .invert_output("OFF"), .lpm_hint("UNUSED"),
+ 	.lpm_type("altddio_out"), .oe_reg("UNREGISTERED"), .power_up_high("OFF"), .width(1)) u_sdclk (
+ 	.datain_h(1'b0), .datain_l(1'b1), .outclock(clk_sys), .dataout(SDRAM_CLK),
+ 	.aclr(1'b0), .aset(1'b0), .oe(1'b1), .outclocken(1'b1), .sclr(1'b0), .sset(1'b0));
++`endif
+ `else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
+ `endif
+@@ -120,7 +127,11 @@ localparam CONF_NV = "O[10],Autosave NVRAM,On,Off;";
+ `endif
+ localparam CONF_STR = {
+ `ifdef AW_HDMI_ONLY
++`ifdef MISTER_DE25
++	"NaomiHDMI;", `SYS_LW_CAPS ";",
++`else
+ 	"NaomiHDMI;;",
++`endif
+ `elsif MISTER_DEBUG_NOHDMI
+ 	"NaomiDV1;;",
+ `else
+@@ -154,11 +165,19 @@ localparam CONF_STR = {
+ 	"O[4],HDMI deinterlace,Weave,Bob;",
+ `endif
+ `endif
++`ifdef MISTER_DE25
++	"P1,CPU clock (overclock);",
++	"P1O[9:8],Clock,90 MHz: No OC (Safe),73.6 MHz: As DE10 (Safe),101 MHz: Avg OC,115.7 MHz: Max OC;",
++	"P1R0,Reset to apply;",
++	"P1-;",
++	"P1-,Above 90 MHz the CPU runs;",
++`else
+ 	"P1,CPU clock (overclock);",
+ 	"P1O[9:8],Clock,73.6 MHz: No OC (Safe),90 MHz: Min OC,101 MHz: Avg OC,115.7 MHz: Max OC;",
+ 	"P1R0,Reset to apply;",
+ 	"P1-;",
+ 	"P1-,Above 73.6 MHz the CPU runs;",
++`endif
+ 	"P1-,faster than the FPGA design;",
+ 	"P1-,is verified for. Games may;",
+ 	"P1-,then hang or restart or show;",
+@@ -198,20 +217,41 @@ localparam CONF_STR = {
+ 
+ wire clk_sys;           // 81 MHz: the machine (pixels 81 / 6 = 13.5 MHz)
+ wire clk_cpu;           // the SH-4: 73.6, 90, 101.25 or 115.7 MHz by the OSD (cpu_clk.sv), set while the machine is held
++`ifdef MISTER_DE25
++// the lock comes at any time: two flip-flops before the holds' counters read it
++wire pll_locked_a;
++(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] lock_s = 2'b00;
++always @(posedge clk_sys) lock_s <= {lock_s[0], pll_locked_a};
++wire pll_locked = lock_s[1];
++`else
+ wire pll_locked;
++`endif
+ 
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+ 	.rst(0),
++`ifdef MISTER_DE25
++	.outclk_0(clk_sys),
++	.outclk_1(clk_sdram),
++	.locked(pll_locked_a)
++`else
+ 	.outclk_0(clk_sys),
+ 	.locked(pll_locked)
++`endif
+ );
+ 
+ wire       cpu_clk_busy;
+ wire [8:0] cpu_pclk;    // the timers' tick: cpu_pclk / 405 of the CPU's clocks
+ reg        hold = 1'b1;
+-cpu_clk u_cpuclk (.clk_50(CLK_50M), .sel(status[9:8]), .hold(hold), .clk_cpu(clk_cpu), .busy(cpu_clk_busy),
++cpu_clk u_cpuclk (.clk_50(CLK_50M),
++`ifdef MISTER_DE25
++	// 90 MHz is this board's first choice and signed off (Naomi_DE25.sdc): its memory answers later than the DE10's
++	.sel({status[9], status[8] ^ ~status[9]}),
++`else
++	.sel(status[9:8]),
++`endif
++	.hold(hold), .clk_cpu(clk_cpu), .busy(cpu_clk_busy),
+ 	.pclk_num(cpu_pclk));
+ 
+ ///////////////////////////////////////////////////
+@@ -335,7 +375,12 @@ wire        reset_sw = RESET | status[0] | buttons[1];
+ // clock is being set; a new clock is set only then, so it never changes under a running CPU
+ (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *) reg [1:0] ccb_s;
+ reg  [11:0] hold_n;
++`ifdef MISTER_DE25
++wire        copy_busy;                      // the image on its way from the HPS's DDR to the fabric's (below)
++wire        hold_why = reset_sw | game_dl | part_dl | nv_dl | ~loaded | ~pll_locked | copy_busy;
++`else
+ wire        hold_why = reset_sw | game_dl | part_dl | nv_dl | ~loaded | ~pll_locked;
++`endif
+ always @(posedge clk_sys)
+ begin
+ 	ccb_s <= {ccb_s[0], cpu_clk_busy};
+@@ -434,6 +479,28 @@ begin
+ 	rst_mem_n <= (rst_sys_s[1] | ~pll_locked) ? 10'h3FF : (rst_mem_n != 10'd0) ? rst_mem_n - 10'd1 : 10'd0;
+ 	rst_mem <= rst_sys_s[1] | ~pll_locked | (rst_mem_n != 10'd0);
+ end
++`ifdef MISTER_DE25
++// every memory of the machine is in the fabric's LPDDR4 (DDRAM2), at the DE10's addresses; the HPS's DDR only receives the
++// image from Main, and aw_rom_copy.sv brings it over once it is complete (de25/NOTES.md, "Memory")
++wire        m_ddr_busy, m_ddr_rd, m_ddr_we;
++wire  [7:0] m_ddr_burst, m_ddr_be;
++wire [28:0] m_ddr_addr;
++wire [63:0] m_ddr_din;
++assign DDRAM_WE = 1'b0;
++assign DDRAM_DIN = 64'd0;
++assign DDRAM_BE = 8'hFF;
++assign DDRAM2_CLK = clk_sys;
++aw_rom_copy #(.FIRST(aw_pkg::HDR_BASE), .LAST(aw_pkg::MAIN_BASE)) u_copy
++(
++	.clk(clk_sys), .rst(rst_mem), .start(game_dl_d && !game_dl), .stop(part_dl || game_dl), .busy(copy_busy),
++	.s_busy(DDRAM_BUSY), .s_rd(DDRAM_RD), .s_addr(DDRAM_ADDR), .s_burst(DDRAM_BURSTCNT), .s_dout(DDRAM_DOUT),
++	.s_dready(DDRAM_DOUT_READY),
++	.a_rd(m_ddr_rd), .a_we(m_ddr_we), .a_addr(m_ddr_addr), .a_burst(m_ddr_burst), .a_din(m_ddr_din), .a_be(m_ddr_be),
++	.a_busy(m_ddr_busy),
++	.d_busy(DDRAM2_BUSY), .d_rd(DDRAM2_RD), .d_we(DDRAM2_WE), .d_addr(DDRAM2_ADDR), .d_burst(DDRAM2_BURSTCNT),
++	.d_din(DDRAM2_DIN), .d_be(DDRAM2_BE)
++);
++`endif
+ aw_sys #(.PCLK_NUM(275), .PCLK_DEN(405), .PCLK_RT(1), .CLK_HZ(81_000_000)) u_sys
+ (
+ 	.clk_cpu(clk_cpu), .clk(clk_sys), .rst_mem(rst_mem), .rst(hold), .hdr_ok(hdr_ok), .hdr_noel(hdr_noel), .hdr_aud(hdr_aud), .pclk_num(cpu_pclk),
+@@ -444,8 +511,13 @@ aw_sys #(.PCLK_NUM(275), .PCLK_DEN(405), .PCLK_RT(1), .CLK_HZ(81_000_000)) u_sys
+ 	.ld_we(1'b0), .ld_addr(26'd0), .ld_data(64'd0), .ld_be(8'd0), .ld_busy(),
+ 	.nv_clr, .nv_dl, .nv_wr(ioctl_wr), .nv_ul, .nv_addr(ioctl_addr[16:0]), .nv_wdata(ioctl_dout), .nv_rdata, .nv_stall,
+ 	.sram_wr,
++`ifdef MISTER_DE25
++	.ddr_busy(m_ddr_busy), .ddr_burst(m_ddr_burst), .ddr_addr(m_ddr_addr), .ddr_dout(DDRAM2_DOUT),
++	.ddr_dout_ready(DDRAM2_DOUT_READY), .ddr_rd(m_ddr_rd), .ddr_din(m_ddr_din), .ddr_be(m_ddr_be), .ddr_we(m_ddr_we),
++`else
+ 	.ddr_busy(DDRAM_BUSY), .ddr_burst(DDRAM_BURSTCNT), .ddr_addr(DDRAM_ADDR), .ddr_dout(DDRAM_DOUT),
+ 	.ddr_dout_ready(DDRAM_DOUT_READY), .ddr_rd(DDRAM_RD), .ddr_din(DDRAM_DIN), .ddr_be(DDRAM_BE), .ddr_we(DDRAM_WE),
++`endif
+ `ifdef AW_SDRAM_PINS
+ 	.sd_a, .sd_ba, .sd_cmd, .sd_dq_o, .sd_dq_oe, .sd_dq_i(SDRAM_DQ),
+ `endif

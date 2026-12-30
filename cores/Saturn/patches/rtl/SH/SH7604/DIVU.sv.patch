@@ -1,0 +1,150 @@
+diff --git a/rtl/SH/SH7604/DIVU.sv b/rtl/SH/SH7604/DIVU.sv
+index 09b259b5f91888dc0363884fd3b2c5d81644c118..33f2d361fb5ab9678c1ed40d2a75cb9361c5cca0 100644
+--- a/rtl/SH/SH7604/DIVU.sv
++++ b/rtl/SH/SH7604/DIVU.sv
+@@ -36,6 +36,7 @@ module SH7604_DIVU (
+ 	wire DIV64_START = REG_SEL && IBUS_A[4:0] == 5'h14 && IBUS_WE && IBUS_REQ;
+ 	
+ 	
++`ifndef MISTER_DE25
+ 	bit  [ 5: 0] STEP;
+ 	bit          DIV64;
+ 	bit  [64: 0] R;
+@@ -137,6 +138,106 @@ module SH7604_DIVU (
+ 			end
+ 		end
+ 	end
++`else
++	// the same steps with the remainder shifted left past a divisor that stands still (de25/NOTES.md, "Making it smaller")
++	bit  [ 5: 0] STEP;
++	bit          DIV64;
++	bit  [32: 0] RH;			//remainder, upper part; after the last step its result
++	bit  [31: 0] RL;			//remainder, lower part, with the quotient's bits following it
++	bit          RBIG;		//a remainder that has left RH: the rest of the quotient is ones
++	bit  [31: 0] DM;			//size of the divisor
++	bit  [63: 0] R64;
++	bit  [31: 0] D64;
++	bit          R_SIGN,D_SIGN;
++	bit          T64;
++	bit          OVF;
++	wire [33: 0] DIF = {1'b0,RH} - {2'b00,DM};
++	wire         QB = RBIG | ~DIF[33];
++	wire [31: 0] SUM64 = T64 ? R64[63:32] - D64 : R64[63:32] + D64;
++	always @(posedge CLK or negedge RST_N) begin
++		bit  [31: 0] VALH,VALL;
++		bit          NEG;
++		bit  [63: 0] NRES;
++		bit          OVF0,OVF64_33;
++		
++		if (!RST_N) begin
++			STEP <= 6'h3F;
++			OVF <= 0;
++		end
++		else if (EN && CE_F) begin
++			if (STEP == 6'd1) begin
++				VALH <= DVDNTH;
++				VALL <= DVDNTL;
++				NEG <= DVDNTH[31];
++			end
++			if (STEP == 6'd2) begin
++				VALL <= DVSR;
++				NEG <= DVSR[31];
++			end
++			if (STEP == 6'd36) begin
++				VALL <= RH[32:1];
++				NEG <= R_SIGN;
++			end
++			if (STEP == 6'd37) begin
++				VALL <= RL;
++				NEG <= R_SIGN^D_SIGN;
++			end
++		end
++		else if (EN && CE_R) begin
++			if (STEP != 6'h3F) begin
++				STEP <= STEP + 6'd1;
++			end
++			if (STEP == 6'h3F && (DIV32_START || DIV64_START)) begin
++				STEP <= 6'd0;
++				DIV64 <= DIV64_START;
++				OVF0 <= 0;
++				OVF <= 0;
++			end
++			
++			NRES = ({VALH,VALL}^{64{NEG}}) + {{63{1'b0}},NEG};
++			if (STEP == 6'd1) begin
++				{RH,RL} <= {1'b0,NRES};
++				RBIG <= 0;
++				R_SIGN <= NEG;
++				R64 <= {VALH,VALL};
++			end
++			if (STEP == 6'd2) begin
++				DM <= NRES[31:0];
++				D_SIGN <= NEG;
++				D64 <= VALL;
++				T64 <= ~(R_SIGN^NEG);
++				
++				if (VALL == 32'h00000000) OVF0 <= 1;
++			end
++			if (STEP >= 6'd3 && STEP <= 6'd35) begin
++				{RH,RL} <= {QB ? DIF[31:0] : RH[31:0],RL,QB};
++				RBIG <= RBIG | (QB ? DIF[32] : RH[32]);
++				
++				if (STEP >= 6'd3 && STEP <= 6'd5) begin
++				R64 <= {SUM64[30:0],R64[31:0],~(SUM64[31]^D_SIGN)};
++				T64 <= ~(SUM64[31]^D_SIGN);
++				end
++				
++				if (STEP == 6'd4) begin
++					OVF64_33 <= T64; 
++				end
++				if (STEP == 6'd5 && (OVF0 || ((OVF64_33 != T64 || (OVF64_33 != (R_SIGN^D_SIGN) && T64 != (R_SIGN^D_SIGN))) && DIV64))) begin
++					OVF <= 1; 
++					STEP <= 6'd38;
++				end
++			end
++			if (STEP == 6'd36) begin
++				RH[31:0] <= NRES[31:0];
++			end
++			if (STEP == 6'd37) begin
++				RL <= NRES[31:0];
++			end
++			if (STEP == 6'd38) begin
++				STEP <= 6'h3F;
++			end
++		end
++	end
++`endif
+ 	
+ 	wire OPERATE = (STEP != 6'h3F);
+ 	
+@@ -188,10 +289,18 @@ module SH7604_DIVU (
+ 			
+ 			SND_UPD <= 0;
+ 			if (STEP >= 6'd3 && STEP <= 6'd35) begin
++`ifndef MISTER_DE25
+ 				{DVDNTH,DVDNTL} <= {DVDNTH[30:0],DVDNTL,~SUM[64]^R_SIGN};
++`else
++				{DVDNTH,DVDNTL} <= {DVDNTH[30:0],DVDNTL,QB^R_SIGN};
++`endif
+ 			end
+ 			if (STEP == 6'd37) begin
++`ifndef MISTER_DE25
+ 				DVDNTH <= R[31:0];
++`else
++				DVDNTH <= RH[31:0];
++`endif
+ 			end
+ 			if (STEP == 6'd38) begin
+ 				if (OVF) begin
+@@ -204,7 +313,11 @@ module SH7604_DIVU (
+ 					end
+ 					DVCR.OVF <= 1;
+ 				end else begin
++`ifndef MISTER_DE25
+ 					DVDNTL <= Q;
++`else
++					DVDNTL <= RL;
++`endif
+ 				end
+ 				SND_UPD <= 1;
+ 			end

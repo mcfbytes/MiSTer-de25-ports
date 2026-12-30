@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/decoryah/Arcade-Naomi_MiSTer",
+  "commit": "0810391b0b7f863c40198bbc5bf69a8b272d0fae"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "0ec8e0bfb4130aa35fd100ba94be5bacc7eb4de3"
+}

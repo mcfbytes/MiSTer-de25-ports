@@ -1,0 +1,28 @@
+diff --git a/tb/de25/sdram2.sh b/tb/de25/sdram2.sh
+index 7c0cd203eb597c072853d256953087fcff2c7582..38c45875d8d4bd2413365f0653ca6d714e6273b2 100644
+--- a/tb/de25/sdram2.sh
++++ b/tb/de25/sdram2.sh
+@@ -14,7 +14,7 @@ rm -rf "$O"; mkdir -p "$O"; O=$(cd "$O" && pwd)
+ fail=0
+ sim() {   # NAME TOPFILE
+ 	iverilog -g2012 -DMISTER_DE25=1 -DMISTER_LW=1 -DMISTER_LW_PAD=1 -DMISTER_DUAL_SDRAM=1 -I. -Isys/de25 -Isys -s sdram2_tb \
+-		-o "$O/$1.vvp" "$2" tb/de25/sdram2_tb.sv tb/de25/de25_stubs.sv sys/de25/de25_rst_sync.sv sys/de25/de25_fb_regs.sv \
++		-o "$O/$1.vvp" "$2" tb/de25/sdram2_tb.sv tb/de25/de25_stubs.sv sys/de25/de25_rst_sync.sv sys/de25/de25_fb_regs.sv sys/de25/de25_sdram_clk.sv \
+ 		sys/de25/hps_lw_bridge_a5.sv sys/de25/axi4_answer_all.sv sys/de25/lw_gp.sv sys/de25/de25_save_dirty.sv sys/de25/de25_osd_status.sv sys/lw_cdc.sv sys/lw_sys_window.sv \
+ 		sys/lw_pad.sv > "$O/$1.err" 2>&1 || { grep -v sorry "$O/$1.err" | head -20; echo "FAIL $1 does not compile"; return 1; }
+ 	vvp -n "$O/$1.vvp" > "$O/$1.log" 2>&1 || :
+@@ -28,11 +28,11 @@ fault() {   # NAME SED
+ 	if grep -q '^PASS' "$O/$1.log"; then echo "FAIL planted fault $1 not seen"; fail=1
+ 	else echo "PASS planted fault $1 seen: $(grep -m1 FAIL "$O/$1.log")"; fi
+ }
+-fault clock_always  's/assign SDRAM2_CLK  = sdr2_en ? s2_clk  : 1.bZ;/assign SDRAM2_CLK = s2_clk;/'
+-fault ncs_always    's/assign SDRAM2_nCS  = sdr2_en ? s2_ncs  : 1.bZ;/assign SDRAM2_nCS = s2_ncs;/'
++fault en_always     's/\.SDRAM2_EN(sdr2_en)/.SDRAM2_EN(1'"'"'b1)/'
++fault ncs_open      's/\.SDRAM2_nCS(SDRAM2_nCS)/.SDRAM2_nCS()/'
+ fault wrong_switch  's/wire io_dig = SW\[3\];/wire io_dig = SW[2];/'
+ fault no_debounce   's/ | &sdr2_deb);/ | sdr2_por == 3'"'"'d7);/'
+-fault crossed_ras   's/\.SDRAM2_nRAS(s2_nras)/.SDRAM2_nRAS(s2_ncas)/'
++fault crossed_ras   's/\.SDRAM2_nRAS(SDRAM2_nRAS)/.SDRAM2_nRAS(SDRAM2_nWE)/;s/\.SDRAM2_nWE(SDRAM2_nWE)/.SDRAM2_nWE(SDRAM2_nRAS)/'
+ fault no_blink      's/assign sdr2_blink = .*/assign sdr2_blink = 1'"'"'b0;/'
+ fault no_reset      's/^\t\tsdr2_sw <= 3.d0; sdr2_por.*/\t\tsdr2_cnt <= 25'"'"'d0;/'
+ 

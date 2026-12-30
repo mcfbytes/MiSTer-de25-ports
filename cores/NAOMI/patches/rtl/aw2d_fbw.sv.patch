@@ -1,0 +1,127 @@
+diff --git a/rtl/aw2d_fbw.sv b/rtl/aw2d_fbw.sv
+index 2881b0bc76709e9335c9528bd81158427da76326..4205b8cd3a6a31e834150b2e6f5376acc1010f3c 100644
+--- a/rtl/aw2d_fbw.sv
++++ b/rtl/aw2d_fbw.sv
+@@ -7,7 +7,11 @@
+ // buffer where these say nothing moved). The old and new beats are compared in a pass of their own into a third
+ // buffer (sm) the row is written from, so no compare stands between a RAM and the port. In 480i and 240p (cmp = 0) the
+ // top byte is 0, as before, and nothing is read.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_fbw (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -31,6 +35,15 @@ module aw2d_fbw (
+ );
+ 	// beats: 64 deep (four rows; row r in slots 16 * (r mod 4) on); a beat's RAM is read a clock ahead, so q always
+ 	// holds the beat at rp (the head is written long before a burst starts: one starts only with a whole row there)
++`ifdef MISTER_DE25
++	// (48 of the 64 bits are kept, 50 of sm's: 40 in a block, the rest in MLABs)
++	(* ramstyle = "M20K" *) logic [39:0] bma [0:63];   // the new beats
++	(* ramstyle = "MLAB" *) logic [7:0] bmb [0:63];
++	(* ramstyle = "M20K" *) logic [39:0] oma [0:63];   // 480p: the old beats, read back
++	(* ramstyle = "MLAB" *) logic [7:0] omb [0:63];
++	(* ramstyle = "M20K" *) logic [39:0] sma [0:63];   // 480p: the new beats with their marks, written from here
++	(* ramstyle = "MLAB" *) logic [9:0] smb [0:63];
++`else
+ 	(* ramstyle = "M10K" *) logic [63:0] bm [0:63];   // the new beats
+ `ifdef AW_HDMI_ONLY
+ 	// the NAOMI's HDMI build (2026-12-26, room): om and sm in LUT RAM (64 bits wide: two RAM blocks each as M10K)
+@@ -39,12 +52,15 @@ module aw2d_fbw (
+ `else
+ 	(* ramstyle = "M10K" *) logic [63:0] om [0:63];   // 480p: the old beats, read back
+ 	(* ramstyle = "M10K" *) logic [63:0] sm [0:63];   // 480p: the new beats with their marks, written from here
++`endif
+ `endif
+ 	logic [6:0]  wp, rp;
+ 	logic [63:0] qb, qo, qs;
+ 	logic [31:0] lo;                    // the even pixel of the beat being gathered
+ 	// row bursts: their addresses, 8 deep
++`ifndef MISTER_DE25
+ 	logic [24:0] am [0:7];
++`endif
+ 	logic [3:0]  awp, arp;
+ 	logic [3:0]  bcnt;                  // beats of the current burst written
+ 	wire  [6:0]  n = wp - rp;
+@@ -68,15 +84,33 @@ module aw2d_fbw (
+ 	assign ready = n < 7'd40;
+ 	assign idle = (awp == arp) && (n == 7'd0) && !in_valid;
+ 	assign mem_we = active || go;
++`ifdef MISTER_DE25
++	// (the rows' addresses in MLABs, not in 200 registers: read without a clock, as they were)
++	wire  [24:0] am_q;
++	aw_a5_mlab #(.W(25), .AW(3)) u_am (.clk, .we(in_valid && in_x[4:0] == 5'd0), .wa(awp[2:0]),
++		.wd(fb_base + {6'd0, in_row, 9'd0} + {20'd0, in_x[9:5], 4'd0}), .ra(mem_rd ? orp : arp[2:0]), .q(am_q));
++	assign mem_addr = am_q;
++`else
+ 	assign mem_addr = am[mem_rd ? orp : arp[2:0]];
++`endif
+ 	assign mem_burst = 8'd16;
+ 	assign mem_wdata = cmp ? qs : qb;
+ 
+ 	always_ff @(posedge clk)
+ 	begin
++`ifdef MISTER_DE25
++		{qb[63:56], qb[31:24], qo[63:56], qo[31:24], qs[63:57], qs[31:25]} <= '0;
++		{qb[55:32], qb[23:8]} <= bma[cmp ? {cpr[1:0], cpb} : rp_n[5:0]];
++		qb[7:0] <= bmb[cmp ? {cpr[1:0], cpb} : rp_n[5:0]];
++		{qo[55:32], qo[23:8]} <= oma[{cpr[1:0], cpb}];
++		qo[7:0] <= omb[{cpr[1:0], cpb}];
++		{qs[55:32], qs[23:8]} <= sma[rp_n[5:0]];
++		{qs[56], qs[24], qs[7:0]} <= smb[rp_n[5:0]];
++`else
+ 		qb <= bm[cmp ? {cpr[1:0], cpb} : rp_n[5:0]];
+ 		qo <= om[{cpr[1:0], cpb}];
+ 		qs <= sm[rp_n[5:0]];
++`endif
+ 		go <= (cmp ? (spr != arp[2:0]) : ((awp != arp) && (n >= 7'd16))) && !take;
+ 		if (in_valid)
+ 		begin
+@@ -84,12 +118,18 @@ module aw2d_fbw (
+ 				lo <= {8'd0, in_rgb};
+ 			else
+ 			begin
++`ifdef MISTER_DE25
++				bma[wp[5:0]] <= {in_rgb, lo[23:8]}; bmb[wp[5:0]] <= lo[7:0];
++`else
+ 				bm[wp[5:0]] <= {8'd0, in_rgb, lo};
++`endif
+ 				wp <= wp + 7'd1;
+ 			end
+ 			if (in_x[4:0] == 5'd0)
+ 			begin
++`ifndef MISTER_DE25
+ 				am[awp[2:0]] <= fb_base + {6'd0, in_row, 9'd0} + {20'd0, in_x[9:5], 4'd0};
++`endif
+ 				awp <= awp + 4'd1;
+ 			end
+ 		end
+@@ -107,7 +147,11 @@ module aw2d_fbw (
+ 		if (mem_rd && !mem_busy) orp <= orp + 3'd1;
+ 		if (mem_rvalid)
+ 		begin
++`ifdef MISTER_DE25
++			oma[{orv[1:0], ocnt}] <= {mem_rdata[55:32], mem_rdata[23:8]}; omb[{orv[1:0], ocnt}] <= mem_rdata[7:0];
++`else
+ 			om[{orv[1:0], ocnt}] <= mem_rdata;
++`endif
+ 			ocnt <= ocnt + 4'd1;
+ 			if (ocnt == 4'd15) orv <= orv + 3'd1;
+ 		end
+@@ -119,7 +163,13 @@ module aw2d_fbw (
+ 		end
+ 		else if (cmp && cpr != orv && cpr != wp[6:4])
+ 			cp_run <= 1'b1;
++`ifdef MISTER_DE25
++		if (cv) begin
++			sma[ca] <= {qb[55:32], qb[23:8]}; smb[ca] <= {qb[55:32] == qo[55:32], qb[23:0] == qo[23:0], qb[7:0]};
++		end
++`else
+ 		if (cv) sm[ca] <= {7'd0, qb[55:32] == qo[55:32], qb[55:32], 7'd0, qb[23:0] == qo[23:0], qb[23:0]};
++`endif
+ 		if (cl) spr <= spr + 3'd1;
+ 		if (!cmp)
+ 		begin

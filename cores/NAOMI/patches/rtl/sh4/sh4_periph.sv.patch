@@ -1,0 +1,48 @@
+diff --git a/rtl/sh4/sh4_periph.sv b/rtl/sh4/sh4_periph.sv
+index 58f3ac0f3e197fc6b188f2cb624a8c82dfa1833b..e96f0f0f10eba258cf09ed9b7d8893920128f1b8 100644
+--- a/rtl/sh4/sh4_periph.sv
++++ b/rtl/sh4/sh4_periph.sv
+@@ -79,7 +79,11 @@ logic   [15:0]  tcr  [0:2];
+ //CPU clock's worst paths (build o1). The bus answers in that next clock, so no access comes between. Its reset values
+ //are written in the 64 clocks after reset, the bus held off meanwhile. SCFSR2 and SCSSR1 keep their rule: a status bit
+ //is cleared by writing 0 to it, and TDFE, TEND (TDRE) read 1.
++`ifdef MISTER_DE25
++wire    [31:0]  sto_q;        //(the store is u_sto, below: Quartus Pro made this array 2,048 registers)
++`else
+ (* ramstyle = "MLAB, no_rw_check" *) logic [31:0] sto [0:63];
++`endif
+ logic   [6:0]   ini;            //the reset values being written: ini[6] when done
+ function automatic logic [6:0] sidx(input logic [31:0] ad);     //{one of them, its word}
+     case(ad)
+@@ -220,7 +224,9 @@ endfunction
+ wire    [6:0]   s_x  = sidx(a);
+ wire            s_hit = s_x[6];
+ wire    [5:0]   s_i  = s_x[5:0];
++`ifndef MISTER_DE25
+ wire    [31:0]  sto_q = sto[s_i];
++`endif
+ //a kept register's write, for its write-back in the next clock (below)
+ logic           sw_go;
+ logic   [5:0]   sw_i;
+@@ -359,6 +365,13 @@ end
+ 
+ //the kept registers: their reset values after reset, then software's writes the clock after their access, from the
+ //word as read then (SCFSR2 and SCSSR1: a 0 clears a bit)
++`ifdef MISTER_DE25
++wire            sto_we = cen && (!ini[6] || (sw_go && ((sw_i != 6'd20 && sw_i != 6'd27) || sw_b[0])));
++wire    [31:0]  sto_d  = !ini[6]       ? sreset(ini[5:0]) :
++                         sw_i == 6'd20 ? sw_old & {24'hFF_FFFF, sw_d[7:0]} :
++                         sw_i == 6'd27 ? sw_old & {24'h00_0000, sw_d[7:0]} : (sw_old & ~sw_m) | (sw_d & sw_m);
++aw_a5_mlab #(.W(32), .AW(6)) u_sto (.clk(i_CLK), .we(sto_we), .wa(ini[6] ? sw_i : ini[5:0]), .wd(sto_d), .ra(s_i), .q(sto_q));
++`else
+ always_ff @(posedge i_CLK) begin
+     if(cen) begin
+         if(!ini[6]) sto[ini[5:0]] <= sreset(ini[5:0]);
+@@ -369,6 +382,7 @@ always_ff @(posedge i_CLK) begin
+         end
+     end
+ end
++`endif
+ 
+ ///////////////////////////////////////////////////////////
+ //////  Interrupt arbitration

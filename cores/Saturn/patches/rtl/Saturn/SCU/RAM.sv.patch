@@ -1,0 +1,40 @@
+diff --git a/rtl/Saturn/SCU/RAM.sv b/rtl/Saturn/SCU/RAM.sv
+index 4b15e50f1e7a1c655c1b7ae436d1bd359f3abfd6..4d3113588c5a8d4159f545cf93e06fd7752e5190 100644
+--- a/rtl/Saturn/SCU/RAM.sv
++++ b/rtl/Saturn/SCU/RAM.sv
+@@ -38,7 +38,11 @@ module DSP_PRG_RAM
+ 
+ 	wire [data_width-1:0] sub_wire0;
+ 
++`ifndef MISTER_DE25
+ 	altsyncram	altsyncram_component (
++`else
++	sat_syncram	altsyncram_component (
++`endif
+ 				.address_a (ADDR),
+ 				.clock0 (CLK),
+ 				.data_a (DATA),
+@@ -124,7 +128,11 @@ module DSP_DATA_RAM
+ 
+ 	wire [data_width-1:0] sub_wire0;
+ 	
++`ifndef MISTER_DE25
+ 	altsyncram	altsyncram_component (
++`else
++	sat_syncram	altsyncram_component (
++`endif
+ 				.address_a (ADDR),
+ 				.clock0 (CLK),
+ 				.data_a (DATA),
+@@ -204,7 +212,11 @@ module SCU_CBUS_CACHE
+ 
+ 	wire [31:0] sub_wire0;
+ 	
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),

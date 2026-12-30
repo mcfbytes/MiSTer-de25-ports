@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/_alternatives/_Capcom Vs. SNK - Millennium Fight 2000 (Rev C)/Capcom Vs. SNK - Millennium Fight 2000.mra b/mra/_DV1/_alternatives/_Capcom Vs. SNK - Millennium Fight 2000 (Rev C)/Capcom Vs. SNK - Millennium Fight 2000.mra
+index ecbb558e945d329b911903981597f8d5fb3994a8..0cc85b4cea3367a0e9ce2d5cbc73f5386610d3b8 100644
+--- a/mra/_DV1/_alternatives/_Capcom Vs. SNK - Millennium Fight 2000 (Rev C)/Capcom Vs. SNK - Millennium Fight 2000.mra	
++++ b/mra/_DV1/_alternatives/_Capcom Vs. SNK - Millennium Fight 2000 (Rev C)/Capcom Vs. SNK - Millennium Fight 2000.mra	
+@@ -3,7 +3,7 @@
+   <setname>capsnkb</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Light Punch,Heavy Punch,-,Light Kick,Heavy Kick,-,Start,Coin,Test,Service" default="Y,X,-,B,A,-,Start,Select,-,-" count="4"/>
++  <buttons names="Light Punch,Heavy Punch,-,Light Kick,Heavy Kick,-,Start,Coin,Test,Service" default="Y,X,B,A,Start,Select,-,-" count="4"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (capsnkb.zip, capsnk.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

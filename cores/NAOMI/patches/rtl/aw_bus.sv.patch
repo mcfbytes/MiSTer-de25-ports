@@ -1,0 +1,37 @@
+diff --git a/rtl/aw_bus.sv b/rtl/aw_bus.sv
+index 4a665557b65faf29c3fb1847ad8c658d5efad51f..3c8f08ee5552113a557f3e6c4275f1a9c0184e9a 100644
+--- a/rtl/aw_bus.sv
++++ b/rtl/aw_bus.sv
+@@ -47,7 +47,11 @@
+ // With the cache on the CPU's side (sh4_l2.sv; L2_EN 0 here) the reading ahead is asked for: a line read of main RAM
+ // with size 3 is one DDR3 burst of four lines, answered by the first line's 8 longwords as ever (from the one asked
+ // for, wrapping) and then the 24 of the three lines after it, in order.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw_bus #(
+ 	parameter logic [25:0] MAIN_BASE = 26'h300_0000,    // 64-bit word addresses in the window at byte 0x20000000
+ 	parameter logic [25:0] VRAM_BASE = 26'h320_0000,
+@@ -265,8 +269,18 @@ module aw_bus #(
+ 	// (The memories exist only with L2_EN: left to be optimised away they were still inferred first, 132 blocks
+ 	// that counted against the chip's while Quartus decided which small memories to build from registers.)
+ 	generate if (L2_EN) begin : g_l2
+-		(* ramstyle = "M10K" *) logic [7:0]  l2t [0:4095];      // valid, the address's bits 23:17
+-		(* ramstyle = "M10K" *) logic [63:0] l2d [0:16383];
++`ifdef MISTER_DE25
++		(* ramstyle = "M20K" *)
++`else
++		(* ramstyle = "M10K" *)
++`endif
++		logic [7:0]  l2t [0:4095];      // valid, the address's bits 23:17
++`ifdef MISTER_DE25
++		(* ramstyle = "M20K" *)
++`else
++		(* ramstyle = "M10K" *)
++`endif
++		logic [63:0] l2d [0:16383];
+ 		always_ff @(posedge clk)
+ 		begin
+ 			if (l2t_we) l2t[l2t_wa] <= l2t_wd;

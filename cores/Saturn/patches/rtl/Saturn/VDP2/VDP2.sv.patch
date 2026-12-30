@@ -1,0 +1,678 @@
+diff --git a/rtl/Saturn/VDP2/VDP2.sv b/rtl/Saturn/VDP2/VDP2.sv
+index ddff26e16d572b184b3a5d4bdbfd71ef047b1b74..e543e67e2aafb7c1a88e351ee5b86b5565aabbe6 100644
+--- a/rtl/Saturn/VDP2/VDP2.sv
++++ b/rtl/Saturn/VDP2/VDP2.sv
+@@ -26,7 +26,11 @@ module VDP2 (
+ 	output            HTIM_N,
+ 	output            VTIM_N,
+ 	input      [15:0] FBDI,
++`ifndef MISTER_DE25
+ 	output     [15:0] FBDO,
++`else
++	output logic     [15:0] FBDO,
++`endif
+ 	
+ 	input             PAL,
+ 	
+@@ -127,6 +131,45 @@ module VDP2 (
+ `endif
+ );
+ 	
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit          ODD;
++	wire NNI;
++	NxPNCNT_t    NBG_PN_CNT;
++	bit          NBG_PN_FETCH[4];
++	NxCHCNT_t    NBG_CH_CNT;
++	NxCHCNT_t    NBG_BM_CNT;
++	bit  [ 2: 0] LS_POS;
++	bit  [ 3: 2] LS_VAL_OFFS[2];
++	bit  [12: 2] LS_TBL_OFFS[2];
++	bit          LW_POS;
++	bit  [ 6: 0] VS_OFFS;
++	bit  [ 7: 2] RP_POS;
++	bit         FIFO_EMPTY;
++	bit         FIFO_LAST;
++	wire [18: 1] FIFO_A;
++	wire [ 1: 0] FIFO_DQM;
++	wire [15: 0] FIFO_D;
++	ScrollData_t NX[4];
++	ScrollData_t NSX[4];
++	ScrollData_t NVCSY[2];
++	ScrollData_t NMOSY[4];
++	wire R0_RP;
++	bit          R0RP_PIPE[4];
++	wire         LWE[2];
++	bit          W0_HIT_PIPE[17*2];
++	bit          W1_HIT_PIPE[17*2];
++	PNPipe_t        PN_PIPE;
++	RPNPipe_t       RBG_PN_PIPE;
++	bit  [10:1] CT_CRAM_A;
++	bit  [31:0] CT_CRAM_Q;
++	wire VRAM_REQ;
++	wire REG_SEL;
++	bit [20: 1] A;
++	bit         WE_N;
++	bit [ 1: 0] DQM;
++	bit         BURST;
++`endif
+ 	//H 427/455
+ 	//V 263/313
+ 	parameter HRES_320          = 9'd427;
+@@ -249,7 +292,9 @@ module VDP2 (
+ 	bit          HB_INT,HBLANK;
+ 	bit          DISP_INT,DISP_INT2;
+ 	bit          INTERLACE_INT;
++`ifndef MISTER_DE25
+ 	bit          ODD;
++`endif
+ 	bit          VSYNC;
+ 	bit          HSYNC;
+ 	always @(posedge CLK or negedge RST_N) begin
+@@ -371,7 +416,11 @@ module VDP2 (
+ 		end
+ 		end
+ 	end
++`ifndef MISTER_DE25
+ 	wire NNI = (LSMD == 2'b00);						//Non interlace
++`else
++	assign NNI = (LSMD == 2'b00);						//Non interlace
++`endif
+ 	wire DDI = (LSMD == 2'b11);						//Double-density interlace
+ 	
+ 	wire [ 9: 0] HINT_START = !HRES[2] ? (!HRES[0] ? 10'h138 : 10'h158) : (!HRES[0] ? 10'h122 : 10'h142);
+@@ -986,31 +1035,100 @@ module VDP2 (
+ 		NxLS_ADDR[1] = NxLSAddr(NSxREG[1].LSTA, LS_TBL_OFFS[1], LS_VAL_OFFS[1]);
+ 		
+ 		RxRP_ADDR    = RxRPAddr({REGS.RPTAU.RPTA,REGS.RPTAL.RPTA},{~RP_POS[7],RP_POS[6:2]});
++`ifndef MISTER_DE25
+ 		RxCT_ADDR[0] = RxCTAddr(KAst[CT_RP], RxKA[CT_RP], RPxREG[CT_RP].KTAOS, RPxREG[CT_RP].KDBS);
+ 		RxCT_ADDR[1] = RxCTAddr(KAst[    1], RxKA[    1], RPxREG[    1].KTAOS, RPxREG[    1].KDBS);
++`endif
+ 		RxCTA_ADDR   = RxCTAddr(KAst[    0], RxKA[    0], RPxREG[    0].KTAOS, RPxREG[    0].KDBS);
+ 		RxCTB_ADDR   = RxCTAddr(KAst[    1], RxKA[    1], RPxREG[    1].KTAOS, RPxREG[    1].KDBS);
++`ifdef MISTER_DE25
++		RxCT_ADDR[0] = CT_RP ? RxCTB_ADDR : RxCTA_ADDR;
++		RxCT_ADDR[1] = RxCTB_ADDR;
++`endif
+ 	end
+ 		
+ 	
++`ifndef MISTER_DE25
+ 	NxPNCNT_t    NBG_PN_CNT;
++`endif
+ 	bit          NBG_PN_EN[4];
++`ifndef MISTER_DE25
+ 	bit          NBG_PN_FETCH[4];
+ 	NxCHCNT_t    NBG_CH_CNT;
+ 	NxCHCNT_t    NBG_BM_CNT;
++`endif
+ 	bit          NBG_CH_EN[4];
+ 	bit          RBG_CT_EN[2];
++`ifndef MISTER_DE25
+ 	bit  [ 2: 0] LS_POS;
+ 	bit  [ 3: 2] LS_VAL_OFFS[2];
+ 	bit  [12: 2] LS_TBL_OFFS[2];
+ 	bit          LW_POS;
+ 	bit  [ 6: 0] VS_OFFS;
+ 	bit  [ 7: 2] RP_POS;
++`endif
+ 	bit  [ 1: 0] VRAM_BANK;
+ 	bit          VRAM_WRITE_PEND_CLR;
+ 	bit          VRAM_RRDY;
+ 	bit          VRAM_WRDY;
+ 	bit          VRAM_WLOCK;
++`ifdef MISTER_DE25
++	// One address for the fetches that all four banks take, one selector a bank for the rest (de25/NOTES.md, "Making it smaller")
++	NVRAMAccess_t BK_N[4];
++	RVRAMAccess_t BK_R[4];
++	bit  [19: 1] ALL_ADDR;
++	bit          ALL_GO;
++	bit  [16: 1] BK_ADDR[4];
++	bit          BK_HIT[4],BK_FREE[4];
++	bit          BK_PN[4],BK_CH[4],BK_BM[4],BK_PC[2],BK_CT[2],BK_VS;
++	always_comb begin
++		bit  LS_GO,LW_GO,RP_GO,CTA_GO,CTB_GO,R_GO;
++		bit  CH_GO,VS_GO,RPN_GO,RCH_GO,RCT_GO,PN_GO;
++		
++		LS_GO = LS_FETCH && (((NSxREG[0].LSCX ||  NSxREG[0].LSCY || NSxREG[0].LZMX) && !LS_POS[2] && REGS.BGON.N0ON) || ((NSxREG[1].LSCX ||NSxREG[1].LSCY || NSxREG[1].LZMX) && LS_POS[2] && REGS.BGON.N1ON));
++		LW_GO = LW_FETCH && (LWE[0] || LWE[1]);
++		RP_GO = (RPA_FETCH && REGS.BGON.R0ON && (REGS.RPMD.RPMD[1] || !REGS.RPMD.RPMD[0])) || 
++		        (RPB_FETCH && REGS.BGON.R0ON && (REGS.RPMD.RPMD[1] ||  REGS.RPMD.RPMD[0])) || 
++		        ((RPA_FETCH || RPB_FETCH) && REGS.BGON.R1ON);
++		CTA_GO = RCTA_FETCH && (REGS.BGON.R0ON || REGS.BGON.R1ON);
++		CTB_GO = RCTB_FETCH && (REGS.BGON.R0ON || REGS.BGON.R1ON);
++		ALL_GO = LS_GO || LW_GO || RP_GO || CTA_GO || CTB_GO || BACK_FETCH || LN_FETCH;
++		ALL_ADDR = LS_GO           ? NxLS_ADDR[LS_POS[2]] :
++		           LW_GO           ? LW_ADDR[LW_POS] :
++		           RP_GO           ? RxRP_ADDR :
++		           CTA_GO          ? RxCTA_ADDR :
++		           CTB_GO          ? RxCTB_ADDR :
++		           BACK_FETCH      ? BS_ADDR :
++		           LN_FETCH        ? LN_ADDR :
++		           VRAM_WRITE_PEND ? {2'b00,VRAM_WA[17:2],1'b0} :
++		                             {3'b000,VRAM_RA[16:1]};
++		
++		BK_N = '{NBG_A0VA,NBG_A1VA,NBG_B0VA,NBG_B1VA};
++		BK_R = '{RBG_A0VA,RBG_A1VA,RBG_B0VA,RBG_B1VA};
++		BK_PN = '{4{0}}; BK_CH = '{4{0}}; BK_BM = '{4{0}}; BK_PC = '{2{0}}; BK_CT = '{2{0}}; BK_VS = 0;
++		for (int b=0; b<4; b++) begin
++			PN_GO = 0; CH_GO = 0;
++			for (int i=0; i<4; i++) if (BK_N[b].Nx == i[1:0]) begin
++				if (BK_N[b].PN && NxPN_ADDR[i][18:17] == b[1:0]) begin PN_GO = 1; BK_PN[i] = 1; end
++				if (BK_N[b].CH && NxCH_ADDR[i][18:17] == b[1:0] && ((VA_PIPE[2].NxPN_FETCH[i] && NxPN_CYC[i]) || NSxREG[i].BMEN)) begin CH_GO = 1; BK_CH[i] = 1; end
++				if (BK_N[b].CH && NSxREG[i].BMEN) BK_BM[i] = 1;
++				if (BK_N[b].PN && i < 2) BK_PC[i[0]] = 1;
++			end
++			VS_GO  = BK_N[b].VS && NxVS_ADDR[18:17] == b[1:0];
++			RPN_GO = BK_R[b].PN && RxPN_ADDR[BK_R[b].Rx][18:17] == b[1:0];
++			RCH_GO = BK_R[b].CH && RxCH_ADDR[BK_R[b].Rx][18:17] == b[1:0];
++			RCT_GO = BK_R[b].CT && RxCT_ADDR[BK_R[b].Rx][18:17] == b[1:0];
++			R_GO   = RPN_GO || RCH_GO || RCT_GO;
++			if (VS_GO) BK_VS = 1;
++			if (RCT_GO) BK_CT[BK_R[b].Rx] = 1;
++			BK_HIT[b]  = PN_GO || CH_GO || VS_GO || R_GO;
++			BK_FREE[b] = !BK_N[b].PN && !BK_R[b].PN && !BK_N[b].CH && !BK_R[b].CH && !BK_R[b].CT && !BK_N[b].VS;
++			BK_ADDR[b] = R_GO  ? (RCT_GO ? RxCT_ADDR[BK_R[b].Rx][16:1] : RCH_GO ? RxCH_ADDR[BK_R[b].Rx][16:1] : RxPN_ADDR[BK_R[b].Rx][16:1]) :
++			             VS_GO ? NxVS_ADDR[16:1] :
++			             CH_GO ? NxCH_ADDR[BK_N[b].Nx][16:1] : NxPN_ADDR[BK_N[b].Nx][16:1];
++		end
++	end
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		bit DTEN_N_OLD,CS_N_OLD;
+ 		bit VRAMA_ALLOW,VRAMB_ALLOW;
+@@ -1041,6 +1159,7 @@ module VDP2 (
+ 			VRAM_WLOCK <= 0;
+ 		end else begin
+ 			VRAM_WRITE_PEND_CLR = 0;
++`ifndef MISTER_DE25
+ 			if (DOT_CE_F) begin
+ 				VRAMA_WE <= '0;
+ 				VRAMB_WE <= '0;
+@@ -1290,6 +1409,97 @@ module VDP2 (
+ 				end
+ 				VRAM_READ_PIPE[1] <= VRAM_READ_PIPE[0];
+ 			end
++`else
++			if (DOT_CE_F) begin
++				VRAMA_WE <= '0;
++				VRAMB_WE <= '0;
++				VRAMA0_RD <= 0;
++				VRAMA1_RD <= 0;
++				VRAMB0_RD <= 0;
++				VRAMB1_RD <= 0;
++				VRAM_READ_PIPE[0] <= 0;
++				if (ALL_GO) begin
++					VRAMA0_A <= {1'b0,ALL_ADDR[16:1]};
++					VRAMA1_A <= {     ALL_ADDR[16:1]};
++					VRAMB0_A <= {1'b0,ALL_ADDR[16:1]};
++					VRAMB1_A <= {     ALL_ADDR[16:1]};
++					VRAMA0_RD <= ~ALL_ADDR[18];
++					VRAMA1_RD <= ~ALL_ADDR[18];
++					VRAMB0_RD <=  ALL_ADDR[18];
++					VRAMB1_RD <=  ALL_ADDR[18];
++				end else if (REFRESH) begin
++					//
++				end else if (!DISP_INT || VB_INT || (!REGS.BGON.N0ON && !REGS.BGON.N1ON && !REGS.BGON.N2ON && !REGS.BGON.N3ON && !REGS.BGON.R0ON && !REGS.BGON.R1ON) ||
++				             !(NPN_FETCH || NCH_FETCH || NVCS_FETCH || RBG_FETCH || RCH_FETCH || CT_FETCH)) begin
++					if (VRAM_WRITE_PEND || VRAM_READ_PEND) begin
++						VRAMA0_A <= ALL_ADDR[17:1];
++						VRAMA1_A <= ALL_ADDR[16:1];
++						VRAMB0_A <= ALL_ADDR[17:1];
++						VRAMB1_A <= ALL_ADDR[16:1];
++					end
++					if (VRAM_WRITE_PEND) begin
++						VRAMA_D <= VRAM_D;
++						VRAMB_D <= VRAM_D;
++						VRAMA_WE <= VRAM_WE & {8{~VRAM_WA[18]}};
++						VRAMB_WE <= VRAM_WE & {8{ VRAM_WA[18]}};
++						VRAM_WRITE_PEND_CLR = 1;
++					end else if (VRAM_READ_PEND) begin 
++						VRAMA0_RD <= VRAMA0_READ;
++						VRAMA1_RD <= VRAMA1_READ;
++						VRAMB0_RD <= VRAMB0_READ;
++						VRAMB1_RD <= VRAMB1_READ;
++						VRAM_READ_PEND <= 0;
++						VRAM_READ_PIPE[0] <= 1;
++					end
++				end else begin
++					if (BK_HIT[0]) begin VRAMA0_A <= {1'b0,BK_ADDR[0]}; VRAMA0_RD <= 1; end
++					if (BK_HIT[1]) begin VRAMA1_A <=       BK_ADDR[1] ; VRAMA1_RD <= 1; end
++					if (BK_HIT[2]) begin VRAMB0_A <= {1'b0,BK_ADDR[2]}; VRAMB0_RD <= 1; end
++					if (BK_HIT[3]) begin VRAMB1_A <=       BK_ADDR[3] ; VRAMB1_RD <= 1; end
++					for (int i=0; i<4; i++) if (BK_PN[i]) NBG_PN_FETCH[i] <= 1;
++					
++					VRAMA_ALLOW <= 0;
++					if (BK_FREE[0] && BK_FREE[1] && !VA_PIPE[0].AxNA) begin
++						if (((VRAM_READ_PEND && (VRAMA0_READ || VRAMA1_READ)) || (VRAM_WRITE_PEND && !VRAM_WA[18])) && (VRAMA_ALLOW || !REGS.RAMCTL.VRAMD || VA_PIPE[1].AxNA)) begin
++							VRAMA0_A <= ALL_ADDR[17:1];
++							if (VRAM_WRITE_PEND) begin
++								VRAMA_D <= VRAM_D;
++								VRAMA_WE <= VRAM_WE;
++								VRAM_WRITE_PEND_CLR = 1;
++							end else begin
++								VRAMA1_A <= ALL_ADDR[16:1];
++								VRAMA0_RD <= VRAMA0_READ;
++								VRAMA1_RD <= VRAMA1_READ;
++								VRAM_READ_PIPE[0] <= 1;
++								VRAM_READ_PEND <= 0;
++							end
++						end
++						VRAMA_ALLOW <= 1;
++					end
++					
++					VRAMB_ALLOW <= 0;
++					if (BK_FREE[2] && BK_FREE[3] && !VA_PIPE[0].BxNA) begin
++						if (((VRAM_READ_PEND && (VRAMB0_READ || VRAMB1_READ)) || (VRAM_WRITE_PEND && VRAM_WA[18])) && (VRAMB_ALLOW || !REGS.RAMCTL.VRBMD || VA_PIPE[1].BxNA)) begin
++							VRAMB0_A <= ALL_ADDR[17:1];
++							if (VRAM_WRITE_PEND) begin
++								VRAMA_D <= VRAM_D;
++								VRAMB_D <= VRAM_D;
++								VRAMB_WE <= VRAM_WE;
++								VRAM_WRITE_PEND_CLR = 1;
++							end else begin
++								VRAMB1_A <= ALL_ADDR[16:1];
++								VRAMB0_RD <= VRAMB0_READ;
++								VRAMB1_RD <= VRAMB1_READ;
++								VRAM_READ_PIPE[0] <= 1;
++								VRAM_READ_PEND <= 0;
++							end
++						end
++						VRAMB_ALLOW <= 1;
++					end
++				end
++				VRAM_READ_PIPE[1] <= VRAM_READ_PIPE[0];
++			end
++`endif
+ 			
+ 			if (DOT_CE_R) begin
+ 				if (LS_FETCH) begin
+@@ -1332,6 +1542,7 @@ module VDP2 (
+ 					NBG_PN_EN <= '{4{0}};
+ 					NBG_CH_EN <= '{4{0}};
+ 					RBG_CT_EN <= '{2{0}};
++`ifndef MISTER_DE25
+ 					if (NBG_A0VA.PN) begin
+ 						if (NxPN_ADDR[NBG_A0VA.Nx][18:17] == 2'b00) begin
+ 							NBG_PN_EN[NBG_A0VA.Nx] <= 1;
+@@ -1435,6 +1646,19 @@ module VDP2 (
+ 					if (RBG_B1VA.CT && RxCT_ADDR[RBG_B1VA.Rx][18:17] == 2'b11) begin
+ 						RBG_CT_EN[RBG_B1VA.Rx] <= 1;
+ 					end
++`else
++					for (int i=0; i<4; i++) begin
++						if (BK_PN[i]) NBG_PN_EN[i] <= 1;
++						if (BK_CH[i]) NBG_CH_EN[i] <= 1;
++						if (BK_CH[i]) NBG_CH_CNT[i] <= NBG_CH_CNT[i] + 3'd1;
++						if (BK_BM[i]) NBG_BM_CNT[i] <= NBG_BM_CNT[i] + 3'd1;
++					end
++					for (int i=0; i<2; i++) begin
++						if (BK_PC[i]) NBG_PN_CNT[i] <= NBG_PN_CNT[i] + 2'd1;
++						if (BK_CT[i]) RBG_CT_EN[i] <= 1;
++					end
++					if (BK_VS) VS_OFFS <= VS_OFFS + 1'd1;
++`endif
+ 				end
+ 				
+ 				if ((CELLX & ~{HRES[1],2'b00}) == 3'd3) begin
+@@ -1582,15 +1806,25 @@ module VDP2 (
+ 	bit         FIFO_WRREQ;
+ 	bit         FIFO_RDREQ;
+ 	bit [35: 0] FIFO_Q;
++`ifndef MISTER_DE25
+ 	bit         FIFO_EMPTY;
++`endif
+ 	bit         FIFO_FULL;
++`ifndef MISTER_DE25
+ 	bit         FIFO_LAST;
++`endif
+ 	VDP2_WRITE_FIFO fifo(CLK, RES_N, {A[18:1],DQM,DI}, FIFO_WRREQ, FIFO_RDREQ, FIFO_Q, FIFO_EMPTY, FIFO_FULL, FIFO_LAST);
+ 	assign FIFO_WRREQ = VRAM_REQ & ~WE_N & ~DTEN_N & BURST;
+ 	assign FIFO_RDREQ = ~FIFO_EMPTY & ~VRAM_WRITE_PEND;
++`ifndef MISTER_DE25
+ 	wire [18: 1] FIFO_A = FIFO_Q[35:18];
+ 	wire [ 1: 0] FIFO_DQM = FIFO_Q[17:16];
+ 	wire [15: 0] FIFO_D = FIFO_Q[15:0];
++`else
++	assign FIFO_A = FIFO_Q[35:18];
++	assign FIFO_DQM = FIFO_Q[17:16];
++	assign FIFO_D = FIFO_Q[15:0];
++`endif
+ 	
+ 	assign RA0_A = VRAMA0_A;
+ 	assign RA1_A = VRAMA1_A;
+@@ -1634,12 +1868,16 @@ module VDP2 (
+ 	end
+ 	
+ 	//Scroll data  
++`ifndef MISTER_DE25
+ 	ScrollData_t NX[4];
+ 	ScrollData_t NSX[4];
++`endif
+ 	ScrollData_t NY[4];
+ 	ScrollData_t NSY[4];
++`ifndef MISTER_DE25
+ 	ScrollData_t NVCSY[2];
+ 	ScrollData_t NMOSY[4];
++`endif
+ 	CoordInc_t   LZMX[2];
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		ScrollData_t CX[4];
+@@ -2065,10 +2303,17 @@ module VDP2 (
+ 	wire RPW_EN = WinTest(RPW0_HIT ^ REGS.WCTLD.RPW0A, RPW1_HIT ^ REGS.WCTLD.RPW1A, 0, REGS.WCTLD.RPW0E, REGS.WCTLD.RPW1E, 0, REGS.WCTLD.RPLOG);
+ 	
+ 	//Rotattion parameter select
++`ifndef MISTER_DE25
+ 	wire R0_RP = !REGS.RPMD.RPMD[1] ? REGS.RPMD.RPMD[0] : 
+ 	             !REGS.RPMD.RPMD[0] ? 1'b0 : RPW_EN;
++`else
++	assign R0_RP = !REGS.RPMD.RPMD[1] ? REGS.RPMD.RPMD[0] : 
++	             !REGS.RPMD.RPMD[0] ? 1'b0 : RPW_EN;
++`endif
+ 					 
++`ifndef MISTER_DE25
+ 	bit          R0RP_PIPE[4];
++`endif
+ 	bit  [ 6: 0] RPxLCSD_PIPE[9];
+ 	bit          RPxKLCE_PIPE[9];
+ 	always @(posedge CLK or negedge RST_N) begin
+@@ -2086,12 +2331,24 @@ module VDP2 (
+ 					R0RP_PIPE[i+1] <= R0RP_PIPE[i];
+ 				end
+ 				
++`ifndef MISTER_DE25
+ 				RPxLCSD_PIPE[0] = RPxLCSD[R0_RP];
+ 				RPxKLCE_PIPE[0] = RPxREG[R0_RP].KLCE;
+ 				for (int i=0; i<8; i++) begin
+ 					RPxLCSD_PIPE[i+1] <= RPxLCSD_PIPE[i];
+ 					RPxKLCE_PIPE[i+1] <= RPxKLCE_PIPE[i];
+ 				end
++`else
++				RPxLCSD_PIPE[0] <= RPxLCSD[R0_RP];
++				RPxKLCE_PIPE[0] <= RPxREG[R0_RP].KLCE;
++				// stage 1 takes what stage 0 takes, as it did from the blocking stage 0
++				RPxLCSD_PIPE[1] <= RPxLCSD[R0_RP];
++				RPxKLCE_PIPE[1] <= RPxREG[R0_RP].KLCE;
++				for (int i=1; i<8; i++) begin
++					RPxLCSD_PIPE[i+1] <= RPxLCSD_PIPE[i];
++					RPxKLCE_PIPE[i+1] <= RPxKLCE_PIPE[i];
++				end
++`endif
+ 			end
+ 		end
+ 	end
+@@ -2143,7 +2400,11 @@ module VDP2 (
+ 	//Windows
+ 	wire [ 9: 0] WPSX[2] = '{REGS.WPSX0.WxSX,REGS.WPSX1.WxSX};
+ 	wire [ 9: 0] WPEX[2] = '{REGS.WPEX0.WxEX,REGS.WPEX1.WxEX};
++`ifndef MISTER_DE25
+ 	wire         LWE[2] = '{REGS.LWTA0U.WxLWE,REGS.LWTA1U.WxLWE};
++`else
++	assign LWE = '{REGS.LWTA0U.WxLWE,REGS.LWTA1U.WxLWE};
++`endif
+ 	bit  [ 9: 0] WxSX[2];
+ 	bit  [ 9: 0] WxEX[2];
+ 	always @(posedge CLK or negedge RST_N) begin
+@@ -2186,8 +2447,10 @@ module VDP2 (
+ 	wire W1_HIT = ({SCRNX,SCRNX0&HRES[1]} >= {WxSX[1][9:1],WxSX[1][0]&HRES[1]} || WxSX[1][9:0] >= 10'h360) && {SCRNX,SCRNX0&HRES[1]} <= {WxEX[1][9:1],WxEX[1][0]&HRES[1]} && {WxEX[1][9:1],WxEX[1][0]&HRES[1]} < 10'h360 && {WxEX[1][9:1],WxEX[1][0]&HRES[1]} != 10'h2EC &&
+ 	             (((WSCRNY                >=  WxSY[1][8:0]                                               ) && WSCRNY                 <=  WxEY[1][8:0]                     && WxSY[1][8:0] != 9'h1FE && WxEY[1][8:0] < 9'h1FE) || (WxEY[1][8:0] >= (VRES == 2'b00 ? 9'h0F0 : 9'h100) && WxEY[1][8:0] <= 9'h1ED && !DDI));
+ 					  
++`ifndef MISTER_DE25
+ 	bit          W0_HIT_PIPE[17*2];
+ 	bit          W1_HIT_PIPE[17*2];
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+ 			// synopsys translate_off
+@@ -2246,10 +2509,14 @@ module VDP2 (
+ 					
+ 	//BG data
+ 	
++`ifndef MISTER_DE25
+ 	PNPipe_t        PN_PIPE;
++`endif
+ 	CellDotsColor_t NBG_CDC[4];
+ 	CellParam_t     NBG_CDP[8];
++`ifndef MISTER_DE25
+ 	RPNPipe_t       RBG_PN_PIPE;
++`endif
+ 	bit             RBG_TP_PIPE[5][2];
+ 	bit  [ 7: 0]    RBG_DC[2][4];
+ 	CellParam_t     RBG_CDP[2];
+@@ -2282,6 +2549,10 @@ module VDP2 (
+ 		bit         PN_RP;
+ 		bit         CH_RP;
+ //		bit         CT_RP;
++`ifdef MISTER_DE25
++		NBGState_t  BG_NEW;	// stage 0 of BG_PIPE and RBG_PIPE before the clock edge:
++		RBGState_t  RBG_NEW;	// stage 1 takes it in the same clock
++`endif
+ 		
+ 		
+ 		if (!RST_N) begin
+@@ -2297,6 +2568,7 @@ module VDP2 (
+ 		else begin
+ 			//NBG0,NBG1,NBG2,NBG3
+ 			for (int i=0; i<4; i++) begin
++`ifndef MISTER_DE25
+ 				BG_PIPE[0].NxPN[i] = VA_PIPE[0].NxA0PN[i] | VA_PIPE[0].NxA1PN[i] | VA_PIPE[0].NxB0PN[i] | VA_PIPE[0].NxB1PN[i];
+ 				BG_PIPE[0].NxPNS[i] = VA_PIPE[0].NxA0PN[i] && NxPN_ADDR[NBG_A0VA.Nx][18:17] == 2'b00 ? 2'd0 : 
+ 									       VA_PIPE[0].NxA1PN[i] && NxPN_ADDR[NBG_A1VA.Nx][18:17] == 2'b01 ? 2'd1 : 
+@@ -2318,6 +2590,29 @@ module VDP2 (
+ 				BG_PIPE[0].NxPN_EN[i] = NBG_PN_EN[i];
+ 				BG_PIPE[0].NxCH_CNT[i] = NBG_CH_CNT[i];
+ 				BG_PIPE[0].NxCH_EN[i] = NBG_CH_EN[i];
++`else
++				BG_NEW.NxPN[i] = VA_PIPE[0].NxA0PN[i] | VA_PIPE[0].NxA1PN[i] | VA_PIPE[0].NxB0PN[i] | VA_PIPE[0].NxB1PN[i];
++				BG_NEW.NxPNS[i] = VA_PIPE[0].NxA0PN[i] && NxPN_ADDR[NBG_A0VA.Nx][18:17] == 2'b00 ? 2'd0 :
++									       VA_PIPE[0].NxA1PN[i] && NxPN_ADDR[NBG_A1VA.Nx][18:17] == 2'b01 ? 2'd1 :
++									       VA_PIPE[0].NxB0PN[i] && NxPN_ADDR[NBG_B0VA.Nx][18:17] == 2'b10 ? 2'd2 :
++									       2'd3;
++				BG_NEW.NxCH[i] = VA_PIPE[0].NxA0CH[i] | VA_PIPE[0].NxA1CH[i] | VA_PIPE[0].NxB0CH[i] | VA_PIPE[0].NxB1CH[i];
++				BG_NEW.NxCHS[i] = VA_PIPE[0].NxA0CH[i] && NxCH_ADDR[NBG_A0VA.Nx][18:17] == 2'b00 ? 2'd0 :
++									       VA_PIPE[0].NxA1CH[i] && NxCH_ADDR[NBG_A1VA.Nx][18:17] == 2'b01 ? 2'd1 :
++									       VA_PIPE[0].NxB0CH[i] && NxCH_ADDR[NBG_B0VA.Nx][18:17] == 2'b10 ? 2'd2 :
++									       2'd3;
++				if (i < 2) begin
++					BG_NEW.NxVS[i] = VA_PIPE[0].NxA0VS[i] | VA_PIPE[0].NxA1VS[i] | VA_PIPE[0].NxB0VS[i] | VA_PIPE[0].NxB1VS[i];
++					BG_NEW.NxVSS[i] = VA_PIPE[0].NxA0VS[i] && NxVS_ADDR[18:17] == 2'b00 ? 2'd0 :
++										       VA_PIPE[0].NxA1VS[i] && NxVS_ADDR[18:17] == 2'b01 ? 2'd1 :
++										       VA_PIPE[0].NxB0VS[i] && NxVS_ADDR[18:17] == 2'b10 ? 2'd2 :
++										       2'd3;
++					BG_NEW.NxPN_CNT[i] = NBG_PN_CNT[i];
++				end
++				BG_NEW.NxPN_EN[i] = NBG_PN_EN[i];
++				BG_NEW.NxCH_CNT[i] = NBG_CH_CNT[i];
++				BG_NEW.NxCH_EN[i] = NBG_CH_EN[i];
++`endif
+ 			end
+ 			
+ 			if (CE_R) begin
+@@ -2799,7 +3094,11 @@ module VDP2 (
+ 					endcase
+ 				end
+ 				
++`ifndef MISTER_DE25
+ 				BG_PIPE[1] <= BG_PIPE[0];
++`else
++				BG_PIPE[1] <= BG_NEW;
++`endif
+ 				BG_PIPE[2] <= BG_PIPE[1];
+ 				BG_PIPE[3] <= BG_PIPE[2];
+ 				
+@@ -2841,6 +3140,7 @@ module VDP2 (
+ 				PN_RP = (i == 0 ? VA_PIPE[2].R0RP : 1'b1);
+ 				CH_RP = (i == 0 ? VA_PIPE[4].R0RP : 1'b1);
+ 				
++`ifndef MISTER_DE25
+ 				RBG_PIPE[0].RxCT[i] = VA_PIPE[0].RxA0CT[i] | VA_PIPE[0].RxA1CT[i] | VA_PIPE[0].RxB0CT[i] | VA_PIPE[0].RxB1CT[i];
+ 				RBG_PIPE[0].RxCTS[i] = VA_PIPE[0].RxA0CT[i] && RxCT_ADDR[RBG_A0VA.Rx][18:17] == 2'b00 ? 2'd0 : 
+ 									        VA_PIPE[0].RxA1CT[i] && RxCT_ADDR[RBG_A1VA.Rx][18:17] == 2'b01 ? 2'd1 : 
+@@ -2861,6 +3161,28 @@ module VDP2 (
+ 									        2'd3;
+ 				RBG_PIPE[0].RxCELLX[i] = VA_PIPE[4].RxX[CH_RP][2:0];
+ 				RBG_PIPE[0].RxCT_EN[i] = RBG_CT_EN[i];
++`else
++				RBG_NEW.RxCT[i] = VA_PIPE[0].RxA0CT[i] | VA_PIPE[0].RxA1CT[i] | VA_PIPE[0].RxB0CT[i] | VA_PIPE[0].RxB1CT[i];
++				RBG_NEW.RxCTS[i] = VA_PIPE[0].RxA0CT[i] && RxCT_ADDR[RBG_A0VA.Rx][18:17] == 2'b00 ? 2'd0 :
++									        VA_PIPE[0].RxA1CT[i] && RxCT_ADDR[RBG_A1VA.Rx][18:17] == 2'b01 ? 2'd1 :
++									        VA_PIPE[0].RxB0CT[i] && RxCT_ADDR[RBG_B0VA.Rx][18:17] == 2'b10 ? 2'd2 :
++									        2'd3;
++				RBG_NEW.RxCRCT[i] = VA_PIPE[0].RxCRCT[i];
++				RBG_NEW.RxPN[i] = VA_PIPE[0].RxA0PN[i] | VA_PIPE[0].RxA1PN[i] | VA_PIPE[0].RxB0PN[i] | VA_PIPE[0].RxB1PN[i];
++				RBG_NEW.RxPNS[i] = VA_PIPE[0].RxA0PN[i] && RxPN_ADDR[RBG_A0VA.Rx][18:17] == 2'b00 ? 2'd0 :
++									        VA_PIPE[0].RxA1PN[i] && RxPN_ADDR[RBG_A1VA.Rx][18:17] == 2'b01 ? 2'd1 :
++									        VA_PIPE[0].RxB0PN[i] && RxPN_ADDR[RBG_B0VA.Rx][18:17] == 2'b10 ? 2'd2 :
++									        2'd3;
++				RBG_NEW.RxOVR[i] = RxSCRN_OVER[i];
++				RBG_NEW.RxCTTP[i] = VA_PIPE[0].RxCTTP[i];
++				RBG_NEW.RxCH[i] = VA_PIPE[0].RxA0CH[i] | VA_PIPE[0].RxA1CH[i] | VA_PIPE[0].RxB0CH[i] | VA_PIPE[0].RxB1CH[i];
++				RBG_NEW.RxCHS[i] = VA_PIPE[0].RxA0CH[i] && RxCH_ADDR[RBG_A0VA.Rx][18:17] == 2'b00 ? 2'd0 :
++									        VA_PIPE[0].RxA1CH[i] && RxCH_ADDR[RBG_A1VA.Rx][18:17] == 2'b01 ? 2'd1 :
++									        VA_PIPE[0].RxB0CH[i] && RxCH_ADDR[RBG_B0VA.Rx][18:17] == 2'b10 ? 2'd2 :
++									        2'd3;
++				RBG_NEW.RxCELLX[i] = VA_PIPE[4].RxX[CH_RP][2:0];
++				RBG_NEW.RxCT_EN[i] = RBG_CT_EN[i];
++`endif
+ 				
+ 				if (RBG_PIPE[2].RxPN[i]) begin
+ 					case (RBG_PIPE[2].RxPNS[i])
+@@ -2942,7 +3264,12 @@ module VDP2 (
+ 				end
+ 			end
+ 			
++`ifndef MISTER_DE25
+ 			RBG_PIPE[1] <= RBG_PIPE[0];
++`else
++			RBG_PIPE[0] <= RBG_NEW;
++			RBG_PIPE[1] <= RBG_NEW;
++`endif
+ 			RBG_PIPE[2] <= RBG_PIPE[1];
+ 			RBG_PIPE[3] <= RBG_PIPE[2];
+ 			
+@@ -3182,6 +3509,12 @@ module VDP2 (
+ 		bit         SBOKEN, R0BOKEN, N0BOKEN, N1BOKEN, N2BOKEN, N3BOKEN;
+ 		bit         SLCEN, R0LCEN, N0LCEN, N1LCEN, N2LCEN, N3LCEN;
+ 		ScreenDot_t FST, SEC, THD, FTH;
++`ifdef MISTER_DE25
++		ScreenDot_t LAYER[8];
++		bit [ 7: 0] LAYER_ON;
++		bit [ 2: 0] LAYER_PRI[8];
++		bit [ 2: 0] FST_L, SEC_L, THD_L;
++`endif
+ 		bit   [2:0] FST_PRI, SEC_PRI, THD_PRI, FTH_PRI;
+ 		
+ 		if (!RST_N) begin
+@@ -3295,6 +3628,7 @@ module VDP2 (
+ 			N2LCEN = REGS.LNCLEN.N2LCEN;
+ 			N3LCEN = REGS.LNCLEN.N3LCEN;
+ 			
++`ifndef MISTER_DE25
+ 			FST = {3'b000,1'b0,1'b0,BKCCRT,BKCOEN,BKCOSL,BKSDEN,1'b0,1'b0,1'b0,BACK_DC}; FST_PRI = 3'd0;
+ 			SEC = {3'b000,1'b0,1'b0,BKCCRT,BKCOEN,BKCOSL,BKSDEN,1'b0,1'b0,1'b0,BACK_DC}; SEC_PRI = 3'd0;
+ 			THD = {3'b000,1'b0,1'b0,BKCCRT,BKCOEN,BKCOSL,BKSDEN,1'b0,1'b0,1'b0,BACK_DC}; THD_PRI = 3'd0;
+@@ -3388,6 +3722,42 @@ module VDP2 (
+ 				THD_PRI3_DBG <= THD_PRI;
+ `endif
+ 			end
++`else
++			// the layers' numbers are sorted by priority, then three selectors take their dots (de25/NOTES.md, "Making it smaller")
++			FST_L = 3'd0; FST_PRI = 3'd0;
++			SEC_L = 3'd0; SEC_PRI = 3'd0;
++			THD_L = 3'd0; THD_PRI = 3'd0;
++			LAYER_PRI = '{3'd0,SPRIN,R0PRIN,N0PRIN,N1PRIN,N2PRIN,N3PRIN,3'd0};
++			LAYER_ON = {1'b0,N3ON,N2ON,N1ON,N0ON,R0ON,SON,1'b0};
++			if (DISP_INT) begin
++				if (SON && SPRIN) begin
++					FST_L = 3'd1; FST_PRI = SPRIN;
++				end
++				for (int i=2; i<7; i++) if (LAYER_ON[i] && LAYER_PRI[i]) begin
++					if (LAYER_PRI[i] > FST_PRI) begin
++						THD_L = SEC_L; THD_PRI = SEC_PRI;
++						SEC_L = FST_L; SEC_PRI = FST_PRI;
++						FST_L = i[2:0]; FST_PRI = LAYER_PRI[i];
++					end else if (LAYER_PRI[i] > SEC_PRI) begin
++						THD_L = SEC_L; THD_PRI = SEC_PRI;
++						SEC_L = i[2:0]; SEC_PRI = LAYER_PRI[i];
++					end else if (LAYER_PRI[i] > THD_PRI) begin
++						THD_L = i[2:0]; THD_PRI = LAYER_PRI[i];
++					end
++				end
++			end
++			LAYER[0] = {3'b000,1'b0,1'b0,BKCCRT,BKCOEN,BKCOSL,BKSDEN,1'b0,1'b0,1'b0,BACK_DC};
++			LAYER[1] = {SCAOS,SCCEN,SCCM3,SCCRT,SCOEN,SCOSL,SSDEN,SBOKEN,SLCEN,SDOT.P,SDOT.DC};
++			LAYER[2] = {R0CAOS,R0CCEN,R0CCM3,R0CCRT,R0COEN,R0COSL,R0SDEN,R0BOKEN,R0LCEN,R0DOT.P,R0DOT.DC};
++			LAYER[3] = {N0CAOS,N0CCEN,N0CCM3,N0CCRT,N0COEN,N0COSL,N0SDEN,N0BOKEN,N0LCEN,N0DOT.P,N0DOT.DC};
++			LAYER[4] = {N1CAOS,N1CCEN,N1CCM3,N1CCRT,N1COEN,N1COSL,N1SDEN,N1BOKEN,N1LCEN,N1DOT.P,N1DOT.DC};
++			LAYER[5] = {N2CAOS,N2CCEN,N2CCM3,N2CCRT,N2COEN,N2COSL,N2SDEN,N2BOKEN,N2LCEN,N2DOT.P,N2DOT.DC};
++			LAYER[6] = {N3CAOS,N3CCEN,N3CCM3,N3CCRT,N3COEN,N3COSL,N3SDEN,N3BOKEN,N3LCEN,N3DOT.P,N3DOT.DC};
++			LAYER[7] = LAYER[3];
++			FST = LAYER[FST_L];
++			SEC = LAYER[SEC_L];
++			THD = LAYER[THD_L];
++`endif
+ 			
+ 			DOT_FST <= FST;
+ 			if (FST.BOKEN) begin
+@@ -3595,8 +3965,10 @@ module VDP2 (
+ 		.Q_B(PAL1_DO)
+ 	);
+ 	
++`ifndef MISTER_DE25
+ 	bit  [10:1] CT_CRAM_A;
+ 	bit  [31:0] CT_CRAM_Q;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		if (!RST_N) begin
+ 			// synopsys translate_off
+@@ -3624,13 +3996,20 @@ module VDP2 (
+ 	
+ 	//Registers
+ 	wire VRAM_SEL = ~A[20] & ~CS_N & ~AD_N ;	//000000-0FFFFF
++`ifndef MISTER_DE25
+ 	wire VRAM_REQ = VRAM_SEL & ~REQ_N;
+ 	wire REG_SEL = (A[20:18] == 3'b110) & ~CS_N & ~AD_N;
++`else
++	assign VRAM_REQ = VRAM_SEL & ~REQ_N;
++	assign REG_SEL = (A[20:18] == 3'b110) & ~CS_N & ~AD_N;
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	bit [20: 1] A;
+ 	bit         WE_N;
+ 	bit [ 1: 0] DQM;
+ 	bit         BURST;
++`endif
+ 	bit [15: 0] REG_DO;
+ 	bit         REG_RRDY;
+ 	bit [ 8: 1] REG_RA;
+@@ -4113,8 +4492,13 @@ module VDP2 (
+ 						default: REG_DO <= '0;
+ 					endcase
+ 					if ({REG_RA,1'b0} == 9'h002 && !REGS.EXTEN.EXLTEN) begin	//EXTEN
++`ifndef MISTER_DE25
+ 						REGS.HCNT.HCT = !REGS.TVMD.HRESO[2] ? {HCT,DOTCLK_DIV[1]&REGS.TVMD.HRESO[1]} : {HCT9,HCT};
+ 						REGS.VCNT.VCT = REGS.TVMD.LSMD != 2'b11 && !REGS.TVMD.HRESO[2] ? {1'b0,VCT} : REGS.TVMD.LSMD == 2'b11 && ((!ODD && !NNI) || !REGS.TVMD.HRESO[2]) ? {VCT,~ODD&~NNI} : {VCT,VCT0};
++`else
++						REGS.HCNT.HCT <= !REGS.TVMD.HRESO[2] ? {HCT,DOTCLK_DIV[1]&REGS.TVMD.HRESO[1]} : {HCT9,HCT};
++						REGS.VCNT.VCT <= REGS.TVMD.LSMD != 2'b11 && !REGS.TVMD.HRESO[2] ? {1'b0,VCT} : REGS.TVMD.LSMD == 2'b11 && ((!ODD && !NNI) || !REGS.TVMD.HRESO[2]) ? {VCT,~ODD&~NNI} : {VCT,VCT0};
++`endif
+ 						REGS.TVSTAT.EXLTFG <= 1;
+ 					end
+ 					if ({REG_RA,1'b0} == 9'h004) begin								//TVSTAT
+@@ -4126,8 +4510,13 @@ module VDP2 (
+ 			if (DOT_CE_F || DOT_CE_R) begin
+ 				EXLAT_N_OLD <= EXLAT_N;
+ 				if (!EXLAT_N && EXLAT_N_OLD && REGS.EXTEN.EXLTEN) begin	//EXTEN
++`ifndef MISTER_DE25
+ 					REGS.HCNT.HCT = !REGS.TVMD.HRESO[2] ? {HCT,DOTCLK_DIV[1]&REGS.TVMD.HRESO[1]} : {HCT9,HCT};
+ 					REGS.VCNT.VCT = REGS.TVMD.LSMD != 2'b11 && !REGS.TVMD.HRESO[2] ? {1'b0,VCT} : REGS.TVMD.LSMD == 2'b11 && ((!ODD && !NNI) || !REGS.TVMD.HRESO[2]) ? {VCT,~ODD&~NNI} : {VCT,VCT0};
++`else
++					REGS.HCNT.HCT <= !REGS.TVMD.HRESO[2] ? {HCT,DOTCLK_DIV[1]&REGS.TVMD.HRESO[1]} : {HCT9,HCT};
++					REGS.VCNT.VCT <= REGS.TVMD.LSMD != 2'b11 && !REGS.TVMD.HRESO[2] ? {1'b0,VCT} : REGS.TVMD.LSMD == 2'b11 && ((!ODD && !NNI) || !REGS.TVMD.HRESO[2]) ? {VCT,~ODD&~NNI} : {VCT,VCT0};
++`endif
+ 					REGS.TVSTAT.EXLTFG <= 1;
+ 				end
+ 			end

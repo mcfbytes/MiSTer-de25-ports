@@ -1,0 +1,16 @@
+diff --git a/rtl/cpu_bridge.sv b/rtl/cpu_bridge.sv
+index ee9031833f48ce1253a0999bc00c0648684892c5..57ff9e0da8bdac774830fea829f793bbc94835ef 100644
+--- a/rtl/cpu_bridge.sv
++++ b/rtl/cpu_bridge.sv
+@@ -21,7 +21,11 @@
+ //   - the timer's Pphi tick (50 MHz) made on the CPU's clock from a phase accumulator (PCLK_NUM, or pclk_num, / PCLK_DEN of its
+ //     clocks are ticks);
+ //   - the CPU's reset: the system's, or SB_SFRES, held a few clocks on the CPU's side.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module cpu_bridge #(
+ 	parameter int PCLK_NUM = 50,        // Pphi / the CPU's clock, as a fraction
+ 	parameter int PCLK_DEN = 72,

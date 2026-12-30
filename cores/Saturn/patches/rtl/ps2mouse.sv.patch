@@ -1,0 +1,25 @@
+diff --git a/rtl/ps2mouse.sv b/rtl/ps2mouse.sv
+index ed4d540739ec102abca7f588e3e8487cece4b7af..0c5aba788e4890a54880e7ca19b5db7e0b4ffe61 100644
+--- a/rtl/ps2mouse.sv
++++ b/rtl/ps2mouse.sv
+@@ -26,6 +26,10 @@ module ps2_mouse
+ );
+ 
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	reg  old_stb = 0;
++`endif
+ reg [10:0] curdx;
+ reg [10:0] curdy;
+ wire [10:0] newdx = curdx + {{3{ps2_mouse[4]}},ps2_mouse[15:8]};
+@@ -44,7 +48,9 @@ wire sdx = newdx[10];
+ wire sdy = newdy[10];
+ 
+ wire strobe = (old_stb != ps2_mouse[24]);
++`ifndef MISTER_DE25
+ reg  old_stb = 0;
++`endif
+ always @(posedge clk) old_stb <= ps2_mouse[24];
+ 
+ /* Capture flags state */

@@ -1,0 +1,16 @@
+diff --git a/rtl/naomi_cart.sv b/rtl/naomi_cart.sv
+index 472b08122bfc649248a99839391669e0d23f98b7..574f4132f23b20341cf88a4ee3aa1d6f3b125390 100644
+--- a/rtl/naomi_cart.sv
++++ b/rtl/naomi_cart.sv
+@@ -27,7 +27,11 @@
+ // speed limit (Flycast paces it at 20 MB/s; this runs at DDR3's speed). A chunk that crosses a 4 MB boundary in the
+ // 4 MB mode is read as if it did not (Flycast splits it); an odd DMA offset is read from the even byte below it.
+ // dbg_prot: the protection channel was used (the simulation reports it).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module naomi_cart
+ 	import aw_pkg::*;
+ (

@@ -1,0 +1,65 @@
+diff --git a/rtl/naomi_maple.sv b/rtl/naomi_maple.sv
+index cc060d2bd02abd907b1d94c2d6b3aee55a072467..ccc3516799a743c2a5d85de0a9de6e451b849b6f 100644
+--- a/rtl/naomi_maple.sv
++++ b/rtl/naomi_maple.sv
+@@ -11,7 +11,11 @@
+ //
+ // The MIE's EEPROM (128 bytes) is here: the loader writes its first contents while the machine is held, the MIE reads
+ // and writes it after. The coin slots' presses are counted here, the MIE turns them into coin counts.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module naomi_maple
+ 	import aw_pkg::*;
+ (
+@@ -51,8 +55,18 @@ module naomi_maple
+ 	// ---------------------------------------------------------------- the MIE (naomi_mie.sv) and its memories
+ 	// the frame in (the engine writes it, the MIE reads it) and the answer (the MIE writes bytes, the engine reads words;
+ 	// 128 words at most, mie.c's 512 bytes)
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] fin [0:255];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [3:0][7:0] fout [0:127];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] fin [0:255];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [3:0][7:0] fout [0:127];
+ 	logic        fin_we;
+ 	logic [7:0]  fin_wa, fin_ra;
+ 	wire  [7:0]  fout_ra;
+@@ -69,7 +83,12 @@ module naomi_maple
+ 	end
+ 
+ 	// the EEPROM, 128 bytes: the loader's bytes while the machine is held, the MIE's after
+-	(* ramstyle = "M10K, no_rw_check" *) logic [7:0] ee [0:127];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [7:0] ee [0:127];
+ 	logic [6:0]  ee_a;
+ 	logic [7:0]  ee_q, ee_d;
+ 	logic        ee_we;
+@@ -121,7 +140,12 @@ module naomi_maple
+ 	logic [28:0] wa;
+ 	assign fout_ra = i[7:0];
+ 
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] rb [0:511];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] rb [0:511];
+ 	logic [9:0]  rb_wp;                 // words kept (to 512)
+ 	logic [9:0]  rb_rp;                 // the one being written out
+ 	logic [31:0] rb_q, rb_wd;

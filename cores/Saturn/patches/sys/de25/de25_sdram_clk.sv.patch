@@ -1,0 +1,34 @@
+diff --git a/sys/de25/de25_sdram_clk.sv b/sys/de25/de25_sdram_clk.sv
+index 42844b3bb4b4191c94535ab8396cf39f1edd6f89..0a6abaaa95c0548f9be4773ac36962a7bef996b2 100644
+--- a/sys/de25/de25_sdram_clk.sv
++++ b/sys/de25/de25_sdram_clk.sv
+@@ -35,4 +35,29 @@ assign SDRAM_CLK = clk;
+ 
+ endmodule
+ 
++// SDRAM2_CLK (MISTER_DUAL_SDRAM): `clk`, the controller's, inverted by a DDR register in the pin beside the data's, so that
++// both leave from one clock tree. `pin_oe` releases the controller's other pins too (docs/DE25.md, "A second SDRAM bus")
++module de25_sdram2_clk
++(
++	input  wire clk,
++	input  wire en,          // SDRAM2_EN, synchronised to clk
++	output wire pin_oe,
++	output wire SDRAM_CLK
++);
++
++(* preserve, dont_merge *) reg sdr2_pin_oe = 1'b0;   // de25/de25_sdram2.sdc knows it by this name
++always @(posedge clk) sdr2_pin_oe <= en;
++assign pin_oe = sdr2_pin_oe;
++
++wire q;
++`ifdef ALTERA_RESERVED_QIS
++tennm_ph2_ddio_out #(.mode("MODE_DDR"), .asclr_ena("ASCLR_ENA_NONE"), .sclr_ena("SCLR_ENA_NONE")) ddio(.clk(clk), .ena(1'b1),
++	.areset(1'b1), .sreset(1'b0), .datainhi(1'b0), .datainlo(1'b1), .dataout(q));
++`else
++assign q = ~clk;
++`endif
++assign SDRAM_CLK = sdr2_pin_oe ? q : 1'bZ;
++
++endmodule
++
+ `default_nettype wire

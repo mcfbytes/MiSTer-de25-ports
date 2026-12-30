@@ -1,0 +1,36 @@
+diff --git a/rtl/aica_sdram.sv b/rtl/aica_sdram.sv
+index 944c3b91d56e39cb2d1526ccbcf136b1f5d9e209..50442b3f23262ea4f4a1978c673d45b68affb28b 100644
+--- a/rtl/aica_sdram.sv
++++ b/rtl/aica_sdram.sv
+@@ -34,7 +34,11 @@
+ // halfword's mask with its WRITE and are 0 otherwise (the rows have 11 bits here). The chip's clock is this clock
+ // inverted (the top level's altddio_out): commands and write data have half a clock to set up. The timing, the
+ // initialisation and the refresh are sdram_main.sv's (the main RAM experiment, run on the board at 81 MHz).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_sdram #(
+ 	parameter int SW        = 21,       // sound RAM's byte address bits: 21 (2 MB) or 23 (8 MB, four banks)
+ 	parameter int RDCAP     = 3,
+@@ -215,6 +219,9 @@ module aica_sdram #(
+ 		sd_a <= '0;
+ 		sd_ba <= x_ba;                  // (the access's bank through its ACTIVE, READs or WRITEs and PRECHARGE)
+ 		sd_dq_oe <= 1'b0;
++`ifdef MISTER_DE25
++		sd_dq_o <= wsh[15:0];              // (every clock: the pad's cell has one enable for the data and its OE)
++`endif
+ 		v_ack <= 1'b0;
+ 		a_ack <= 1'b0;
+ 		p_rvalid <= '0;
+@@ -355,7 +362,9 @@ module aica_sdram #(
+ 					x_i <= x_i + 3'd1;
+ 					if (x_write)
+ 					begin
++`ifndef MISTER_DE25
+ 						sd_dq_o <= wsh[15:0];
++`endif
+ 						sd_dq_oe <= 1'b1;
+ 						sd_a[12:11] <= ~wsm[1:0];
+ 						wsh <= {16'd0, wsh[63:16]};

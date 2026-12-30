@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/WWF Royal Rumble.mra b/mra/_DV1/WWF Royal Rumble.mra
+index 831e77ea01977c74e0688ca23fd3549acf6de41f..e51868ed49faf6e06893214507e1621dc8540824 100644
+--- a/mra/_DV1/WWF Royal Rumble.mra	
++++ b/mra/_DV1/WWF Royal Rumble.mra	
+@@ -3,7 +3,7 @@
+   <setname>wwfroyal</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Attack,Grapple,Support,-,-,-,Start,Coin,Test,Service" default="Y,B,A,-,-,-,Start,Select,-,-" count="3"/>
++  <buttons names="Attack,Grapple,Support,-,-,-,Start,Coin,Test,Service" default="Y,B,A,Start,Select,-,-" count="3"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (wwfroyal.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

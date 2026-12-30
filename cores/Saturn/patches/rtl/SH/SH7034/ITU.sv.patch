@@ -1,0 +1,25 @@
+diff --git a/rtl/SH/SH7034/ITU.sv b/rtl/SH/SH7034/ITU.sv
+index 7ff5f9d507b178005d6ebb7aee94dcaf805b58f1..ded6251e7b2e4da58fe664f46516054eb8fbc86f 100644
+--- a/rtl/SH/SH7034/ITU.sv
++++ b/rtl/SH/SH7034/ITU.sv
+@@ -36,6 +36,10 @@ module SH7034_ITU (
+ );
+ 	import SH7034_PKG::*;
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit         TCNT_CE[5];
++`endif
+ 	TSTR_t      TSTR;
+ 	TSNC_t      TSNC;
+ 	TMDR_t      TMDR;
+@@ -91,7 +95,9 @@ module SH7034_ITU (
+ 		end
+ 	end
+ 	
++`ifndef MISTER_DE25
+ 	bit         TCNT_CE[5];
++`endif
+ 	always_comb begin
+ 		for (int i=0; i<5; i++) begin
+ 			case (TCR[i].TPSC)

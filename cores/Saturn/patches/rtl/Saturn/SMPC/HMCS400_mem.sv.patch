@@ -1,0 +1,76 @@
+diff --git a/rtl/Saturn/SMPC/HMCS400_mem.sv b/rtl/Saturn/SMPC/HMCS400_mem.sv
+index 2a345d3da3a969b55c302c14106e1acd0e213686..0a9e7f3e874d0dc83c61680764970ec17d88650b 100644
+--- a/rtl/Saturn/SMPC/HMCS400_mem.sv
++++ b/rtl/Saturn/SMPC/HMCS400_mem.sv
+@@ -26,7 +26,11 @@ module HMCS400_MR (
+ 
+ 	wire [3:0] sub_wire0;
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -96,7 +100,11 @@ module HMCS400_ROM
+ 
+ 	wire [9:0] sub_wire0;
+ 		
++`ifndef MISTER_DE25
+ 	altsyncram	altsyncram_component (
++`else
++	sat_syncram	altsyncram_component (
++`endif
+ 				.address_a (ADDR),
+ 				.clock0 (CLK),
+ 				.q_a (sub_wire0),
+@@ -175,7 +183,11 @@ module HMCS400_STACK (
+ 
+ 	wire [15:0] sub_wire0;
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component_0 (
++`else
++	sat_dpram	altdpram_component_0 (
++`endif
+ 				.data (DATA[15:12]),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -212,7 +224,11 @@ module HMCS400_STACK (
+ 		altdpram_component_0.wrcontrol_aclr = "OFF",
+ 		altdpram_component_0.wrcontrol_reg = "INCLOCK";
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component_1 (
++`else
++	sat_dpram	altdpram_component_1 (
++`endif
+ 				.data (DATA[11:8]),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -249,7 +265,11 @@ module HMCS400_STACK (
+ 		altdpram_component_1.wrcontrol_aclr = "OFF",
+ 		altdpram_component_1.wrcontrol_reg = "INCLOCK";
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component_2 (
++`else
++	sat_dpram	altdpram_component_2 (
++`endif
+ 				.data (DATA[7:4]),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -286,7 +306,11 @@ module HMCS400_STACK (
+ 		altdpram_component_2.wrcontrol_aclr = "OFF",
+ 		altdpram_component_2.wrcontrol_reg = "INCLOCK";
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component_3 (
++`else
++	sat_dpram	altdpram_component_3 (
++`endif
+ 				.data (DATA[3:0]),
+ 				.inclock (CLK),
+ 				.outclock (CLK),

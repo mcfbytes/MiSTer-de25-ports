@@ -1,0 +1,30 @@
+diff --git a/rtl/holly_sb.sv b/rtl/holly_sb.sv
+index 660f591f3a74de0ae84fab2ae5cc74010867ff15..e6ba6dee4bdf6564ebadf95f6e0c98be979e3dc9 100644
+--- a/rtl/holly_sb.sv
++++ b/rtl/holly_sb.sv
+@@ -20,7 +20,11 @@
+ // DMA starts: writing 1 to SB_C2DST, SB_MDST, SB_GDST, SB_ADST/E1ST/E2ST/DDST, SB_PDST or SB_SDST (with the channel's
+ // enable set where it has one) raises its st bit and pulses its start; the engine's done pulse clears it, and raises
+ // the channel's ISTNRM bit. What each engine does is its own; this block only holds their registers.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module holly_sb (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -134,7 +138,12 @@ module holly_sb (
+ 	// against 0x004-0x015; those go to the words of 0x200-0x2FF (bit 6 as bit 9), where nothing is stored. An address
+ 	// of no stored register may share a word with one: it is never written and reads 0 (rknown).
+ 	wire  [8:0]  sidx = {widx[10], widx[9] | widx[6], widx[8], widx[5:0]};
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] store [0:511];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] store [0:511];
+ 	logic [31:0] store_q;
+ 	always_ff @(posedge clk) begin
+ 		if (req && we && known) store[sidx] <= mval;

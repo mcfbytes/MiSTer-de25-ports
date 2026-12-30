@@ -1,0 +1,146 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..ad787c33f1467dcd7fbeb453637a1f97074c7afc 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ //============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
++//  pll.sv -- the Saturn core's clocks on the DE25-Nano
+ //
+ //  This program is free software; you can redistribute it and/or modify it
+ //  under the terms of the GNU General Public License as published by the Free
+@@ -18,28 +18,119 @@
+ 
+ `default_nettype none
+ 
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
++// Saturn.sv's `pll` and `pll_cfg` under MISTER_DE25: a fixed IOPLL a rate and three selectors (de25/NOTES.md, "Clocks")
++// rate {pal,dotsel}: 0 NTSC 320, 1 NTSC 352, 2 PAL 320, 3 PAL 352
+ 
+ module pll
+ (
+-	input  wire refclk,
+-	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire       refclk,     // CLK_50M: BF23 from the release on; it also runs the switch
++	input  wire       refclk_br,  // PLL_REFCLK: BF23 from user mode, for the HVIO IOPLLs
++	input  wire       rst_br,     // PLL_REFRST
++	input  wire       pal,        // the rate asked for (any domain)
++	input  wire       dotsel,
++	input  wire       parked,     // both memory controllers: nothing pending, no bank open (clk_ram)
++	input  wire       stop_at,    // the point of the dot where clk_sys may stop (clk_sys)
++	output reg        quiesce,    // to both memory controllers, held while clk_ram moves
++	output wire       outclk_0,   // clk_sys
++	output wire       outclk_1,   // clk_ram, twice clk_sys and in phase with it
++	output wire       outclk_2,   // the SDRAM's clock at its phase
++	output wire [1:0] rate,       // the rate that runs (CLK_50M)
++	output wire       locked,
++	output wire [7:0] status      // {state[2:0], lk[3:0], moving}
+ );
+ 
++// the IO96B IOPLLs leave reset 15 cycles of CLK_50M after the release
+ reg [3:0] por = 4'hF;
+ always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
++wire rst = por != 4'd0;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++wire       p352_sys, p352_ram, p352_sdr, casc, p320_sys, p320_ram, p320_sdr;
++wire       n320_sys, n320_ram, n320_sdr, n352_sys, n352_ram;
++wire [3:0] lk_a;
++
++de25_pll_core pll_core(.refclk(refclk), .rst(rst), .outclk_0(p352_sys), .outclk_1(p352_ram), .outclk_2(p352_sdr),
++	.outclk_3(casc), .locked(lk_a[3]));
++de25_pll_vid pll_vid(.refclk(casc), .rst(rst), .permit_cal(lk_a[3]), .outclk_0(p320_sys), .outclk_1(p320_ram),
++	.outclk_2(p320_sdr), .locked(lk_a[2]));
++de25_pll_vid_alt pll_vid_alt(.refclk(refclk_br), .rst(rst_br), .outclk_0(n320_sys), .outclk_1(n320_ram),
++	.outclk_2(n320_sdr), .locked(lk_a[0]));
++// this site has routes for two core clocks only: its SDRAM clock is clk_ram inverted, which suits the fastest rate best
++de25_pll_vid_alt2 pll_vid_alt2(.refclk(refclk_br), .rst(rst_br), .outclk_0(n352_sys), .outclk_1(n352_ram),
++	.locked(lk_a[1]));
++
++reg [1:0] sel = 2'd0;
++reg       en_sys = 1'b0, en_ram = 1'b0;
++wire      off_sys, off_ram, off_sdr;
++// clk_sys stops at one point of VDP2's dot only, so that no request to the video RAM is cut (de25/rtl/sdram1_a5.sv)
++reg       en_dot = 1'b0;
++always @(posedge outclk_0 or posedge en_sys)
++	if (en_sys)       en_dot <= 1'b1;
++	else if (stop_at) en_dot <= 1'b0;
++sat_clkmux4 mux_sys(.inclk({p352_sys, p320_sys, n352_sys,  n320_sys}), .sel(sel), .ena(en_dot), .outclk(outclk_0),
++	.off(off_sys));
++sat_clkmux4 mux_ram(.inclk({p352_ram, p320_ram, n352_ram,  n320_ram}), .sel(sel), .ena(en_ram), .outclk(outclk_1),
++	.off(off_ram));
++sat_clkmux4 mux_sdr(.inclk({p352_sdr, p320_sdr, ~n352_ram, n320_sdr}), .sel(sel), .ena(en_ram), .outclk(outclk_2),
++	.off(off_sdr));
++
++// levels from other domains; a toggle in clk_ram and in the SDRAM's clock shows that each runs
++reg [3:0] t1 = 4'd0, t2 = 4'd0;
++always @(posedge outclk_1) t1 <= t1 + 4'd1;
++always @(posedge outclk_2) t2 <= t2 + 4'd1;
++
++reg [1:0] s_off_sys = 2'd0, s_off_ram = 2'd0, s_park = 2'd0;
++reg [3:0] s_lk0 = 4'd0, s_lk1 = 4'd0;
++reg [2:0] s_t1 = 3'd0, s_t2 = 3'd0;
++reg [1:0] s_want0 = 2'd0, s_want1 = 2'd0, s_want2 = 2'd0;
++always @(posedge refclk) begin
++	s_off_sys <= {s_off_sys[0], off_sys};
++	s_off_ram <= {s_off_ram[0], off_ram & off_sdr};
++	s_park    <= {s_park[0], parked};
++	s_lk0     <= lk_a;
++	s_lk1     <= s_lk0;
++	s_t1      <= {s_t1[1:0], t1[3]};
++	s_t2      <= {s_t2[1:0], t2[3]};
++	s_want0   <= {pal, dotsel};
++	s_want1   <= s_want0;
++	s_want2   <= s_want1;
++end
++// the rate asked for, two samples alike and its IOPLL locked
++wire [1:0] want    = s_want2;
++wire       want_ok = (s_want2 == s_want1) && s_lk1[want];
++
++localparam [2:0] ST_BOOT = 3'd0, ST_RUN = 3'd1, ST_SYSOFF = 3'd2, ST_DRAIN = 3'd3, ST_RAMOFF = 3'd4, ST_RAMON = 3'd5,
++                 ST_SYSON = 3'd6;
++reg [2:0] st = ST_BOOT;
++reg [5:0] cnt = 6'd0;
++reg       up1 = 1'b0, up2 = 1'b0;
++initial quiesce = 1'b1;
++
++// the machine first, then its memories; each step ends on what it waits for, held for 63 cycles
++always @(posedge refclk) begin
++	cnt <= cnt + {5'd0, ~&cnt};
++	if (s_t1[2] ^ s_t1[1]) up1 <= 1'b1;
++	if (s_t2[2] ^ s_t2[1]) up2 <= 1'b1;
++	case (st)
++		// no clock runs yet: take the rate asked for as soon as its IOPLL has locked
++		ST_BOOT:   if (&cnt && want_ok) begin sel <= want; cnt <= 6'd0; st <= ST_RAMOFF; end
++		ST_RUN:    if (want_ok && want != sel) begin en_sys <= 1'b0; cnt <= 6'd0; st <= ST_SYSOFF; end
++		ST_SYSOFF: if (&cnt && s_off_sys[1]) begin quiesce <= 1'b1; cnt <= 6'd0; st <= ST_DRAIN; end
++		ST_DRAIN:  if (&cnt && s_park[1]) begin en_ram <= 1'b0; cnt <= 6'd0; st <= ST_RAMOFF; end
++		// the select first; the enable only once it has stood for 63 cycles
++		ST_RAMOFF: if (&cnt && s_off_ram[1] && want_ok) begin
++			cnt <= 6'd0;
++			if (want != sel) sel <= want;
++			else begin en_ram <= 1'b1; up1 <= 1'b0; up2 <= 1'b0; st <= ST_RAMON; end
++		end
++		ST_RAMON:  if (&cnt && up1 && up2) begin quiesce <= 1'b0; cnt <= 6'd0; st <= ST_SYSON; end
++		ST_SYSON:  if (&cnt) begin en_sys <= 1'b1; st <= ST_RUN; end
++		default:   st <= ST_BOOT;
++	endcase
++end
++
++assign rate   = sel;
++assign locked = s_lk1[sel] & en_ram;
++assign status = {st, s_lk1, st != ST_RUN};
+ 
+ endmodule
+ 

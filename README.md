@@ -54,6 +54,7 @@ original MiSTer cores do.
 | [Bally Astrocade](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-astrocade-20261228) | `_Console` | starts, sound, keypad on a keyboard | [Astrocade](https://github.com/MiSTer-devel/Astrocade_MiSTer/tree/5173e5078933769095813ce8edb7fd2f574755cf) | [notes](cores/Astrocade/files/de25/NOTES.md) |
 | [Bit Corporation Gamate](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gamate-20261228) | `_Console` | starts, sound, controls | [Gamate](https://github.com/MiSTer-devel/Gamate_MiSTer/tree/8966eaa296e442b1bf5632a0079141807ad669ae) | [notes](cores/Gamate/files/de25/NOTES.md) |
 | [Emerson Arcadia 2001](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-arcadia-20261228) | `_Console` | starts, sound, controls | [Arcadia](https://github.com/MiSTer-devel/Arcadia_MiSTer/tree/b18a02f43b116b21b57f25e0d608e2b321a7f501) | [notes](cores/Arcadia/files/de25/NOTES.md) |
+| [Sega Saturn](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-saturn-20261230) | `_Console` | starts, controls | [Saturn](https://github.com/MiSTer-devel/Saturn_MiSTer/tree/964714a0655ca10321c735da2dfb7d828d9966e0) | [notes](cores/Saturn/files/de25/NOTES.md) |
 
 ### Computers
 
@@ -106,6 +107,14 @@ NES, SNES, N64, PlayStation, Amiga and the memory test have their own repositori
 [NES](https://github.com/mcfbytes/NES_MiSTer/releases), [SNES](https://github.com/mcfbytes/SNES_MiSTer/releases),
 [N64](https://github.com/mcfbytes/N64_MiSTer/releases), [PSX](https://github.com/mcfbytes/PSX_MiSTer/releases),
 [Minimig](https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases), [MemTest](https://github.com/mcfbytes/MemTest_MiSTer/releases).
+
+### Arcade
+
+An arcade core needs its game files (`.mra`) as well. They are in the release, for the folder `_Arcade/_Naomi`; the ROMs are not.
+
+| core | folder on the card | tried on the board | original | port |
+|---|---|---|---|---|
+| [Sega NAOMI](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-naomi-20261230) | `_Arcade/cores` | starts, controls | [Arcade-Naomi](https://github.com/decoryah/Arcade-Naomi_MiSTer/tree/0810391b0b7f863c40198bbc5bf69a8b272d0fae) | [notes](cores/NAOMI/files/de25/NOTES.md) |
 
 ## What is in this repository
 

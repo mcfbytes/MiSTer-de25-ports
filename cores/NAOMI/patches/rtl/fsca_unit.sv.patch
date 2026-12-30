@@ -1,0 +1,30 @@
+diff --git a/rtl/fsca_unit.sv b/rtl/fsca_unit.sv
+index 846b55e501caac26497aabe543db4c70eaba801e..549afd039676a0c7776ad5511466952f6d7fccf2 100644
+--- a/rtl/fsca_unit.sv
++++ b/rtl/fsca_unit.sv
+@@ -4,7 +4,11 @@
+ // linear step between entries, rounded to nearest. Within about 2^-21 of the sine (the chip's own FSCA is within
+ // about 2^-22; Flycast's measured table is not shipped). sin(0x8000 + j) = -sin(j), so sin(0x8000) is -0, as the chip's
+ // table has it. A register device of aw_bus.sv: a read strobe, the answer six clocks later.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module fsca_unit (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -13,7 +17,12 @@ module fsca_unit (
+ 	output logic        ack,
+ 	output logic [31:0] rdata
+ );
+-	(* ramstyle = "M10K" *) logic [30:0] tq [0:1023];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [30:0] tq [0:1023];
+ 	initial $readmemh("fsca_quarter.hex", tq);
+ 
+ 	logic [5:0]  ph;                    // the steps: read T[k], read T[k+1], take T[k+1], interpolate, normalize, round

@@ -1,0 +1,80 @@
+diff --git a/rtl/sh4/sh4_cache.sv b/rtl/sh4/sh4_cache.sv
+index d180df29afa1110faab452e0d6dda9d43ca4eafc..3d5097efff3d2631f849b0db5920e87086172794 100644
+--- a/rtl/sh4/sh4_cache.sv
++++ b/rtl/sh4/sh4_cache.sv
+@@ -177,6 +177,9 @@ logic   [31:0]  mmucr;              //as written & FCFC_FF01 (TI reads 0); AT =
+ logic   [63:0]  utlb_v, utlb_d;     //per entry V and D (both arrays show them)
+ logic   [31:0]  utlb_a_mem [0:63];  //address array as written & FFFF_FCFF: VPN, ASID
+ logic   [31:0]  utlb_d_mem [0:63];  //data array 1 as written: PPN, SZ, PR, C, SH, WT
++`ifdef MISTER_DE25
++(* ramstyle = "MLAB" *)
++`endif
+ logic   [18:0]  sq_remap   [0:63];  //PPN[28:10] by megabyte of the SQ area
+ logic   [31:0]  utlb_a_q, utlb_d_q; //registered reads: the live access's entry in S_IDLE, cur_* else
+ logic   [18:0]  remap_q;
+@@ -456,10 +459,20 @@ logic           ic_tag_we;  logic [9:0] ic_tag_waddr;  logic [18:0] ic_tag_wdata
+ logic           ic_v_we;    logic [9:0] ic_v_waddr;    logic        ic_v_wdata;
+ logic           ic_dat_we;  logic [12:0] ic_dat_waddr; logic [31:0] ic_dat_wdata;
+ 
++`ifdef MISTER_DE25
++//(one M20K for both, lanes of 10 bits: where a tag is written its V and U are too, in the same line)
++wire    [29:0]  oc_tv_q;
++sh4_ram_wt #(.AW(OCB), .DW(30), .BL(3)) u_oc_tv (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(oc_ridx),
++    .i_WE(oc_tag_we || oc_vu_we), .i_BWE({oc_vu_we, {2{oc_tag_we}}}), .i_WADDR(oc_tag_we ? oc_tag_waddr : oc_vu_waddr),
++    .i_DI({8'd0, oc_vu_wdata, 1'b0, oc_tag_wdata}), .o_DO(oc_tv_q));
++assign  oc_tag_q = oc_tv_q[18:0];
++assign  oc_vu_q  = oc_tv_q[21:20];
++`else
+ sh4_ram_wt #(.AW(OCB), .DW(19), .BL(1)) u_oc_tag  (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(oc_ridx),
+     .i_WE(oc_tag_we), .i_BWE(1'b1), .i_WADDR(oc_tag_waddr), .i_DI(oc_tag_wdata), .o_DO(oc_tag_q));
+ sh4_ram_wt #(.AW(OCB), .DW(2),  .BL(1)) u_oc_vu   (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(oc_ridx),
+     .i_WE(oc_vu_we),  .i_BWE(1'b1), .i_WADDR(oc_vu_waddr),  .i_DI(oc_vu_wdata),  .o_DO(oc_vu_q));
++`endif
+ //The data in two memories, a line's even longwords and its odd ones: a pair is one read, one write
+ sh4_ram_wt #(.AW(OCB+2), .DW(32), .BL(4)) u_oc_de (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR({oc_ridx, rword[2:1]}),
+     .i_WE(oc_dat_we && (oc_dat_two || !oc_dat_waddr[0])), .i_BWE(oc_dat_bwe), .i_WADDR(oc_dat_waddr[OCB+2:1]),
+@@ -479,10 +492,17 @@ sh4_ram_wt #(.AW(13), .DW(32), .BL(1), .LATE_BYP(1)) u_ic_data (.i_CLK(i_CLK), .
+ //The store snoop: copies of the tag and V arrays, written with them, read with the data port's live address.
+ logic   [18:0]  ics_tag_q;
+ logic           ics_v_q;
++`ifdef MISTER_DE25
++//(one M20K for both: a tag is never written without its V, and one written with V 0, or by an associative write that
++//matched it, is not needed or the same)
++sh4_ram_wt #(.AW(10), .DW(20), .BL(1)) u_ics (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(live_addr[14:5]),
++    .i_WE(ic_v_we), .i_BWE(1'b1), .i_WADDR(ic_v_waddr), .i_DI({ic_v_wdata, ic_tag_wdata}), .o_DO({ics_v_q, ics_tag_q}));
++`else
+ sh4_ram_wt #(.AW(10), .DW(19), .BL(1)) u_ics_tag (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(live_addr[14:5]),
+     .i_WE(ic_tag_we), .i_BWE(1'b1), .i_WADDR(ic_tag_waddr), .i_DI(ic_tag_wdata), .o_DO(ics_tag_q));
+ sh4_ram_wt #(.AW(10), .DW(1),  .BL(1)) u_ics_v   (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(live_addr[14:5]),
+     .i_WE(ic_v_we),   .i_BWE(1'b1), .i_WADDR(ic_v_waddr),   .i_DI(ic_v_wdata),   .o_DO(ics_v_q));
++`endif
+ 
+ ///////////////////////////////////////////////////////////
+ //////  Resolve of the access accepted last edge
+@@ -1524,6 +1544,26 @@ always @(posedge i_CLK) if(i_RST_n && cen) begin
+     if(ic_tag_we && ic_tag_wdata != ic_tag_chk)
+         $fatal(1, "sh4_cache: instruction tag written %05h, with fill_base it was %05h (state %0d)", ic_tag_wdata, ic_tag_chk, state);
+ end
++`ifdef MISTER_DE25
++//the merged memories against the separate ones
++wire    [18:0]  chk_oc_t, chk_ics_t;
++wire    [1:0]   chk_oc_vu;
++wire            chk_ics_v;
++sh4_ram_wt #(.AW(OCB), .DW(19), .BL(1)) u_chk0 (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(oc_ridx),
++    .i_WE(oc_tag_we), .i_BWE(1'b1), .i_WADDR(oc_tag_waddr), .i_DI(oc_tag_wdata), .o_DO(chk_oc_t));
++sh4_ram_wt #(.AW(OCB), .DW(2),  .BL(1)) u_chk1 (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(oc_ridx),
++    .i_WE(oc_vu_we),  .i_BWE(1'b1), .i_WADDR(oc_vu_waddr),  .i_DI(oc_vu_wdata),  .o_DO(chk_oc_vu));
++sh4_ram_wt #(.AW(10), .DW(19), .BL(1)) u_chk2 (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(live_addr[14:5]),
++    .i_WE(ic_tag_we), .i_BWE(1'b1), .i_WADDR(ic_tag_waddr), .i_DI(ic_tag_wdata), .o_DO(chk_ics_t));
++sh4_ram_wt #(.AW(10), .DW(1),  .BL(1)) u_chk3 (.i_CLK(i_CLK), .i_EN(cen), .i_RADDR(live_addr[14:5]),
++    .i_WE(ic_v_we),   .i_BWE(1'b1), .i_WADDR(ic_v_waddr),   .i_DI(ic_v_wdata),   .o_DO(chk_ics_v));
++always @(posedge i_CLK) if(i_RST_n && cen) begin
++    if(chk_oc_t != oc_tag_q || chk_oc_vu != oc_vu_q || chk_ics_v != ics_v_q || (ics_v_q && chk_ics_t != ics_tag_q))
++        $fatal(1, "sh4_cache: a merged memory differs (state %0d)", state);
++    if((oc_tag_we && (!oc_vu_we || oc_tag_waddr != oc_vu_waddr)) || (ic_tag_we && (!ic_v_we || ic_tag_waddr != ic_v_waddr)))
++        $fatal(1, "sh4_cache: a tag written without its valid bit (state %0d)", state);
++end
++`endif
+ // synthesis translate_on
+ 
+ endmodule

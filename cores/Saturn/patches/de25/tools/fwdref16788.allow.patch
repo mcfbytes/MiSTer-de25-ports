@@ -1,0 +1,13 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..c9536a7c0babaa49c0f7a824afdaf4cea63255bf 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,8 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# SMPC.sv: index 0 of the RTC's table is never written or read; SH7034.sv: nothing drives IBUS_LOCK, upstream's too (0)
++SMPC.sv RTC_INIT[0][3]
++SH7034.sv IBUS_LOCK
++# VDP2.sv: upstream writes NBG_CDP[7] under "NCNT[3][0] == 2'b11", which is never true (de25/NOTES.md, "Upstream findings")
++VDP2.sv NBG_CDP[7].PR

@@ -1,0 +1,15 @@
+diff --git a/.gitignore b/.gitignore
+index 0863dfde2765c78e53ee8231256f3b95412ce57a..77c2640400a146483b89a2afff83e6a3b3f61d9e 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -63,3 +63,10 @@ compile.log
+ *.sh4trace.bin
+ # the FSCA table (tools/sh4_fsca/mkfsca.py) comes from Flycast's GPL source: built locally, never committed
+ fsca.bin
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/

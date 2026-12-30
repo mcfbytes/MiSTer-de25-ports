@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Macros of the DE10 project (de25/de10_revision) that a DE25 revision leaves out; read by de25/tools/port-check.py
+LIGHT_SATURN|not set|neither revision sets it: it only masks VDP2's 31 kHz modes, which Saturn_DS.qsf has too, and saves 44 ALUTs

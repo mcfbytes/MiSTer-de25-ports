@@ -1,0 +1,101 @@
+diff --git a/rtl/Saturn/SMPC/SMPC.sv b/rtl/Saturn/SMPC/SMPC.sv
+index b8d86a09f5b07805dbf6fedc0349689cd5bbc85f..99d1ba5c6c608e28c47d715a90d6737f6a2abc1f 100644
+--- a/rtl/Saturn/SMPC/SMPC.sv
++++ b/rtl/Saturn/SMPC/SMPC.sv
+@@ -77,6 +77,12 @@ module SMPC
+ 
+ 	import SMPC_PKG::*;
+ 	
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit  [ 7: 0] IREG_Q;
++	bit         RW_N_OLD;
++	bit  [ 3: 0] RTC_INIT[16];
++`endif
+ 	//Mapped registers
+ 	INTC0_t      INTC0;
+ 	INTC1_t      INTC1;
+@@ -605,7 +611,9 @@ module SMPC
+ 	wire OREG_SEL = (BUS_A >= 10'h320 && BUS_A <= 10'h35F);
+ 	
+ 	wire IREG_SEL = ({A,1'b1} <= 7'h0D || {A,1'b1} == 7'h1F);
++`ifndef MISTER_DE25
+ 	bit  [ 7: 0] IREG_Q;
++`endif
+ 	SMPC_IREG IREG
+ 	(
+ 		.CLK(CLK),
+@@ -628,7 +636,9 @@ module SMPC
+ 		.Q(OREG_Q)
+ 	);
+ 	
++`ifndef MISTER_DE25
+ 	bit         RW_N_OLD;
++`endif
+ 	always @(posedge CLK or negedge RST_N) begin
+ 		bit         CS_N_OLD,COMREG_PEND;
+ 		bit [ 7: 0] IO_BUF;
+@@ -741,9 +751,15 @@ module SMPC
+ 						 MR_SEL   ? MR_Q :
+ 						            '0;
+ 	
++`ifndef MISTER_DE25
+ 	bit  [ 3: 0] RTC_INIT[16];
++`endif
+ 	always @(posedge CLK) begin
++`ifndef MISTER_DE25
+ 		bit         EXT_RTC64_OLD = 0;
++`else
++		bit         EXT_RTC64_OLD;
++`endif
+ 		
+ 		if (!RESET_N) begin
+ 			{RTC_INIT[2],RTC_INIT[1]} <= 8'h59;
+@@ -800,7 +816,11 @@ module SMPC_ERAM
+ 
+ 	wire [3:0] sub_wire0;
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -874,7 +894,11 @@ module SMPC_IREG
+ 
+ 	wire [7:0] sub_wire0;
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -948,7 +972,11 @@ module SMPC_OREG (
+ 
+ 	wire [7:0] sub_wire0;
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component_2 (
++`else
++	sat_dpram	altdpram_component_2 (
++`endif
+ 				.data (DATA[7:4]),
+ 				.inclock (CLK),
+ 				.outclock (CLK),
+@@ -985,7 +1013,11 @@ module SMPC_OREG (
+ 		altdpram_component_2.wrcontrol_aclr = "OFF",
+ 		altdpram_component_2.wrcontrol_reg = "INCLOCK";
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component_3 (
++`else
++	sat_dpram	altdpram_component_3 (
++`endif
+ 				.data (DATA[3:0]),
+ 				.inclock (CLK),
+ 				.outclock (CLK),

@@ -1,0 +1,18 @@
+diff --git a/rtl/Saturn/CD/YGR019.sv b/rtl/Saturn/CD/YGR019.sv
+index da7c1365a71f8a406f17aeff6c86b2294e4253ba..93808a214d29649ce8068a1546a3e419e7c84f15 100644
+--- a/rtl/Saturn/CD/YGR019.sv
++++ b/rtl/Saturn/CD/YGR019.sv
+@@ -41,8 +41,13 @@ module YGR019 (
+ 	input              CD_CK,
+ 	input              CD_AUDIO,
+ 	
++`ifndef MISTER_DE25
+ 	output     [15: 0] CD_SL,
+ 	output     [15: 0] CD_SR,
++`else
++	output logic     [15: 0] CD_SL,
++	output logic     [15: 0] CD_SR,
++`endif
+ 	
+ 	input              FAST
+ 	

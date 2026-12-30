@@ -1,0 +1,16 @@
+diff --git a/rtl/aica_voices.sv b/rtl/aica_voices.sv
+index 6aa8701fa16ed7410fbd0d713b81a6d861c27cb6..71af65db46d3537e34fa96d6b7e32a676b1a90d4 100644
+--- a/rtl/aica_voices.sv
++++ b/rtl/aica_voices.sv
+@@ -12,7 +12,11 @@
+ // does their state (one 293-bit word a voice); the monitor reads a small copy of each voice's envelope and position, and
+ // of its loop bounds. All of them are cleared by a 64-clock loop after reset. A register read (rdata) and the monitor
+ // outputs come a clock after their address (raddr, mslc).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_voices (
+     input  logic               clk,
+     input  logic               rst,

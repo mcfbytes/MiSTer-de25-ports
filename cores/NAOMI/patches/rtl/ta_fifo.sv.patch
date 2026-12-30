@@ -1,0 +1,58 @@
+diff --git a/rtl/ta_fifo.sv b/rtl/ta_fifo.sv
+index 26fe628966de3497164a6f239448d950c68697c4..443f65b58b3fd95c72d24e4e858a173ad9e20c20 100644
+--- a/rtl/ta_fifo.sv
++++ b/rtl/ta_fifo.sv
+@@ -17,7 +17,11 @@
+ //
+ // Both block memories are two lanes of 32 bits (even and odd words), so that a beat's two words are written or read in
+ // one clock wherever the last single word ended.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module ta_fifo #(
+ 	parameter int FB = 10,
+ 	parameter int BB = 9,
+@@ -50,8 +54,18 @@ module ta_fifo #(
+ 	localparam int BW = 2 << LB;            // words a burst
+ 
+ 	// ---------------------------------------------------------------- the front
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] f0 [0:(1 << (FB - 1)) - 1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] f1 [0:(1 << (FB - 1)) - 1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] f0 [0:(1 << (FB - 1)) - 1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] f1 [0:(1 << (FB - 1)) - 1];
+ 	logic [FB-1:0] fwp, frp;
+ 	logic [FB:0]   fn;                      // words in it
+ 	logic [31:0]   fq0, fq1;
+@@ -76,8 +90,18 @@ module ta_fifo #(
+ 	assign room = fn < (FB+1)'((1 << FB) - 2);
+ 
+ 	// ---------------------------------------------------------------- the back
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] b0 [0:(1 << (BB - 1)) - 1];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] b1 [0:(1 << (BB - 1)) - 1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] b0 [0:(1 << (BB - 1)) - 1];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] b1 [0:(1 << (BB - 1)) - 1];
+ 	logic [BB-1:0] bwp, brp;
+ 	logic [BB:0]   bn;                      // words in it
+ 	logic [BB:0]   bres;                    // words on their way into it

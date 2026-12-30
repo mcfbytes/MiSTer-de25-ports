@@ -1,0 +1,55 @@
+diff --git a/rtl/hps2pad.sv b/rtl/hps2pad.sv
+index 6e0163464f1fe5f2ec50dfc2d3bff48d78774deb..482bb2f5baca39931743c5f4ed4de4497bac9d46 100644
+--- a/rtl/hps2pad.sv
++++ b/rtl/hps2pad.sv
+@@ -3,10 +3,18 @@ module HPS2PAD (
+ 	input              RST_N,
+ 	input              SMPC_CE,
+ 	
++`ifndef MISTER_DE25
+ 	output     [ 6: 0] PDR1I,
++`else
++	output logic     [ 6: 0] PDR1I,
++`endif
+ 	input      [ 6: 0] PDR1O,
+ 	input      [ 6: 0] DDR1,
++`ifndef MISTER_DE25
+ 	output     [ 6: 0] PDR2I,
++`else
++	output logic     [ 6: 0] PDR2I,
++`endif
+ 	input      [ 6: 0] PDR2O,
+ 	input      [ 6: 0] DDR2,
+ 	
+@@ -45,6 +53,11 @@ module HPS2PAD (
+ 
+   
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	parameter PAD_MOUSE       = 6;
++	bit [ 4: 0]  STATE1,STATE2;
++`endif
+   //joypad mouse
+ 	parameter PAD_MOUSE_DEAD_ZONE = 7;
+ 
+@@ -105,7 +118,9 @@ module HPS2PAD (
+ 	parameter PAD_MISSION     = 3;
+ 	parameter PAD_3D          = 4;
+ 	parameter PAD_DUALMISSION = 5;
++`ifndef MISTER_DE25
+ 	parameter PAD_MOUSE       = 6;
++`endif
+ 	parameter PAD_KEYBOARD    = 7;
+ 	parameter PAD_OFF         = 8;
+ 
+@@ -169,7 +184,9 @@ module HPS2PAD (
+ 	
+ 	bit [ 3: 0] OUT1,OUT2;
+ 	bit         TL1,TL2;
++`ifndef MISTER_DE25
+ 	bit [ 4: 0]  STATE1,STATE2;
++`endif
+ 	// Keep a 3D-pad poll coherent if Main updates triggers between nibbles.
+ 	reg [7:0] pad1_l2, pad1_r2, pad2_l2, pad2_r2;
+ 	always @(posedge CLK or negedge RST_N) begin

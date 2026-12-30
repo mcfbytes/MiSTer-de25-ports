@@ -1,0 +1,30 @@
+diff --git a/rtl/holly_ch2.sv b/rtl/holly_ch2.sv
+index 5a84dc7a151773ee58af218e1570ed1618786737..c69c86bbcccfaa73c897dce46229e91f925bef2b 100644
+--- a/rtl/holly_ch2.sv
++++ b/rtl/holly_ch2.sv
+@@ -26,7 +26,11 @@
+ // touched here (Flycast sets its SAR0, TE and DMATCR0; Trigger Heart Exelica, the one game known to use it, never
+ // reads them). A start that comes while the other kind runs waits for it. Trigger Heart Exelica copies its last
+ // picture back into main RAM this way at the end of its demo (2026-12-22: it waited there for the done forever).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module holly_ch2
+ 	import aw_pkg::*;
+ #(
+@@ -155,7 +159,12 @@ module holly_ch2
+ 	// intro waited for its bit 6, which this core did not raise). Each macroblock: the beats into `yb` as they come,
+ 	// then the reads asked for are let in (pend 0), then for each line its U and V lines and two luma lines are read
+ 	// (5 clocks) and its four beats written as one burst.
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] yb [0:47];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] yb [0:47];
+ 	logic [63:0] yb_q, y_u, y_v, y_l, y_r;
+ 	logic [5:0]  yi, yra;
+ 	logic [1:0]  yph;                   // S_YOUT: 0 wait for the reads asked for, 1 read a line's beats, 2 write it

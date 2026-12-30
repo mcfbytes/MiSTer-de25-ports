@@ -1,0 +1,40 @@
+diff --git a/rtl/aw2d_ddrarb.sv b/rtl/aw2d_ddrarb.sv
+index ed50a0edeeed4d84fa98c5b2dba083d47f9ec7b2..820f112e99ad09e8cb1defe5e56196bb1a240f6c 100644
+--- a/rtl/aw2d_ddrarb.sv
++++ b/rtl/aw2d_ddrarb.sv
+@@ -12,7 +12,11 @@
+ // busy goes only to the two registers' enables, not through the choice of master into the masters (-0.66 ns, 20261031b).
+ // The write data and byte enables follow the write's master alone (not the read-or-write choice), and the read data come
+ // a clock after the port gives them (straight into the masters' RAMs they missed 96 MHz).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_ddrarb #(
+ 	parameter int N = 5,
+ 	parameter int AW = 25,                   // master address width (64-bit words)
+@@ -54,6 +58,9 @@ module aw2d_ddrarb #(
+ 	// outstanding reads
+ 	(* ramstyle = "logic" *) logic [N-1:0] of_own [0:7];   // one-hot, in registers: the returning beat's owner a bit
+ 	logic       of_ne;                  // reads outstanding (a register)
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [7:0] of_n   [0:7];
+ 	logic [3:0] of_wp, of_rp;
+ 	logic [7:0] rcnt;                       // beats of the head entry received
+@@ -113,7 +120,13 @@ module aw2d_ddrarb #(
+ 	logic [MW-1:0] wown;                  // the write's master (a burst's owner, else the one asking)
+ 	logic        r_ready;               // the read data, registered
+ 	logic [63:0] r_dout;
++`ifdef MISTER_DE25
++	// (the port's data are registers there, sys/de25/ddr_ll.sv: straight on, a clock sooner; this board's memory answers later)
++	assign r_ready = ddr_dout_ready && !rst;
++	assign r_dout = ddr_dout;
++`else
+ 	always_ff @(posedge clk) begin r_ready <= ddr_dout_ready && !rst; r_dout <= ddr_dout; end
++`endif
+ 
+ 	// a read goes first if one is asked for and there is room; a write only with nothing outstanding. A write that has waited
+ 	// 32 clocks stops new reads until the outstanding ones are back and it has gone (the rasterizer reads all but

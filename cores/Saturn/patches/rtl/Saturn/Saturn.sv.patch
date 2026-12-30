@@ -1,0 +1,99 @@
+diff --git a/rtl/Saturn/Saturn.sv b/rtl/Saturn/Saturn.sv
+index 023d40e78dbda01a658b6a718922146c7b490800..d84f0dc4e3e0cf62310c528223e87533787ffcc0 100644
+--- a/rtl/Saturn/Saturn.sv
++++ b/rtl/Saturn/Saturn.sv
+@@ -14,6 +14,12 @@ module Saturn
+ 	
+ 	output     [24: 0] MEM_A,
+ 	input      [31: 0] MEM_DI,
++`ifdef MISTER_DE25
++	input              MEM_LATE,	//MEM_DI[15:0] comes one CLK later, in MEM_LQ
++	input      [15: 0] MEM_LQ,
++	input      [19:10] RAMH_ROW,
++	output             RAMH_ROW_HIT,	//MEM_A[19:10] == RAMH_ROW
++`endif
+ 	output     [31: 0] MEM_DO,
+ 	output             ROM_CS_N,
+ 	output             SRAM_CS_N,
+@@ -169,6 +175,12 @@ module Saturn
+ 	input      [ 7: 0] DBG_EXT
+ );
+ 
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	bit YGR019_AWAIT_N;
++	bit  [15: 0] CART_DO;
++	bit          CART_AWAIT_N;
++`endif
+ 	bit BREAK;
+ 	bit START;
+ `ifdef DEBUG
+@@ -221,6 +233,9 @@ module Saturn
+ 	bit  [26:0] SSHA;
+ 	bit  [31:0] SSHDO;
+ 	bit  [31:0] SSHDI;
++`ifdef MISTER_DE25
++	bit         SROW_HIT;
++`endif
+ 	bit         SSHBS_N;
+ 	bit         SSHCS0_N;
+ 	bit         SSHCS1_N;
+@@ -354,6 +369,13 @@ module Saturn
+ 		
+ 		.A(MSHA),
+ 		.DI(MSHDI),
++`ifdef MISTER_DE25
++		.DI_LATE(MEM_LATE & ~MSHCS3_N),
++		.DI_LQ(MEM_LQ),
++		.ROW(RAMH_ROW),
++		.EROW_HIT(SROW_HIT),
++		.ROW_HIT(RAMH_ROW_HIT),
++`endif
+ 		.DO(MSHDO),
+ 		.BS_N(MSHBS_N),
+ 		.CS0_N(MSHCS0_N),
+@@ -382,7 +404,9 @@ module Saturn
+ 		.EIVECF_N(1'b1),
+ 		
+ 		.WAIT_N(MSHWAIT_N),
++`ifndef MISTER_DE25
+ 		.IVECF_N(),
++`endif
+ 		.BRLS_N(MSHBRLS_N),
+ 		.BGR_N(MSHBGR_N),
+ 		
+@@ -424,6 +448,13 @@ module Saturn
+ 		
+ 		.A(SSHA),
+ 		.DI(SSHDI),
++`ifdef MISTER_DE25
++		.DI_LATE(MEM_LATE & ~MSHCS3_N),
++		.DI_LQ(MEM_LQ),
++		.ROW(RAMH_ROW),
++		.EROW_HIT(ECA[19:10] == RAMH_ROW),
++		.ROW_HIT(SROW_HIT),
++`endif
+ 		.DO(SSHDO),
+ 		.BS_N(SSHBS_N),
+ 		.CS0_N(SSHCS0_N),
+@@ -1155,7 +1186,9 @@ module Saturn
+ 	
+ 	assign SDI = !SCS1_N ? CD_RAM_Q : YGR019_SDO;
+ 	
++`ifndef MISTER_DE25
+ 	bit YGR019_AWAIT_N;
++`endif
+ 	bit [15:0] DBG_SEC_SUM;
+ 	bit DBG_SEC_END;
+ 	YGR019 ygr 
+@@ -1222,8 +1255,10 @@ module Saturn
+ `endif
+ 	
+ 	
++`ifndef MISTER_DE25
+ 	bit  [15: 0] CART_DO;
+ 	bit          CART_AWAIT_N;
++`endif
+ `ifndef STV_BUILD
+ 	CART cart 
+ `else

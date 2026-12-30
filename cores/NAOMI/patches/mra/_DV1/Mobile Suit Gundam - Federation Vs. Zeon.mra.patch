@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/Mobile Suit Gundam - Federation Vs. Zeon.mra b/mra/_DV1/Mobile Suit Gundam - Federation Vs. Zeon.mra
+index 9bb559b586695aebbf5f29173ef5d2c7b1718ab3..8381d6dee6a26f5812306eb7166542c6b75b3495 100644
+--- a/mra/_DV1/Mobile Suit Gundam - Federation Vs. Zeon.mra	
++++ b/mra/_DV1/Mobile Suit Gundam - Federation Vs. Zeon.mra	
+@@ -3,7 +3,7 @@
+   <setname>gundmct</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Shoot,Melee,Jump,Search,-,-,Start,Coin,Test,Service" default="Y,X,B,A,-,-,Start,Select,-,-" count="4"/>
++  <buttons names="Shoot,Melee,Jump,Search,-,-,Start,Coin,Test,Service" default="Y,X,B,A,Start,Select,-,-" count="4"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (gundmct.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

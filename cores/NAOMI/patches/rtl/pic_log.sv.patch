@@ -1,0 +1,16 @@
+diff --git a/rtl/pic_log.sv b/rtl/pic_log.sv
+index f55fd0f594fb7edfc00ce3ee28a00569451ee3e5..7f471e1e7aa915d68d58cce659025d39e8fb4e7f 100644
+--- a/rtl/pic_log.sv
++++ b/rtl/pic_log.sv
+@@ -17,7 +17,11 @@
+ //   second-level miss's lines read ahead arrive behind the CPU's back (sh4_l2.sv's bk_act), FFFF6C the second-level
+ //   cache's misses (line and single reads not found).
+ // The CPU's counters cross to the system clock as held copies, taken at a toggle and announced by one back.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module pic_log (
+ 	input  logic        clk,
+ 	input  logic        rst,                // the machine's reset (system clock)

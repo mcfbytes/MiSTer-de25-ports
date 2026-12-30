@@ -1,0 +1,52 @@
+diff --git a/sys/audio_out.sv b/sys/audio_out.sv
+index 1c7c7fff0e36fbeaa0136ecdad64ab10b879aa77..8fe7a96befffbe0e26a5e8016f9fe350f4367cf6 100644
+--- a/sys/audio_out.sv
++++ b/sys/audio_out.sv
+@@ -235,6 +235,7 @@ end
+ `endif
+ 
+ wire [15:0] acl, acr;
++`ifndef MISTER_DISABLE_AUDIO_FILTER
+ IIR_filter #(.use_params(0)) IIR_filter
+ (
+ 	.clk(clk),
+@@ -256,8 +257,15 @@ IIR_filter #(.use_params(0)) IIR_filter
+ 	.output_l(acl),
+ 	.output_r(acr)
+ );
++`else
++// (this core) the audio filter left out for room: its 44.1 kHz sound needs none; the input in the
++// filter's signed form goes straight on
++assign acl = {~is_signed ^ cl[15], cl[14:0]};
++assign acr = {~is_signed ^ cr[15], cr[14:0]};
++`endif
+ 
+-wire [15:0] adl;
++wire [15:0] adl, adr;
++`ifndef MISTER_DISABLE_DC_BLOCKER
+ DC_blocker dcb_l
+ (
+ 	.clk(clk),
+@@ -268,7 +276,6 @@ DC_blocker dcb_l
+ 	.dout(adl)
+ );
+ 
+-wire [15:0] adr;
+ DC_blocker dcb_r
+ (
+ 	.clk(clk),
+@@ -278,6 +285,14 @@ DC_blocker dcb_r
+ 	.din(acr),
+ 	.dout(adr)
+ );
++`else
++// (this core) the DC blocker left out for room (2026-12-12): its sound is signed and centred already; the sample as
++// it was, a sample late as through the blocker, and silent while muted
++reg [15:0] adl_r, adr_r;
++always @(posedge clk) if(sample_ce) begin adl_r <= acl; adr_r <= acr; end
++assign adl = ~a_en2 ? 16'd0 : adl_r;
++assign adr = ~a_en2 ? 16'd0 : adr_r;
++`endif
+ 
+ `ifndef MISTER_DE25
+ wire [15:0] al, audio_l_pre;

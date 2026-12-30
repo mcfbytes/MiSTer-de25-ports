@@ -1,0 +1,39 @@
+diff --git a/rtl/sh4/int_pipe_pkg.sv b/rtl/sh4/int_pipe_pkg.sv
+index 4a64832432f00aa58cbeb368bb5d41c8831b9183..04e8f475f671621798022f613cc7719f5924b06b 100644
+--- a/rtl/sh4/int_pipe_pkg.sv
++++ b/rtl/sh4/int_pipe_pkg.sv
+@@ -1,4 +1,8 @@
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ 
+ /*
+     Shared integer-pipeline types and small combinational helpers.
+@@ -990,7 +994,14 @@ function automatic logic [63:0] accumulated_result(
+     logic        [63:0] res_w, res_l;   //saturated MAC.W and MAC.L results
+     begin
+         //Non-saturating accumulate (MAC.W and MAC.L when SR.S = 0): low 64 bits of acc+product.
++`ifdef MISTER_DE25
++        //(DE25, room: MAC.L's 65-bit sum below is the same adder, its accumulator's upper bits bit 47's sign then)
++        sum_l    = $signed({(saturate && !word_operation) ? {17{accumulator[47]}} : {1'b0, accumulator[63:48]}, accumulator[47:0]}) +
++                   $signed({product[63], product});
++        sum_full = sum_l[63:0];
++`else
+         sum_full = accumulator + product;
++`endif
+ 
+         //MAC.W saturate: signed 32-bit accumulate of MACL with the 32-bit product. int32
+         //overflow: both operands of one sign, the sum's bit 31 the other; MACH is
+@@ -1008,8 +1019,10 @@ function automatic logic [63:0] accumulated_result(
+         //MAC.L saturate: signed 48-bit accumulate; MACH[31:16] (result[63:48]) preserved.
+         //Overflow = guard bits [64:47] are not a clean sign extension (neither all-0 nor
+         //all-1); the 65-bit sign bit then picks the clamp direction. See pp.308-314.
++`ifndef MISTER_DE25
+         sum_l       = $signed({{17{accumulator[47]}}, accumulator[47:0]}) +
+                       $signed({product[63], product});
++`endif
+         l_ovf       = |sum_l[64:47] & ~(&sum_l[64:47]);
+         res_l       = accumulator;
+         res_l[47:0] = !l_ovf      ? sum_l[47:0] :

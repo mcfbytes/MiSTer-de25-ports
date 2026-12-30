@@ -1,0 +1,50 @@
+diff --git a/rtl/m2crypt.sv b/rtl/m2crypt.sv
+index b00a80d67a5416dde3a0655ffb2b95e1f6d0d63e..204ae982fa4c34362c3ea518132d2a324196eeee 100644
+--- a/rtl/m2crypt.sv
++++ b/rtl/m2crypt.sv
+@@ -10,7 +10,11 @@
+ // walked through one of nine trees (by the place in the line), then either a byte from the stream repeated or bytes
+ // copied from the line before (offset 0, +1 or -1), 1 to 8 of them. Flycast's order of operations is kept, quirks
+ // included (a block's header after a compressed one may take its top bits from the bits left in the stream).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module m2crypt (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -53,7 +57,9 @@ module m2crypt (
+ 	// the line buffers, as Flycast's: the line being made (C) and the one before (P), each of even and odd bytes (256
+ 	// words). At a line's start the whole of C is copied to P (Flycast's memcpy of 512 bytes: bytes past a shorter line
+ 	// keep older lines' values, and a copy may read them)
++`ifndef MISTER_DE25
+ 	logic [7:0]  c_e [0:255], c_o [0:255], p_e [0:255], p_o [0:255];
++`endif
+ 	logic        lw;                    // a byte written to C
+ 	logic [8:0]  lw_a;                  // its byte index (already ^1)
+ 	logic [7:0]  lw_d;
+@@ -66,14 +72,23 @@ module m2crypt (
+ 	logic [7:0]  cp_a1, cp_a2;
+ 	always_ff @(posedge clk)
+ 	begin
++`ifndef MISTER_DE25
+ 		// (after a reset both lines are cleared, as Flycast's cryptoReset clears them: clr_v)
+ 		if ((lw && !lw_a[0]) || clr_v) c_e[clr_v ? clr_a : lw_a[8:1]] <= clr_v ? 8'd0 : lw_d;
+ 		if ((lw && lw_a[0]) || clr_v) c_o[clr_v ? clr_a : lw_a[8:1]] <= clr_v ? 8'd0 : lw_d;
+ 		cq_e <= c_e[c_ra]; cq_o <= c_o[c_ra];
+ 		if (cp_v2 || clr_v) begin p_e[clr_v ? clr_a : cp_a2] <= clr_v ? 8'd0 : cq_e; p_o[clr_v ? clr_a : cp_a2] <= clr_v ? 8'd0 : cq_o; end
+ 		pq_e <= p_e[p_ra]; pq_o <= p_o[p_ra];
++`endif
+ 		cp_a2 <= cp_a1; cp_v2 <= cp_v1;
+ 	end
++`ifdef MISTER_DE25
++	// (a line's even and odd bytes in one M20K, by byte enables)
++	aw_a5_sdp #(.AW(8), .BYTES(2)) u_c (.clk(clk), .en(1'b1), .we(lw || clr_v), .wa(clr_v ? clr_a : lw_a[8:1]),
++		.be(clr_v ? 2'b11 : {lw_a[0], !lw_a[0]}), .wd(clr_v ? 16'd0 : {2{lw_d}}), .ra(c_ra), .re(1'b1), .q({cq_o, cq_e}));
++	aw_a5_sdp #(.AW(8), .BYTES(2)) u_p (.clk(clk), .en(1'b1), .we(cp_v2 || clr_v), .wa(clr_v ? clr_a : cp_a2),
++		.be(2'b11), .wd(clr_v ? 16'd0 : {cq_o, cq_e}), .ra(p_ra), .re(1'b1), .q({pq_o, pq_e}));
++`endif
+ 	logic        p_bsel;
+ 	always_ff @(posedge clk) p_bsel <= p_rb;
+ 	logic        p_rb;                  // the byte read from P: odd

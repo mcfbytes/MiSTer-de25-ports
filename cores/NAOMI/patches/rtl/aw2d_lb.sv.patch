@@ -1,0 +1,78 @@
+diff --git a/rtl/aw2d_lb.sv b/rtl/aw2d_lb.sv
+index 48f4ed5f006760bb14430a085f285b930cb796f5..8912d301e11dfa6dad71bced96c96c72a86ce8e4 100644
+--- a/rtl/aw2d_lb.sv
++++ b/rtl/aw2d_lb.sv
+@@ -173,7 +173,16 @@ module aw2d_lb (
+     reg  [15:0]  x2_f;                  // the second of two conversions from one word
+     reg          x2_settle;
+     wire signed [9:0] c_r = 10'sd158 - $signed({5'd0, c1_fb}) - $signed({2'd0, c1_f[30:23]});
++`ifdef MISTER_DE25
++    // (the shifts of this file with up to 26 bits of data are in DSP blocks: de25/rtl/aw_a5_shift.sv. Here c_r below 7 gives
++    // 0, not the bits, and nothing takes them: c2_sat or c2_ovf is set)
++    reg  [26:0]  c_sm;
++    always_comb for (int k = 0; k < 27; k++) c_sm[k] = c_r[5:0] == 6'(33 - k);
++    (* multstyle = "dsp" *) wire [53:0] c_sp = {4'd1, c1_f[22:0]} * c_sm;
++    wire [25:0]  c_sh = c_sp[49:24];
++`else
+     wire [25:0]  c_sh = {1'b1, c1_f[22:0], 9'd0} >> c_r[5:0];
++`endif
+     reg  [25:0]  c2_t;
+     reg          c2_zero, c2_ovf, c2_neg, c2_sat;
+     wire [24:0]  c_mag  = c2_t[25:1] + {24'd0, c2_t[0]};
+@@ -440,8 +449,15 @@ module aw2d_lb (
+     wire signed [23:0] fd_0 = fd_y ? vy[0] : vx[0];
+     // (one shifter for the far coordinate and the near, 2026-12-19, room: there were two)
+     wire         fd_far = fd_s != 5'd0;
++`ifdef MISTER_DE25
++    wire signed [23:0] fd_a, fd_0s;
++    wire         [4:0] fd_k = fs_r - fd_s;
++    aw_a5_sar #(.W(24), .S(5)) u_fd_a  (.x(fd_f), .s(fd_k), .y(fd_a));
++    aw_a5_sar #(.W(24), .S(5)) u_fd_0s (.x(fd_0), .s(fs_r), .y(fd_0s));
++`else
+     wire signed [23:0] fd_a = fd_f >>> (fs_r - fd_s);
+     wire signed [23:0] fd_0s = fd_0 >>> fs_r;
++`endif
+     wire signed [24:0] fd_d = $signed({fd_a[23], fd_a}) - $signed({fd_0s[23], fd_0s});
+ 
+     function automatic signed [23:0] min3(input signed [23:0] a, input signed [23:0] b, input signed [23:0] c);
+@@ -554,7 +570,14 @@ module aw2d_lb (
+     // one shifter for the three corners' depths (2026-12-19, room: there were three): zf[0] at E_MM, zf[1] at E_BOX, zf[2]
+     // at E_DET1. Their inputs are set at E_START; nothing reads zf[1] or zf[2] before P_SH
+     wire  [1:0]  zf_k = (st == E_MM) ? 2'd0 : (st == E_BOX) ? 2'd1 : 2'd2;
++`ifdef MISTER_DE25
++    wire [23:0]  zf_n;
++    wire  [7:0]  zf_e = ze_r[zf_k], zf_s = zE_r - zf_e;
++    wire [31:0]  zf_z = vz[zf_k];
++    aw_a5_shr #(.W(24), .S(8)) u_zf (.x((zf_e == 8'd0) ? 24'd0 : {1'b1, zf_z[22:0]}), .s(zf_s), .y(zf_n));
++`else
+     wire [23:0]  zf_n = zfx(vz[zf_k], ze_r[zf_k], zE_r);
++`endif
+     wire [31:0]  zc0 = vz[0][31] ? 32'd0 : vz[0], zc1 = vz[1][31] ? 32'd0 : vz[1], zc2 = vz[2][31] ? 32'd0 : vz[2];
+     // the largest of three: the three compares side by side, then one choice (two compares in a row were the system
+     // clock's worst path in build 20261209c)
+@@ -588,7 +611,12 @@ module aw2d_lb (
+     wire  [4:0]  al   = (c1_r ^ c2_r) ? fs_r : 5'd0;
+     reg          eb_ph;                 // the clock after an edge's change: the shifter is eB's (x), else eA's (y)
+     always_ff @(posedge clk) eb_ph <= st == E_H3 || (st == G_W0 && wr_ok);
++`ifdef MISTER_DE25
++    wire signed [25:0] dsh;
++    aw_a5_sar #(.W(26), .S(5)) u_dsh (.x(eb_ph ? (al_1 ? dx1w : dx2w) : (al_1 ? dy1w : dy2w)), .s(al), .y(dsh));
++`else
+     wire signed [25:0] dsh = (eb_ph ? (al_1 ? dx1w : dx2w) : (al_1 ? dy1w : dy2w)) >>> al;
++`endif
+     wire signed [25:0] dx1a = al_1 ? dsh : dx1w, dy1a = al_1 ? dsh : dy1w, dx2a = al_1 ? dx2w : dsh, dy2a = al_1 ? dy2w : dsh;
+     // eA and eB are A = -dy1, B = dx1 (edge 0), A = dy1 - dy2, B = dx2 - dx1 (edge 1), A = dy2, B = -dx2 (edge 2), all
+     // negated when sdet: each one subtraction of its two terms, swapped when negated (2026-12-19, room: there were
+@@ -678,7 +706,12 @@ module aw2d_lb (
+     reg          e_sy;                  // the e path is y's: A_R0, G_M1 (set a clock ahead)
+     always_ff @(posedge clk) e_sy <= (st == A_D2 && wr_ok) || st == G_M0;
+     wire signed [24:0] e_in = e_sy ? ey : ex;
++`ifdef MISTER_DE25
++    wire signed [24:0] e_f;
++    aw_a5_sar #(.W(25), .S(5)) u_e_f (.x(e_in), .s(e_cf ? fs_r : 5'd0), .y(e_f));
++`else
+     wire signed [24:0] e_f = e_cf ? e_in >>> fs_r : e_in;
++`endif
+     wire signed [25:0] e_xy = $signed({e_f[24], e_f}) - eo;  // a pixel from a corner: within 25 bits
+     // A triangle whose bounding box is within 2 x 2 pixels and holds no pixel centre it covers draws nothing (the tile
+     // core tests the same edge values): it gets no entries, and the next record takes its place. A distant model is

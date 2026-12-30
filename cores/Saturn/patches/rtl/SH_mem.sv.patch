@@ -1,0 +1,16 @@
+diff --git a/rtl/SH_mem.sv b/rtl/SH_mem.sv
+index 57b377551a7e23077161093f574d6c9f6fa72a12..058482559d9023f2afa00745e9192da0fdb0d977 100644
+--- a/rtl/SH_mem.sv
++++ b/rtl/SH_mem.sv
+@@ -27,7 +27,11 @@ module SH_regram (
+ 	wire [31:0] sub_wire0;
+ 	wire [31:0] q = sub_wire0[31:0];
+ 		
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (data),
+ 				.inclock (clock),
+ 				.rdaddress (rdaddress),

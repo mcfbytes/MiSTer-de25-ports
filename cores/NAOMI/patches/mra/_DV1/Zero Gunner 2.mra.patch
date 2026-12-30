@@ -1,0 +1,13 @@
+diff --git a/mra/_DV1/Zero Gunner 2.mra b/mra/_DV1/Zero Gunner 2.mra
+index 94c46560db6d4ccc46feaf2fe6c8586c12afd535..97452a9bd20fa78c2ebbc3230c09e0e7e0180696 100644
+--- a/mra/_DV1/Zero Gunner 2.mra	
++++ b/mra/_DV1/Zero Gunner 2.mra	
+@@ -3,7 +3,7 @@
+   <setname>zerogu2</setname>
+   <rbf>NaomiDV1</rbf>
+   <mameversion>0289</mameversion>
+-  <buttons names="Shot,Turn,-,-,-,-,Start,Coin,Test,Service" default="B,A,-,-,-,-,Start,Select,-,-" count="2"/>
++  <buttons names="Shot,Turn,-,-,-,-,Start,Coin,Test,Service" default="B,A,Start,Select,-,-" count="2"/>
+   <!-- made by tools/naomi_rom/mknaomi.py: the BIOS and the cartridge into DDR3, then the header page with the
+        EEPROMs, which starts the machine; your own ROM sets in games/mame (zerogu2.zip and naomi.zip) -->
+   <rom index="2" zip="naomi.zip" md5="none" address="0x24100000">

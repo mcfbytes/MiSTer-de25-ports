@@ -1,0 +1,91 @@
+diff --git a/rtl/SH/SH7604/CACHE.sv b/rtl/SH/SH7604/CACHE.sv
+index 31bfe3c5b81fd357ab68bf2a66c7c34032796674..020e8e4d38cc3f816c71efc47b0cb8e5cfa09717 100644
+--- a/rtl/SH/SH7604/CACHE.sv
++++ b/rtl/SH/SH7604/CACHE.sv
+@@ -31,6 +31,12 @@ module SH7604_CACHE (
+ 
+ 	import SH7604_PKG::*;
+ 	
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	wire  [5:0] LRU_WRADDR;
++	wire        LRU_WE;
++	bit  [5:0] LRU_A_Q,LRU_B_Q;
++`endif
+ 	// synopsys translate_off
+ 	`define SIM
+ 	// synopsys translate_on
+@@ -146,6 +152,7 @@ module SH7604_CACHE (
+ 	CACHE_TAG tag2(.clock(CLK), .wraddress(CACHE_WR_ADDR[9:4]), .data(CTAG_D), .wren(CTAG_WE[2] & EN & CE_R), .rdaddress(CBUS_A[9:4]), .q(CTAG_Q[2]));
+ 	CACHE_TAG tag3(.clock(CLK), .wraddress(CACHE_WR_ADDR[9:4]), .data(CTAG_D), .wren(CTAG_WE[3] & EN & CE_R), .rdaddress(CBUS_A[9:4]), .q(CTAG_Q[3]));
+ 	
++`ifndef MISTER_DE25
+ 	wire        CVALID_D = CACHE_UPDATE ? 1'b1 : CACHE_ADDR_WRITE ? CACHE_WR_ADDR[2] : 1'b0;
+ 	wire  [3:0] CVALID_WE = ({4{CACHE_UPDATE | CACHE_LINE_PURGE}} & CACHE_WR_WAY) | ({4{CACHE_ADDR_WRITE}} & AddrToWay(CCR.W));
+ 	bit         CVALID_Q[4];
+@@ -169,6 +176,13 @@ module SH7604_CACHE (
+ 			TAG_DIRTY <= '{'1,'1,'1,'1};
+ 		end
+ 	end
++`else
++	// "valid and not dirty" lies in the LRU's memory, cleared by the LRU's dirty bits (de25/NOTES.md, "Making it smaller")
++	wire  [3:0] CVALID_WE = ({4{CACHE_UPDATE | CACHE_LINE_PURGE}} & CACHE_WR_WAY) | ({4{CACHE_ADDR_WRITE}} & AddrToWay(CCR.W));
++	wire        TVALID_D = (CACHE_UPDATE | (CACHE_ADDR_WRITE & CACHE_WR_ADDR[2])) & ~CACHE_LINE_PURGE;
++	bit   [3:0] VLD_A_Q,VLD_B_Q;
++	bit         CVALID_Q[4];
++`endif
+ 	
+ 	reg [63:0] LRU_DIRTY;
+ 	always @(posedge CLK or negedge RST_N) begin
+@@ -183,15 +197,36 @@ module SH7604_CACHE (
+ 		end
+ 	end
+ 	
++`ifndef MISTER_DE25
+ 	wire  [5:0] LRU_WRADDR = CACHE_WR_ADDR[9:4];
++`else
++	assign LRU_WRADDR = CACHE_WR_ADDR[9:4];
++`endif
+ 	wire  [5:0] LRU_A_RDADDR = CACHE_WR_ADDR[9:4];
+ 	wire  [5:0] LRU_B_RDADDR = CBUS_A[9:4];
+ 	wire  [5:0] LRU_D = CACHE_ADDR_WRITE ? CBUS_DI[9:4] : LRUSelect(CACHE_WR_WAY, LRU_A_Q & {6{~LRU_DIRTY[LRU_A_RDADDR]}});
++`ifndef MISTER_DE25
+ 	wire        LRU_WE = CACHE_UPDATE | CACHE_WRITE | CACHE_READ | CACHE_ADDR_WRITE;
++`else
++	assign LRU_WE = CACHE_UPDATE | CACHE_WRITE | CACHE_READ | CACHE_ADDR_WRITE;
++`endif
+ 	
++`ifndef MISTER_DE25
+ 	bit  [5:0] LRU_A_Q,LRU_B_Q;
++`endif
++`ifndef MISTER_DE25
+ 	CACHE_LRU lru_a(.clock(CLK), .wraddress(LRU_WRADDR), .data(LRU_D), .wren(LRU_WE & EN & CE_R), .rdaddress(LRU_A_RDADDR), .q(LRU_A_Q));
+ 	CACHE_LRU lru_b(.clock(CLK), .wraddress(LRU_WRADDR), .data(LRU_D), .wren(LRU_WE & EN & CE_R), .rdaddress(LRU_B_RDADDR), .q(LRU_B_Q));
++`else
++	// a write of either part writes both, the other as it is; dirty stands for 0 in both, and a line purge leaves it
++	wire        LRU_A_ON = ~LRU_DIRTY[LRU_A_RDADDR];
++	wire  [5:0] LRU_N = LRU_WE ? LRU_D : LRU_A_Q & {6{LRU_A_ON}};
++	wire  [3:0] VLD_N = (CVALID_WE & {4{TVALID_D}}) | (~CVALID_WE & VLD_A_Q & {4{LRU_A_ON}});
++	wire        LV_WE = (LRU_WE | |CVALID_WE) & EN & CE_R;
++	SatLineRam lru_a(.clock(CLK), .wraddress(LRU_WRADDR), .data({VLD_N,LRU_N}), .wren(LV_WE), .rdaddress(LRU_A_RDADDR), .q({VLD_A_Q,LRU_A_Q}));
++	SatLineRam lru_b(.clock(CLK), .wraddress(LRU_WRADDR), .data({VLD_N,LRU_N}), .wren(LV_WE), .rdaddress(LRU_B_RDADDR), .q({VLD_B_Q,LRU_B_Q}));
++	always_comb for (int w = 0; w < 4; w++) CVALID_Q[w] = VLD_B_Q[w] & ~LRU_DIRTY[LRU_B_RDADDR];
++`endif
+ 	
+ 	always_comb begin	
+ 		bit       DIRTY;
+@@ -205,10 +240,14 @@ module SH7604_CACHE (
+ 		bit [ 3: 0] DIRTY;
+ 		bit [31: 0] CACHE_ADDR_AREA_DATA;
+ 		
++`ifndef MISTER_DE25
+ 		DIRTY[0] = TAG_DIRTY[0][CBUS_A[9:4]];
+ 		DIRTY[1] = TAG_DIRTY[1][CBUS_A[9:4]];
+ 		DIRTY[2] = TAG_DIRTY[2][CBUS_A[9:4]];
+ 		DIRTY[3] = TAG_DIRTY[3][CBUS_A[9:4]];
++`else
++		DIRTY = '0;
++`endif
+ 	
+ 		WAY_TAG[0] = CTAG_Q[0] == CBUS_A[28:10];
+ 		WAY_TAG[1] = CTAG_Q[1] == CBUS_A[28:10];

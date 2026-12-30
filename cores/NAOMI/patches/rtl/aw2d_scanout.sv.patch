@@ -1,0 +1,30 @@
+diff --git a/rtl/aw2d_scanout.sv b/rtl/aw2d_scanout.sv
+index 233b7f2bb6c201ea8d210e4145e9f9927d7ff8f7..da65fce2daab42b2bffc3d46792f4607c2aebd62 100644
+--- a/rtl/aw2d_scanout.sv
++++ b/rtl/aw2d_scanout.sv
+@@ -39,7 +39,11 @@
+ // parity !(f ^ swap): holly_pvr.sv's cpar is told), row 2 * (239 - n) + dpar in 240p (the parity the renderer is not
+ // drawing into) and row 479 - n in 480p; each line is read from its last pixel back. The filter's rows below and above
+ // swap places, which its blend does not mind (nor the 480p mean).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_scanout (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -105,7 +109,12 @@ module aw2d_scanout (
+ 	logic [11:0] lb_wa_q;
+ 	logic [63:0] lb_wd_q, rq;
+ 	logic [11:0] raddr;
+-	(* ramstyle = "M10K" *) logic [63:0] lbuf [0:4095];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [63:0] lbuf [0:4095];
+ 	always_ff @(posedge clk) begin
+ 		if (lb_we_q) lbuf[lb_wa_q] <= lb_wd_q;
+ 		rq <= lbuf[raddr];

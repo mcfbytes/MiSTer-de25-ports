@@ -1,0 +1,26 @@
+diff --git a/rtl/Saturn/CART.sv b/rtl/Saturn/CART.sv
+index 9c8a642df6ac8cecec9ce1653e0a7e43ef82026f..af1831aeca75176312a4de5d4c4942483fd8e4ec 100644
+--- a/rtl/Saturn/CART.sv
++++ b/rtl/Saturn/CART.sv
+@@ -23,11 +23,21 @@ module CART (
+ 	output            AWAIT_N,
+ 	output            ARQT_N,
+ 	
++`ifndef MISTER_DE25
+ 	output     [25:1] MEM_A,
++`else
++	output logic     [25:1] MEM_A,
++`endif
+ 	input      [15:0] MEM_DI,
++`ifndef MISTER_DE25
+ 	output     [15:0] MEM_DO,
+ 	output     [ 1:0] MEM_WE,
+ 	output            MEM_RD,
++`else
++	output logic     [15:0] MEM_DO,
++	output logic     [ 1:0] MEM_WE,
++	output logic            MEM_RD,
++`endif
+ 	input             MEM_RDY
+ );
+ 

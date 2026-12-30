@@ -1,0 +1,30 @@
+diff --git a/rtl/x76f100.sv b/rtl/x76f100.sv
+index aefc7d21727ff49d50a94ea21c31e5ce3e326b93..82e04478582b195aa535b17dec7667b7bb11a0db 100644
+--- a/rtl/x76f100.sv
++++ b/rtl/x76f100.sv
+@@ -8,7 +8,11 @@
+ // The first contents are the 132-byte image MAME and Flycast use (answer to reset, write password, read password,
+ // data), loaded byte by byte through ld_* while the machine is held. The data bytes are a block RAM: the byte a read
+ // takes is the one the command and byte count name before the event, so it is read every clock ahead of it.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module x76f100 (
+ 	input  logic       clk,
+ 	input  logic       rst,
+@@ -25,7 +29,12 @@ module x76f100 (
+ 	typedef enum logic [2:0] { STOP, RTR, LOAD_CMD, LOAD_PW, VERIFY_PW, READ_DATA, WRITE_DATA } st_t;
+ 	st_t        state;
+ 	logic [7:0] rtr [0:3];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [7:0] mem [0:127];   // (a block RAM: its read is registered)
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [7:0] mem [0:127];   // (a block RAM: its read is registered)
+ 	logic       m_we;                   // the RAM's one write port: the loader's bytes, or a written data byte
+ 	logic [6:0] m_wa;
+ 	logic [7:0] m_wd;

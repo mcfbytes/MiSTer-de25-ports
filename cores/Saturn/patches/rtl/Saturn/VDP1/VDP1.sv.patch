@@ -1,0 +1,167 @@
+diff --git a/rtl/Saturn/VDP1/VDP1.sv b/rtl/Saturn/VDP1/VDP1.sv
+index eeef241f6ac84303eaf88af040ce46150f4211a1..b26bc26763f6df10937c179ad698b029eb090845 100644
+--- a/rtl/Saturn/VDP1/VDP1.sv
++++ b/rtl/Saturn/VDP1/VDP1.sv
+@@ -15,14 +15,22 @@ module VDP1 (
+ 	input              REQ_N,
+ 	output             RDY_N,
+ 	
++`ifndef MISTER_DE25
+ 	output             IRQ_N,
++`else
++	output logic             IRQ_N,
++`endif
+ 	
+ 	input              DCE_R,
+ 	input              DCE_F,
+ 	input              HTIM_N,
+ 	input              VTIM_N,
+ 	input      [15: 0] VOUTI,
++`ifndef MISTER_DE25
+ 	output     [15: 0] VOUTO,
++`else
++	output logic     [15: 0] VOUTO,
++`endif
+ 	
+ 	output reg [18: 1] VRAM_A,
+ 	output reg [15: 0] VRAM_D,
+@@ -89,6 +97,23 @@ module VDP1 (
+ );
+ 	import VDP1_PKG::*;
+ 	
++`ifdef MISTER_DE25
++	// declared before their first use, as Quartus Prime Pro needs
++	typedef enum bit [2:0] {
++			FBDS_IDLE,
++			FBDS_RAS,
++			FBDS_READ,
++			FBDS_READWAIT,
++			FBDS_READBACK,
++			FBDS_WRITE,
++			FBDS_SKIP
++		} FBDrawState_t;
++	FBDrawState_t FBD_ST;
++	bit  [20: 1] A;
++	bit  [ 8: 0] PAT_CNT;
++	bit          PAT_PREREAD;
++	wire PAT_PREREAD_WAIT;
++`endif
+ 	TVMR_t       TVMR;
+ 	FBCR_t       FBCR;
+ 	PTMR_t       PTMR;
+@@ -1475,6 +1500,7 @@ module VDP1 (
+ 		
+ 	assign PAT = GetPattern(SPR_DATA, CMD.CMDPMOD.CM);
+ 	
++`ifndef MISTER_DE25
+ 	typedef enum bit [2:0] {
+ 		FBDS_IDLE,
+ 		FBDS_RAS,
+@@ -1485,6 +1511,7 @@ module VDP1 (
+ 		FBDS_SKIP
+ 	} FBDrawState_t;
+ 	FBDrawState_t FBD_ST;
++`endif
+ 	
+ 	bit          CPU_VRAM_BUSY;
+ 	
+@@ -1831,7 +1858,9 @@ module VDP1 (
+ 	wire CPU_VRAM_REQ = (A[20:19] == 2'b00) & ~AD_N & ~CS_N & ~REQ_N;	//000000-07FFFF
+ 	wire CPU_FB_REQ = (A[20:19] == 2'b01) & ~AD_N & ~CS_N & ~REQ_N;	//080000-0FFFFF
+ 	
++`ifndef MISTER_DE25
+ 	bit  [20: 1] A;
++`endif
+ 	bit          WE_N;
+ 	bit  [ 1: 0] DQM;
+ 	bit          BURST;
+@@ -1858,8 +1887,10 @@ module VDP1 (
+ 	assign SPR_DATA_READY = !PAT_FIFO_EMPTY || PAT_CNT >= ORIG_WIDTH;
+ 	
+ 	bit  [15: 0] MEM_DO;
++`ifndef MISTER_DE25
+ 	bit  [ 8: 0] PAT_CNT;
+ 	bit          PAT_PREREAD;
++`endif
+ 	bit  [ 3: 0] VRAM_READ_POS;
+ 	bit          CPU_VRAM_RPEND;
+ 	bit          CPU_VRAM_WPEND;
+@@ -2271,7 +2302,11 @@ module VDP1 (
+ 	end
+ 	assign CPU_VRAM_BUSY = VRAM_SEL || CPU_VRAM_RPEND || CPU_VRAM_WPEND || CPU_VRAM_ACCESS;
+ 	assign FB_DRAW_WAIT = (FB_ST != FS_IDLE) || CPU_FB_WPEND || CPU_FB_RPEND;
++`ifndef MISTER_DE25
+ 	wire PAT_PREREAD_WAIT = (VRAM_ST == VS_PAT_READ) && PAT_PREREAD && !VRAM_RDY;
++`else
++	assign PAT_PREREAD_WAIT = (VRAM_ST == VS_PAT_READ) && PAT_PREREAD && !VRAM_RDY;
++`endif
+ 	
+ 	bit [ 3: 0] CMD_POS;
+ 	bit [15: 0] CMD_DAT;
+@@ -2734,18 +2769,30 @@ module VDP1_PAT_FIFO #(parameter l = 1) (
+ 	bit  [l-1: 0] RADDR;
+ 	bit  [l-1: 0] WADDR;
+ 	bit  [l: 0] AMOUNT;
++`ifndef MISTER_DE25
+ 	bit         NULL;
++`else
++	bit         Q_NULL;	// NULL is a reserved name in Quartus Prime Pro (Error 25542)
++`endif
+ 	always @(posedge CLK) begin
+ 		if (RST) begin
+ 			AMOUNT <= '0;
+ 			RADDR <= '0;
+ 			WADDR <= '0;
++`ifndef MISTER_DE25
+ 			NULL <= 1;
++`else
++			Q_NULL <= 1;
++`endif
+ 		end
+ 		else begin
+ 			if (WRREQ && !AMOUNT[l]) begin
+ 				WADDR <= WADDR + 1'd1;
++`ifndef MISTER_DE25
+ 				NULL <= 0;
++`else
++				Q_NULL <= 0;
++`endif
+ 			end
+ 			if (RDREQ && AMOUNT) begin
+ 				RADDR <= RADDR + 1'd1;
+@@ -2761,7 +2808,11 @@ module VDP1_PAT_FIFO #(parameter l = 1) (
+ 	assign EMPTY = ~|AMOUNT;
+ 	assign FULL = AMOUNT[l];
+ 	
++`ifndef MISTER_DE25
+ 	altdpram	altdpram_component (
++`else
++	sat_dpram	altdpram_component (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.rdaddress (RADDR),
+@@ -2796,7 +2847,11 @@ module VDP1_PAT_FIFO #(parameter l = 1) (
+ 		altdpram_component.wrcontrol_aclr = "OFF",
+ 		altdpram_component.wrcontrol_reg = "INCLOCK";
+ 		
++`ifndef MISTER_DE25
+ 	assign Q = NULL ? '0 : sub_wire0;
++`else
++	assign Q = Q_NULL ? '0 : sub_wire0;
++`endif
+ 
+ endmodule
+ 
+@@ -2811,7 +2866,11 @@ module VDP1_COL_TBL (
+ 
+ 	wire [15:0] sub_wire0;
+ 
++`ifndef MISTER_DE25
+ 	altdpram	altdpram0 (
++`else
++	sat_dpram	altdpram0 (
++`endif
+ 				.data (DATA),
+ 				.inclock (CLK),
+ 				.rdaddress (RDADDR[3:0]),

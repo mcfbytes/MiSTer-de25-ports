@@ -664,5 +664,23 @@
   "revision": "ZXNext_DE25",
   "rbf_sha256": "9a95f057caf263aedb328ea9fbe066e2a419e347fed15ae3c26de6fdbe71eb3f",
   "json_sha256": "296f8dec4c2d2ffbc276635dd255de6c17c9f912d0c23a5ef7d80ef3e78bd980"
+ },
+ "Saturn": {
+  "name": "Sega Saturn",
+  "tag": "de25-saturn-20261230",
+  "folder": "_Console",
+  "file": "Saturn_20261230",
+  "revision": "Saturn_DE25",
+  "rbf_sha256": "8fe5a82aa0274c15828e4d19fef9d5aba4d09196720ad67d32abe2b52234e61e",
+  "json_sha256": "86bdb328ab6b0c2d3d32911f620365c4782017e1071e9ba9e454776e75127901"
+ },
+ "NAOMI": {
+  "name": "Sega NAOMI",
+  "tag": "de25-naomi-20261230",
+  "folder": "_Arcade/cores",
+  "file": "NaomiHDMI_20261230",
+  "revision": "Naomi_DE25",
+  "rbf_sha256": "7a7b44bfa518ffe983328d2684d52bb13417f1d75765f6c0ddc912d914d0fbdb",
+  "json_sha256": "7f98402f05baf26cd4edc96d6c44f62b39f2c4db6ba8b094cf2f8810198fefe2"
  }
 }

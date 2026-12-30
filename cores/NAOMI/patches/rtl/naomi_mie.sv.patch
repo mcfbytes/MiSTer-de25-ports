@@ -1,0 +1,44 @@
+diff --git a/rtl/naomi_mie.sv b/rtl/naomi_mie.sv
+index f624d8f24382e455bada72c2952c927131b9e15a..bb12c5bf9f67cb82169412181b9ede85a418e63c 100644
+--- a/rtl/naomi_mie.sv
++++ b/rtl/naomi_mie.sv
+@@ -29,7 +29,11 @@
+ //   11 001 rrrrr tttttttttt  CALL (r = the next address), 010 RET (to r), 011 LOOP (to t while LC-- != 1),
+ //   11 100 ...   v www oooo  SETOP (OP = A, JS = 0, T), SETCH, SETLC (from A), SWAP (A's bytes), WAIT (a frame),
+ //                            DONE, FLAG (www = v: crazy, addressed, reset pending, CHR's repeat, every repeat)
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module naomi_mie (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -87,7 +91,12 @@ module naomi_mie (
+ 	localparam logic [4:0] R_LL = 5'd27;
+ 	localparam logic [4:0] R_TA = 5'd28;
+ 	localparam logic [4:0] R_TB = 5'd29;
+-	(* ramstyle = "M10K" *) logic [19:0] uc [0:1023];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [19:0] uc [0:1023];
+ 	initial begin
+ 		for (int r = 0; r < 1024; r++) uc[r] = 20'h00000;
+ 		uc[0] = 20'h40000;    // reset: ldi 0    (the coin counts, the slots' presses seen; no stored request)
+@@ -1024,7 +1033,12 @@ module naomi_mie (
+ 		uc[931] = 20'hbc400;    // st LEFT
+ 		uc[932] = 20'hc039f;    // j nx1
+ 	end
+-	(* ramstyle = "M10K, no_rw_check" *) logic [7:0] dm [0:1023];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [7:0] dm [0:1023];
+ 	initial begin
+ 		for (int r = 0; r < 1024; r++) dm[r] = 8'h00;
+ 		dm[448] = 8'h33; dm[449] = 8'h31; dm[450] = 8'h35; dm[451] = 8'h2d; dm[452] = 8'h36; dm[453] = 8'h31; dm[454] = 8'h34; dm[455] = 8'h39;

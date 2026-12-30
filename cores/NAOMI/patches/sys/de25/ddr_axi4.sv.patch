@@ -1,0 +1,63 @@
+diff --git a/sys/de25/ddr_axi4.sv b/sys/de25/ddr_axi4.sv
+index 6f7bcb8545d1618e6f1bc8ae945d48b7f82783e4..8cd48f0b4209a3943f5167341d1d6fcfd4f99f7c 100644
+--- a/sys/de25/ddr_axi4.sv
++++ b/sys/de25/ddr_axi4.sv
+@@ -148,7 +148,8 @@ module ddr_axi4 #(
+ 	parameter        MAXB    = 16,              // longest AXI burst, beats, 1..(1 << DA)
+ 	parameter        DA      = 5,               // log2 of each data FIFO's depth in 32-byte beats, 1..8
+ 	parameter        CA      = 2,               // log2 of each command FIFO's depth
+-	parameter        AGE     = 4                // grants a ready ram1/ram2 may be passed over, 1..7
++	parameter        AGE     = 4,               // grants a ready ram1/ram2 may be passed over, 1..7
++	parameter        RAM1_WR = 1                // 0: the ram1 client's write is tied to 0, and its write FIFO has no RAM
+ )
+ (
+ 	input wire          clk,          // clk_ddr: the AXI side, vbuf, run and the status outputs
+@@ -285,7 +286,7 @@ reg    [2:0] take, w_pop, r_push;
+ wire   [2:0] real_c;
+ wire         r_bad = m_rresp != 2'b00;   // the port hands such a beat over as zeros
+ 
+-ddr_axi4_port #(.CW(64), .AWID(29), .XCLK(1), .CA(CA), .DA(DA), .MAXB(MAXB), .LO(DDR_LO), .HI(DDR_HI)) p_ram1
++ddr_axi4_port #(.CW(64), .AWID(29), .XCLK(1), .CA(CA), .DA(DA), .MAXB(MAXB), .LO(DDR_LO), .HI(DDR_HI), .WR(RAM1_WR)) p_ram1
+ (
+ 	.c_clk(ram1_clk), .c_rst(rst_ram1), .c_req(ram1_reset_req), .c_address(ram1_address),
+ 	.c_burstcount(ram1_burstcount), .c_waitrequest(ram1_waitrequest), .c_readdata(ram1_readdata),
+@@ -556,7 +557,8 @@ module ddr_axi4_port #(
+ 	parameter        DA   = 5,
+ 	parameter        MAXB = 16,
+ 	parameter [31:0] LO   = 32'h0,
+-	parameter [31:0] HI   = 32'h0
++	parameter [31:0] HI   = 32'h0,
++	parameter        WR   = 1             // 0: c_write is tied to 0
+ )
+ (
+ 	input wire             c_clk,
+@@ -695,7 +697,7 @@ ddr_afifo #(.W(42), .A(CA), .XCLK(XCLK)) f_cmd
+ 	.r_clk(clk), .r_rst(rst), .r_pub(k_pub), .r_trust(k_trust), .r_pop(ld), .r_q(cq), .r_v(cq_v), .r_count()
+ );
+ 
+-ddr_afifo #(.W(288), .L(NL), .A(DA), .XCLK(XCLK)) f_wr
++ddr_afifo #(.W(288), .L(NL), .A(DA), .XCLK(XCLK), .MEM(WR)) f_wr
+ (
+ 	.w_clk(c_clk), .w_rst(c_rst), .w_pub(c_pub), .w_push(wpush), .w_we(w_we), .w_d(w_d), .w_full(wf_full), .w_used(),
+ 	.r_clk(clk), .r_rst(rst), .r_pub(k_pub), .r_trust(k_trust), .r_pop(wpop_all), .r_q(w_e), .r_v(w_v), .r_count(w_cnt)
+@@ -923,7 +925,7 @@ endmodule
+ // r_clk and the pointers are read directly. w_used and r_count lag the far side, so each errs safe.
+ // The RAM is read every cycle at the head's address, so a word read during its own write is re-read. Each side
+ // has its reset; the port's handshake keeps a side from trusting the other's pointer until both are fresh.
+-module ddr_afifo #(parameter W = 8, parameter A = 2, parameter XCLK = 1, parameter L = 1)
++module ddr_afifo #(parameter W = 8, parameter A = 2, parameter XCLK = 1, parameter L = 1, parameter MEM = 1)
+ (
+ 	input wire          w_clk,
+ 	input wire          w_rst,
+@@ -969,7 +971,10 @@ wire    [A:0] rp_n = (r_pop && r_v) ? rp + 1'd1 : rp;
+ localparam LW = W / L;
+ genvar gl;
+ generate
+-	for (gl = 0; gl < L; gl = gl + 1) begin : g_l
++	if (MEM == 0) begin : g_none      // nothing is ever pushed: the pointers stay (their crossings are constrained by name)
++		assign r_q = {W{1'b0}};
++	end
++	else for (gl = 0; gl < L; gl = gl + 1) begin : g_l
+ 		reg [LW-1:0] q;
+ 		assign r_q[gl * LW +: LW] = q;
+ 		if (A >= 4) begin : g_m20k
