@@ -1,0 +1,36 @@
+diff --git a/rtl/gp9001/rz/raizing_tile.sv b/rtl/gp9001/rz/raizing_tile.sv
+index e0018812a822919ddc28871a0e38c223940a5438..efe6ebdfc76ccf03c621ce8a0ef8adc9c6223819 100644
+--- a/rtl/gp9001/rz/raizing_tile.sv
++++ b/rtl/gp9001/rz/raizing_tile.sv
+@@ -1,7 +1,9 @@
+ // From MiSTer-devel/Arcade-RaizingMD_MiSTer b718fb0 rtl/video/raizing_tile.sv lines 1-959, TheJesusFish, GPL-3.0-or-later.
+ // Modified: per-line observation outputs (P5), default_nettype (P7); see patches/raizing_tile_p5.patch and
+ // _p7.patch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // GP9001 tile-row producer.
+ 
+@@ -713,7 +715,9 @@ module rztile_producer #(
+ endmodule
+ 
+ // Combinational tile-plane map origins from scroll and reflection, addressing an unreflected 512x512 map.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module rztile_origin #(
+     // 0 Sorcer, 1 Kingdom, 2 Garegga, 3 Batrider, 4 Bakraid; other values drive zero outputs.
+@@ -946,7 +950,11 @@ module rztile_scanline #(
+ 
+     genvar p;
+     generate for(p=0;p<3;p=p+1) begin: line_store
++`ifdef MISTER_DE25
++        (* ramstyle="M20K" *) logic [14:0] data[0:1023];
++`else
+         (* ramstyle="M10K" *) logic [14:0] data[0:1023];
++`endif
+         logic [14:0] read_q,sampled;
+         logic read_good;
+         logic [1:0] read_phase;

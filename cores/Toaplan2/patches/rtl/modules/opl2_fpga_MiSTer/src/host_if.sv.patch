@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/host_if.sv b/rtl/modules/opl2_fpga_MiSTer/src/host_if.sv
+index 0b7bc74384c02650d6f448c4cb798de431eaf990..4dca7a574b3196f39f914580976000ac37de5dbc 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/host_if.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/host_if.sv
+@@ -43,7 +43,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module host_if
+     import opl2_pkg::*;

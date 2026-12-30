@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_score_layout.sv b/rtl/toaplanv25/toaplan_score_layout.sv
+index 9b144599a41ffbc383d5932844d338c4b2f053fe..746a6643a1b3a8e4359c6bb7292037395566af73 100644
+--- a/rtl/toaplanv25/toaplan_score_layout.sv
++++ b/rtl/toaplanv25/toaplan_score_layout.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Version, range count, board, reserved, 32-bit set/media ID, then six bytes
+ // per range: work-RAM offset, length, first/last initialization sentinels.
+ module toaplan_score_layout (

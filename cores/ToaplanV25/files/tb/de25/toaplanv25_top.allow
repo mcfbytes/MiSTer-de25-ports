@@ -1,0 +1,2 @@
+PINMISSING: ToaplanV25.sv:115:53: Instance has missing pin: 
+PINMISSING: ToaplanV25.sv:336:58: Instance has missing pin: 'probe'

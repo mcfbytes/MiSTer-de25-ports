@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What defender_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+Arcade-Defender.sv|PINMISSING|'joystick_|no rumble or force feedback, as upstream
+Arcade-Defender.sv|PINMISSING|'ps2_|no PS/2 back channel, as upstream
+Arcade-Defender.sv|PINMISSING|'sd_|no disks, as upstream
+Arcade-Defender.sv|PINMISSING|'status_|the core writes no status back, as upstream
+Arcade-Defender.sv|PINMISSING|'info|no info box, as upstream
+Arcade-Defender.sv|PINMISSING|'new_vmode'|one video mode, as upstream
+Arcade-Defender.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Arcade-Defender.sv|PINMISSING|'ioctl_upload_index'|the core knows its index, as upstream
+Arcade-Defender.sv|PINMISSING|'EXT_BUS'|hps_io's optional bus
+Arcade-Defender.sv|PINMISSING|'locked'|the PLL lock is not used, as upstream
+Arcade-Defender.sv|PINMISSING|'video_csync'|composite sync drives only analog video, as upstream
+Arcade-Defender.sv|WIDTHTRUNC|VARREF 'ar' generates 2 bits|upstream: !ar tests both bits
+Arcade-Defender.sv|WIDTHTRUNC|SEL generates 22 bits|upstream: !ioctl_addr[24:3] tests all its bits
+Arcade-Defender.sv|WIDTHTRUNC|VARREF 'div' generates 3 bits|upstream: !div tests all three bits
+Arcade-Defender.sv|WIDTHEXPAND|VARREF 'ar' generates 2 bits|the aspect ratio: zeros above
+Arcade-Defender.sv|WIDTHEXPAND|expects 13 bits on the Conditional|the aspect ratio's constants
+Arcade-Defender.sv|WIDTHEXPAND|Output port connection 'status'|the core reads 32 of the 128 bits
+Arcade-Defender.sv|WIDTHEXPAND|'status_menumask'|four bits are used
+Arcade-Defender.sv|WIDTHEXPAND|Output port connection 'ioctl_|the core reads 8 of 16 bits of the index, 25 of 27 of the address
+Arcade-Defender.sv|WIDTHEXPAND|VARREF 'hs_address' generates 8 bits|the score address is 8 bits: zeros above
+Arcade-Defender.sv|WIDTHEXPAND|REPLICATE generates 14 bits|upstream: AUDIO_L is 14 bits, the top two are 0

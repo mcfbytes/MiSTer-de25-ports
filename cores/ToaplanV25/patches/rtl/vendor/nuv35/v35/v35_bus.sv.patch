@@ -1,0 +1,99 @@
+diff --git a/rtl/vendor/nuv35/v35/v35_bus.sv b/rtl/vendor/nuv35/v35/v35_bus.sv
+index 00f0eff1c79bd0efa2b000079204837695a48d64..fee8221864c83423716c6ba2eceee413cad801e4 100644
+--- a/rtl/vendor/nuv35/v35/v35_bus.sv
++++ b/rtl/vendor/nuv35/v35/v35_bus.sv
+@@ -141,6 +141,17 @@ module v35_bus
+     // PHASE 1: the plain address of the cycle on the pins (B1 onward), for a non-multiplexed bus
+     output wire [19:0] pin_addr
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    reg         dc = 1'b0, dc_b = 1'b0;
++    reg         dcu = 1'b0, dcu_b = 1'b0;
++    reg         dr = 1'b0, dr_b = 1'b0, rh = 1'b0, rh_b = 1'b0, rs1 = 1'b0;
++    wire lcr;
++    wire lcw;
++    wire aid;
++    wire fr;
++    wire gwy;
++`endif
+     // the shift path's enable, registered locally from v35_ss's next value to keep its fan-out local
+     reg         ss_sh = 1'b0;
+     always @(posedge clk) ss_sh <= ss_shn;
+@@ -390,16 +401,22 @@ module v35_bus
+     reg         fe = 1'b0, fe_b = 1'b0;     // the running fetch followed an EU cycle
+     // The chained fetch is decided on the running fetch's next-to-last clock from the occupancy
+     // then (cf: with the word in flight at most 5): `dc`, the decision an unarmed write gives way to
++`ifndef MISTER_DE25
+     reg         dc = 1'b0, dc_b = 1'b0;
++`endif
+     // `dcu`: the EU's posted write still unarmed on the running fetch's last clock, so a write
+     // armed on the fetch's last clock does not take the decided chained fetch's clock
++`ifndef MISTER_DE25
+     reg         dcu = 1'b0, dcu_b = 1'b0;
++`endif
+     // The reserving request against the decision: `dr`, the EU's request announced (rsv) on the
+     // decision's clock (it gives way to the decided chained fetch at its due clock, as the
+     // unarmed write does); `rh`, the announcement rose on the decision's clock, which holds the
+     // decision: no chained fetch on the clock after the running fetch's end, the bus idle, the
+     // EU's cycle on its due clock. `rs1`: rsv on the last clock (a ce_a register)
++`ifndef MISTER_DE25
+     reg         dr = 1'b0, dr_b = 1'b0, rh = 1'b0, rh_b = 1'b0, rs1 = 1'b0;
++`endif
+     wire        in_f = busy && c_kind == K_FETCH;           // a fetch started earlier runs now
+     wire        f_last = in_f && pos_now == c_len - 3'd1;      // the running fetch's last clock
+     wire        eu_r = busy && c_kind != K_FETCH;           // an EU cycle started earlier runs now
+@@ -478,19 +495,31 @@ module v35_bus
+     wire        lc_a = g_fetch ? (pend || (lc && dlv_fetch)) : lc;
+     // the boundary (the dispatch word executing, `wkd`) also clears the chain's request mark
+     wire        ych_a = (ex && wkm && lc_a) ? 1'b1 : (req_ack || (g_fetch && pend) || (ex && wkd)) ? 1'b0 : ych;
++`ifdef MISTER_DE25
++    assign lcr = lc && dlv_fetch && ych && req_cyc == RQ_MEMR;
++`else
+     wire        lcr = lc && dlv_fetch && ych && req_cyc == RQ_MEMR;
++`endif
+     // The same for an armed write: a write whose request word executed inside the chain (ych)
+     // does not stop the chain's next fetch while five or fewer are held, counted before this
+     // clock's releases (`c5r`: the queue's c5 as the last tick B left it); it starts when the
+     // chain ends. A write posted unarmed (`wur`, cleared by the EU's grant) does not get this.
+     reg         c4r = 1'b0, c5r = 1'b0, wur = 1'b0, wur_b = 1'b0;
+     wire        wur_a = req_ack ? 1'b0 : (un_w || wur);
++`ifdef MISTER_DE25
++    assign lcw = lc && dlv_fetch && ych && req_cyc == RQ_MEMW && !un_w && !wur && c5r;
++`else
+     wire        lcw = lc && dlv_fetch && ych && req_cyc == RQ_MEMW && !un_w && !wur && c5r;
++`endif
+     // A request armed on the clock it is due does not stop a fetch that starts from the idle bus
+     // with four or fewer held before this clock's releases (`c4r`): the unarmed write whose datum
+     // word executes now (un_w with ex), and the read announced by its reserving word and posted
+     // on the last clock (rs1). Not on the clock after a fetch's last (that case is dc's)
++`ifdef MISTER_DE25
++    assign aid = !dlv_fetch && c4r && ((un_w && ex) || (rs1 && req_cyc == RQ_MEMR));
++`else
+     wire        aid = !dlv_fetch && c4r && ((un_w && ex) || (rs1 && req_cyc == RQ_MEMR));
++`endif
+     always @(posedge clk) begin
+         if (!reset_n) begin
+             lc_b <= 1'b0;
+@@ -621,12 +650,21 @@ module v35_bus
+     (* syn_keep = "true" *) wire f2_1 = !rq1 && !xd && !rqx && g_c && !a1g1 && !bnx1;     // ... r5's
+     (* syn_keep = "true" *) wire f1_0 = g_c && !a1g0;                             // nrl 0
+     (* syn_keep = "true" *) wire f2_0 = !xd && (rq1 || !rqx) && g_c && !a1g0;
++`ifdef MISTER_DE25
++    assign fr = lv_q.nrl ? ((fetch_req && f1_1) || (lv_q.r5 && f2_1))
++                              : ((fetch_req && f1_0) || (lv_q.r5 && f2_0));
++`else
+     wire        fr = lv_q.nrl ? ((fetch_req && f1_1) || (lv_q.r5 && f2_1))
+                               : ((fetch_req && f1_0) || (lv_q.r5 && f2_0));
++`endif
+ `ifndef SYNTHESIS
+     wire        fr_x = line && !gw && !a1g && !(rh && dlv_fetch) && !bnx;
+ `endif
++`ifdef MISTER_DE25
++    assign gwy = line && (gw || a1g);
++`else
+     wire        gwy = line && (gw || a1g);
++`endif
+     // tick B: the stream's first boundary after this clock, and the hold
+     // V25 ISA C.2: nonsequential JMP/Jcc/LOOP/CALL needs two target bytes.
+     // Keep the independent operand, lead, and bus waits below.

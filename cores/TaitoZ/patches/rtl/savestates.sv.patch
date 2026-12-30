@@ -1,0 +1,29 @@
+diff --git a/rtl/savestates.sv b/rtl/savestates.sv
+index 6b6e3b4f15bdbfa8dd191b3f536bcf056556149c..ef6b01289819f884f12ea5743cfafa8065acf5d8 100644
+--- a/rtl/savestates.sv
++++ b/rtl/savestates.sv
+@@ -50,6 +50,10 @@ interface ssbus_if();
+     );
+ endinterface
+ 
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module ssbus_mux #(parameter COUNT = 4)(
+     input clk,
+     ssbus_if.master masters[COUNT],
+@@ -102,8 +106,13 @@ module auto_save_adaptor #(parameter N_BITS=16, SS_IDX=-1)(
+     output reg bits_wr
+ );
+ 
++`ifndef MISTER_DE25
+ localparam N_WORDS = (N_BITS + 15) / 16;
++`endif
+ 
++`ifdef MISTER_DE25
++localparam N_WORDS = (N_BITS + 15) / 16;
++`endif
+ reg [(N_WORDS * 16) - 1:0] storage;
+ reg [(N_WORDS * 16) - 1:0] storage1;
+ 

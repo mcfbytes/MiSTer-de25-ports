@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_object_line.sv b/rtl/toaplanv25/toaplan_object_line.sv
+index ec6d7d82cee5891b61786bcf5a68fe5187d9fa7c..2685ee9a73a737482d7c61eb564724d2c2d1a22d 100644
+--- a/rtl/toaplanv25/toaplan_object_line.sv
++++ b/rtl/toaplanv25/toaplan_object_line.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Build one row ahead in list order. At the deadline publish the merged
+ // prefix and drain any outstanding transfer without changing the display.
+ module toaplan_object_line (

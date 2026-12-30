@@ -1,0 +1,16 @@
+diff --git a/rtl/memory_stream.sv b/rtl/memory_stream.sv
+index 37ebd2d45b60235e01fd1d0e8d206f9bd7ddbcb5..003b323b934cbc85c93968cb5f6b0c061b1dd66e 100644
+--- a/rtl/memory_stream.sv
++++ b/rtl/memory_stream.sv
+@@ -22,7 +22,11 @@ module memory_stream #(parameter COUNT = 32)
+ 
+     output reg          query_req,
+     output reg [31:0]   chunk_address,
++`ifdef MISTER_DE25
++    output reg      [7:0]   chunk_select,
++`else
+     output      [7:0]   chunk_select,
++`endif
+ 
+     output              busy
+ );

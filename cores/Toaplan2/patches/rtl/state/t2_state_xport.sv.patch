@@ -1,0 +1,13 @@
+diff --git a/rtl/state/t2_state_xport.sv b/rtl/state/t2_state_xport.sv
+index ba62884a39a8fea18feb8e1142bf081a7853f941..c0a229a004593a7648a6b19c68c3984c8fa8097b 100644
+--- a/rtl/state/t2_state_xport.sv
++++ b/rtl/state/t2_state_xport.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The one state transport: a registered request onto every owner's adapter, their answers ORed in two registered levels.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_state_xport #(
+     parameter int NA = 32                       // adapter answer lanes (a multiple of 8, at most 64)

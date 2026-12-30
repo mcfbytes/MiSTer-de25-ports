@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_main_memory.sv b/rtl/toaplanv25/toaplan_main_memory.sv
+index 07104e8dea940d7e3eab2c7dacb2859ba0f6c5ba..3d1dab5b6b8f3fae43d6af38fdb3e07778ebc887 100644
+--- a/rtl/toaplanv25/toaplan_main_memory.sv
++++ b/rtl/toaplanv25/toaplan_main_memory.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Non-GP 68000 map; program-ROM reads go to the fetch unit, not here.
+ module toaplan_main_memory (
+     input  wire logic        clk, rst,

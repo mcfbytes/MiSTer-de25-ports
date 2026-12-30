@@ -1,0 +1,24 @@
+diff --git a/rtl/toaplanv25/toaplan_93c46.sv b/rtl/toaplanv25/toaplan_93c46.sv
+index aae5147567948bfce2ad98b3fb382564e9021c6e..b69d7c343351fb5b4cfb38bdabed588d1a9f19fd 100644
+--- a/rtl/toaplanv25/toaplan_93c46.sv
++++ b/rtl/toaplanv25/toaplan_93c46.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // 64 x 16 Microwire. The host owns the RAM only while the board is stopped.
+ module toaplan_93c46 #(
+     parameter int PROGRAM_CLOCKS = 324000,
+@@ -48,7 +50,11 @@ module toaplan_93c46 #(
+     wire [5:0] memory_addr = host_owns ? host_addr : state_ram_write ? state_ram_addr : commit ? program_addr : address;
+     wire memory_write = (host_owns && host_write && !cold_reset) || commit || state_ram_write;
+     wire memory_read = !memory_write && !snapshot && (!host_owns || host_read);
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [15:0] memory [0:63];
++`else
+     (* ramstyle = "M10K" *) logic [15:0] memory [0:63];
++`endif
+ 
+     generate if (STATE_SERVICE) begin : eeprom_state
+         typedef enum logic [1:0] {IDLE, ISSUE, RESPONSE, COMPLETE} phase_t;

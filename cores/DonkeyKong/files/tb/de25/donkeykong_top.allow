@@ -1,0 +1,35 @@
+# file|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+emu|CHECK|multiple conflicting drivers for a5_tdp$|the loop variable i of the framework's a5_tdp, set in both its always blocks
+emu|CHECK|found logic loop in module dkong_col_pal|upstream's register that clears itself from its own output, as on the DE10
+rtl/dkong_obj.v|UNDRIVEN|'O_DB'|an output nothing connects
+emu|CHECK|dkong.obj.\O_DB|as above
+rtl/dkong_top.v|PINMISSING|'HALT_n'|an output of the T80 nothing reads
+rtl/dkong_top.v|PINMISSING|'REG'|as above
+rtl/i8035ip.v|PINMISSING|_low_imp_o'|outputs of the t48 nothing reads
+rtl/i8035ip.v|PINCONNECTEMPTY|_dir_o'|as above
+rtl/i8035ip.v|PINCONNECTEMPTY|'p1_low_imp_o'|as above
+rtl/i8035ip.v|PINCONNECTEMPTY|'pmem_addr_o'|as above
+Arcade-DonkeyKong.sv|PINCONNECTEMPTY|'pause_request'|an output upstream does not read
+emu|LATCH|en_l|the latch of the stand-in for de25_clkgate (tb/de25/de25_stubs.sv); the device's gate is no logic
+Arcade-DonkeyKong.sv|WIDTHTRUNC|VARREF 'ar'|upstream's aspect ratio expressions, as the DE10 builds them
+Arcade-DonkeyKong.sv|WIDTHEXPAND|VARREF 'ar'|as above
+Arcade-DonkeyKong.sv|WIDTHEXPAND|CONST '8'h|as above
+Arcade-DonkeyKong.sv|WIDTHEXPAND|CONST '12'h|as above
+Arcade-DonkeyKong.sv|WIDTHTRUNC|VARREF 'div'|upstream's ce_pix <= !div
+Arcade-DonkeyKong.sv|WIDTHEXPAND|VARREF 'hbl0'|upstream's shift register of the blank
+Arcade-DonkeyKong.sv|WIDTHTRUNC|VARREF 'ioctl_index'|upstream's !ioctl_index
+Arcade-DonkeyKong.sv|WIDTHTRUNC|SEL generates 22 bits|upstream's !ioctl_addr[24:3] of the DIP switches
+Arcade-DonkeyKong.sv|WIDTHEXPAND|'status_menumask'|upstream's three bits; the rest of the mask is 0
+Arcade-DonkeyKong.sv|WIDTHEXPAND|Output port connection|hps_io's ports are wider than upstream's signals, which take the low bits as before
+Arcade-DonkeyKong.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Arcade-DonkeyKong.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Arcade-DonkeyKong.sv|PINMISSING|'EXT_BUS'|upstream does not use it
+Arcade-DonkeyKong.sv|PINMISSING|'ioctl_upload_index'|upstream does not read it
+Arcade-DonkeyKong.sv|PINMISSING|'ioctl_wait'|the core takes a byte on every clock. Open upstream too, 0
+Arcade-DonkeyKong.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Arcade-DonkeyKong.sv|PINMISSING|_ffb'|no force feedback: hps_io does not read them
+Arcade-DonkeyKong.sv|PINMISSING|_rumble'|no rumble. Open upstream too, 0
+Arcade-DonkeyKong.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Arcade-DonkeyKong.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Arcade-DonkeyKong.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0

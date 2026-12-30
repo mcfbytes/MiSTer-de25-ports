@@ -1,0 +1,30 @@
+diff --git a/rtl/mem/tile_cache.v b/rtl/mem/tile_cache.v
+index 4e568a7107dff46d939d1b8543b833a370e81661..7a1f3c7c1f1f13ab25cc45b71abaee9df938c646 100644
+--- a/rtl/mem/tile_cache.v
++++ b/rtl/mem/tile_cache.v
+@@ -46,6 +46,12 @@ module tile_cache
+     output reg [17:0] rom_addr
+ );
+ 
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++reg  [31:0] cache_din;
++wire [31:0] cache_dout;
++`endif
++
+ 
+ (* ramstyle = "MLAB, no_rw_check" *) reg [17:10] tag [1023:0];
+ reg  [1023:0] valid ;
+@@ -106,8 +112,12 @@ always @ (posedge clk) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg  [31:0] cache_din;
++`endif
++`ifndef MISTER_DE25
+ wire [31:0] cache_dout;
++`endif
+ 
+ dual_port_ram #(.LEN(1024), .DATA_WIDTH(32)) cache_ram (
+     .clock_a ( clk ),

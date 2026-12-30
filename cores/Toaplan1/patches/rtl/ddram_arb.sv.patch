@@ -1,0 +1,16 @@
+diff --git a/rtl/ddram_arb.sv b/rtl/ddram_arb.sv
+index 4d5f03c33d6fcd807b200f76204b588847f09bd1..2ef9b619685bf38270bf0f399a2e227a92529426 100644
+--- a/rtl/ddram_arb.sv
++++ b/rtl/ddram_arb.sv
+@@ -48,7 +48,11 @@ module ddram_arb
+ localparam [1:0] C_ROT = 2'd0, C_SCU = 2'd1, C_SS = 2'd2;
+ 
+ // rotation write hold: RAM (256) -> rq (RAM output) -> hq (presented); entry {address, pixel, upper half}
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [61:0] fmem [0:255];
++`else
+ (* ramstyle = "M10K, no_rw_check" *) reg [61:0] fmem [0:255];
++`endif
+ reg   [7:0] f_wp = 8'd0;
+ reg   [7:0] f_rp = 8'd0;
+ reg   [8:0] f_n  = 9'd0;

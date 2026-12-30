@@ -1,0 +1,72 @@
+diff --git a/rtl/vendor/nuv35/v35/v35_top.sv b/rtl/vendor/nuv35/v35/v35_top.sv
+index f304df402c81b7bedae2709f2e6f2077320b378d..60de0d279571bfed7332f606b3f38bed28a1d4e4 100644
+--- a/rtl/vendor/nuv35/v35/v35_top.sv
++++ b/rtl/vendor/nuv35/v35/v35_top.sv
+@@ -88,6 +88,16 @@ module v35_top
+     output wire [15:0] ss_dout,         // the word read, valid with ss_valid
+     output wire        ss_valid         // ss_dout valid, four fabric clocks after ss_rd
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    wire        ss_sh, ss_shn, ci_eu, ci_bus, ci_intc, ci_sfr, ci_top, co_eu, co_bus, co_intc, co_sfr;
++    wire [9:0]  ss_a;
++    wire [15:0] ss_d, q_st;
++    wire        ss_rw, ss_sw;
++    wire       ce_b;
++    wire ce_a;
++    wire        psw_brki, poll_p14;
++`endif
+     // ---------------------------------------------------------------- SFRs
+     wire [7:0] prc, rfm, idb;
+     wire [15:0] wtc;
+@@ -155,10 +165,18 @@ module v35_top
+     assign ss_frozen = frz;
+     // save state: the shift path's enable, each segment's input and output ({pck, x_count} is
+     // the last segment), the state port's index, datum and write strobes, the byte store's word
++`ifndef MISTER_DE25
+     wire        ss_sh, ss_shn, ci_eu, ci_bus, ci_intc, ci_sfr, ci_top, co_eu, co_bus, co_intc, co_sfr;
++`endif
++`ifndef MISTER_DE25
+     wire [9:0]  ss_a;
++`endif
++`ifndef MISTER_DE25
+     wire [15:0] ss_d, q_st;
++`endif
++`ifndef MISTER_DE25
+     wire        ss_rw, ss_sw;
++`endif
+     reg [2:0] x_count = 3'd0;
+     reg [1:0] pck = 2'd2;
+     wire [2:0] x_last = pck == 2'd0 ? 3'd1 : pck == 2'd1 ? 3'd3 : 3'd7;
+@@ -232,7 +250,9 @@ module v35_top
+     wire ce_e = state_start && core_run;            // the pins' edge
+     reg  [2:0] ceb_age = 3'd7;          // fabric ticks since the CPU clock's middle (sat 7)
+     reg        b_seen = 1'b0;
++`ifndef MISTER_DE25
+     wire       ce_b;
++`endif
+     always @(posedge clk) begin
+         if (!reset_n)
+             ceb_age <= 3'd7;
+@@ -245,7 +265,11 @@ module v35_top
+         else if (ce_b)
+             b_seen <= 1'b1;
+     end
++`ifdef MISTER_DE25
++    assign ce_a = state_mid && core_run && b_seen;
++`else
+     wire ce_a = state_mid && core_run && b_seen;
++`endif
+ `ifndef SYNTHESIS
+     reg  [2:0] ceb_k = 3'd0;
+     integer    ceb_arg = 0;
+@@ -333,7 +357,9 @@ module v35_top
+     wire [15:0] ld_ins_ip;              // the instruction's start (its first prefix's)
+     wire        psw_md;                 // PSW.MD
+     wire [15:0] q_tq;                   // the queue's table reading of its head bytes
++`ifndef MISTER_DE25
+     wire        psw_brki, poll_p14;     // PSW.BRKI; the P14 pin as POLL reads it
++`endif
+     wire        psw_ie, psw_brk;        // PSW.IE, PSW.BRK
+     wire        psw_ie_r;               // PSW.IE, the register
+     wire [4:0]  tk_vec;

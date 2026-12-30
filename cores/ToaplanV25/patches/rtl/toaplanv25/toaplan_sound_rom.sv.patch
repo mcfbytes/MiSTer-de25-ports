@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_sound_rom.sv b/rtl/toaplanv25/toaplan_sound_rom.sv
+index f82501567a911b6dde1a6b377d388c084bf0b9f3..a0e62526da10efd82345922982dd59c9d15ce0ed 100644
+--- a/rtl/toaplanv25/toaplan_sound_rom.sv
++++ b/rtl/toaplanv25/toaplan_sound_rom.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // TP-023's external V25 ROM must meet fixed-wait reads without SDRAM stalls.
+ module toaplan_sound_rom (
+     input  wire logic        clk, loading, write_byte,

@@ -1,0 +1,44 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..1cb2b128cf446a383f8ec4c8a0ed2d1d15bef6de 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,33 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# MCR2's files for the DE25-Nano build: the DE10 project's (Arcade-MCR2.qsf), packages first, without its Cyclone V PLL.
++# Written by mh-import.py; edit it by hand from here on.
++# rtl/dpram.vhd is out: its RAMs are de25/rtl/mcr_ram_a5.sv, and mcr2 is a copy (tb/de25/mcr_copies.py).
++# T80.vhd and T80s.vhd are copies too; T80pa.vhd is out: nothing instantiates it.
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/arcade_video.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/T80s_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/T80/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/T80_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/Z80CTC/z80ctc_top.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/Z80CTC/ctc_controler.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/Z80CTC/ctc_counter.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/gen_ram.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/mcr_ram_a5.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/mcr_rotate_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cmos_ram.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/midssio_82s123.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/spinner.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/sdram.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/YM2149_linmix_sep.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/mcr_sound_board.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/mcr2_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Arcade-MCR2.sv ]
++set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../MCR2_DE25.sdc ]

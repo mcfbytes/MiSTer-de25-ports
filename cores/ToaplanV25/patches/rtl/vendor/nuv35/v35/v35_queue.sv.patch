@@ -1,0 +1,25 @@
+diff --git a/rtl/vendor/nuv35/v35/v35_queue.sv b/rtl/vendor/nuv35/v35/v35_queue.sv
+index f20be6fa5431f7b0e876adde4fc2dea2f2e753a0..682ac63732408687f9ae595b882626588e088600 100644
+--- a/rtl/vendor/nuv35/v35/v35_queue.sv
++++ b/rtl/vendor/nuv35/v35/v35_queue.sv
+@@ -67,6 +67,10 @@ module v35_queue
+     input  wire [7:0]  tt_d,
+     output wire [15:0] tq
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    reg  [2:0]  rls_r = 3'd0;
++`endif
+     // Storage: seven bytes. The occupancy never exceeds 7 (a fetch starts at most at 5).
+     localparam int QN = QUEUE_BYTES + 1;
+     wire [2:0]  rd = {1'b0, pop_n};
+@@ -201,7 +205,9 @@ module v35_queue
+     wire [2:0]  flw_nx = flush_r ? 3'd4 : (fdb && dlv_v) ? 3'd2 : flw != 3'd0 ? flw - 3'd1 : 3'd0;
+     wire       pv_nx = flw_nx == 3'd0 && !fdb_nx;          // the flush wait over on the next clock
+     // the occupancy on the next clock before its releases, and its compares
++`ifndef MISTER_DE25
+     reg  [2:0]  rls_r = 3'd0;
++`endif
+     wire signed [4:0] ob_nx = flush_r ? 5'sd0 : ob + n_ab - $signed({2'b00, rls_r});
+     wire signed [4:0] ar_nx = 5'sd1;       // PHASE 2: a fetch always delivers one byte      // a delivered word's bytes then
+     function automatic v35_lvc_t lvc_f(input logic signed [4:0] o, input logic dl);

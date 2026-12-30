@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank_reset.sv b/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank_reset.sv
+index 01285babba3dfc81b8cc6ea8697f53fdb69efdb1..7eaf9a2297b9738f03130be850289671aa709c7a 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank_reset.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank_reset.sv
+@@ -42,7 +42,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module mem_single_bank_reset #(

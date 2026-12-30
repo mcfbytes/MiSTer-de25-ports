@@ -1,0 +1,14 @@
+diff --git a/rtl/ga20_cache.sv b/rtl/ga20_cache.sv
+index 087ca0ca5de2447bb74d5057255675ea84b960d9..0eebc76691be0bafe659bfae861023aab5b0b478 100644
+--- a/rtl/ga20_cache.sv
++++ b/rtl/ga20_cache.sv
+@@ -16,6 +16,9 @@
+ //  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ //============================================================================
+ 
++`ifdef MISTER_DE25
++import m92_pkg::*;   // REGION_GA20: Quartus Prime Pro carries no import from an earlier file
++`endif
+ module ga20_cache(
+     input clk,
+     input reset,

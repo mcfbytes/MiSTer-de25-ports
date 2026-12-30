@@ -1,0 +1,504 @@
+diff --git a/Arcade-MCR3Mono.sv b/Arcade-MCR3Mono.sv
+index 15b939a9c96fd4e4232ca195ea6c12f7cd84f2b1..2870cc67b16fbfb396de3bec6187088849a8aaf7 100644
+--- a/Arcade-MCR3Mono.sv
++++ b/Arcade-MCR3Mono.sv
+@@ -22,6 +22,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -175,13 +178,75 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
++`ifdef MISTER_DE25
++assign HDMI_FREEZE = 0;
++assign {BUTTONS, AUDIO_MIX} = 0;   // no driver upstream
++assign {DDRAM_CLK, DDRAM_BURSTCNT, DDRAM_ADDR, DDRAM_DIN, DDRAM_BE, DDRAM_RD, DDRAM_WE} = '0;   // the same
++
++// Quartus Prime Pro can make an undriven net of a name used above its declaration: these come first
++wire        clk_ram, clk_cap;
++wire [31:0] status;
++wire        ioctl_download;
++wire        ioctl_upload;
++wire        ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_dout;
++wire  [7:0] ioctl_din;
++wire  [7:0] ioctl_index;
++wire        ioctl_wait = 1'b0;   // no driver upstream
++wire        video_rotated = 1'b0;   // no driver upstream
++reg mod_rampage    = 0;
++reg mod_sarge      = 0;
++reg mod_powerdrive = 0;
++reg mod_maxrpm     = 0;
++reg mod_demderby   = 0;
++reg mod_stargrds   = 0;
++reg   [7:0] mod = 0;
++wire rom_download;
++reg  [19:0] snd_offset;
++reg  [19:0] gfx1_offset;
++reg [19:1] cpu1_addr;
++wire [1:0] sndstat;
++wire HBlank, VBlank;
++wire HSync, VSync;
++wire [2:0] r,g,b;
++wire  [9:0] audio;
++wire s_lu1, s_ld1, s_ru1, s_rd1, s_f1a, s_f1b;
++wire s_lu2, s_ld2, s_ru2, s_rd2, s_f2a, s_f2b;
++reg  [2:0] powerdrv_gear;
++reg  [2:0] gear1;
++reg  [2:0] gear2;
++reg [7:0] maxrpm_adc_data;
++wire [7:0] gas1;
++wire [7:0] gas2;
++wire [7:0] steering1;
++wire [7:0] steering2;
++wire [5:0] ddwh1;
++wire [5:0] ddwh2;
++wire [5:0] ddwh3;
++wire [5:0] ddwh4;
++wire hires;
++wire [3:0] maxrpm_gear1;
++wire [3:0] maxrpm_gear2;
++wire [7:0] gas1a;
++wire [7:0] gas2a;
++wire [7:0] steering1x;
++wire [7:0] steering2x;
++wire [7:0] steering1p;
++wire [7:0] steering2p;
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
+@@ -189,7 +254,9 @@ assign VGA_DISABLE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ 
++`ifndef MISTER_DE25
+ assign USER_OUT  = '1;
++`endif
+ assign LED_USER  = rom_download;
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+@@ -202,7 +269,11 @@ assign VIDEO_ARY =  (!ar) ? 8'd20 : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.MCR3MONO;", `SYS_LW_CAPS ";",
++`else
+ 	"A.MCR3MONO;;",
++`endif
+ 	"H0OJK,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"D5OD,Deinterlacer Hi-Res,Off,On;",
+@@ -239,17 +310,26 @@ pll pll
+ 	.rst(0),
+ 	.outclk_0(clk_sys), // 40M
+ 	.outclk_1(clk_80M), // 80M
++`ifdef MISTER_DE25
++	.outclk_2(clk_ram), // the SDRAM's clock
++	.outclk_3(clk_cap), // its read data's
++`endif
+ 	.locked(pll_locked)
+ );
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
++`ifndef MISTER_DE25
+ wire        video_rotated;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
+ wire        ioctl_upload;
+ wire        ioctl_wr;
+@@ -258,6 +338,7 @@ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wait;
++`endif
+ 
+ wire [31:0] joy1, joy2, joy3, joy4;
+ wire [31:0] joy = joy1 | joy2 | joy3 | joy4;
+@@ -309,15 +390,19 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ reg mod_rampage    = 0;
+ reg mod_sarge      = 0;
+ reg mod_powerdrive = 0;
+ reg mod_maxrpm     = 0;
+ reg mod_demderby   = 0;
+ reg mod_stargrds   = 0;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [7:0] mod = 0;
++`endif
+ 	if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ 	mod_rampage	   <= (mod == 0);
+@@ -459,7 +544,11 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign rom_download = ioctl_download && !ioctl_index;
++`else
+ wire rom_download = ioctl_download && !ioctl_index;
++`endif
+ 
+ wire [15:0] rom_addr;
+ wire  [7:0] rom_do;
+@@ -472,8 +561,10 @@ wire [24:0] snd_ioctl_addr = ioctl_addr - snd_offset;
+ reg         port1_req, port2_req;
+ reg  [23:0] port1_a;
+ reg  [23:0] port2_a;
++`ifndef MISTER_DE25
+ reg  [19:0] snd_offset;
+ reg  [19:0] gfx1_offset;
++`endif
+ 
+ wire [24:0] dl_addr = ioctl_addr-gfx1_offset;
+ 
+@@ -496,9 +587,20 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++// the lock comes from another clock: two registers before the controller reads it
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_80M) pll_lock_s <= {pll_lock_s[0], pll_locked};
++`endif
+ sdram sdram(
+ 	.*,
++`ifdef MISTER_DE25
++	.CLK_PIN       ( clk_ram      ),
++	.CLK_CAP       ( clk_cap      ),
++	.init_n        ( pll_lock_s[1] ),
++`else
+ 	.init_n        ( pll_locked   ),
++`endif
+ 	.clk           ( clk_mem      ),
+ 
+ 	// port1 used for main + sound CPU
+@@ -512,9 +614,17 @@ sdram sdram(
+ 
+ 	.cpu1_addr     ( cpu1_addr ),
+ 	.cpu1_q        ( snd_do ),
++`ifdef MISTER_DE25
++	.cpu2_addr     ( 23'd0 ),
++`else
+ 	.cpu2_addr     ( ),
++`endif
+ 	.cpu2_q        ( ),
++`ifdef MISTER_DE25
++	.cpu3_addr     ( 23'd0 ),
++`else
+ 	.cpu3_addr     ( ),
++`endif
+ 	.cpu3_q        ( ),
+ 
+ 	// port2 for sprite graphics
+@@ -530,7 +640,11 @@ sdram sdram(
+ 	.sp_q          ( sp_do )
+ );
+ 
++`ifdef MISTER_DE25
++mcr_ram_a5 #(.aw(16), .dw(8)) cpu_rom
++`else
+ dpram #(8,16) cpu_rom
++`endif
+ (
+ 	.clk_a(clk_sys),
+ 	.we_a(ioctl_wr && rom_download && !ioctl_addr[24:16]),
+@@ -540,9 +654,14 @@ dpram #(8,16) cpu_rom
+ 	.clk_b(clk_sys),
+ 	.addr_b(rom_addr),
+ 	.q_b(rom_do)
++`ifdef MISTER_DE25
++	, .q_a(), .we_b(1'b0), .d_b(8'd0)   // dpram.vhd's defaults, which a Verilog module has not
++`endif
+ );
+ 
++`ifndef MISTER_DE25
+ reg [19:1] cpu1_addr;
++`endif
+ 
+ // ROM download controller
+ always @(posedge clk_sys) begin
+@@ -572,14 +691,18 @@ always @(posedge clk_sys) begin
+ 	reset <= status[0] | buttons[1] | rom_download | ~rom_loaded | (reset_count == 16'h0001);
+ end
+ 
++`ifndef MISTER_DE25
+ wire [1:0] sndstat;
++`endif
+ mcr3mono mcr3mono (
+ 	.clock_40(clk_sys),
+ 	.reset(reset),
+ 	.video_r(r),
+ 	.video_g(g),
+ 	.video_b(b),
++`ifndef MISTER_DE25
+ 	.video_blankn(),
++`endif
+ 	.video_hblank(HBlank),
+ 	.video_vblank(VBlank),
+ 	.video_hs(HSync),
+@@ -615,11 +738,17 @@ mcr3mono mcr3mono (
+ 	.dl_nvram(ioctl_index=='d4)
+ );
+ 
++`ifndef MISTER_DE25
+ wire HBlank, VBlank;
+ wire HSync, VSync;
+ wire [2:0] r,g,b;
++`endif
+ 
++`ifdef MISTER_DE25
++assign hires = status[13] && !status[5:3];
++`else
+ wire hires = status[13] && !status[5:3];
++`endif
+ 
+ reg  ce_pix;
+ always @(posedge clk_80M) begin
+@@ -639,7 +768,9 @@ arcade_video #(512,9) arcade_video
+ 	.fx(status[5:3])
+ );
+ 
++`ifndef MISTER_DE25
+ wire  [9:0] audio;
++`endif
+ assign AUDIO_L = { audio, 6'd0 };
+ assign AUDIO_R = { audio, 6'd0 };
+ assign AUDIO_S = 0;
+@@ -647,7 +778,9 @@ assign AUDIO_S = 0;
+ ////////////////////  Game specific controls  /////////////////////////////
+ 
+ // Sarge
++`ifndef MISTER_DE25
+ wire s_lu1, s_ld1, s_ru1, s_rd1, s_f1a, s_f1b;
++`endif
+ twosticks twosticks1
+ (
+ 	sarge_mode2,
+@@ -656,7 +789,9 @@ twosticks twosticks1
+ 	s_lu1, s_ld1, s_ru1, s_rd1
+ );
+ 
++`ifndef MISTER_DE25
+ wire s_lu2, s_ld2, s_ru2, s_rd2, s_f2a, s_f2b;
++`endif
+ twosticks twosticks2
+ (
+ 	sarge_mode2,
+@@ -666,7 +801,9 @@ twosticks twosticks2
+ );
+ 
+ // Power Drive gear
++`ifndef MISTER_DE25
+ reg  [2:0] powerdrv_gear;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg [2:0] gear_old;
+ 
+@@ -682,10 +819,18 @@ end
+ 
+ // MaxRPM gearbox
+ wire [3:0] maxrpm_gear_bits[5] = '{ 4'h0, 4'h5, 4'h6, 4'h1, 4'h2 };
++`ifdef MISTER_DE25
++assign maxrpm_gear1 = maxrpm_gear_bits[gear1];
++`else
+ wire [3:0] maxrpm_gear1 = maxrpm_gear_bits[gear1];
++`endif
++`ifdef MISTER_DE25
++assign maxrpm_gear2 = maxrpm_gear_bits[gear2];
++`else
+ wire [3:0] maxrpm_gear2 = maxrpm_gear_bits[gear2];
+ reg  [2:0] gear1;
+ reg  [2:0] gear2;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg m_fire1a_last, m_fire1b_last;
+ 	reg m_fire2a_last, m_fire2b_last;
+@@ -710,7 +855,9 @@ always @(posedge clk_sys) begin
+ end
+ 
+ //Pedals/Steering
++`ifndef MISTER_DE25
+ reg [7:0] maxrpm_adc_data;
++`endif
+ reg [3:0] maxrpm_adc_control;
+ always @(*) begin
+ 	case (maxrpm_adc_control[1:0])
+@@ -723,21 +870,51 @@ end
+ 
+ always @(posedge clk_sys) if (~output6[6] & ~output6[5]) maxrpm_adc_control <= output5[4:1];
+ 
++`ifdef MISTER_DE25
++assign gas1a = joy1a[15] ? {joy1a[14:8],1'b1} : 8'hFF;
++`else
+ wire [7:0] gas1a = joy1a[15] ? {joy1a[14:8],1'b1} : 8'hFF;
++`endif
++`ifdef MISTER_DE25
++assign gas2a = joy2a[15] ? {joy2a[14:8],1'b1} : 8'hFF;
++`else
+ wire [7:0] gas2a = joy2a[15] ? {joy2a[14:8],1'b1} : 8'hFF;
++`endif
+ 
++`ifdef MISTER_DE25
++assign steering1x = 8'h74 - {joy1a[7],joy1a[7:1]};
++`else
+ wire [7:0] steering1x = 8'h74 - {joy1a[7],joy1a[7:1]};
++`endif
++`ifdef MISTER_DE25
++assign steering2x = 8'h74 + {joy2a[7],joy2a[7:1]};
++`else
+ wire [7:0] steering2x = 8'h74 + {joy2a[7],joy2a[7:1]};
++`endif
+ 
++`ifdef MISTER_DE25
++assign steering1p = 8'h74 - {~pd1[7],~pd1[7],pd1[6:1]};
++`else
+ wire [7:0] steering1p = 8'h74 - {~pd1[7],~pd1[7],pd1[6:1]};
++`endif
++`ifdef MISTER_DE25
++assign steering2p = 8'h74 + {~pd2[7],~pd2[7],pd2[6:1]};
++`else
+ wire [7:0] steering2p = 8'h74 + {~pd2[7],~pd2[7],pd2[6:1]};
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [7:0] gas1;
+ wire [7:0] steering1;
++`endif
++`ifdef MISTER_DE25
++steering_control_rev   // gas_reverse is 1 in this copy: from here it would arrive as 'X' (de25/NOTES.md, "Copies")
++`else
+ steering_control
+ #(
+ 	.gas_reverse(1'b1)
+ )
++`endif
+ maxrpm_pl1
+ (
+ 	.clk(clk_sys),
+@@ -751,12 +928,18 @@ maxrpm_pl1
+ 	.gas(gas1)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] gas2;
+ wire [7:0] steering2;
++`endif
++`ifdef MISTER_DE25
++steering_control_rev   // gas_reverse is 1 in this copy: from here it would arrive as 'X' (de25/NOTES.md, "Copies")
++`else
+ steering_control
+ #(
+ 	.gas_reverse(1'b1)
+ )
++`endif
+ maxrpm_pl2
+ (
+ 	.clk(clk_sys),
+@@ -772,7 +955,9 @@ maxrpm_pl2
+ 
+ 
+ // Demolition Derby
++`ifndef MISTER_DE25
+ wire [5:0] ddwh1;
++`endif
+ spinner #(10,0,10) dd_wheel1
+ (
+ 	.clk(clk_sys),
+@@ -780,11 +965,16 @@ spinner #(10,0,10) dd_wheel1
+ 	.minus(m_left1 | m_spccw1),
+ 	.plus(m_right1 | m_spcw1),
+ 	.strobe(VSync),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp1),
+ 	.spin_out(ddwh1)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [5:0] ddwh2;
++`endif
+ spinner #(10,0,10) dd_wheel2
+ (
+ 	.clk(clk_sys),
+@@ -792,11 +982,16 @@ spinner #(10,0,10) dd_wheel2
+ 	.minus(m_left2 | m_spccw2),
+ 	.plus(m_right2 | m_spcw2),
+ 	.strobe(VSync),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp2),
+ 	.spin_out(ddwh2)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [5:0] ddwh3;
++`endif
+ spinner #(10,0,10) dd_wheel3
+ (
+ 	.clk(clk_sys),
+@@ -804,11 +999,16 @@ spinner #(10,0,10) dd_wheel3
+ 	.minus(m_left3 | m_spccw3),
+ 	.plus(m_right3 | m_spcw3),
+ 	.strobe(VSync),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp3),
+ 	.spin_out(ddwh3)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [5:0] ddwh4;
++`endif
+ spinner #(10,0,10) dd_wheel4
+ (
+ 	.clk(clk_sys),
+@@ -816,6 +1016,9 @@ spinner #(10,0,10) dd_wheel4
+ 	.minus(m_left4 | m_spccw4),
+ 	.plus(m_right4 | m_spcw4),
+ 	.strobe(VSync),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp4),
+ 	.spin_out(ddwh4)
+ );

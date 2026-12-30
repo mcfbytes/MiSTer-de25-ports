@@ -1,0 +1,30 @@
+diff --git a/rtl/rom_cache.sv b/rtl/rom_cache.sv
+index 436998158822355fa2d17ad5fc5d4442896a4382..ecbe36be5f88c60185e1fcc29de08e5a05a0b272 100644
+--- a/rtl/rom_cache.sv
++++ b/rtl/rom_cache.sv
+@@ -14,15 +14,25 @@ module rom_cache(
+     input               as_n,
+     output              dtack_n,
+     input  [22:0]       cpu_addr,
++`ifdef MISTER_DE25
++    output reg [15:0]       data
++`else
+     output [15:0]       data
++`endif
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++reg [1:0] version;
++`endif
+ 
+ localparam CACHE_WIDTH = 8;
+ 
+ wire [22-CACHE_WIDTH:0] tag = { version, cpu_addr[22:CACHE_WIDTH+2] };
+ wire [CACHE_WIDTH-1:0] index = cpu_addr[CACHE_WIDTH+1:2];
+ 
++`ifndef MISTER_DE25
+ reg [1:0] version;
++`endif
+ reg [63:0] cache_data[2**CACHE_WIDTH];
+ reg [22-CACHE_WIDTH:0] cache_tag[2**CACHE_WIDTH];
+ 

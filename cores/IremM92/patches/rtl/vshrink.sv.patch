@@ -1,0 +1,46 @@
+diff --git a/rtl/vshrink.sv b/rtl/vshrink.sv
+index dd45d487febb4b142f3cad003b322915445a7a91..27f510e6bfe46d253c815f564bb34c2ba285aab0 100644
+--- a/rtl/vshrink.sv
++++ b/rtl/vshrink.sv
+@@ -36,13 +36,41 @@ module vshrink(
+     input [7:0] g_in,
+     input [7:0] b_in,
+ 
++`ifdef MISTER_DE25
++    output logic hs_out,
++`else
+     output hs_out,
++`endif
++`ifdef MISTER_DE25
++    output logic vs_out,
++`else
+     output vs_out,
++`endif
++`ifdef MISTER_DE25
++    output logic hb_out,
++`else
+     output hb_out,
++`endif
++`ifdef MISTER_DE25
++    output logic vb_out,
++`else
+     output vb_out,
++`endif
++`ifdef MISTER_DE25
++    output logic [7:0] r_out,
++`else
+     output [7:0] r_out,
++`endif
++`ifdef MISTER_DE25
++    output logic [7:0] g_out,
++`else
+     output [7:0] g_out,
++`endif
++`ifdef MISTER_DE25
++    output logic [7:0] b_out
++`else
+     output [7:0] b_out
++`endif
+ );
+ 
+ reg [8:0] hcnt, vcnt;

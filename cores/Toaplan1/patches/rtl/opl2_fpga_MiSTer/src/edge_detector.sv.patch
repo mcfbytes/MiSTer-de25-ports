@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/edge_detector.sv b/rtl/opl2_fpga_MiSTer/src/edge_detector.sv
+index 4373230e10208c2e4b4347c931eb95dd8fface32..e3a2ff08a9bb80c0592f94ba9ead03c9985691c3 100644
+--- a/rtl/opl2_fpga_MiSTer/src/edge_detector.sv
++++ b/rtl/opl2_fpga_MiSTer/src/edge_detector.sv
+@@ -45,7 +45,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module edge_detector #(

@@ -1,0 +1,94 @@
+diff --git a/rtl/tc0480scp.sv b/rtl/tc0480scp.sv
+index 6e017fb10c92091e10f5e0119bfb35de4a0952ea..534f7c9d7d7198ffc9779b16960d879d879c5538 100644
+--- a/rtl/tc0480scp.sv
++++ b/rtl/tc0480scp.sv
+@@ -283,10 +283,26 @@ module TC0480SCP #(parameter SS_IDX=-1) (
+     // RAM interface
+     output     [14:0] RA,
+     input      [15:0] RADin,
++`ifdef MISTER_DE25
++    output reg     [15:0] RADout,
++`else
+     output     [15:0] RADout,
++`endif
++`ifdef MISTER_DE25
++    output reg            RWALn,
++`else
+     output            RWALn,
++`endif
++`ifdef MISTER_DE25
++    output reg            RWAHn,
++`else
+     output            RWAHn,
++`endif
++`ifdef MISTER_DE25
++    output reg            RADOEn,
++`else
+     output            RADOEn,
++`endif
+ 
+     // ROM interface
+     output reg [22:0] rom_address,
+@@ -311,6 +327,12 @@ module TC0480SCP #(parameter SS_IDX=-1) (
+ 
+     ssbus_if.slave ssbus
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++reg [4:0] access_cycle;
++reg bg_req[4];
++reg bg_load[4];
++`endif
+ 
+ 
+ reg [15:0] ctrl[32];
+@@ -485,6 +507,10 @@ end
+ logic [15:0] bg_prio_dot[4];
+ 
+ always_comb begin
++`ifdef MISTER_DE25
++    // the four indices are a permutation: the default is never seen, and no latch is inferred
++    bg_prio_dot = '{default: 16'd0};
++`endif
+     bg_prio_dot[bg_idx0] = { 3'b001, devils_bit, bg_dot[0] };
+     bg_prio_dot[bg_idx1] = { 3'b010, devils_bit, bg_dot[1] };
+     bg_prio_dot[bg_idx2] = { 3'b011, devils_bit, bg_dot[2] };
+@@ -505,7 +531,9 @@ reg ram_access = 0;
+ reg [15:0] ram_addr;
+ 
+ 
++`ifndef MISTER_DE25
+ reg [4:0] access_cycle;
++`endif
+ logic [4:0] next_access_cycle;
+ 
+ assign VDTACKn = CSn ? 0 : dtack_n;
+@@ -807,9 +835,13 @@ end
+ 
+ reg req_active = 0;
+ reg [1:0] req_index;
++`ifndef MISTER_DE25
+ reg bg_req[4];
++`endif
+ reg bg_ack[4];
++`ifndef MISTER_DE25
+ reg bg_load[4];
++`endif
+ 
+ always_ff @(posedge clk) begin
+     bg_load[0] <= 0;
+@@ -843,5 +875,14 @@ always_ff @(posedge clk) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign HSYNn = '0;
++assign HBLNn = '0;
++assign VSYNn = '0;
++assign VBLNn = '0;
++assign HLDn = '0;
++assign VLDn = '0;
++`endif
+ endmodule
+ 

@@ -1,0 +1,14 @@
+diff --git a/rtl/debug/t2_probe.sv b/rtl/debug/t2_probe.sv
+index 08c07b96446e5374cad97a697bf611afd3d8279e..50df322a7a2c7c908bfcb50a4095825ff440d0a3 100644
+--- a/rtl/debug/t2_probe.sv
++++ b/rtl/debug/t2_probe.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Debug build only: the board's probe for the recorder's format 2, combinational only (no state, so no state port).
+ // The top and the board bench both instantiate it, so the taps are wired one way in both (PHASE3_TRUXTON2_PLAN 5q).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_probe
+     import t2_probe_pkg::*;

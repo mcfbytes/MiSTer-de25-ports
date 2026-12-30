@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port_async_read.sv b/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port_async_read.sv
+index 0dfe7b2b6bc83239086fe25d22eb023add93c99b..f8fd828ed845d1980c1bdb02c3c251b80ce1f153 100644
+--- a/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port_async_read.sv
++++ b/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port_async_read.sv
+@@ -43,7 +43,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module mem_simple_dual_port_async_read #(
+     parameter DATA_WIDTH = 0,

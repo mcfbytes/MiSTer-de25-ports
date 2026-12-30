@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/timer.sv b/rtl/modules/opl2_fpga_MiSTer/src/timer.sv
+index 20acf3ca704ebb9108320f90a56b179cc3241723..bad4a011932aacc47dc4a54c03afb50ecae00b6a 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/timer.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/timer.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module timer

@@ -1,0 +1,169 @@
+diff --git a/rtl/nec_core/v33.sv b/rtl/nec_core/v33.sv
+index 389f63cd80ec90c22018ab5cc6c4058515fb99b8..0d16d684a65a8f43b0267fb0bfccaa07cb91260e 100644
+--- a/rtl/nec_core/v33.sv
++++ b/rtl/nec_core/v33.sv
+@@ -41,6 +41,14 @@ module V33(
+     // Non-hardware
+     input               turbo
+ );
++`ifdef MISTER_DE25
++wire next_decode_valid;
++alu_operation_e alu_operation;
++reg use_alu_result;
++reg alu_wide;
++cpu_state_e state /* verilator public */;
++reg [15:0] op_result;
++`endif
+ 
+ // Register file
+ // Segment registers
+@@ -403,7 +411,12 @@ endtask
+ task handle_branch(input nec_decode_t dec);
+     case(dec.opcode)
+         OP_B_COND: begin
++`ifdef MISTER_DE25
++            bit cond;
++            cond = 0;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+             bit cond = 0;
++`endif
+             case(dec.cond)
+             4'b0000: cond = flags.V; /* V */
+             4'b0001: cond = ~flags.V; /* NV */
+@@ -433,7 +446,12 @@ task handle_branch(input nec_decode_t dec);
+         end
+ 
+         OP_B_CW_COND: begin
++`ifdef MISTER_DE25
++            bit cond;
++            cond = 0;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+             bit cond = 0;
++`endif
+             case(dec.cond)
+             4'b0000: begin
+                 reg_cw <= reg_cw - 16'd1;
+@@ -530,7 +548,9 @@ bus_control_unit BCU(
+ );
+ 
+ wire retire_op = state == IDLE && next_decode_valid && (dp_ready | n_buslock);
++`ifndef MISTER_DE25
+ wire next_decode_valid;
++`endif
+ nec_decode_t next_decode;
+ 
+ nec_decode nec_decode(
+@@ -545,11 +565,17 @@ nec_decode nec_decode(
+     .block_prefetch
+ );
+ 
++`ifndef MISTER_DE25
+ alu_operation_e alu_operation;
++`endif
+ wire [15:0] alu_result;
+ flags_t alu_flags_result;
++`ifndef MISTER_DE25
+ reg use_alu_result;
++`endif
++`ifndef MISTER_DE25
+ reg alu_wide;
++`endif
+ wire [9:0] alu_delay;
+ 
+ alu ALU(
+@@ -586,13 +612,17 @@ nec_divider divider(
+     .rem(div_rem)
+ );
+ 
++`ifndef MISTER_DE25
+ cpu_state_e state /* verilator public */;
++`endif
+ 
+ assign bcu_intreq = state == INT_ACK_WAIT;
+ 
+ reg int_processing;
+ reg [15:0] calculated_ea;
++`ifndef MISTER_DE25
+ reg [15:0] op_result;
++`endif
+ reg [15:0] op_result_high;
+ 
+ reg [15:0] branch_new_pc;
+@@ -923,7 +953,12 @@ always_ff @(posedge clk) begin
+                         end
+ 
+                         OP_STM: begin
++`ifdef MISTER_DE25
++                            bit do_work;
++                            do_work = 1;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+                             bit do_work = 1;
++`endif
+                             if (decoded.rep != REPEAT_NONE) begin
+                                 if (reg_cw == 16'd0) begin
+                                     do_work = 0;
+@@ -992,7 +1027,12 @@ always_ff @(posedge clk) begin
+ 
+                         OP_MOVBK: begin
+                             if (exec_stage == 0) begin
++`ifdef MISTER_DE25
++                                bit do_work;
++                                do_work = 1;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+                                 bit do_work = 1;
++`endif
+                                 if (decoded.rep != REPEAT_NONE) begin
+                                     if (reg_cw == 16'd0) begin
+                                         do_work = 0;
+@@ -1027,7 +1067,12 @@ always_ff @(posedge clk) begin
+                         end
+                         OP_CMPBK: begin
+                             if (exec_stage == 0) begin
++`ifdef MISTER_DE25
++                                bit do_work;
++                                do_work = 1;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+                                 bit do_work = 1;
++`endif
+                                 if (decoded.rep != REPEAT_NONE) begin
+                                     if (reg_cw == 16'd0) begin
+                                         do_work = 0;
+@@ -1077,7 +1122,12 @@ always_ff @(posedge clk) begin
+ 
+                         OP_CMPM: begin
+                             if (exec_stage == 0) begin
++`ifdef MISTER_DE25
++                                bit do_work;
++                                do_work = 1;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+                                 bit do_work = 1;
++`endif
+                                 if (decoded.rep != REPEAT_NONE) begin
+                                     if (reg_cw == 16'd0) begin
+                                         do_work = 0;
+@@ -1121,7 +1171,12 @@ always_ff @(posedge clk) begin
+                         OP_INM,
+                         OP_OUTM: begin
+                             if (exec_stage == 0) begin
++`ifdef MISTER_DE25
++                                bit do_work;
++                                do_work = 1;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+                                 bit do_work = 1;
++`endif
+                                 if (decoded.rep != REPEAT_NONE) begin
+                                     if (reg_cw == 16'd0) begin
+                                         do_work = 0;
+@@ -1544,7 +1599,12 @@ always_ff @(posedge clk) begin
+ 
+             POP_WAIT: if (ce_1 & dp_ready) begin
+                 bit [15:0] list;
++`ifdef MISTER_DE25
++                int pop_idx;
++                pop_idx = 0;   // every pass, as the V33 behaves (de25/NOTES.md)
++`else
+                 int pop_idx = 0;
++`endif
+ 
+                 pop_store <= 0;
+ 

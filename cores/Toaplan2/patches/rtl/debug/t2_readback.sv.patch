@@ -1,0 +1,13 @@
+diff --git a/rtl/debug/t2_readback.sv b/rtl/debug/t2_readback.sv
+index 518ccbb6f138e89fd2bd3fa3e76e1afb1436f621..6708b23f9b9bda8848390677b3b6b5ff72711da9 100644
+--- a/rtl/debug/t2_readback.sv
++++ b/rtl/debug/t2_readback.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Debug build only: reads both SDRAM copies of the image back through the preload port and CRCs each like the loader.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_readback #(
+     parameter int          SAMPLE_DELAY = 2,                          // clocks after BUSY falls until o_PRELOAD_DO holds the word

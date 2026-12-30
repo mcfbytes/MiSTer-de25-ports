@@ -1,0 +1,13 @@
+diff --git a/rtl/sound/rz/rzopm_t2.sv b/rtl/sound/rz/rzopm_t2.sv
+index 7d7f6deba8d381865882b24b1c46825c446cbf39..2a73a5f6a088bae855abf76d62d0e38fc6a2314a 100644
+--- a/rtl/sound/rz/rzopm_t2.sv
++++ b/rtl/sound/rz/rzopm_t2.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The YM2151's save and load: RZ's register shadow and replay on T's IKAOPM (taps, not mirrors), IK2's words, auto_ss +16 / +17.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module rzopm_t2 #(
+     parameter int REPLAY_TIMEOUT  = 1048576,         // clocks for the whole load step (rzopm_state_owner's value)
+     parameter int RESET_CEN_EDGES = 128              // the replay's chip reset in phiM (FAST_RESET 0 clears at phi1 rate)

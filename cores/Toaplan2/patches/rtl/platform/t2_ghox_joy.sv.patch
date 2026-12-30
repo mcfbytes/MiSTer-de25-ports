@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_ghox_joy.sv b/rtl/platform/t2_ghox_joy.sv
+index 73877364bfe7436d5ae0dfbf3bdb1c66b7cd8b2f..f8703123466328eb3e86d3626ca5d7118421c802 100644
+--- a/rtl/platform/t2_ghox_joy.sv
++++ b/rtl/platform/t2_ghox_joy.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Ghox's joystick option: on the spinner set at Joystick, each player's Left / Right as spinner words at MAME's dial rate.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ghox_joy #(
+     parameter int QSTEP = 15                // dial quarter counts per held frame

@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/opl2_fpga.sv b/rtl/opl2_fpga_MiSTer/src/opl2_fpga.sv
+index 01c5c98de7b60090db3aedbe7478544bc81f7e05..42edda931107c212c21ef954b4a682e3e9adec4c 100644
+--- a/rtl/opl2_fpga_MiSTer/src/opl2_fpga.sv
++++ b/rtl/opl2_fpga_MiSTer/src/opl2_fpga.sv
+@@ -41,7 +41,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module opl2_fpga
+     import opl2_pkg::*;

@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_rom_loader.sv b/rtl/toaplanv25/toaplan_rom_loader.sv
+index 800c98d3baff2709c5a062034f1eda7c052cc545..e4cb208197a5084f7fd6e255a2d5f6ca43da6f78 100644
+--- a/rtl/toaplanv25/toaplan_rom_loader.sv
++++ b/rtl/toaplanv25/toaplan_rom_loader.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Byte-wide HPS download. Index 1 supplies the board before index 0 ROM data.
+ module toaplan_rom_loader (
+     input  wire logic        clk, rst,

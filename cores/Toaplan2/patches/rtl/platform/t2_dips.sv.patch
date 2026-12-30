@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_dips.sv b/rtl/platform/t2_dips.sv
+index 5ff907c326c81bef07abca9c9038c50f8d8b9107..4c1f3b85129030ceec2bd869c4e71084969d75ef 100644
+--- a/rtl/platform/t2_dips.sv
++++ b/rtl/platform/t2_dips.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // DIP switch word from MRA index 254, written without any reset of the board.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_dips (
+     input  logic        clk,

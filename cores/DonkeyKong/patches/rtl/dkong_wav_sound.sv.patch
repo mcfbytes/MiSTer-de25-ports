@@ -1,0 +1,48 @@
+diff --git a/rtl/dkong_wav_sound.sv b/rtl/dkong_wav_sound.sv
+index f1b53f4f037555e2bf74fbcd7af629cddc5e72a7..5d7b94f6e9d2a830c0c47c4ff1330cc6818c2fad 100644
+--- a/rtl/dkong_wav_sound.sv
++++ b/rtl/dkong_wav_sound.sv
+@@ -74,6 +74,10 @@ wire   foot_rq = I_SW[2];
+ wire   jump_rq = I_SW[1];
+ wire   step_rq = I_SW[0];
+ 
++`ifdef MISTER_DE25
++wire   [2:0]status0_now = {status0[2], ~old_step_rq & step_rq, ~old_foot_rq & foot_rq};
++`endif
++
+ always@(posedge I_CLK or negedge I_RSTn)
+ begin
+   if(! I_RSTn)begin
+@@ -83,6 +87,15 @@ begin
+     ad_cnt  <= 0;
+     steps_cnt <= 2'b01;
+   end else begin
++`ifdef MISTER_DE25
++    // Quartus Prime Pro takes no mix of = and <= on one variable: status0_now is what upstream's comparison reads
++    status0 <= {~old_jump_rq & jump_rq, status0_now[1:0]};
++    old_foot_rq <= foot_rq;
++    old_step_rq <= step_rq;
++    old_jump_rq <= jump_rq;
++    if(status0_now > status1)begin
++      if(status0_now[2])begin
++`else
+     status0[0] = ~old_foot_rq & foot_rq;
+     old_foot_rq = foot_rq;
+ 	 status0[1] = ~old_step_rq & step_rq;
+@@ -91,11 +104,16 @@ begin
+     old_jump_rq = jump_rq;
+     if(status0 > status1)begin
+       if(status0[2])begin
++`endif
+         status1 <= 3'b111;
+         ad_cnt <= Jump_adr;
+         end_cnt <= Jump_cnt;
+         steps_cnt <= 2'b01;
++`ifdef MISTER_DE25
++      end else if(status0_now[1])begin
++`else
+       end else if(status0[1])begin
++`endif
+         status1 <= 3'b011;
+         case (steps_cnt)
+             2'b01: begin

@@ -1,0 +1,171 @@
+diff --git a/rtl/F2.sv b/rtl/F2.sv
+index 8844b749e43657c3e44db8c5254db0ce34019869..868bf93a058300b4eacce37497553f7ef71a51c4 100644
+--- a/rtl/F2.sv
++++ b/rtl/F2.sv
+@@ -70,6 +70,29 @@ module F2(
+ 
+     input             pause
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++wire ce_12m, ce_dummy_6m;
++wire        cpu_rw, cpu_as_n;
++wire [1:0]  cpu_ds_n;
++wire [2:0]  cpu_fc;
++wire [15:0] cpu_data_in, cpu_data_out;
++wire [22:0] cpu_addr;
++wire [23:0] cpu_word_addr;
++wire IACKn;
++wire obj_paused;
++wire [14:0] scp_ram_addr;
++wire [15:0] scp_ram_data;
++wire scp_ram_we_up_n, scp_ram_we_lo_n;
++wire scp_ram_ce_n;
++wire [15:0] color_ram_q;
++logic SS_SAVEn, SS_RESETn, SS_VECn;
++wire [15:0] workram_data, workram_q;
++wire pre_sdr_dtack_n;
++wire [15:0] rom_q;
++wire [7:0] cchip_data;
++wire [3:0] syt_z80_dout, syt_cpu_dout;
++`endif
+ 
+ wire cfg_260dar, cfg_260dar_acc, cfg_110pcr, cfg_360pri, cfg_360pri_high, cfg_io_swap, cfg_tmp82c265, cfg_190fmc, cfg_te7750;
+ wire cfg_280grd, cfg_430grw, cfg_480scp, cfg_100scn;
+@@ -439,7 +462,9 @@ jtframe_frac_cen #(2) video_cen
+ 
+ reg [9:0] cpu_missed_cycles = 0;
+ 
++`ifndef MISTER_DE25
+ wire ce_12m, ce_dummy_6m;
++`endif
+ jtframe_frac_cen #(2) cen_steady
+ (
+     .clk(clk),
+@@ -503,13 +528,31 @@ video_timing video_timing(
+ 
+ //////////////////////////////////
+ //// CPU
++`ifndef MISTER_DE25
+ wire        cpu_rw, cpu_as_n;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0]  cpu_ds_n;
++`endif
++`ifndef MISTER_DE25
+ wire [2:0]  cpu_fc;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] cpu_data_in, cpu_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire [22:0] cpu_addr;
++`endif
++`ifdef MISTER_DE25
++assign cpu_word_addr = { cpu_addr, 1'b0 };
++`else
+ wire [23:0] cpu_word_addr /* verilator public_flat */ = { cpu_addr, 1'b0 };
++`endif
++`ifdef MISTER_DE25
++assign IACKn = ~&cpu_fc;
++`else
+ wire IACKn = ~&cpu_fc;
++`endif
+ 
+ fx68k m68000(
+     .clk(clk),
+@@ -752,7 +795,9 @@ m68k_ram_ss_adaptor #(.WIDTHAD(15), .SS_IDX(SSIDX_OBJ_RAM)) objram_ss(
+     .ssbus(ssb[2])
+ );
+ 
++`ifndef MISTER_DE25
+ wire obj_paused;
++`endif
+ wire obj_code_modify_req;
+ wire [12:0] obj_code_original;
+ wire [18:0] obj_code_modified_ext;
+@@ -1049,11 +1094,19 @@ TC0100SCN #(.SS_IDX(SSIDX_SCN_1)) scn1(
+ 
+ //////////////////////////////////
+ //// SCREEN 1 TC0480SCP
++`ifndef MISTER_DE25
+ wire [14:0] scp_ram_addr;
++`endif
+ wire [15:0] scp_data_out;
++`ifndef MISTER_DE25
+ wire [15:0] scp_ram_data;
++`endif
++`ifndef MISTER_DE25
+ wire scp_ram_we_up_n, scp_ram_we_lo_n;
++`endif
++`ifndef MISTER_DE25
+ wire scp_ram_ce_n;
++`endif
+ 
+ wire [15:0] scp_dot_color;
+ 
+@@ -1185,7 +1238,9 @@ TC0430GRW #(.SS_IDX(SSIDX_PIVOT_CTRL)) tc0430grw(
+     .ssbus(ssb[15])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] color_ram_q;
++`endif
+ wire [15:0] color_ram_data;
+ wire [13:0] color_ram_address;
+ wire color_ram_lds_n, color_ram_uds_n;
+@@ -1394,7 +1449,9 @@ always_ff @(posedge clk) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ logic SS_SAVEn, SS_RESETn, SS_VECn;
++`endif
+ 
+ address_translator address_translator(
+     .game,
+@@ -1460,7 +1517,9 @@ assign cpu_data_in = ~SS_SAVEn ? ss_irq_handler[cpu_addr[3:0]] :
+ 
+ wire [14:0] workram_addr;
+ wire workram_lds_n, workram_uds_n;
++`ifndef MISTER_DE25
+ wire [15:0] workram_data, workram_q;
++`endif
+ 
+ m68k_ram #(.WIDTHAD(15)) work_ram(
+     .clock(clk),
+@@ -1490,8 +1549,14 @@ m68k_ram_ss_adaptor #(.WIDTHAD(15), .SS_IDX(SSIDX_CPU_RAM)) workram_ss(
+ 
+ reg prev_ds_n;
+ 
++`ifdef MISTER_DE25
++assign pre_sdr_dtack_n = ~ROMn & prev_ds_n;
++`else
+ wire pre_sdr_dtack_n = ~ROMn & prev_ds_n;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] rom_q;
++`endif
+ 
+ rom_cache rom_cache(
+     .clk,
+@@ -1513,7 +1578,9 @@ always_ff @(posedge clk) begin
+     prev_ds_n <= cpu_as_n;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] cchip_data;
++`endif
+ 
+ TC0030CMD tc0030cmd(
+     .clk,
+@@ -1562,7 +1629,9 @@ wire SNINTn;
+ wire SNMREQn;
+ wire OP_Tn;
+ 
++`ifndef MISTER_DE25
+ wire [3:0] syt_z80_dout, syt_cpu_dout;
++`endif
+ wire [7:0] z80_dout;
+ wire [7:0] ym_dout;
+ wire [7:0] sound_ram_q, sound_rom0_q;

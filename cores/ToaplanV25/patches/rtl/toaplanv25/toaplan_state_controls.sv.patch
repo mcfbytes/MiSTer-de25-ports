@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_controls.sv b/rtl/toaplanv25/toaplan_state_controls.sv
+index 3b259881db496536a5238b3d26c9e044d145451f..b7a20698f9407076874d4873de8ec4cc4acd0faf 100644
+--- a/rtl/toaplanv25/toaplan_state_controls.sv
++++ b/rtl/toaplanv25/toaplan_state_controls.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_state_controls (
+     input  wire logic        clk, reset, available,
+     input  wire logic [10:0] ps2_key,

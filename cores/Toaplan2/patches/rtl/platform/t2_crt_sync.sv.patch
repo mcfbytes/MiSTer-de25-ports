@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_crt_sync.sv b/rtl/platform/t2_crt_sync.sv
+index b8b88874acad5ba4a5db432e2d1b3b8a18685d16..b434ef7c080649db60158e9a9c41b98e76d380e4 100644
+--- a/rtl/platform/t2_crt_sync.sv
++++ b/rtl/platform/t2_crt_sync.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Output-only sync positioning on the GP raster (g 0 at the HSYNC fall).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_crt_sync (
+     input  logic       clk,

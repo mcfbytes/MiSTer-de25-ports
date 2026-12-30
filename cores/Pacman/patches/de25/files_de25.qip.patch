@@ -1,0 +1,45 @@
+diff --git a/de25/files_de25.qip b/de25/files_de25.qip
+index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..4becabd53fcf1a87412adb67141b6aa1c2235ec8 100644
+--- a/de25/files_de25.qip
++++ b/de25/files_de25.qip
+@@ -1,8 +1,34 @@
+ # SPDX-License-Identifier: GPL-3.0-or-later
+-# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
+-# (a module of the same name and ports, so Template.sv is used unchanged).
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Template.sv ]
+-set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/lfsr.v ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
++# Pacman's files for the DE25-Nano build: the DE10 project's (Arcade-Pacman.qsf), packages first, without its Cyclone V PLL.
++# Written by mh-import.py; edit it by hand from here on.
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/arcade_video.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_mixer.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../sys/scandoubler.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/hq2x.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/gamma_corr.sv ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../sys/video_freezer.sv ]
+ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cpu/T80sed.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cpu/T80_Reg.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cpu/T80_Pack.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cpu/T80_MCode.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cpu/T80_ALU.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/cpu/T80.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/sn76489/sn76489_top.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/sn76489/sn76489_tone.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/sn76489/sn76489_noise.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/sn76489/sn76489_latch_ctrl.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/sn76489/sn76489_clock_div.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/sn76489/sn76489_attenuator.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/ym2149.sv ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/hiscore.v ]
++set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../rtl/pause.v ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/ram_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pacman_ram_a5.sv ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/pacman_rom_descrambler_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../rtl/pacman_vram_addr.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/pacman_video_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/pacman_audio_a5.vhd ]
++set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) rtl/pacman_a5.vhd ]
++set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../Arcade-Pacman.sv ]

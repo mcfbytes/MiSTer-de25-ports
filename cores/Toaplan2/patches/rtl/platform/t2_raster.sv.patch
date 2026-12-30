@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_raster.sv b/rtl/platform/t2_raster.sv
+index 0a5c703d9b2f939fd40ebd488c35b91a52bfbef8..7ccc696747cbbe2270b2b8dcb09f81ccbdaccc86 100644
+--- a/rtl/platform/t2_raster.sv
++++ b/rtl/platform/t2_raster.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // GP9001 raster: 864 GP clocks x 263 lines, the 0x4200 stub, interrupt, status bit, board syncs and pixel timing.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_raster (
+     input  logic        clk,

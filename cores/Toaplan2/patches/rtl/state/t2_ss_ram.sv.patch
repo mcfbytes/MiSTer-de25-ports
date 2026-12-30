@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_ss_ram.sv b/rtl/state/t2_ss_ram.sv
+index 21a60ce96f0fced3f8c0b040fd4d7e534862353b..93caa076b8cc1bcecd6a95fc49e37cab9c9d7d28 100644
+--- a/rtl/state/t2_ss_ram.sv
++++ b/rtl/state/t2_ss_ram.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, class C: a RAM by address, 32 / DW accesses per transport word in address order, each
+ // held LAT clocks and its read taken at the last; every owner input 0 while idle.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_ram #(
+     parameter logic [7:0]  DEV   = 8'h00,

@@ -1,0 +1,12 @@
+diff --git a/README.md b/README.md
+index 0d1a7f6812f2a04c8702b2bb2c2714cface5f110..1f0c54817878498e2db23ba19d6b223cfdf7c881 100644
+--- a/README.md
++++ b/README.md
+@@ -253,3 +253,7 @@ GPL v3 (see `LICENSE`). Imported components keep their own licenses and are
+ GPLv3-compatible: jt10/jt49 (jotego, GPLv3), the adapted SDR SDRAM controller (Sorgelig, GPL-3.0-or-later), screen_rotate (Sorgelig, GPLv2), T80, TG68K.C, and the MiSTer framework `sys/`.
+ 
+ Game ROMs contain copyrighted material and are not included. Obtaining them is your responsibility.
++
++## DE25-Nano
++
++The project is `Psikyo_DE25`: built, timing met, and run on a DE25-Nano. See `de25/NOTES.md`.

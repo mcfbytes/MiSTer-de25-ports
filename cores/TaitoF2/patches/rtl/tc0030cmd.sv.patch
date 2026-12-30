@@ -1,0 +1,13 @@
+diff --git a/rtl/tc0030cmd.sv b/rtl/tc0030cmd.sv
+index 65926823e855976859245c07e81265d0b7bdb26b..4fb3df29421ec46425eff1d9b304f846115b1574 100644
+--- a/rtl/tc0030cmd.sv
++++ b/rtl/tc0030cmd.sv
+@@ -1,4 +1,8 @@
+ 
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module TC0030CMD(
+     input clk,
+     input ce,

@@ -1,0 +1,55 @@
+diff --git a/.gitignore b/.gitignore
+index b841777ccf2674efe410feac4a2b9f3c4fe8470c..6d8ced90ddd1dbb08393dd06940f9c26902651ae 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -77,3 +77,50 @@ fp-info-cache
+ # Lints
+ work/
+ _hdl_checker/
++
++db
++greybox_tmp
++incremental_db
++output_files
++simulation
++hc_output
++scaler
++hps_isw_handoff
++vip
++*_sim
++.qsys_edit
++PLLJ_PLLSPE_INFO.txt
++*.bak
++*.orig
++*.rej
++*.qdf
++*.rpt
++*.smsg
++*.summary
++*.done
++*.jdi
++*.pin
++*.sof
++*.qws
++*.ppf
++*.ddb
++build_id.v
++c5_pin_model_dump.txt
++*.sopcinfo
++*.csv
++*.f
++*.cmp
++*.sip
++*.spd
++*.bsf
++*~
++*.xml
++*_netlist
++*.cdf
++**/.DS_Store
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

@@ -1,0 +1,32 @@
+diff --git a/rtl/v35/v35.sv b/rtl/v35/v35.sv
+index 594a7c128d64f5214fa77433b1f8e20947225f13..01224741e9760f4a6685a1833a6c8693013a031f 100644
+--- a/rtl/v35/v35.sv
++++ b/rtl/v35/v35.sv
+@@ -36,9 +36,27 @@ wire irq_fini;
+ 
+ reg [15:0] TM0, MD0, TM1, MD1, WTC;
+ reg [7:0] P0, PM0, PMC0, P1, PM1, PMC1, P2, PM2;
++`ifdef MISTER_DE25
++reg [7:0] PMC2, PMT, INTM, EMS0, EMS1, EMS2, EXIC0;
++// read, never written upstream: 0, as the DE10 build has them
++wire [7:0] PT = 8'd0;
++`else
+ reg [7:0] PMC2, PT, PMT, INTM, EMS0, EMS1, EMS2, EXIC0;
++`endif
++`ifdef MISTER_DE25
++reg [7:0] EXIC1, EXIC2, ISPR, TXB0, SRMS0, STMS0, SCM0;
++// read, never written upstream: 0, as the DE10 build has them
++wire [7:0] RXB0 = 8'd0;
++`else
+ reg [7:0] EXIC1, EXIC2, ISPR, RXB0, TXB0, SRMS0, STMS0, SCM0;
++`endif
++`ifdef MISTER_DE25
++reg [7:0] SCC0, BRG0, SCE0, SEIC0, SRIC0, STIC0, TXB1;
++// read, never written upstream: 0, as the DE10 build has them
++wire [7:0] RXB1 = 8'd0;
++`else
+ reg [7:0] SCC0, BRG0, SCE0, SEIC0, SRIC0, STIC0, RXB1, TXB1;
++`endif
+ reg [7:0] SRMS1, STMS1, SCM1, SCC1, BRG1, SCE1, SEIC1, SRIC1;
+ reg [7:0] STIC1, TMC0, TMC1, TMMS0, TMMS1, TMMS2, TMIC0, TMIC1;
+ reg [7:0] TMIC2, DMAC0, DMAM0, DMAC1, DMAM1, DIC0, DIC1, STBC;

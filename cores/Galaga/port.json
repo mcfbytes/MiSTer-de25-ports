@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Galaga_MiSTer",
+  "commit": "7f89f576c68a7a09dbd2d3377e3350341c890915"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "c63522c68f838f339e14ef25c6cab916ac666af2"
+}

@@ -742,5 +742,158 @@
   "revision": "memtest_DE25",
   "rbf_sha256": "5227dfa70a01981a54fd2123cf6733d51c5b94d565bdde21977bfa5e6a9d3ba4",
   "json_sha256": "1d1887bd901a5196e91df45160c93eada46425d7a2ff67a5df90c1b46b37f75a"
+ },
+ "Defender": {
+  "name": "Williams Defender hardware",
+  "tag": "de25-defender-20261230",
+  "folder": "_Arcade/cores",
+  "file": "defender_20261230",
+  "revision": "Defender_DE25",
+  "rbf_sha256": "e41b3929112bab26677f1a4331ec39c9765ad07db60816f6b0c34e219ac3ee05",
+  "json_sha256": "8a028fbc11d3fb01a9fc78449cd62743a4b22a81a42ad438fc4cb3e3ab080f17"
+ },
+ "DonkeyKong": {
+  "name": "Nintendo Donkey Kong hardware",
+  "tag": "de25-donkeykong-20261230",
+  "folder": "_Arcade/cores",
+  "file": "donkeykong_20261230",
+  "revision": "DonkeyKong_DE25",
+  "rbf_sha256": "0be14e87603cb84ad4073731737285af77b049fa1460f098bd82a2521d38ac0e",
+  "json_sha256": "4264281f0a9340aeea91f9b1a0e62258bfb74c84a02807204a28a88de52baa42"
+ },
+ "Galaga": {
+  "name": "Namco Galaga",
+  "tag": "de25-galaga-20261230",
+  "folder": "_Arcade/cores",
+  "file": "galaga_20261230",
+  "revision": "Galaga_DE25",
+  "rbf_sha256": "e3d664b7e4199b1e02c936007d842ad8b5fcfd4288b62c668fbd5d835e80a86a",
+  "json_sha256": "a4061be2e94189bfe8aebcffae8143c5b6ee0c378da79d7537561dc3cef5c345"
+ },
+ "IremM92": {
+  "name": "Irem M92",
+  "tag": "de25-iremm92-20261230",
+  "folder": "_Arcade/cores",
+  "file": "IremM92_20261230",
+  "revision": "IremM92_DE25",
+  "rbf_sha256": "531fa90650fcb7ab4bc27be085e07aa3dd593a111a0896e6f869710b06e79991",
+  "json_sha256": "f44265ee394d1d78e64d0b791aba350980d78f123dfb69aa0aaebff307d456d2"
+ },
+ "MCR1": {
+  "name": "Midway MCR1",
+  "tag": "de25-mcr1-20261230",
+  "folder": "_Arcade/cores",
+  "file": "mcr1_20261230",
+  "revision": "MCR1_DE25",
+  "rbf_sha256": "72a9a7c1a9929aedb048594b9c27ee3b28d11bac199a4aa8f7613c7618838f5c",
+  "json_sha256": "f7bbc63ca3cb2842ccf94c774a8b3b2724daba1e4906e61e14579fdec257983b"
+ },
+ "MCR2": {
+  "name": "Midway MCR2",
+  "tag": "de25-mcr2-20261230",
+  "folder": "_Arcade/cores",
+  "file": "mcr2_20261230",
+  "revision": "MCR2_DE25",
+  "rbf_sha256": "227d8269b105b950f4410f591dd26fdc67760d1c66a650a061ba8ca57e3dae81",
+  "json_sha256": "9c15cccffcbe6f92df5ba4cefa81659a9e28dbffd218d91096db644d37613a90"
+ },
+ "MCR3": {
+  "name": "Midway MCR3",
+  "tag": "de25-mcr3-20261230",
+  "folder": "_Arcade/cores",
+  "file": "mcr3_20261230",
+  "revision": "MCR3_DE25",
+  "rbf_sha256": "9bf6fa42d5a437991e10810c224f6d9ded8a7dac1f8e5df7df319ddbc24df382",
+  "json_sha256": "7722dedc0c2cd1521fba1a160f0de4d1f573b018dc31f4cf7b1da067d758d852"
+ },
+ "MCR3Mono": {
+  "name": "Midway MCR3 Mono",
+  "tag": "de25-mcr3mono-20261230",
+  "folder": "_Arcade/cores",
+  "file": "mcr3mono_20261230",
+  "revision": "MCR3Mono_DE25",
+  "rbf_sha256": "548a594263492afd708929fb5c88628519e3792f63fdddc59f0eef6844206914",
+  "json_sha256": "1d4f77544d5f7d55d8f6a9206dfe1cb87268153b1d07eb3f3ccb9a2bbcd8bd0e"
+ },
+ "MCR3Scroll": {
+  "name": "Midway MCR3 Scroll",
+  "tag": "de25-mcr3scroll-20261230",
+  "folder": "_Arcade/cores",
+  "file": "mcr3scroll_20261230",
+  "revision": "MCR3Scroll_DE25",
+  "rbf_sha256": "bee8dccf4e111bef9b75d10eb3e45e212fddb32b5de0ee23bc496d55822e766c",
+  "json_sha256": "a30b8546805e0747ee68dcb7ffaed0d9792127d2540bea0fdce7003eb10f3447"
+ },
+ "Pacman": {
+  "name": "Namco Pac-Man hardware",
+  "tag": "de25-pacman-20261230",
+  "folder": "_Arcade/cores",
+  "file": "pacman_20261230",
+  "revision": "Pacman_DE25",
+  "rbf_sha256": "0b4b950e0477d31f0724df17082606c4bb4abc363d6d538945887fb5aa31153b",
+  "json_sha256": "1c0f3f11c82658439bab94cfc9851630f58c914b6119ed5b1b75acf198bf2669"
+ },
+ "Psikyo": {
+  "name": "Psikyo 68EC020 hardware",
+  "tag": "de25-psikyo-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Psikyo_20261230",
+  "revision": "Psikyo_DE25",
+  "rbf_sha256": "6457bab1dbf852c4a1c7ec44a5e3af6de46e41cd7480d0c17ca8bfaafdf485b2",
+  "json_sha256": "aace354162483be31d6fd86d71f022d8b3f06326a255eedc1f8c01386d77b846"
+ },
+ "Robotron": {
+  "name": "Williams Robotron hardware",
+  "tag": "de25-robotron-20261230",
+  "folder": "_Arcade/cores",
+  "file": "robotron_20261230",
+  "revision": "Robotron_DE25",
+  "rbf_sha256": "a77823cffd0d69c0b33e111393709320c111bb3c3636f0d29d9e4df2ce511578",
+  "json_sha256": "f5f690c424bb6e5be9d7501ee46fc5e7b216a9d23be7e8ef2c80f4ca8b2e8ffa"
+ },
+ "TaitoF2": {
+  "name": "Taito F2",
+  "tag": "de25-taitof2-20261230",
+  "folder": "_Arcade/cores",
+  "file": "TaitoF2_20261230",
+  "revision": "TaitoF2_DE25",
+  "rbf_sha256": "bfadaf35c3bdb9df9aad366e0cbf90cd0f10c8e968b2fd9600b3d38da3f60f37",
+  "json_sha256": "045231d2d1c8a3dbd463499de0ed3bd535595c1fd69088e92afcd3ae0348ff5e"
+ },
+ "TaitoZ": {
+  "name": "Taito Z",
+  "tag": "de25-taitoz-20261230",
+  "folder": "_Arcade/cores",
+  "file": "TaitoZ_20261230",
+  "revision": "TaitoZ_DE25",
+  "rbf_sha256": "1f59c757b10faf07483a0fecf90f73764d07bb5a51bfd572af388532b10a08a4",
+  "json_sha256": "ead21b532571d714578126d36c0c72700e20d8df24472fc4ea7f10b8c276b2c0"
+ },
+ "Toaplan1": {
+  "name": "Toaplan 1",
+  "tag": "de25-toaplan1-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Toaplan1_20261230",
+  "revision": "Toaplan1_DE25",
+  "rbf_sha256": "317a2f3afef3f03fd54565f5a41653ba8873991fe80bb89a5cf7eef19f8c693e",
+  "json_sha256": "9a6ae2166ae665b7974dda7cac878f1a5450dade3bccec8cb4ef5dde81560e26"
+ },
+ "Toaplan2": {
+  "name": "Toaplan 2",
+  "tag": "de25-toaplan2-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Toaplan2_20261230",
+  "revision": "Toaplan2_DE25",
+  "rbf_sha256": "fa686f626fa31fe1f0e62ef8af6264c7506c64f91546655f6d982eef91d8ab67",
+  "json_sha256": "0e8ce0f309848ac6f890265f3eb8311c58474328f5f66205ca8c40002d6483de"
+ },
+ "ToaplanV25": {
+  "name": "Toaplan 2 with V25",
+  "tag": "de25-toaplanv25-20261230",
+  "folder": "_Arcade/cores",
+  "file": "ToaplanV25_20261230",
+  "revision": "ToaplanV25_DE25",
+  "rbf_sha256": "97fdd7d08ec02d99d63d67883c7328d2c12f28204d7d6297f64513ca5534c2be",
+  "json_sha256": "6bfdaf14f2eea2f83a1bc765e346e18ffbd829d106cce26b1b9f8eba17ceaf09"
  }
 }

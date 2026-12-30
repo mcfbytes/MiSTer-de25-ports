@@ -1,0 +1,29 @@
+diff --git a/rtl/toaplanv25/toaplan_text.sv b/rtl/toaplanv25/toaplan_text.sv
+index 60c514ba1cfb45c0468557ed9e537d73d14b906a..832f215cae35099ed437ffe57a7e2b842f0ffb3f 100644
+--- a/rtl/toaplanv25/toaplan_text.sv
++++ b/rtl/toaplanv25/toaplan_text.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // TP-026 RAM adapter for the independent Raizing text producer and scanout.
+ module toaplan_text #(
+     parameter bit STATE_SERVICE=1'b0
+@@ -144,7 +146,15 @@ module toaplan_text_ram #(parameter int AW=8) (
+     input  wire logic [1:0]    cpu_lanes,
+     output logic [15:0]   cpu_q, video_q
+ );
+-`ifdef TOAPLAN_M10K
++`ifdef MISTER_DE25
++    // two copies: Agilex 5 gives the old word on a collision only with one write and one read port
++    a5_toaplan_sdp #(.AW(AW),.LANES(2)) cpu_copy (
++        .clk(clk),.we({2{cpu_en}} & cpu_lanes),.wa(cpu_addr),.wd(cpu_data),.re(cpu_en && cpu_lanes==0),.ra(cpu_addr),.q(cpu_q)
++    );
++    a5_toaplan_sdp #(.AW(AW),.LANES(2)) video_copy (
++        .clk(clk),.we({2{cpu_en}} & cpu_lanes),.wa(cpu_addr),.wd(cpu_data),.re(video_en),.ra(video_addr),.q(video_q)
++    );
++`elsif TOAPLAN_M10K
+     // CPU port never reads its own write; scanout reads the old word.
+     altsyncram #(
+         .intended_device_family("Cyclone V"),.ram_block_type("M10K"),.operation_mode("BIDIR_DUAL_PORT"),

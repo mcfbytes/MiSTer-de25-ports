@@ -1,0 +1,22 @@
+diff --git a/rtl/nec_core/alu.sv b/rtl/nec_core/alu.sv
+index 4fde153e384aa571663f794e4e349036f64a3703..22da9dcf065fe35ebc3579735fe3f926e4df82ef 100644
+--- a/rtl/nec_core/alu.sv
++++ b/rtl/nec_core/alu.sv
+@@ -11,9 +11,17 @@ module alu(
+     input [15:0] ta,
+     input [15:0] tb,
+     input wide,
++`ifdef MISTER_DE25
++    output logic [15:0] result,
++`else
+     output [15:0] result,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic [9:0] delay,
++`else
+     output [9:0] delay,
++`endif
+ 
+     input flags_t flags_in,
+     output flags_t flags

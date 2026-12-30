@@ -1,0 +1,14 @@
+diff --git a/rtl/board/t2_sb2_vcount.sv b/rtl/board/t2_sb2_vcount.sv
+index 33968b197154c4bb08619db386acd5e82c97b4f1..70d76389a9b02645d91cc6ca9a9674f79e8eaa9b 100644
+--- a/rtl/board/t2_sb2_vcount.sv
++++ b/rtl/board/t2_sb2_vcount.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-033's 0x700000 word: a 10-bit line count cleared at the VSYNC fall and stepped at each HSYNC fall, read with an
+ // HSYNC flag and the region jumpers through a latch taken as the select starts.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_sb2_vcount (
+     input  logic        clk,

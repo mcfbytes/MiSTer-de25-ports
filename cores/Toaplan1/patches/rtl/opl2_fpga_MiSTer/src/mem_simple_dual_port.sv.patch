@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port.sv b/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port.sv
+index 328314f283947ba6b9a88199a573117b6e9d8fe9..036b6ff1a282c20626df05b8342a4aac8cf5e69a 100644
+--- a/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port.sv
++++ b/rtl/opl2_fpga_MiSTer/src/mem_simple_dual_port.sv
+@@ -39,7 +39,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module mem_simple_dual_port #(
+     parameter DATA_WIDTH = 0,

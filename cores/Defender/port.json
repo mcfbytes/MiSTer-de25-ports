@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Defender_MiSTer",
+  "commit": "42bfefc8ab777a3ab3de3d48f8688c4564095246"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "f79399ed52dfb5683c7bd738f20460e4dbc75e19"
+}

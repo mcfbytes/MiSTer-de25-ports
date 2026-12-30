@@ -1,0 +1,3 @@
+PINMISSING: Arcade-Toaplan2.sv:144:64: Instance has missing pin: 
+PINMISSING: rtl/platform/toaplan_sdram.sv:129:7: Instance has missing pin: 'o_SLOT
+envelope_generator.sv:210:5: Latch inferred for signal

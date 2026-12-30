@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_eeprom_file.sv b/rtl/toaplanv25/toaplan_eeprom_file.sv
+index a6a68301afb1df2c0f36c125c096cfda32d22715..4827015101830660caa1531483054101c3c72a3e 100644
+--- a/rtl/toaplanv25/toaplan_eeprom_file.sv
++++ b/rtl/toaplanv25/toaplan_eeprom_file.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_eeprom_file (
+     input  wire logic        clk, cold_reset, select_board, enabled, held_in_reset,
+     input  wire logic        download, upload, wr,

@@ -1,0 +1,404 @@
+diff --git a/Arcade-Robotron.sv b/Arcade-Robotron.sv
+index d00227397766900357a362b60f9969823007f67d..5b21ced49ee0166749ee1df4e559f1ba540240d9 100644
+--- a/Arcade-Robotron.sv
++++ b/Arcade-Robotron.sv
+@@ -21,6 +21,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -29,7 +32,7 @@ module emu
+ 	input         RESET,
+ 
+ 	//Must be passed to hps_io module
+-	inout  [45:0] HPS_BUS,
++	inout  [45:0] HPS_BUS,
+ 
+ 	//Base video clock. Usually equals to CLK_SYS.
+ 	output        CLK_VIDEO,
+@@ -56,9 +59,9 @@ module emu
+ 
+ 	input  [11:0] HDMI_WIDTH,
+ 	input  [11:0] HDMI_HEIGHT,
+-	output        HDMI_FREEZE,
+-	output        HDMI_BLACKOUT,
+-	output        HDMI_BOB_DEINT,
++	output        HDMI_FREEZE,
++	output        HDMI_BLACKOUT,
++	output        HDMI_BOB_DEINT,
+ 
+ `ifdef MISTER_FB
+ 	// Use framebuffer in DDRAM
+@@ -174,15 +177,54 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before first use: Quartus Prime Pro may cut a later declaration off its users
++wire        ioctl_download;
++wire [31:0] status;
++reg         landscape;
++localparam mod_robotron = 0;
++localparam mod_joust    = 1;
++localparam mod_splat    = 2;
++localparam mod_bubbles  = 3;
++localparam mod_stargate = 4;
++localparam mod_alienar  = 5;
++localparam mod_sinistar = 6;
++localparam mod_playball = 7;
++
++reg [7:0] mod = 0;
++wire        hs_configured;
++wire  [3:0] dmx, dmy, amx, amy;
++reg         j2 = 0;
++wire        video_rotated;
++wire  [2:0] r,g;
++wire  [1:0] b;
++wire        ramcs;
++wire  [7:0] ram_do;
++wire  [7:0] rom_do;
++wire        sg_state;
++wire  [9:0] hs_address;
++wire  [7:0] hs_data_out;
++wire        hs_pause;
++reg  [10:0] pcnt;
++`endif
++
+ ///////// Default values for ports not used in this core /////////
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// the core does not use the SDRAM: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign VGA_DISABLE = 0;
+ assign VGA_F1    = 0;
+@@ -194,9 +236,9 @@ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+ assign BUTTONS = 0;
+ assign FB_FORCE_BLANK = '0;
+-assign HDMI_FREEZE = 0;
+-assign HDMI_BLACKOUT = 0;
+-assign HDMI_BOB_DEINT = 0;
++assign HDMI_FREEZE = 0;
++assign HDMI_BLACKOUT = 0;
++assign HDMI_BOB_DEINT = 0;
+ 
+ wire [1:0] ar = status[17:16];
+ 
+@@ -205,7 +247,11 @@ assign VIDEO_ARY = (!ar) ? ((status[2] | landscape) ? 12'd939 : 12'd1184) : 12'd
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.ROBTRN;", `SYS_LW_CAPS ";",
++`else
+ 	"A.ROBTRN;;", 
++`endif
+ 	"-;",
+ 	"H0OGH,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H1H0O2,Orientation,Vert,Horz;",
+@@ -242,12 +288,16 @@ pll pll
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_upload;
+ wire        ioctl_upload_req;
+ wire        ioctl_wr;
+@@ -257,6 +307,9 @@ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
+ wire  [7:0] ioctl_data;
+ wire        ioctl_wait;
++`ifdef MISTER_DE25
++assign ioctl_wait = 0;
++`endif
+ 
+ wire [31:0] joy1, joy2;
+ wire [31:0] joy = joy1 | joy2;
+@@ -354,6 +407,7 @@ pause #(3,3,2,12) pause (
+ 
+ ///////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ localparam mod_robotron = 0;
+ localparam mod_joust    = 1;
+ localparam mod_splat    = 2;
+@@ -364,6 +418,7 @@ localparam mod_sinistar = 6;
+ localparam mod_playball = 7;
+ 
+ reg [7:0] mod = 0;
++`endif
+ always @(posedge clk_sys) if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ // load the DIPS
+@@ -377,7 +432,9 @@ reg  [7:0] JB;
+ reg  [7:0] SW;
+ reg  [2:0] BTN;
+ reg        blitter_sc2, sinistar;
++`ifndef MISTER_DE25
+ reg        landscape;
++`endif
+ 
+ 
+ always @(*) begin
+@@ -449,24 +506,52 @@ always @(*) begin
+ end
+ 
+ 
++`ifdef MISTER_DE25
++assign dmx = m_left ? 4'd0 : m_right ? 4'd8 : 4'd7;
++`else
+ wire [3:0] dmx = m_left ? 4'd0 : m_right ? 4'd8 : 4'd7;
++`endif
++`ifdef MISTER_DE25
++assign dmy = m_down ? 4'd0 : m_up    ? 4'd8 : 4'd7;
++`else
+ wire [3:0] dmy = m_down ? 4'd0 : m_up    ? 4'd8 : 4'd7;
++`endif
+ 
++`ifdef MISTER_DE25
++assign amx = ($signed(joya[7:0]) < -96) ? 4'd0  :
++                 ($signed(joya[7:0]) < -64) ? 4'd4  :
++                 ($signed(joya[7:0]) < -32) ? 4'd6  :
++                 ($signed(joya[7:0]) >  96) ? 4'd8  :
++                 ($signed(joya[7:0]) >  64) ? 4'd9  :
++                 ($signed(joya[7:0]) >  32) ? 4'd11 : 4'd7;
++`else
+ wire [3:0] amx = ($signed(joya[7:0]) < -96) ? 4'd0  :
+                  ($signed(joya[7:0]) < -64) ? 4'd4  :
+                  ($signed(joya[7:0]) < -32) ? 4'd6  :
+                  ($signed(joya[7:0]) >  96) ? 4'd8  :
+                  ($signed(joya[7:0]) >  64) ? 4'd9  :
+                  ($signed(joya[7:0]) >  32) ? 4'd11 : 4'd7;
++`endif
+ 
++`ifdef MISTER_DE25
++assign amy = ($signed(joya[15:8]) < -96) ? 4'd8  :
++                 ($signed(joya[15:8]) < -64) ? 4'd9  :
++                 ($signed(joya[15:8]) < -32) ? 4'd11 :
++                 ($signed(joya[15:8]) >  96) ? 4'd0  :
++                 ($signed(joya[15:8]) >  64) ? 4'd4  :
++                 ($signed(joya[15:8]) >  32) ? 4'd6  : 4'd7; 
++`else
+ wire [3:0] amy = ($signed(joya[15:8]) < -96) ? 4'd8  :
+                  ($signed(joya[15:8]) < -64) ? 4'd9  :
+                  ($signed(joya[15:8]) < -32) ? 4'd11 :
+                  ($signed(joya[15:8]) >  96) ? 4'd0  :
+                  ($signed(joya[15:8]) >  64) ? 4'd4  :
+                  ($signed(joya[15:8]) >  32) ? 4'd6  : 4'd7; 
++`endif
+ 
++`ifndef MISTER_DE25
+ reg j2 = 0;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(joy2) j2 <= 1;
+ 	if(joy1) j2 <= 0;
+@@ -476,24 +561,30 @@ wire no_rotate = status[2] | direct_video | landscape;
+ 
+ ///////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire  [2:0] r,g;
+ wire  [1:0] b;
++`endif
+ wire        vs,hs;
+ 
+ wire  [7:0] audio;
+-wire  [7:0] audio_r;
++wire  [7:0] audio_r;
+ wire [15:0] speech;
+ 
+ wire [15:0] mem_addr;
+ wire  [7:0] mem_do = ~ramcs ? ram_do : rom_do;
+ wire  [7:0] mem_di;
+ wire        mem_we;
++`ifndef MISTER_DE25
+ wire        ramcs;
++`endif
+ wire        ramlb;
+ wire        ramub;
+ 
++`ifndef MISTER_DE25
+ wire        sg_state;
+-wire  [3:0] rom_bank;
++`endif
++wire  [3:0] rom_bank;
+ 
+ williams_soc soc
+ (
+@@ -504,18 +595,18 @@ williams_soc soc
+ 	.Hsync       ( hs          ),
+ 	.Vsync       ( vs          ),
+ 	.audio_out   ( audio       ),
+-	.audio_out_r ( audio_r     ),
++	.audio_out_r ( audio_r     ),
+ 	.speech_out  ( speech      ),
+ 
+ 	.blitter_sc2 ( blitter_sc2 ),
+ 	.sinistar    ( sinistar    ),
+-	.game        ( mod         ),
+-	.ROM_BANK    ( rom_bank    ),
+-	.JOY_X       ( amx         ),
+-	.JOY_Y       ( amy         ),
+-	.DIGITAL_X   ( dmx         ),
+-	.DIGITAL_Y   ( dmy         ),
+-	.BLASTER_BTN ( {m_start1,m_start2,m_coin1,m_fire_c} ),
++	.game        ( mod         ),
++	.ROM_BANK    ( rom_bank    ),
++	.JOY_X       ( amx         ),
++	.JOY_Y       ( amy         ),
++	.DIGITAL_X   ( dmx         ),
++	.DIGITAL_Y   ( dmy         ),
++	.BLASTER_BTN ( {m_start1,m_start2,m_coin1,m_fire_c} ),
+ 	.sg_state    ( sg_state    ),
+ 
+ 	.BTN         ( {BTN[2:0],reset} ),
+@@ -536,27 +627,31 @@ williams_soc soc
+ 	.pause       ( pause_cpu   ),
+ 
+ 	.dl_clock    ( clk_sys     ),
+-	.dl_addr     ( ioctl_addr ),
++	.dl_addr     ( ioctl_addr ),
+ 	.dl_data     ( ioctl_dout  ),
+ 	.dl_wr       ( ioctl_wr & rom_download ),
+ 	.dl_upload   ( ioctl_upload )
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] rom_do;
+-williams_rom cpu_prog_rom
++`endif
++williams_rom cpu_prog_rom
+ (
+-	.clock(clk_sys),
+-	.game(mod),
+-	.address(mem_addr),
+-	.bank(rom_bank),
+-	.data(rom_do),
+-	.dl_clock(clk_sys),
+-	.dl_addr(ioctl_addr),
+-	.dl_data(ioctl_dout),
+-	.dl_wr(ioctl_wr & rom_download)
++	.clock(clk_sys),
++	.game(mod),
++	.address(mem_addr),
++	.bank(rom_bank),
++	.data(rom_do),
++	.dl_clock(clk_sys),
++	.dl_addr(ioctl_addr),
++	.dl_data(ioctl_dout),
++	.dl_wr(ioctl_wr & rom_download)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_do;
++`endif
+ williams_ram ram
+ (
+ 	.CLK(~clk_sys),
+@@ -566,10 +661,10 @@ williams_ram ram
+ 	.ADDR(mem_addr),
+ 	.DI(mem_di),
+ 	.DO(ram_do),
+-	.game(mod),
++	.game(mod),
+ 
+ 	.dn_clock(clk_sys),
+-	.dn_addr(ioctl_download ? ioctl_addr : {15'd0,hs_address}),
++	.dn_addr(ioctl_download ? ioctl_addr : {15'd0,hs_address}),
+ 	.dn_data(ioctl_dout),
+ 	.dn_wr(ioctl_wr & (rom_download|ioctl_index=='d4)),
+ 	.dn_din(hs_data_out),
+@@ -583,7 +678,9 @@ wire ce_pix = pcnt[0];
+ reg        HBlank;
+ reg        VBlank;
+ reg [10:0] lcnt;
++`ifndef MISTER_DE25
+ reg [10:0] pcnt;
++`endif
+ 
+ always @(posedge clk_sys) begin
+ 	reg old_vs, old_hs;
+@@ -608,7 +705,9 @@ end
+ 
+ wire rotate_ccw = 1;
+ wire flip = 0;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ screen_rotate screen_rotate (.*);
+ 
+ arcade_video #(296,8) arcade_video
+@@ -733,27 +832,33 @@ end
+ wire signed [17:0] ac_mix = hpf_y[25:8];
+ wire [17:0] final_mix_unsigned = ac_mix + 18'h10000;
+ 
+-wire [15:0] mono_audio = {1'b0, final_mix_unsigned[16:3]};
+-williams_audio audio_output
+-(
+-	.clock(clk_sys),
+-	.reset(reset),
+-	.game(mod),
+-	.mono(mono_audio),
+-	.dac_l(audio),
+-	.dac_r(audio_r),
+-	.audio_l(AUDIO_L),
+-	.audio_r(AUDIO_R)
+-);
++wire [15:0] mono_audio = {1'b0, final_mix_unsigned[16:3]};
++williams_audio audio_output
++(
++	.clock(clk_sys),
++	.reset(reset),
++	.game(mod),
++	.mono(mono_audio),
++	.dac_l(audio),
++	.dac_r(audio_r),
++	.audio_l(AUDIO_L),
++	.audio_r(AUDIO_R)
++);
+ assign AUDIO_S = 0;
+ 
+ 
+ // HISCORE SYSTEM
+ // --------------
++`ifndef MISTER_DE25
+ wire [9:0] hs_address;
+ wire [7:0] hs_data_out;
+ wire hs_pause;
++`endif
++`ifdef MISTER_DE25
++assign hs_configured = (mod == mod_playball);
++`else
+ wire hs_configured = (mod == mod_playball);
++`endif
+ 
+ nvram #(
+ 	.DUMPWIDTH(10),

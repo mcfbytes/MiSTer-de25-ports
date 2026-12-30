@@ -1,0 +1,126 @@
+diff --git a/rtl/rom.sv b/rtl/rom.sv
+index 8ef83b0c7a765de28cdf176583e1a2f87d5af70d..be1de642efa6c6cd45805b60710211d89842f31f 100644
+--- a/rtl/rom.sv
++++ b/rtl/rom.sv
+@@ -28,18 +28,50 @@ module rom_loader
+     input ioctl_wr,
+     input [7:0] ioctl_data,
+ 
++`ifdef MISTER_DE25
++    output logic ioctl_wait,
++`else
+     output ioctl_wait,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic [24:0] sdr_addr,
++`else
+     output [24:0] sdr_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic [15:0] sdr_data,
++`else
+     output [15:0] sdr_data,
++`endif
++`ifdef MISTER_DE25
++    output logic [1:0] sdr_be,
++`else
+     output [1:0] sdr_be,
++`endif
++`ifdef MISTER_DE25
++    output logic sdr_req,
++`else
+     output sdr_req,
++`endif
+     input sdr_rdy,
+ 
++`ifdef MISTER_DE25
++    output logic [19:0] bram_addr,
++`else
+     output [19:0] bram_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic [7:0] bram_data,
++`else
+     output [7:0] bram_data,
++`endif
+     output reg [4:0] bram_cs,
++`ifdef MISTER_DE25
++    output logic bram_wr,
++`else
+     output bram_wr,
++`endif
+ 
+     output board_cfg_t board_cfg
+ );
+@@ -144,22 +176,46 @@ module ddr_download_adaptor(
+     input [7:0] ioctl_index,
+     input ioctl_wr,
+     input [7:0] ioctl_data,
++`ifdef MISTER_DE25
++    output logic ioctl_wait,
++`else
+     output ioctl_wait,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic busy,
++`else
+     output busy,
++`endif
+     
+     input data_wait,
++`ifdef MISTER_DE25
++    output logic data_strobe,
++`else
+     output data_strobe,
++`endif
++`ifdef MISTER_DE25
++    output logic [7:0] data,
++`else
+     output [7:0] data,
++`endif
+ 
+ 	input         DDRAM_BUSY,
+ 	input  [63:0] DDRAM_DOUT,
+     input         DDRAM_DOUT_READY,
+ 	output  [7:0] DDRAM_BURSTCNT,
++`ifdef MISTER_DE25
++	output logic [28:0] DDRAM_ADDR,
++`else
+ 	output [28:0] DDRAM_ADDR,
++`endif
+ 	output  [7:0] DDRAM_BE,
+ 	output        DDRAM_WE,
++`ifdef MISTER_DE25
++	output logic        DDRAM_RD
++`else
+ 	output        DDRAM_RD
++`endif
+ );
+ 
+ localparam [7:0] ROM_INDEX = 8'd0;
+@@ -208,7 +264,11 @@ end
+ 
+ always_ff @(posedge clk) begin
+     prev_download <= ioctl_download;
++`ifdef MISTER_DE25
++    DDRAM_RD <= DDRAM_RD & DDRAM_BUSY;   // held until a clock with BUSY low takes it
++`else
+     DDRAM_RD <= 0;
++`endif
+     ddr_strobe <= 0;
+ 
+     if (valid_index && ioctl_download && ioctl_wr) wr_detected <= 1;
+@@ -216,7 +276,11 @@ always_ff @(posedge clk) begin
+     case(state)
+         IDLE: if (valid_index && prev_download && ~ioctl_download) begin
+             if (~wr_detected) begin
++`ifdef MISTER_DE25
++                length <= ioctl_addr - 1'd1;   // this hps_io adds one at the end of a download without data
++`else
+                 length <= ioctl_addr;
++`endif
+                 offset <= 0;
+                 state <= DDR_READ;
+             end

@@ -1,0 +1,13 @@
+diff --git a/rtl/state/t2_ss_word.sv b/rtl/state/t2_ss_word.sv
+index 1fda748748a50cfc2716e4738173310a02467d30..8a61390aa999db1ea9a4d1687df931a395d32b29 100644
+--- a/rtl/state/t2_ss_word.sv
++++ b/rtl/state/t2_ss_word.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, class B: an owner's st_load / st_in / st_out word as NW transport words from word WBASE.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_word #(
+     parameter logic [7:0]  DEV   = 8'h00,

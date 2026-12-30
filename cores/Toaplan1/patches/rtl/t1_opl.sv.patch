@@ -1,0 +1,14 @@
+diff --git a/rtl/t1_opl.sv b/rtl/t1_opl.sv
+index 85aaca1f2d8206c077ef7af060a99044aa14a1b5..647af92496aefff2ce14449689dac61f85f242bb 100644
+--- a/rtl/t1_opl.sv
++++ b/rtl/t1_opl.sv
+@@ -1,7 +1,9 @@
+ // audio_gain: one-channel gain with saturation, replacing jtframe_mixer (JTFRAME, Jose Tejada, GPL-3.0).
+ // Same arithmetic and three-register pipeline as jtframe_mixer with ch1-ch3 at zero, so samples are identical.
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module audio_gain (
+     input  wire               clk,

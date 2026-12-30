@@ -1,0 +1,25 @@
+diff --git a/rtl/board/t2_shram.sv b/rtl/board/t2_shram.sv
+index 1a88bec893d8fc4cb891fe2327733a426b4200de..b505822082af55204bbe0d172b07b519aadfb289 100644
+--- a/rtl/board/t2_shram.sv
++++ b/rtl/board/t2_shram.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The RAM the 68000 shares with the sound CPU: one single-port M10K behind a fixed-priority sequencer, so neither CPU waits.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_shram #(
+     parameter int AW = 11,                      // address bits of the RAM and of each port (2 KB)
+@@ -99,7 +101,11 @@ module t2_shram #(
+     end
+ 
+     // the RAM: 2^AW x 8, single port, registered read; on a write clock it reads the old byte, which no port takes
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem [0:(1 << AW) - 1];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] mem [0:(1 << AW) - 1];
++`endif
+     logic [7:0] q;
+     always_ff @(posedge clk) begin
+         if (m_we) mem[m_ad] <= m_wd;

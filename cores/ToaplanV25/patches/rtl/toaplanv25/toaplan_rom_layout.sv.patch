@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_rom_layout.sv b/rtl/toaplanv25/toaplan_rom_layout.sv
+index 9305bcbaf07ed4d5f1d08a1b216291adc59e5b85..c26dc326a671dd0c518a46958f1a7d9f5e578c57 100644
+--- a/rtl/toaplanv25/toaplan_rom_layout.sv
++++ b/rtl/toaplanv25/toaplan_rom_layout.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ package toaplan_rom_pkg;
+     localparam logic [25:0] GP0_BASE = 26'h1000000;
+     localparam logic [25:0] GP1_BASE = 26'h1200000;

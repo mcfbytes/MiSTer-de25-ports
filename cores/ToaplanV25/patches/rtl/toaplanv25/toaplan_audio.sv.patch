@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_audio.sv b/rtl/toaplanv25/toaplan_audio.sv
+index e1bfa4b6d75c66051bf562037d310e8aeffc8258..4bd4cf2068d3323bd54149c92f12999a9e4a036d 100644
+--- a/rtl/toaplanv25/toaplan_audio.sv
++++ b/rtl/toaplanv25/toaplan_audio.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_audio #(parameter bit STATE_SERVICE=1'b0) (
+     input  wire logic               clk, rst, pause_request,
+     output logic               paused, pause_safe,

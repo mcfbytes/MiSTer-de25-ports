@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_gfx_adapter.sv b/rtl/gp9001/t2_gfx_adapter.sv
+index 0d10ee55ddf3db88c088e03e352d86814b1e3bc8..e801672503bf57b99058b604c6638f884cd23459 100644
+--- a/rtl/gp9001/t2_gfx_adapter.sv
++++ b/rtl/gp9001/t2_gfx_adapter.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The GP9001 builders' ROM ports on toaplan_sdram's three 64-bit graphics lanes (PHASE2 plan 4.2 A1, A1.10).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_gfx_adapter
+     import t2_board_pkg::*;

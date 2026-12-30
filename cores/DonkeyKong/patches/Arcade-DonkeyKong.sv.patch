@@ -1,0 +1,228 @@
+diff --git a/Arcade-DonkeyKong.sv b/Arcade-DonkeyKong.sv
+index 63ba69106c464e7425a3e50abf1cf1ba9426011e..692016b656f823e392c04944d5c2373cbb3d2dd1 100644
+--- a/Arcade-DonkeyKong.sv
++++ b/Arcade-DonkeyKong.sv
+@@ -20,6 +20,9 @@
+ //============================================================================
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -173,10 +176,49 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++wire clk_sys,clk_49;
++wire [31:0] status;
++wire  [1:0] buttons;
++wire        direct_video, video_rotated;
++wire        ioctl_download, ioctl_upload, ioctl_upload_req, ioctl_wr;
++wire  [7:0] ioctl_index, ioctl_dout, ioctl_din;
++wire [24:0] ioctl_addr;
++reg mod_dkjr = 0;
++reg mod_dk3 = 0;
++reg mod_radarscope=0;
++reg mod_pestplace=0;
++reg [7:0] mod = 0;
++wire [15:0] hs_address;
++wire [7:0] hs_data_in, hs_data_out;
++wire hs_write_enable, hs_access_read, hs_access_write, hs_pause, hs_configured;
++wire pause_cpu;
++wire [11:0] rgb_out;
++wire hblank, vblank, hs_n, vs_n;
++wire [3:0] r,g,b;
++reg ce_pix;
++wire clk_pix, hbl0;
++reg [8:0] hbl;
++wire reset = RESET | status[0] | buttons[1]| ioctl_download;
++`endif
++
++`ifdef MISTER_DE25
++// no SDRAM is used: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ 
+ assign VGA_F1    = 0;
+@@ -208,13 +250,19 @@ assign VIDEO_ARY = (!ar) ? ((status[2]|mod_pestplace)  ? 8'd7 : 8'd8) : 12'd0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.DKONG;",`SYS_LW_CAPS ";",
++`else
+ 	"A.DKONG;;",
++`endif
+ 	"H0OJK,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H1H0O2,Orientation,Vert,Horz;",
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"H1O7,Flip Screen,Off,On;",
++`ifndef MISTER_DE25
+ 	"OOS,Analog Video H-Pos,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31;",
+ 	"OTV,Analog Video V-Pos,0,1,2,3,4,5,6,7;",
++`endif
+ 	"O6,Sound Effects,Sampled,Emulated;",
+ 	"H2ON,Autosave Hiscores,Off,On;",
+ 	"P1,Pause options;",
+@@ -231,8 +279,12 @@ localparam CONF_STR = {
+ 
+ ////////////////////   CLOCKS   ///////////////////
+ 
++`ifdef MISTER_DE25
++wire pll_locked;
++`else
+ wire clk_sys,clk_49;
+ wire pll_locked;
++`endif
+ 
+ pll pll
+ (
+@@ -245,6 +297,9 @@ pll pll
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++wire        forced_scandoubler;
++`else
+ wire [31:0] status;
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+@@ -258,6 +313,7 @@ wire        ioctl_wr;
+ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_din;
++`endif
+ 
+ wire [15:0] joystick_0, joystick_1;
+ wire [15:0] joy = joystick_0 | joystick_1;
+@@ -297,15 +353,19 @@ reg [7:0] sw[8];
+ always @(posedge clk_sys) if (ioctl_wr && (ioctl_index==254) && !ioctl_addr[24:3]) sw[ioctl_addr[2:0]] <= ioctl_dout;
+ 
+ // Core specific mods
++`ifndef MISTER_DE25
+ //reg mod_dk = 0;
+ reg mod_dkjr = 0;
+ reg mod_dk3 = 0;
+ reg mod_radarscope=0;
+ reg mod_pestplace=0;
++`endif
+ 
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [7:0] mod = 0;
++`endif
+ 	if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ 	//mod_dk <= (mod == 0);
+@@ -334,9 +394,13 @@ wire m_coin   =  joy[7];
+ wire m_pause  =  joy[8];
+ 
+ // PAUSE SYSTEM
++`ifdef MISTER_DE25
++
++`else
+ wire pause_cpu;
+ 
+ wire [11:0] rgb_out;
++`endif
+ 
+ pause #(4,4,4,25) pause (
+   .*,
+@@ -346,11 +410,15 @@ pause #(4,4,4,25) pause (
+   .options(~status[22:21])
+ );
+ 
++`ifdef MISTER_DE25
++
++`else
+ wire hblank, vblank;
+ wire hs_n, vs_n;
+ wire [3:0] r,g,b;
+ 
+ reg ce_pix;
++`endif
+ always @(posedge clk_49) begin
+ 	reg [2:0] div;
+ 
+@@ -361,7 +429,9 @@ end
+ wire no_rotate = status[2] | direct_video | mod_pestplace;
+ wire rotate_ccw = 0;
+ wire flip = 0;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ screen_rotate screen_rotate (.*);
+ 
+ 
+@@ -389,9 +459,11 @@ assign AUDIO_S = 1;
+ assign hblank = hbl[8];
+ 
+ //reg  ce_vid;
++`ifndef MISTER_DE25
+ wire clk_pix;
+ wire hbl0;
+ reg [8:0] hbl;
++`endif
+ always @(posedge clk_sys) begin
+ 	reg old_pix;
+ 	old_pix <= clk_pix;
+@@ -402,7 +474,9 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire reset = RESET | status[0] | buttons[1]| ioctl_download;
++`endif
+ 
+ 
+ wire [15:0] main_rom_a;
+@@ -478,8 +552,14 @@ dkong_top dkong(
+ 
+ 	.flip_screen(status[7]),
+ 	.use_emulated_sfx(status[6]),
++`ifdef MISTER_DE25
++	// the offsets move the analog sync only, which this board has not
++	.H_OFFSET(9'd0),
++	.V_OFFSET(9'd0),
++`else
+ 	.H_OFFSET(status[28:24]),
+ 	.V_OFFSET(status[31:29]),
++`endif
+ 
+ 	.O_SOUND_DAT(audio),
+ 	.O_VGA_R(r),
+@@ -512,6 +592,7 @@ dkong_top dkong(
+ 
+ // HISCORE SYSTEM
+ // --------------
++`ifndef MISTER_DE25
+ wire [15:0]hs_address;
+ wire [7:0] hs_data_in;
+ wire [7:0] hs_data_out;
+@@ -520,6 +601,7 @@ wire hs_access_read;
+ wire hs_access_write;
+ wire hs_pause;
+ wire hs_configured;
++`endif
+ 
+ hiscore #(
+ 	.HS_ADDRESSWIDTH(16),

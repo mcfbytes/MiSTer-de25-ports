@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_raster.sv b/rtl/toaplanv25/toaplan_raster.sv
+index 5ad4a6ea6ee5ba1ed6f7f68c285732a22c85ebd0..5651eb5c9181cdb24e2a164a6a32e3a0e0460325 100644
+--- a/rtl/toaplanv25/toaplan_raster.sv
++++ b/rtl/toaplanv25/toaplan_raster.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // GP9001 raster: 864 GP clocks x 263 lines, the 0x4200 stub, interrupt, status bit 0, board syncs and the TP-023 port.
+ // Derived from t2_raster.sv and t2_rasterport.sv in Arcade-Toaplan2_MiSTer.
+ module toaplan_raster (

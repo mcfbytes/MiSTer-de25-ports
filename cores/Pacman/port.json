@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Pacman_MiSTer",
+  "commit": "6b5ccb08145eadb31912b43d53a93ed522ab34b2"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "406051d07f3bd1a0150d1e72eb8dd1466759ae2f"
+}

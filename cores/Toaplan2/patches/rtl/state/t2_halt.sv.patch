@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_halt.sv b/rtl/state/t2_halt.sv
+index 61ef23470017172b4a740aa4d4448012b61ba153..b7a58181af52678cd303d3fc47b5f5fe2f9c1f13 100644
+--- a/rtl/state/t2_halt.sv
++++ b/rtl/state/t2_halt.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The board halt: every owner held at its capture point in the window after line 250, released at the same raster
+ // positions whole frames later (PHASE9_1_SAVESTATE_PRE_RTL 2); one mechanism for pause, save and load.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_halt
+     import t2_state_pkg::*;

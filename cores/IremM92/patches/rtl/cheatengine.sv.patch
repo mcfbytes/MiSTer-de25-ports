@@ -1,0 +1,67 @@
+diff --git a/rtl/cheatengine.sv b/rtl/cheatengine.sv
+index cce0d00062bd41f61cb0ac11593a2984b8e70399..205c3e6321eb31f759da74b54278354dd1decb52 100644
+--- a/rtl/cheatengine.sv
++++ b/rtl/cheatengine.sv
+@@ -28,7 +28,11 @@
+ // Integer values are in BIG endian byte order, so it up to the loader
+ // or generator of the code to re-arrange them correctly.
+ 
++`ifdef MISTER_DE25
++module cheatengine_32_16 #(parameter ADDR_WIDTH = 16, parameter MAX_CODES = 32) (
++`else
+ module cheatengine_32_16(
++`endif
+ 	input  clk,        // Best to not make it too high speed for timing reasons
+ 	input  reset,      // This should only be triggered when a new rom is loaded or before new codes load, not warm reset
+ 	input  enable,
+@@ -36,7 +40,11 @@ module cheatengine_32_16(
+ 	input  [128:0] code,
+ 	input  [ADDR_WIDTH - 1:0] addr_in,
+ 	input  [15:0] data_in,
++`ifdef MISTER_DE25
++	output logic [15:0] data_out
++`else
+ 	output [15:0] data_out
++`endif
+ );
+ 
+ typedef struct
+@@ -49,8 +57,12 @@ typedef struct
+     bit [ADDR_WIDTH - 1:0] addr;
+ } code_t;
+ 
++`ifndef MISTER_DE25
+ parameter ADDR_WIDTH   = 16; // Not more than 32
++`endif
++`ifndef MISTER_DE25
+ parameter MAX_CODES    = 32;
++`endif
+ 
+ localparam INDEX_SIZE  = $clog2(MAX_CODES-1); // Number of bits for index, must accomodate MAX_CODES
+ 
+@@ -107,14 +119,25 @@ always_comb begin
+ 
+     reg [31:0] wdi;
+     reg [31:0] wdo;
++`ifdef MISTER_DE25
++    reg [31:0] compare;
++`endif
+ 
++`ifdef MISTER_DE25
++    compare = 0;
++`endif
+     wdi = addr_in[1] ? { data_in, 16'd0 } : { 16'd0, data_in };
+ 	wdo = wdi;
++`ifdef MISTER_DE25
++    x = 0; p = 0;   // the loop variables: written on every path, so no checker reads them as storage
++`endif
+ 
+ 	if (enable) begin
+ 		for (x = 0; x < MAX_CODES; x = x + 1) begin
+ 			if (codes[x].addr[ADDR_WIDTH-1:2] == addr_in[ADDR_WIDTH-1:2]) begin
++`ifndef MISTER_DE25
+                 reg [31:0] compare;
++`endif
+                 compare = (codes[x].compare ^ wdi) & codes[x].compare_mask;
+                 if ( ~|compare ) begin
+                     for (p = 0; p < 4; p = p + 1) begin

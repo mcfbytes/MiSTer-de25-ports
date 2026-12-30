@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_object_snapshot.sv b/rtl/toaplanv25/toaplan_object_snapshot.sv
+index b0cdc9e944f16ed8f736432b6224b02d8f38fa36..ae86ac4048e0227c75d070c67824eda1d00b35ec 100644
+--- a/rtl/toaplanv25/toaplan_object_snapshot.sv
++++ b/rtl/toaplanv25/toaplan_object_snapshot.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_object_snapshot (
+     input  wire logic        clk, rst,
+     input  wire logic        capture, publish,

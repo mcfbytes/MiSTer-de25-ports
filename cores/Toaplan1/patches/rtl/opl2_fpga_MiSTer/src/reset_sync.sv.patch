@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/reset_sync.sv b/rtl/opl2_fpga_MiSTer/src/reset_sync.sv
+index 643c2f5980bf2269d216d1857a0f21d8234fcc93..5f59281c0a7f369c780ba47c8fcce4bafe7b4d9e 100644
+--- a/rtl/opl2_fpga_MiSTer/src/reset_sync.sv
++++ b/rtl/opl2_fpga_MiSTer/src/reset_sync.sv
+@@ -45,7 +45,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module reset_sync (
+     input wire clk, // clock domain of the local logic

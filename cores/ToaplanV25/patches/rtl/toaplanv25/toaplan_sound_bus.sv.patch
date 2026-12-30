@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_sound_bus.sv b/rtl/toaplanv25/toaplan_sound_bus.sv
+index f5568ba9b4f3e6583f8ae9648967327487d3eb40..4555459ae5c70fd08e84e1f8bb45868e82a3b9aa 100644
+--- a/rtl/toaplanv25/toaplan_sound_bus.sv
++++ b/rtl/toaplanv25/toaplan_sound_bus.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Board wiring around the stock V25, not a device timing or mixer model.
+ module toaplan_sound_bus #(
+     parameter NITRO_FILE = "rtl/toaplanv25/nitro.hex",

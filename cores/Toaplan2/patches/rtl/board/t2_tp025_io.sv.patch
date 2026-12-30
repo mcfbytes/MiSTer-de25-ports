@@ -1,0 +1,13 @@
+diff --git a/rtl/board/t2_tp025_io.sv b/rtl/board/t2_tp025_io.sv
+index d42eab1dd1ed543bb79e6f10ee324207ad2c30b4..aae7936a036d03820b34cec875b4a3d908b8e65b 100644
+--- a/rtl/board/t2_tp025_io.sv
++++ b/rtl/board/t2_tp025_io.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-025 I/O beside the shared 68000 side: the map's reply to the bus owner, the shared-RAM window, the I/O words and the coin latch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_tp025_io (
+     input  logic        clk,

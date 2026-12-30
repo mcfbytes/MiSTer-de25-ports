@@ -1,0 +1,38 @@
+diff --git a/rtl/platform/t2_oki_cache.sv b/rtl/platform/t2_oki_cache.sv
+index 5ab0678e0b8c62153ead5271c0bd116bbd47c229..414a471290e97dca4a3d990c9aa6e594a2eb501d 100644
+--- a/rtl/platform/t2_oki_cache.sv
++++ b/rtl/platform/t2_oki_cache.sv
+@@ -5,7 +5,9 @@
+ // reset (PHASE3_TRUXTON2_PLAN 5k, 5k-b, 5k-c; the forced take's fix: docs\agent-notes\G3_coverage_gaps.md; the bank:
+ // PHASE4_SNOWBROS2_PLAN 5.4; on a banked board each next and start word's twin in the other bank too, answered on the
+ // bank write's own clock, and a forced choice made again at each age tick: P4.4b and its addendum 12).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_oki_cache #(
+     parameter int ENTRIES = 32,
+@@ -139,7 +141,11 @@ module t2_oki_cache #(
+     logic [SHW-1:0] sh_wa, sh_ra;
+     assign sh_wa = SHW'({f_word[WW-1], f_word[8:0]});
+     assign sh_ra = SHW'({addr[AW-1], addr[9:1]});
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [15:0] sh_mem [0:(1 << SHW) - 1];
++`else
+     (* ramstyle = "M10K" *) logic [15:0] sh_mem [0:(1 << SHW) - 1];
++`endif
+     logic [15:0] sh_w;
+     always_ff @(posedge clk) begin
+         if (sh_wr) sh_mem[sh_wa] <= {sd_data, f_lo};
+@@ -332,7 +338,11 @@ module t2_oki_cache #(
+     // vic's entry a clock ago: equal to vic's entry now on every clock vic_ok is set
+     always_ff @(posedge clk) vv_q <= e_valid[vic];
+     // the guard's copy of the tags: a RAM written as e_tag is, read at vic (registered read, old data)
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *) logic [WW-1:0] vt_mem [0:ENTRIES-1];
++`else
+     (* ramstyle = "M10K" *) logic [WW-1:0] vt_mem [0:ENTRIES-1];
++`endif
+     always_ff @(posedge clk) begin
+         if (cw_e && cs_addr[0]) vt_mem[ce] <= cs_wdata[WW-1:0];
+         else if (fill) vt_mem[vic] <= f_word;

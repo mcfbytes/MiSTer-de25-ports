@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/t2_cpu_repay.sv b/rtl/platform/t2_cpu_repay.sv
+index ad9330e3e5f28bfe70012454eff21064d79f28ce..bd2bd83897204aadccca134a845d5677c8c27d08 100644
+--- a/rtl/platform/t2_cpu_repay.sv
++++ b/rtl/platform/t2_cpu_repay.sv
+@@ -2,7 +2,9 @@
+ // Modified: phases from t2_clocken's schedule, a DTACK-sampling phi2 withheld while our DTACK is late and repaid after, state access; see patches/t2_cpu_repay_a.patch and t2_cpu_repay_b.patch; service phases and a counted hold for save states and the score restore (C; patches/t2_cpu_repay_c.patch).
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The 68000's phases: the schedule's, a phi2 withheld while DTACK is late, then repay phases for the ones withheld.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_cpu_repay (
+     input  logic        clk,

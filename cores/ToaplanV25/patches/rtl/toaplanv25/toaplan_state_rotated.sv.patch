@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_rotated.sv b/rtl/toaplanv25/toaplan_state_rotated.sv
+index d24cda79264418007b7dce47a748ae84182ca818..e50137f99e0d9b5df2f8826a5a4f3a15e3eb2539 100644
+--- a/rtl/toaplanv25/toaplan_state_rotated.sv
++++ b/rtl/toaplanv25/toaplan_state_rotated.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // A fresh native frame is not visible until screen_rotate publishes its bank.
+ module toaplan_state_rotated (
+     input  wire logic clk, rst, restore_blank, video_vs,

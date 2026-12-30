@@ -1,0 +1,184 @@
+diff --git a/Psikyo.sv b/Psikyo.sv
+index 59b753f56cc3ee140e937fb99beb38503c90dea1..25b2fd16a6273eba7cb38137ff72f4024e2a1324 100644
+--- a/Psikyo.sv
++++ b/Psikyo.sv
+@@ -47,6 +47,25 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire [127:0] status;
++wire        hs_configured;
++wire        hs_pause;
++wire        ldr_active;
++wire        ldr_req, ldr_we16, ldr_busy;
++wire [24:0] ldr_addr;
++wire [15:0] ldr_data;
++wire [7:0] r8_raw;
++wire [7:0] g8_raw;
++wire [7:0] b8_raw;
++wire        rot_DDRAM_CLK;
++wire [7:0]  rot_DDRAM_BURSTCNT, rot_DDRAM_BE;
++wire [28:0] rot_DDRAM_ADDR;
++wire [63:0] rot_DDRAM_DIN;
++wire        rot_DDRAM_WE, rot_DDRAM_RD;
++wire clk_sys;
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -119,7 +138,11 @@ localparam DEBUG_TRACER_EN = 1'b0;
+ wire debug_menu_hide = DEBUG_MENU_HIDE;
+ 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Psikyo;", `SYS_LW_CAPS ";",
++`else
+ 	"Psikyo;;",
++`endif
+ 	"-;",
+ 	"O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"O[46:44],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -166,7 +189,9 @@ localparam CONF_STR = {
+ wire         forced_scandoubler;
+ wire  [21:0] gamma_bus;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [10:0] ps2_key;
+ 
+ wire [31:0] joystick_0, joystick_1;
+@@ -270,17 +295,33 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ // that output is simulation-only, tracking rtl/memory/sdram/sdram.sv's
+ // own `assign SDRAM_CLK = clk;` placeholder, which that file's own header
+ // explicitly documents as deferring real phase generation to here).
++`ifdef MISTER_DE25
++// the IOPLL's lock, two flops into the core's clock
++wire clk_sdram_shifted, pll_lock_raw;
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock_raw};
++wire pll_locked = pll_lock_s[1];
++`else
+ wire clk_sys, clk_sdram_shifted, pll_locked;
++`endif
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+ 	.rst(0),
+ 	.outclk_0(clk_sys),
+ 	.outclk_1(clk_sdram_shifted),
++`ifdef MISTER_DE25
++	.locked(pll_lock_raw)
++`else
+ 	.locked(pll_locked)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdram_clk_pin(.clk(clk_sdram_shifted), .SDRAM_CLK(SDRAM_CLK));
++`else
+ assign SDRAM_CLK = clk_sdram_shifted;
++`endif
+ 
+ // ce_pix: exact 1-in-12 divide of clk_sys down to 7.159091 MHz, matching
+ // psikyo_v.cpp's real 14.31818MHz/2 screen clock exactly (see pll_0002.v's
+@@ -549,12 +590,16 @@ wire [23:0] dbg_pixel;
+ // HS_ADDRESSWIDTH=17: the entries are 0xFExxxx and work RAM is the 128KB at
+ // 0xFE0000, so the low 17 bits of the configured address ARE the offset.
+ // HS_SCOREWIDTH=8: the largest table here is 0x9E bytes (samuraia).
++`ifndef MISTER_DE25
+ wire        hs_configured;
++`endif
+ wire [16:0] hs_address;
+ wire  [7:0] hs_data_in, hs_data_out;
+ wire        hs_write;
+ wire        hs_read;
++`ifndef MISTER_DE25
+ wire        hs_pause;
++`endif
+ 
+ hiscore #(
+ 	.HS_ADDRESSWIDTH(17),
+@@ -762,9 +807,21 @@ crt_chain crt_chain
+ 	.hs_out(crt_hs), .vs_out(crt_vs), .hb_out(crt_hb), .vb_out(crt_vb)
+ );
+ 
++`ifdef MISTER_DE25
++assign r8_raw = dbg_overlay ? dbg_pixel[23:16] : {rgb[14:10], rgb[14:12]};
++`else
+ wire [7:0] r8_raw = dbg_overlay ? dbg_pixel[23:16] : {rgb[14:10], rgb[14:12]};
++`endif
++`ifdef MISTER_DE25
++assign g8_raw = dbg_overlay ? dbg_pixel[15:8]  : {rgb[9:5],   rgb[9:7]};
++`else
+ wire [7:0] g8_raw = dbg_overlay ? dbg_pixel[15:8]  : {rgb[9:5],   rgb[9:7]};
++`endif
++`ifdef MISTER_DE25
++assign b8_raw = dbg_overlay ? dbg_pixel[7:0]   : {rgb[4:0],   rgb[4:2]};
++`else
+ wire [7:0] b8_raw = dbg_overlay ? dbg_pixel[7:0]   : {rgb[4:0],   rgb[4:2]};
++`endif
+ 
+ arcade_video #(.WIDTH(320), .DW(24), .GAMMA(1)) arcade_video
+ (
+@@ -841,10 +898,18 @@ always @(posedge clk_sys) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire        ldr_active;
++`endif
++`ifndef MISTER_DE25
+ wire        ldr_req, ldr_we16, ldr_busy;
++`endif
++`ifndef MISTER_DE25
+ wire [24:0] ldr_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] ldr_data;
++`endif
+ wire        ldr_ddr_req, ldr_ddr_busy, ldr_ddr_valid;
+ wire [27:0] ldr_ddr_addr;
+ wire [63:0] ldr_ddr_rdata;
+@@ -915,7 +980,11 @@ issp_probe #(.INSTANCE_ID("L")) u_issp_loader (
+ // The rotator owns DDRAM. two_screen is 0 -- an SKNS-specific dual-screen
+ // mode.
+ 
++`ifdef MISTER_DE25
++psikyo_rotate_a5 screen_rotate_two   // half the DDR writes (de25/NOTES.md, "DDR")
++`else
+ screen_rotate_two screen_rotate_two
++`endif
+ (
+ 	.CLK_VIDEO     (CLK_VIDEO),
+ 	.CE_PIXEL      (CE_PIXEL),
+@@ -961,13 +1030,27 @@ screen_rotate_two screen_rotate_two
+ 
+ // DDRAM pin mux: the ROM loader takes the bus while it is copying (core in
+ // reset, nothing to display), the rotator has it the rest of the time.
++`ifndef MISTER_DE25
+ wire        rot_DDRAM_CLK;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0]  rot_DDRAM_BURSTCNT, rot_DDRAM_BE;
++`endif
++`ifndef MISTER_DE25
+ wire [28:0] rot_DDRAM_ADDR;
++`endif
++`ifndef MISTER_DE25
+ wire [63:0] rot_DDRAM_DIN;
++`endif
++`ifndef MISTER_DE25
+ wire        rot_DDRAM_WE, rot_DDRAM_RD;
++`endif
+ 
++`ifdef MISTER_DE25
++assign DDRAM_CLK      = clk_sys;   // both sources are clk_sys: no selector in the clock
++`else
+ assign DDRAM_CLK      = ldr_active ? clk_sys            : rot_DDRAM_CLK;
++`endif
+ assign DDRAM_BURSTCNT = ldr_active ? ldr_DDRAM_BURSTCNT : rot_DDRAM_BURSTCNT;
+ assign DDRAM_ADDR     = ldr_active ? ldr_DDRAM_ADDR     : rot_DDRAM_ADDR;
+ assign DDRAM_DIN      = ldr_active ? ldr_DDRAM_DIN      : rot_DDRAM_DIN;

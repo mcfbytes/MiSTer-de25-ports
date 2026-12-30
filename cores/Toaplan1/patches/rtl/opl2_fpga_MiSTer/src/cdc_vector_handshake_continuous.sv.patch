@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/cdc_vector_handshake_continuous.sv b/rtl/opl2_fpga_MiSTer/src/cdc_vector_handshake_continuous.sv
+index f2ef33fa807f9d4405bcc33e20c5e3aaa989f1d3..f67ed25138bb4eb86912d15a7fd4e7cdeeb74098 100644
+--- a/rtl/opl2_fpga_MiSTer/src/cdc_vector_handshake_continuous.sv
++++ b/rtl/opl2_fpga_MiSTer/src/cdc_vector_handshake_continuous.sv
+@@ -5,7 +5,9 @@ single bit synchronized handshaking feedback loop. Works for both fast->slow and
+ slow->fast clock differences.
+ */
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module cdc_vector_handshake_continuous #(
+     parameter DATA_WIDTH = 0

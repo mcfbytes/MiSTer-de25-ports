@@ -1,0 +1,270 @@
+diff --git a/Arcade-Pacman.sv b/Arcade-Pacman.sv
+index ebcba5462b2b28bbe1753e682909759f97a8041a..f53fceea83898f7a70bde4221fcf7f82a2c41300 100644
+--- a/Arcade-Pacman.sv
++++ b/Arcade-Pacman.sv
+@@ -21,6 +21,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -174,11 +177,61 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++wire clk_sys, clk_vid;
++wire [31:0] status;
++wire  [1:0] buttons;
++wire direct_video, video_rotated;
++wire ioctl_download, ioctl_upload, ioctl_upload_req, ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_index, ioctl_dout, ioctl_din;
++wire [15:0] joy1a, joy2a;
++wire [11:0] hs_address;
++wire  [7:0] hs_data_in, hs_data_out;
++wire hs_write_enable, hs_access_read, hs_access_write, hs_pause, hs_configured;
++wire pause_cpu, reset;
++wire [2:0] r,g;
++wire [1:0] b;
++reg [7:0] mod = 0;
++reg mod_plus = 0;
++reg mod_jmpst = 0;
++reg mod_club = 0;
++reg mod_orig = 0;
++reg mod_bird = 0;
++reg mod_ms = 0;
++reg mod_gork = 0;
++reg mod_mrtnt = 0;
++reg mod_woodp = 0;
++reg mod_eeek = 0;
++reg mod_alib = 0;
++reg mod_ponp = 0;
++reg mod_van = 0;
++reg mod_pmm = 0;
++reg mod_dshop = 0;
++reg mod_glob = 0;
++reg mod_numcr = 0;
++reg mod_jr = 0;
++wire mod_gm = mod_gork | mod_mrtnt;
++`endif
++
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++// no SDRAM is used: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign VGA_F1    = 0;
+ assign VGA_SCALER= 0;
+@@ -202,13 +255,19 @@ assign VIDEO_ARY = (!ar) ? ((status[2] | mod_ponp) ? 12'd2219 : 12'd2880) : 12'd
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.PACMAN;",`SYS_LW_CAPS ";",
++`else
+ 	"A.PACMAN;;",
++`endif
+ 	"H0OEF,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H1H0O2,Orientation,Vert,Horz;",
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"O7,Flip Screen,Off,On;",
++`ifndef MISTER_DE25
+ 	"OQS,CRT H-sync Adjust,0,1,2,3,4,5,6,7;",
+ 	"OTV,CRT V-sync Adjust,0,1,2,3,4,5,6,7;",
++`endif
+ 	"-;",
+ 	"H2OP,Autosave Hiscores,Off,On;",
+ 	"P1,Pause options;",
+@@ -226,12 +285,18 @@ localparam CONF_STR = {
+ 
+ ////////////////////   CLOCKS   ///////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys, clk_vid;
++`endif
+ wire pll_locked;
+ 
+ pll pll
+ (
++`ifdef MISTER_DE25
++	.refclk(PLL_UPCLK), .clk_fab(CLK_50M), .permit_cal(PLL_UPLOCKED),
++`else
+ 	.refclk(CLK_50M),
++`endif
+ 	.rst(0),
+ 	.outclk_0(clk_vid),
+ 	.outclk_1(clk_sys),
+@@ -266,24 +331,50 @@ end
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
++`endif
+ wire        forced_scandoubler;
++`ifndef MISTER_DE25
+ wire        direct_video;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_upload;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_upload_req;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_index;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
++`endif
++`ifndef MISTER_DE25
+ wire [24:0] ioctl_addr;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_dout;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_din;
++`endif
+ 
+ wire [15:0] joy1 = (mod_club | mod_jmpst) ? joy1a : (joy1a | joy2a);
+ wire [15:0] joy2 = (mod_club | mod_jmpst) ? joy2a : (joy1a | joy2a);
++`ifndef MISTER_DE25
+ wire [15:0] joy1a;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] joy2a;
++`endif
+ 
+ wire [21:0] gamma_bus;
+ 
+@@ -314,6 +405,7 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 	.joystick_1(joy2a)
+ );
+ 
++`ifndef MISTER_DE25
+ reg mod_plus = 0;
+ reg mod_jmpst= 0;
+ reg mod_club = 0;
+@@ -332,12 +424,21 @@ reg mod_pmm  = 0;
+ reg mod_dshop= 0;
+ reg mod_glob = 0;
+ reg mod_numcr= 0;
++`endif
++`ifndef MISTER_DE25
+ reg mod_jr   = 0;   // Jr. Pac-Man (mod==18). Decode wired; functional path (ROM/video/scroll) WIP — see JRPACMAN_PORT_NOTES.md
++`endif
+ 
++`ifndef MISTER_DE25
+ wire mod_gm = mod_gork | mod_mrtnt;
++`endif
+ 
++`ifdef MISTER_DE25
++always @(posedge clk_sys) begin
++`else
+ always @(posedge clk_sys) begin
+ 	reg [7:0] mod = 0;
++`endif
+ 	if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ 	mod_orig <= (mod == 0);
+@@ -401,7 +502,9 @@ wire m_cheat    = joy1[8] | joy2[8];
+ wire m_pause    = joy1[9] | joy2[9];
+ 
+ // PAUSE SYSTEM
++`ifndef MISTER_DE25
+ wire				pause_cpu;
++`endif
+ wire [7:0]		rgb_out;
+ pause #(3,3,2,24) pause (
+ 	.*,
+@@ -413,8 +516,12 @@ pause #(3,3,2,24) pause (
+ wire hblank, vblank;
+ wire ce_vid = ce_6m;
+ wire hs, vs;
++`ifndef MISTER_DE25
+ wire [2:0] r,g;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] b;
++`endif
+ 
+ arcade_video #(288,8) arcade_video
+ (
+@@ -435,7 +542,9 @@ arcade_video #(288,8) arcade_video
+ wire no_rotate = status[2] | direct_video | mod_ponp;
+ wire rotate_ccw = mod_dshop | mod_van;
+ wire flip = 0;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ screen_rotate screen_rotate (.*);
+ 
+ wire [9:0] audio;
+@@ -446,7 +555,9 @@ assign AUDIO_S = mod_van;
+ wire [7:0] in0xor = mod_ponp ? 8'hE0 : 8'hFF;
+ wire [7:0] in1xor = mod_ponp ? 8'h00 : 8'hFF;
+ 
++`ifndef MISTER_DE25
+ wire reset;
++`endif
+ assign reset = RESET | status[0] | buttons[1];
+ 
+ pacman pacman
+@@ -505,8 +616,14 @@ pacman pacman
+ 	.mod_glob(mod_glob),
+ 	.mod_club(mod_club),
+ 	.flip_screen(status[7]),
++`ifdef MISTER_DE25
++	// the sync offsets move the analog picture only, which this board has not
++	.h_offset(3'd0),
++	.v_offset(3'd0),
++`else
+ 	.h_offset(status[28:26]),
+ 	.v_offset(status[31:29]),
++`endif
+ 
+ 	.RESET(reset),
+ 	.CLK(clk_sys),
+@@ -527,6 +644,7 @@ pacman pacman
+ // HISCORE SYSTEM
+ // --------------
+ 
++`ifndef MISTER_DE25
+ wire [11:0]hs_address;
+ wire [7:0] hs_data_in;
+ wire [7:0] hs_data_out;
+@@ -535,6 +653,7 @@ wire hs_access_read;
+ wire hs_access_write;
+ wire hs_pause;
+ wire hs_configured;
++`endif
+ 
+ hiscore #(
+ 	.HS_ADDRESSWIDTH(12),

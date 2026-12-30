@@ -1,0 +1,27 @@
+diff --git a/rtl/psikyo_core.sv b/rtl/psikyo_core.sv
+index 6fd1934f1ccad33c0266a7bf8fc819ac9446c2ab..1197a99fbd6b51e73cddcfc5f7b4171084def7bc 100644
+--- a/rtl/psikyo_core.sv
++++ b/rtl/psikyo_core.sv
+@@ -211,6 +211,10 @@ module psikyo_core #(
+ 	// vreg_decode takes its tile banks from bits 7:4.
+ 	logic [7:0] mcu_bctrl;
+ 
++`ifdef MISTER_DE25
++	// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++	wire effective_pause;
++`endif
+ 	maincpu u_cpu (
+ 		.clk(clk), .reset(reset),
+ 		.rom_req(cpu_rom_req), .rom_addr(cpu_rom_addr), .rom_valid(cpu_rom_valid), .rom_data(cpu_rom_data),
+@@ -438,7 +442,11 @@ module psikyo_core #(
+ 	// Combined pause: the manual button plus whichever auto-triggers exist
+ 	// and are enabled. In a non-DEBUG_ISSP build this reduces to exactly
+ 	// `pause`, unchanged.
++`ifdef MISTER_DE25
++	assign effective_pause = pause
++`else
+ 	wire effective_pause = pause
++`endif
+ `ifdef DEBUG_ISSP
+ 		| auto_pause_wr | auto_pause_frame
+ `endif

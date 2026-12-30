@@ -1,0 +1,13 @@
+diff --git a/rtl/sound/t2_sound_68k.sv b/rtl/sound/t2_sound_68k.sv
+index 86dd87fe925c00a63550af507ca348c5effa3b32..d855fcf1b0b3f92e6d2238bcf97d94e7a7daadac 100644
+--- a/rtl/sound/t2_sound_68k.sv
++++ b/rtl/sound/t2_sound_68k.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The 68000's YM2151 and M6295 by board, TP-021's YM2151 on the MCU's bus, the M6295 via its cache; their samples out; the YM2151's save and load.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_sound_68k #(
+     parameter bit OKI33_SS = 1'b1                   // TP-033's M6295 pin 7 (t2_board passes t2_board_pkg::OKI33.ss)
+ ) (

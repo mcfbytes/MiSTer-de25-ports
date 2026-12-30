@@ -1,0 +1,67 @@
+diff --git a/rtl/nec_core/bus_control_unit.sv b/rtl/nec_core/bus_control_unit.sv
+index 372eef252566c46a50ed1748c67352bb8640413a..24f0073c3c0671c6663245d3106d07737113ca46 100644
+--- a/rtl/nec_core/bus_control_unit.sv
++++ b/rtl/nec_core/bus_control_unit.sv
+@@ -28,16 +28,40 @@ module bus_control_unit(
+     output  reg         hldak,
+     output  reg         n_buslock,
+     output  reg         n_ube,
++`ifdef MISTER_DE25
++    output logic              r_w,
++`else
+     output              r_w,
++`endif
++`ifdef MISTER_DE25
++    output logic              m_io,
++`else
+     output              m_io,
++`endif
++`ifdef MISTER_DE25
++    output logic              busst0,
++`else
+     output              busst0,
++`endif
++`ifdef MISTER_DE25
++    output logic              busst1,
++`else
+     output              busst1,
++`endif
+     output              aex,
+     output  reg         n_bcyst,
++`ifdef MISTER_DE25
++    output logic              n_dstb,
++`else
+     output              n_dstb,
++`endif
+ 
+     output  reg [23:0]  addr,
++`ifdef MISTER_DE25
++    output logic      [15:0]  dout,
++`else
+     output      [15:0]  dout,
++`endif
+     input       [15:0]  din,
+ 
+ 
+@@ -58,7 +82,11 @@ module bus_control_unit(
+     // Data pointer read/write
+     input       [15:0]  dp_addr,
+     input       [15:0]  dp_dout,
++`ifdef MISTER_DE25
++    output logic      [15:0]  dp_din,
++`else
+     output      [15:0]  dp_din,
++`endif
+     input sreg_index_e  dp_sreg,
+     input               dp_write,
+     input               dp_wide,
+@@ -75,6 +103,9 @@ module bus_control_unit(
+     output  reg         intack,
+     output  reg  [7:0]  intvec
+ );
++`ifdef MISTER_DE25
++assign aex = 1'b0;   // never driven upstream
++`endif
+ 
+ function bit [23:0] physical_addr(sreg_index_e sreg, bit [15:0] ea);
+     bit [19:0] addr;

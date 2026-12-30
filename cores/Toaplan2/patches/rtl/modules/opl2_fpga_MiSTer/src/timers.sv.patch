@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/timers.sv b/rtl/modules/opl2_fpga_MiSTer/src/timers.sv
+index 2c12dbbe00fe869c124f38de2dbf0c041b444086..e0ab25cdaa234859fc83ce6f22e0910d335948c3 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/timers.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/timers.sv
+@@ -46,7 +46,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module timers
+     import opl2_pkg::*;

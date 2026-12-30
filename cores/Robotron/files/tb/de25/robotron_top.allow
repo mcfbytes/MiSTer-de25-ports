@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What robotron_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+emu|LATCH|mc6809is$emu.soc.mc6809/|arguments and locals of upstream's Verilog functions, a yosys artefact with --keep-hierarchy; none without it
+rtl/mc6809is.v|UNOPTFLAT|Circular combinational logic|upstream: verilator cannot order these; yosys check finds no loop
+Arcade-Robotron.sv|PINMISSING|'joystick_|no rumble or force feedback, as upstream
+Arcade-Robotron.sv|PINMISSING|'ps2_|no PS/2 back channel, as upstream
+Arcade-Robotron.sv|PINMISSING|'sd_|no disks, as upstream
+Arcade-Robotron.sv|PINMISSING|'status_|the core writes no status back, as upstream
+Arcade-Robotron.sv|PINMISSING|'info|no info box, as upstream
+Arcade-Robotron.sv|PINMISSING|'new_vmode'|one video mode, as upstream
+Arcade-Robotron.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Arcade-Robotron.sv|PINMISSING|'ioctl_upload_index'|the core knows its index, as upstream
+Arcade-Robotron.sv|PINMISSING|'EXT_BUS'|hps_io's optional bus
+Arcade-Robotron.sv|PINMISSING|'locked'|the PLL lock is not used, as upstream
+Arcade-Robotron.sv|WIDTHTRUNC|VARREF 'ar' generates 2 bits|upstream: !ar tests both bits
+Arcade-Robotron.sv|WIDTHTRUNC|SEL generates 22 bits|upstream: !ioctl_addr[24:3] tests all its bits
+Arcade-Robotron.sv|WIDTHTRUNC|VARREF 'ioctl_index' generates 8 bits|upstream: !ioctl_index tests all its bits
+Arcade-Robotron.sv|WIDTHTRUNC|VARREF 'joy1' generates 32 bits|upstream: if(joy1) is any button
+Arcade-Robotron.sv|WIDTHTRUNC|VARREF 'joy2' generates 32 bits|as above
+Arcade-Robotron.sv|WIDTHTRUNC|SHIFTR generates 16 bits|upstream: the average of 256 samples of 8 bits
+Arcade-Robotron.sv|WIDTHEXPAND|VARREF 'ar' generates 2 bits|the aspect ratio: zeros above
+Arcade-Robotron.sv|WIDTHEXPAND|expects 13 bits on the Conditional|the aspect ratio's constants
+Arcade-Robotron.sv|WIDTHEXPAND|Output port connection 'status'|the core reads 32 of the 128 bits
+Arcade-Robotron.sv|WIDTHEXPAND|'status_menumask'|six bits are used
+Arcade-Robotron.sv|WIDTHEXPAND|Output port connection 'ioctl_|the core reads 8 of 16 bits of the index, 25 of 27 of the address
+Arcade-Robotron.sv|WIDTHEXPAND|VARREF 'audio' generates 8 bits|upstream: added to 16 bits, zeros above
+Arcade-Robotron.sv|WIDTHEXPAND|VARREF 'filtered_speech_unsigned' generates 16 bits|upstream: 17-bit sum
+Arcade-Robotron.sv|WIDTHEXPAND|VARREF 'speech' generates 16 bits|upstream: 17-bit sum
+Arcade-Robotron.sv|WIDTHEXPAND|REPLICATE generates 15 bits|upstream: a 15-bit mono sample, the top bit 0

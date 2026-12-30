@@ -1,0 +1,17 @@
+diff --git a/rtl/address_translator.sv b/rtl/address_translator.sv
+index bb92ccbe223103e9d2b4cc8f7695bfb79f8ac2a8..79891c0d7f2a036b30d63264037fa5896f6b9294 100644
+--- a/rtl/address_translator.sv
++++ b/rtl/address_translator.sv
+@@ -43,7 +43,12 @@ module address_translator(
+     output logic SS_VECn
+ );
+ 
++`ifdef MISTER_DE25
++// automatic: a static function's result variable reads as a loop
++function automatic bit match_addr_n(input [23:0] addr, input [15:0] sel);
++`else
+ function bit match_addr_n(input [23:0] addr, input [15:0] sel);
++`endif
+     bit r;
+     r = (addr[23:16] & sel[7:0]) == sel[15:8];
+     return ~r;

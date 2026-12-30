@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_file.sv b/rtl/toaplanv25/toaplan_state_file.sv
+index f366a8c0f7207f430b7e1887c276f5fb83be25a6..fac867ed016adb2e16c65e662e635f02619fcd0a 100644
+--- a/rtl/toaplanv25/toaplan_state_file.sv
++++ b/rtl/toaplanv25/toaplan_state_file.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_state_file #(
+     parameter [28:0] BASE = 29'h07c00000, // 0x3e000000 in byte addresses
+     parameter integer SLOT_BITS = 19, // log2 of 64-bit words in each slot

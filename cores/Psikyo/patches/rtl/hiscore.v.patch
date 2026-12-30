@@ -1,0 +1,122 @@
+diff --git a/rtl/hiscore.v b/rtl/hiscore.v
+index 94c93f86aa8dc22c4bf6943f595ebbb5a99273fa..6304d34a99c4a81c665695a7b8037f5773ee9fdf 100644
+--- a/rtl/hiscore.v
++++ b/rtl/hiscore.v
+@@ -185,6 +185,10 @@ reg				writing_scores = 1'b0;				// Is state machine currently restoring hiscore
+ 
+ reg	[3:0]		initialised;						// Number of times state machine has been initialised (debug only)
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++reg	[24:0]							ram_addr;
++`endif
+ assign configured = downloaded_config;
+ assign downloading_config = ioctl_download && (ioctl_index==HS_CONFIGINDEX);
+ assign parsing_header = downloading_config && (ioctl_addr<HS_HEADERLENGTH);
+@@ -213,7 +217,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -257,6 +263,9 @@ address_table(
+ 	.we_a(address_we & ioctl_wr),
+ 	.d_a(address_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(addr_base)
+ );
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+@@ -267,6 +276,9 @@ length_table(
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(length)
+ );
+ // - Start data table
+@@ -277,6 +289,9 @@ startdata_table(
+ 	.we_a(startdata_we & ioctl_wr), 
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(start_val)
+ );
+ // - End data table
+@@ -287,6 +302,9 @@ enddata_table(
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(end_val)
+ );
+ 
+@@ -309,6 +327,9 @@ hiscore_buffer (
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write),
+ 	.d_a(data_from_ram),
++`ifdef MISTER_DE25
++	.addr_b('0), .we_b(1'b0), .d_b('0),
++`endif
+ 	.q_a(hiscore_buffer_out)
+ );
+ 
+@@ -815,6 +836,39 @@ module dpram_hs #(
+ 	output reg	[dWidth-1:0]	q_b
+ );
+ 
++`ifdef MISTER_DE25
++// Agilex 5 has no true dual-port RAM that gives old data to the other port: a write to the word the other port
++// reads goes round the RAM instead (de25/NOTES.md, "RAMs")
++(* ramstyle = "no_rw_check" *) reg [dWidth-1:0] ram [2**aWidth-1:0];
++reg [dWidth-1:0] ra, rb, fa, fb;
++reg              ha = 1'b0, hb = 1'b0;
++
++always @(posedge clk) begin
++	if (we_a) begin
++		ram[addr_a] <= d_a;
++		ra <= d_a;
++	end
++	else ra <= ram[addr_a];
++end
++
++always @(posedge clk) begin
++	if (we_b) begin
++		ram[addr_b] <= d_b;
++		rb <= d_b;
++	end
++	else rb <= ram[addr_b];
++end
++
++always @(posedge clk) begin
++	ha <= !we_a && we_b && addr_a == addr_b;
++	hb <= !we_b && we_a && addr_a == addr_b;
++	fa <= d_b;
++	fb <= d_a;
++end
++
++always @(*) q_a = ha ? fa : ra;
++always @(*) q_b = hb ? fb : rb;
++`else
+ reg [dWidth-1:0] ram [2**aWidth-1:0];
+ 
+ always @(posedge clk) begin
+@@ -836,5 +890,6 @@ always @(posedge clk) begin
+ 		q_b <= ram[addr_b];
+ 	end
+ end
++`endif
+ 
+ endmodule

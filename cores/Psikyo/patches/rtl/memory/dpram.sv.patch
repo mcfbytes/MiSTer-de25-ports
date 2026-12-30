@@ -1,0 +1,28 @@
+diff --git a/rtl/memory/dpram.sv b/rtl/memory/dpram.sv
+index 2514f23a4e027a607db436f07d6371620901d759..8dd816b7ee6a735d5e363a17d266bce4a4a55f34 100644
+--- a/rtl/memory/dpram.sv
++++ b/rtl/memory/dpram.sv
+@@ -24,6 +24,16 @@ module dpram #(
+ 
+ 	localparam int DEPTH = 1 << ADDR_WIDTH;
+ 
++`ifdef MISTER_DE25
++	// One RAM for each reader and byte lane, each with one write and one read port and old data on a write to the word it reads: a block
++	// that writes bytes and reads at two places is not inferred as M20K
++	(* ramstyle = "M20K" *) logic [7:0] al [0:DEPTH-1], bl [0:DEPTH-1];
++	(* ramstyle = "M20K" *) logic [DATA_WIDTH-9:0] ah [0:DEPTH-1], bh [0:DEPTH-1];
++	always_ff @(posedge clk) begin a_rdata[7:0]            <= al[a_addr]; if (a_wel) al[a_addr] <= a_wdata[7:0]; end
++	always_ff @(posedge clk) begin a_rdata[DATA_WIDTH-1:8] <= ah[a_addr]; if (a_weh) ah[a_addr] <= a_wdata[DATA_WIDTH-1:8]; end
++	always_ff @(posedge clk) begin b_rdata[7:0]            <= bl[b_addr]; if (a_wel) bl[a_addr] <= a_wdata[7:0]; end
++	always_ff @(posedge clk) begin b_rdata[DATA_WIDTH-1:8] <= bh[b_addr]; if (a_weh) bh[a_addr] <= a_wdata[DATA_WIDTH-1:8]; end
++`else
+ 	logic [DATA_WIDTH-1:0] mem [0:DEPTH-1];
+ 
+ 	always_ff @(posedge clk) begin
+@@ -35,5 +45,6 @@ module dpram #(
+ 	always_ff @(posedge clk) begin
+ 		b_rdata <= mem[b_addr];
+ 	end
++`endif
+ 
+ endmodule

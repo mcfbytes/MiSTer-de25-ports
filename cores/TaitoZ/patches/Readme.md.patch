@@ -1,0 +1,14 @@
+diff --git a/Readme.md b/Readme.md
+index fdc395355da13e6e6eefbcb3481f1be7d2664467..a44ff9ceaf41b213ef04a2053854b2dafabff09f 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -143,3 +143,9 @@ Many people, knowingly or not, contributed to this work.
+ ## License
+ 
+ GNU General Public License, version 2. See [LICENSE](LICENSE).
++
++## DE25-Nano
++
++A port to the DE25-Nano is in this tree (`TaitoZ_DE25.qpf`). Status: **built, timing met, and run on a DE25-Nano.**
++One extreme Battle Shark sprite list is not shown to meet its frame.
++Clocks, memory, licences and what was not checked: `de25/NOTES.md`. The DE10 project now builds with the newer `sys/` framework.

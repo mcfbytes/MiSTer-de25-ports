@@ -1,0 +1,13 @@
+diff --git a/rtl/board/t2_tp033_io.sv b/rtl/board/t2_tp033_io.sv
+index 084b8425f5764cb89a1494dbe670d5752f165269..336ae8aa96f0f193bf5be2dc2efb3bc36f3b8e02 100644
+--- a/rtl/board/t2_tp033_io.sv
++++ b/rtl/board/t2_tp033_io.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-033 I/O beside the shared 68000 side: the map's reply to the bus owner, the I/O words and the bank and coin latches.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_tp033_io (
+     input  logic        clk,

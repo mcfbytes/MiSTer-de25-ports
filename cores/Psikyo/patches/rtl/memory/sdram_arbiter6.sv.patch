@@ -1,0 +1,36 @@
+diff --git a/rtl/memory/sdram_arbiter6.sv b/rtl/memory/sdram_arbiter6.sv
+index 36717871d00b462a4e641df4dc05567c65eaf8dc..aef1131d849846404d7c4924a47c5482d1c41aec 100644
+--- a/rtl/memory/sdram_arbiter6.sv
++++ b/rtl/memory/sdram_arbiter6.sv
+@@ -129,9 +129,15 @@ module sdram_arbiter6 (
+ 	logic [2:0] next_sel;
+ 	logic         found;
+ 	logic         adpcm_tog;
++`ifdef MISTER_DE25
++	logic [3:0] sum;
++`endif
+ 	always_comb begin
+ 		found    = 1'b0;
+ 		next_sel = rr_ptr;
++`ifdef MISTER_DE25
++		sum      = 4'd0;   // a value on every path: no latch
++`endif
+ 		if (c_req[0] && c_req[4]) begin
+ 			next_sel = adpcm_tog ? 3'd4 : 3'd0;
+ 			found    = 1'b1;
+@@ -142,6 +148,7 @@ module sdram_arbiter6 (
+ 			next_sel = 3'd4;
+ 			found    = 1'b1;
+ 		end else for (int i = 0; i < 5; i++) begin
++`ifndef MISTER_DE25
+ 			logic [3:0] sum;   // 4 bits: rr_ptr(<=4) + i(<=4) = up to 8 --
+ 								// the previous 3-bit sum wrapped 4+4 to 0
+ 								// BEFORE the >=5 check, so with rr_ptr==4
+@@ -155,6 +162,7 @@ module sdram_arbiter6 (
+ 								// with other clients active it "only"
+ 								// starved c3 until someone else's request
+ 								// advanced the pointer.
++`endif
+ 			sum = {1'b0, rr_ptr} + i[3:0];
+ 			if (sum >= 4'd5) sum = sum - 4'd5;
+ 			if (!found && c_req[sum[2:0]]) begin

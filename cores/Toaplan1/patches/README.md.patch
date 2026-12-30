@@ -1,0 +1,12 @@
+diff --git a/README.md b/README.md
+index caa68755846a78fe8cb2bb1e01b768e5ca00a331..2536e4a16e532e05e532b6514ca01b1fb131c362 100644
+--- a/README.md
++++ b/README.md
+@@ -69,3 +69,7 @@ High scores are saved automatically to `config/nvram/<MRA name>.nvm` when the OS
+ - The MiSTer community for continuing to tolerate me despite every instinct telling them to run the other direction
+ 
+ Say "Hi" to your mother for me.
++
++## DE25-Nano
++
++Status: built, timing met, and run on a DE25-Nano. See `de25/NOTES.md`.

@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/nuv35_chip.sv b/rtl/toaplanv25/nuv35_chip.sv
+index ae8143c4580f44bc247c9af5d5391188c8cb3e49..c5a1e91c0483d4e36278d724fa02d1d74f56fccf 100644
+--- a/rtl/toaplanv25/nuv35_chip.sv
++++ b/rtl/toaplanv25/nuv35_chip.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // nuV35 D2 adapts the byte bus and native state port to the board interface.
+ module nuv35_chip (
+     input  wire logic        clk_i,

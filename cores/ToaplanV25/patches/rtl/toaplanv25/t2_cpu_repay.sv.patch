@@ -1,0 +1,14 @@
+diff --git a/rtl/toaplanv25/t2_cpu_repay.sv b/rtl/toaplanv25/t2_cpu_repay.sv
+index 2877f980a95d7c22e1d2b3d0da4628f7440dfe22..18cab59f7744d5577fd7833264d8f04a125f78a3 100644
+--- a/rtl/toaplanv25/t2_cpu_repay.sv
++++ b/rtl/toaplanv25/t2_cpu_repay.sv
+@@ -2,7 +2,9 @@
+ // Modified: phases from t2_clocken's schedule, a DTACK-sampling phi2 withheld while our DTACK is late and repaid after, state access; see patches/t2_cpu_repay_a.patch and t2_cpu_repay_b.patch.
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The 68000's phases: the schedule's, a phi2 withheld while DTACK is late, then repay phases for the ones withheld.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_cpu_repay (
+     input  wire logic        clk,

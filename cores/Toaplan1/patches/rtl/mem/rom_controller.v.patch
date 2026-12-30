@@ -1,0 +1,12 @@
+diff --git a/rtl/mem/rom_controller.v b/rtl/mem/rom_controller.v
+index 3062838b3281d1ad0c6262f78511c481447bd151..c10a8d16ea4e7a52a57a3a8fb42ce8e2e28b35be 100644
+--- a/rtl/mem/rom_controller.v
++++ b/rtl/mem/rom_controller.v
+@@ -1,5 +1,7 @@
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module rom_controller 
+ (

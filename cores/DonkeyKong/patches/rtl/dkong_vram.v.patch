@@ -1,0 +1,25 @@
+diff --git a/rtl/dkong_vram.v b/rtl/dkong_vram.v
+index 687029eab88bd88abbc263cfdbd4d0566de1cfb3..70f1aa92be2885ed49bd8b6d55b4b9836cc40412 100644
+--- a/rtl/dkong_vram.v
++++ b/rtl/dkong_vram.v
+@@ -125,6 +125,10 @@ wire   CLK_4PN_EN = CLK_EN & I_H_CNT[0] /* synthesis keep */;
+ 
+ //------  PARTS 4P  ---------------------------------------------- 
+ wire   [1:0]C_4P = W_4M_Y[1:0];
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++wire [7:0] W_3P_DO, W_3N_DO;
++`endif
+ wire   [7:0]I_4P = W_3P_DO;
+ reg    [7:0]reg_4P;
+ 
+@@ -186,7 +190,9 @@ begin
+       W_ESBLK <= ~I_H_CNT[7];
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] W_3P_DO, W_3N_DO;
++`endif
+ /*
+ vid1 vid1 (
+ 	.clk(CLK_24M),

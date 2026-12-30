@@ -1,0 +1,26 @@
+diff --git a/rtl/platform/toaplan_program_cache.sv b/rtl/platform/toaplan_program_cache.sv
+index 265bebe0652399ae422477fdda4a6218ff2c6ca8..a0b086b1bfa02b39480785fe0d6f22b1e1aa8cf5 100644
+--- a/rtl/platform/toaplan_program_cache.sv
++++ b/rtl/platform/toaplan_program_cache.sv
+@@ -29,9 +29,21 @@ module toaplan_program_cache #(
+     logic [SETS-1:0] valid_a,valid_b;
+     logic recent_b_q;
+     entry_t a,b;
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) entry_t way_a [0:SETS-1];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) entry_t way_a [0:SETS-1];
++`endif
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) entry_t way_b [0:SETS-1];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) entry_t way_b [0:SETS-1];
++`endif
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic recent_b [0:SETS-1];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) logic recent_b [0:SETS-1];
++`endif
+ 
+     wire [SET_WIDTH-1:0] index_in = SET_BITS==0 ? '0 : address[OFFSET_BITS+:SET_WIDTH];
+     wire [SET_WIDTH-1:0] index_q = SET_BITS==0 ? '0 : requested[OFFSET_BITS+:SET_WIDTH];

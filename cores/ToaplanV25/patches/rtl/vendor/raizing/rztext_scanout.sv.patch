@@ -1,0 +1,16 @@
+diff --git a/rtl/vendor/raizing/rztext_scanout.sv b/rtl/vendor/raizing/rztext_scanout.sv
+index 98b21e7e0a842baf2a752146689d5489ef91db0b..aeb2e29e7e417649032229d5ede5ef912135baf5 100644
+--- a/rtl/vendor/raizing/rztext_scanout.sv
++++ b/rtl/vendor/raizing/rztext_scanout.sv
+@@ -150,7 +150,11 @@ module rztext_scanout (
+   assign wd = pix_opaque ? pix_pal : 11'd0;   // transparency writes zero
+   assign ra = {rd_bank, scan_x};
+ 
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K" *) logic [10:0] mem [0:1023];
++`else
+   (* ramstyle = "M10K" *) logic [10:0] mem [0:1023];
++`endif
+ 
+   always_ff @(posedge clk) begin
+     if (we) mem[wa] <= wd;

@@ -1,0 +1,250 @@
+diff --git a/Arcade-TaitoF2.sv b/Arcade-TaitoF2.sv
+index e64c0b6935433c5ebf5b4ff14b5ec2ff7785b44c..26627d937b74ba4a703d4f95ef04255fadf091cf 100644
+--- a/Arcade-TaitoF2.sv
++++ b/Arcade-TaitoF2.sv
+@@ -16,8 +16,15 @@
+ //
+ //============================================================================
+ 
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+     //Master input clock
+     input         CLK_50M,
+ 
+@@ -170,7 +177,20 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++wire clk_sys, clk_sdr, clk_sdr_pad, pll_locked;
++wire reset;
++wire rom_load_busy;
++wire core_hb, core_vb, core_hs, core_vs;
++wire system_pause;
++wire [3:0] coin;
++wire ss_load, ss_save;
++wire [1:0] ss_slot;
++wire ss_status_set;
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -183,12 +203,24 @@ assign VGA_F1 = 0;
+ assign VGA_SCALER  = 0;
+ assign VGA_DISABLE = 0;
+ assign HDMI_FREEZE = 0;
++`ifdef MISTER_DE25
+ assign HDMI_BLACKOUT = 0;
++assign HDMI_BOB_DEINT = 0;
++`else
++assign HDMI_BLACKOUT = 0;
++`endif
+ 
+ assign AUDIO_R = AUDIO_L;
+ assign AUDIO_S = 1;
+ assign AUDIO_MIX = 3;
+ 
++`ifdef MISTER_DE25
++// undriven on the DE10, where they read as 0
++assign LED_USER = 0;
++`ifdef MISTER_FB
++assign FB_FORCE_BLANK = 0;
++`endif
++`endif
+ assign LED_DISK = 0;
+ assign LED_POWER = 0;
+ assign BUTTONS = 0;
+@@ -197,7 +229,11 @@ assign BUTTONS = 0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "TaitoF2;", `SYS_LW_CAPS "SS3E000000:400000;",
++`else
+     "TaitoF2;SS3E000000:400000;",
++`endif
+     "-;",
+     "P1,Video Settings;",
+     "P1O[2:1],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -206,9 +242,15 @@ localparam CONF_STR = {
+     "P1-;",
+     "P1O[8],Orientation,Horz,Vert;",
+     "P1-;",
++`ifndef MISTER_DE25
+     "P1O[19],Consumer CRT Sync,On,Off;",
++`endif
++`ifndef MISTER_DE25
+     "P1O[13:9],Analog Video H-Pos,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
++`ifndef MISTER_DE25
+     "P1O[18:14],Analog Video V-Pos,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+     "-;",
+     "O[33:32],Rotary Input,Joystick,Paddle,Spinner,D-Pad;",
+     "O[36:34],Rotary Sensitivity,100%,50%,25%,12%,6%,200%,150%,125%;",
+@@ -283,6 +325,11 @@ wire [7:0] kb_p1, kb_p2, kb_p3, kb_p4;
+ wire kb_pause;
+ 
+ wire [15:0] mame_p1, mame_p2, mame_p3, mame_p4;
++`ifdef MISTER_DE25
++// bits nothing drives on the DE10, where they read as 0
++assign mame_p1[9:8] = 0, mame_p1[15:13] = 0, mame_p2[9:8] = 0, mame_p2[15:13] = 0;
++assign mame_p3[9:8] = 0, mame_p3[15:13] = 0, mame_p4[9:8] = 0, mame_p4[15:13] = 0;
++`endif
+ 
+ assign mame_p1[7:0] = kb_p1;
+ assign mame_p1[BTN_PAUSE] = kb_pause;
+@@ -390,6 +437,26 @@ mame_keys mame_keys(
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifdef MISTER_DE25
++`ifndef MISTER_DE25
++wire clk_sys, clk_sdr, clk_sdr_pad, pll_locked;
++`endif
++pll pll
++(
++    .refclk(PLL_UPCLK),
++    .rst(0),
++    .clk_fab(CLK_50M),
++    .permit_cal(PLL_UPLOCKED),
++    .locked(pll_locked),
++    .outclk_0(clk_sdr),
++    .outclk_1(clk_sys),
++    .outclk_2(clk_sdr_pad)
++);
++
++// the IOPLL's lock through two flops before the SDRAM's start-up takes it
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sdr) pll_lock_s <= {pll_lock_s[0], pll_locked};
++`else
+ wire clk_sys, clk_sdr, pll_locked;
+ pll pll
+ (
+@@ -399,8 +466,13 @@ pll pll
+     .outclk_0(clk_sdr),
+     .outclk_1(clk_sys)
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++assign reset = RESET | status[0] | buttons[1] | rom_load_busy;
++`else
+ wire reset = RESET | status[0] | buttons[1] | rom_load_busy;
++`endif
+ 
+ wire [26:0] sdr_ch1_addr, sdr_ch2_addr, sdr_ch4_addr;
+ wire sdr_ch1_req, sdr_ch2_req, sdr_ch4_req;
+@@ -431,7 +503,12 @@ wire sdr_ch3_rnw = rom_load_busy ? sdr_rom_rw  : 1;
+ 
+ sdram sdram
+ (
++`ifdef MISTER_DE25
++    .init(~pll_lock_s[1]),     // reset to initialize RAM
++    .clk_pad(clk_sdr_pad),
++`else
+     .init(~pll_locked),        // reset to initialize RAM
++`endif
+     .clk(clk_sdr),         // clock 64MHz
+ 
+     .doRefresh(core_hb | core_vb),
+@@ -495,7 +572,9 @@ ddr_mux ddr_mux3(
+     .b(ddr_romload)
+ );
+ 
++`ifndef MISTER_DE25
+ wire rom_load_busy;
++`endif
+ wire rom_data_wait;
+ wire rom_data_strobe;
+ wire [7:0] rom_data;
+@@ -558,7 +637,9 @@ end
+ 
+ 
+ wire [7:0] core_r, core_g, core_b;
++`ifndef MISTER_DE25
+ wire core_hb, core_vb, core_hs, core_vs;
++`endif
+ wire core_ce_pix;
+ 
+ wire [31:0] DDRAM_ADDR_32 = ddr_host.addr;
+@@ -573,7 +654,11 @@ assign ddr_host.rdata = DDRAM_DOUT;
+ assign ddr_host.rdata_ready = DDRAM_DOUT_READY;
+ assign ddr_host.busy = DDRAM_BUSY;
+ 
++`ifdef MISTER_DE25
++wire sync_fix = 1'b1; // the analog-only menu row is out: its default
++`else
+ wire sync_fix = ~status[19];
++`endif
+ 
+ 
+ reg [7:0] analog_p1, analog_p2;
+@@ -711,14 +796,22 @@ wire [1:0] ar             = status[2:1];
+ wire [2:0] scandoubler_fx = status[5:3];
+ wire [1:0] scale          = status[7:6];
+ wire       rotate         = status[8];
++`ifdef MISTER_DE25
++// analog-only: a value saved on a DE10 must not act
++wire [4:0] hoffset        = 5'd0;
++wire [4:0] voffset        = 5'd0;
++`else
+ wire [4:0] hoffset        = status[13:9];
+ wire [4:0] voffset        = status[18:14];
++`endif
+ 
+ wire       osd_pause      = status[38];
+ wire       pause_dim      = ~status[39];
+ 
+ wire [7:0] pause_r, pause_g, pause_b;
++`ifndef MISTER_DE25
+ wire system_pause;
++`endif
+ 
+ pause #(.CLKSPD(53)) pause(
+     .clk_sys,
+@@ -737,7 +830,9 @@ pause #(.CLKSPD(53)) pause(
+     .b_out(pause_b)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [3:0] coin;
++`endif
+ coin_pulse cp0(.clk(clk_sys), .vblank(core_vb), .button(input_p1[BTN_COIN]), .pulse(coin[0]));
+ coin_pulse cp1(.clk(clk_sys), .vblank(core_vb), .button(input_p2[BTN_COIN]), .pulse(coin[1]));
+ coin_pulse cp2(.clk(clk_sys), .vblank(core_vb), .button(input_p3[BTN_COIN]), .pulse(coin[2]));
+@@ -776,9 +871,15 @@ video_path video_path(
+     .VGA_SL
+ );
+ 
++`ifndef MISTER_DE25
+ wire ss_load, ss_save;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
++`endif
++`ifndef MISTER_DE25
+ wire ss_status_set;
++`endif
+ 
+ savestate_ui #(.INFO_TIMEOUT_BITS(25)) savestate_ui
+ (
+@@ -803,4 +904,8 @@ savestate_ui #(.INFO_TIMEOUT_BITS(25)) savestate_ui
+     .selected_slot  (ss_slot)
+ );
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign ioctl_upload_index = '0;
++`endif
+ endmodule

@@ -1,0 +1,14 @@
+diff --git a/rtl/sound/opl2_pkg.sv b/rtl/sound/opl2_pkg.sv
+index 87a3c6f6737d81c9204019886aca863798c3614b..1c1a8afb0c6f776e2a40009d442023b1ec1fa21c 100644
+--- a/rtl/sound/opl2_pkg.sv
++++ b/rtl/sound/opl2_pkg.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ /* verilator lint_off UNUSEDPARAM */
+ // upstream's full set of package constants is kept, some unused by the module (and the timer intervals since O5)

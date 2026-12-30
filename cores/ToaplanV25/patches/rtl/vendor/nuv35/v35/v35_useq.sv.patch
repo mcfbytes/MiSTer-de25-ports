@@ -1,0 +1,25 @@
+diff --git a/rtl/vendor/nuv35/v35/v35_useq.sv b/rtl/vendor/nuv35/v35/v35_useq.sv
+index c1acb0fd757c387de161ec1497f4e429447d2678..a568b2423a2aaf0b7d5cf744fb21280b5c0e8a72 100644
+--- a/rtl/vendor/nuv35/v35/v35_useq.sv
++++ b/rtl/vendor/nuv35/v35/v35_useq.sv
+@@ -112,6 +112,10 @@ module v35_useq
+     output wire        q_susp,          // prefetching suspended
+     output wire        halted
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    reg        wk_b = 1'b0;
++`endif
+     // The ROM holds the 40-bit word (L40, constants in v35_l40.svh): 2,048 x 40, read at ce_b.
+     // Its early fields (SEQ, K, POP, WID, RA / RB, B) sit at fixed positions and are decoded raw in
+     // tick B; the late fields are two codes into the tables X (256 x {alu ax ay wf cnt}) and Y
+@@ -421,7 +425,9 @@ module v35_useq
+     reg        dc_b = 1'b0;
+     reg        ig_b = 1'b0;                 // igo, for tick B's DISP target
+     reg        sg_b = 1'b0;                 // sgo, for tick B's TKI target
++`ifndef MISTER_DE25
+     reg        wk_b = 1'b0;                 // wake, for tick B's condition
++`endif
+     reg        ecr_b = 1'b0, ecc_b = 1'b0;      // the EAC word's mode facts
+     reg [UADDR_W-1:0] ech_b = '0;
+     reg        sp_b = 1'b0;

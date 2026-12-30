@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/t2_rom_layout.sv b/rtl/platform/t2_rom_layout.sv
+index 8b84789a854c7b1b79be53d1829de73bb011eed6..5f596b29e2724e44e61e32bc5af170d411906a03 100644
+--- a/rtl/platform/t2_rom_layout.sv
++++ b/rtl/platform/t2_rom_layout.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Adapted from TheJesusFish/Arcade-ToaplanV25_MiSTer c31e826 rtl/toaplanv25/toaplan_rom_layout.sv, TheJesusFish, GPL-3.0-or-later.
+ // Modified: package constants for this core's fixed 4 MB image; the per-board map replaced by the range map below.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ // SDRAM word addresses {chip, ba[1:0], row, col} of the image regions; the package name is the wrapper's.
+ package toaplan_rom_pkg;

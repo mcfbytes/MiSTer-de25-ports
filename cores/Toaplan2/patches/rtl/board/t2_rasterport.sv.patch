@@ -1,0 +1,14 @@
+diff --git a/rtl/board/t2_rasterport.sv b/rtl/board/t2_rasterport.sv
+index c9f810ffb09c44a96155941998000cbcb1f1bd9c..08babff5fef8a755499cbac0c97a977965637539 100644
+--- a/rtl/board/t2_rasterport.sv
++++ b/rtl/board/t2_rasterport.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-023/TP-024 raster port: an 8-bit line counter stepped at each HSYNC fall and loaded with 0xEF in VSYNC, read
+ // through a latch taken as the select falls.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_rasterport (
+     input  logic        clk,

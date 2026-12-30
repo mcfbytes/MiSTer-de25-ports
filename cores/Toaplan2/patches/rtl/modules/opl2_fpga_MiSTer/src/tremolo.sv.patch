@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/tremolo.sv b/rtl/modules/opl2_fpga_MiSTer/src/tremolo.sv
+index 5c1658aa444cbe5494cbbbe1083002e149746f92..49feed8fb8638590730a7580db14a588dcdb21b6 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/tremolo.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/tremolo.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module tremolo

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-MCR1_MiSTer",
+  "commit": "16216779fd849f37b5541339790a7452817a77d0"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "452061d401deb442c6655078b06ce06307fd0746"
+}

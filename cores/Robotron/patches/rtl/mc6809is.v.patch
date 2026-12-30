@@ -1,0 +1,44 @@
+diff --git a/rtl/mc6809is.v b/rtl/mc6809is.v
+index 5622428fc9435bbce8ec9d807b194c330fd64c0c..3e89d1da5ad612182dbeb127ab5ce2753abfa233 100644
+--- a/rtl/mc6809is.v
++++ b/rtl/mc6809is.v
+@@ -193,7 +193,11 @@ reg     [15:0] ea_p1;
+ // that changes the value of S from the default (which is currently $0) will clear the mask.  A reset will set the mask again.
+ reg     NMIMask;
+ 
++`ifdef MISTER_DE25
++wire    NMILatched;
++`else
+ reg     NMILatched;
++`endif
+ reg     NMISample;
+ reg     NMISample2;
+ reg     NMIClear;
+@@ -534,6 +538,19 @@ endgenerate
+ ///////////////////////////////////////////////////////////////////////
+ 
+ 
++`ifdef MISTER_DE25
++// no made clock: NMISample2 falls at the clk edge at which the block below loads a 0 into it (de25/NOTES.md)
++reg     nmi_latch = 1'b1;          // 1: none pending, the only value the DE10 build can hold
++reg     nmi_old_E = 1'b0;
++always @(posedge clk) begin
++    nmi_old_E <= E;
++    if (wNMIClear)
++        nmi_latch <= 1'b1;
++    else if (nmi_old_E & ~E & NMISample2 & ~NMISample)
++        nmi_latch <= NMIMask;
++end
++assign NMILatched = nmi_latch | wNMIClear;
++`else
+ always @(negedge NMISample2 or posedge wNMIClear)
+ begin
+     if (wNMIClear == 1)
+@@ -543,6 +560,7 @@ begin
+     else
+         NMILatched <= 1;
+ end
++`endif
+ 
+ //
+ // The 6809 specs say that the CPU control signals are sampled on the falling edge of Q.

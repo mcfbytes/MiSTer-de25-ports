@@ -1,0 +1,160 @@
+diff --git a/rtl/dkong_obj.v b/rtl/dkong_obj.v
+index 649d634c5f46091e236278b648d3b25e3f3f2f9e..53a3b52c2d8102581a48b2d23a3783d2aac4043c 100644
+--- a/rtl/dkong_obj.v
++++ b/rtl/dkong_obj.v
+@@ -119,8 +119,14 @@ reg    W_7H;
+ always@(posedge CLK_24M) if (CLK_12M) W_7H <= ~(W_78P_Q[7]&W_78P_Q[6]&W_78P_Q[5]&W_78P_Q[4]);
+ 
+ reg    [7:0]W_5L_Q;
++`ifdef MISTER_DE25
++reg    CLK_4L;
++wire   CLK_4L_D = ~(I_H_CNT[0]&(~I_H_CNT[1]));
++always@(negedge CLK_24M) CLK_4L <= CLK_4L_D;
++`else
+ reg    CLK_4L;
+ always@(negedge CLK_24M) CLK_4L = ~(I_H_CNT[0]&(~I_H_CNT[1]));
++`endif
+ 
+ wire   W_6L = ~(W_5L_Q[6]|W_5L_Q[7]);
+ wire   W_3P = ~(I_H_CNT[2]&I_H_CNT[3]&I_H_CNT[4]&I_H_CNT[5]&I_H_CNT[6]&I_H_CNT[7]&I_H_CNT[8] & W_6L);
+@@ -129,20 +135,38 @@ wire   W_3P = ~(I_H_CNT[2]&I_H_CNT[3]&I_H_CNT[4]&I_H_CNT[5]&I_H_CNT[6]&I_H_CNT[7
+ 
+ reg    W_4L_Q;
+ wire   RST_4L = ~I_H_CNT[9];
++`ifdef MISTER_DE25
++// No made clocks here: each register takes, in the made clock's source edge, what its input was before it.
++always@(negedge CLK_24M or negedge RST_4L)
++begin
++   if(RST_4L == 0)               W_4L_Q <= 1'b0;
++   else if (!CLK_4L && CLK_4L_D) W_4L_Q <= ~(W_7H&W_3P);
++end
++`else
+ always@(posedge CLK_4L or negedge RST_4L)
+ begin
+    if(RST_4L == 0) W_4L_Q <= 1'b0;
+    else            W_4L_Q <= ~(W_7H&W_3P);
+ end
++`endif
+ 
+ wire   CLK_5L = ~(CLK_12M&(~I_H_CNT[9])&W_4L_Q&W_6L);
+ 
+ wire   W_5L_RST = ~I_H_CNT[9];
++`ifdef MISTER_DE25
++// CLK_5L rises only where CLK_12M falls, which is the CLK_24M edge with CLK_12M still high
++always@(posedge CLK_24M or negedge W_5L_RST)
++begin
++   if(W_5L_RST == 1'b0)                  W_5L_Q <= 0;
++   else if (CLK_12M && W_4L_Q && W_6L)   W_5L_Q <= W_5L_Q + 1'b1;
++end
++`else
+ always@(posedge CLK_5L or negedge W_5L_RST)
+ begin
+    if(W_5L_RST == 1'b0) W_5L_Q <= 0;
+    else                 W_5L_Q <= W_5L_Q + 1'b1;
+ end
++`endif
+ 
+ //------  PARTS 6M  ----------------------------------------------
+ reg    [7:0]W_6M_Q;
+@@ -167,12 +191,25 @@ wire   [7:0]W_78J_B = W_VFC_CNT[7:0];
+ wire   [8:0]W_78J_Q = W_78J_A + W_78J_B;
+ wire   [7:0]W_8H_D = W_78J_Q[7:0];
+ 
++`ifdef MISTER_DE25
++reg    [7:0]W_8H_Q;
++always@(negedge CLK_24M) if (!W_5F2_Q[0] && W_5F2_QB[0]) W_8H_Q <= W_8H_D;
++
++reg    [7:0]W_6J_Q;
++always@(negedge CLK_24M) if (!W_5F2_Q[2] && W_5F2_QB[2]) W_6J_Q <= W_HD[7:0];
++`else
+ reg    [7:0]W_8H_Q;
+ always@(posedge W_5F2_Q[0]) W_8H_Q <= W_8H_D;
+ 
+ reg    [7:0]W_6J_Q;
+ always@(posedge W_5F2_Q[2]) W_6J_Q <= W_HD[7:0];
++`endif
+ 
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++wire    [7:0]W_6H_Q;
++wire    [7:0]W_OBJ_DO_7C,W_OBJ_DO_7D,W_OBJ_DO_7E,W_OBJ_DO_7F;
++`endif
+ wire   [7:0]W_6K_D = !I_PESTPLCE ? 
+ 	{W_6J_Q[7],I_CMPBLKn,~I_H_CNT[9],~(I_H_CNT[9]|W_FLIP_2),W_6J_Q[3:0]} :
+ 	{W_6H_Q[7],I_CMPBLKn,~I_H_CNT[9],~(I_H_CNT[9]|W_FLIP_2),W_6H_Q[3:0]};
+@@ -188,6 +225,16 @@ assign O_L_CMPBLKn = W_6K_Q[6];
+ 
+ wire   W_8N_Q;
+ 
++`ifdef MISTER_DE25
++// U_8N, the 74109 on W_5F2_Q[0] with K high: J sets it, otherwise it holds
++reg    W_8N_R;
++assign W_8N_Q = W_8N_R;
++always@(negedge CLK_24M or negedge I_H_CNT[9])
++begin
++   if(I_H_CNT[9] == 1'b0)                  W_8N_R <= 1'b0;
++   else if (!W_5F2_Q[0] && W_5F2_QB[0])    W_8N_R <= W_8N_R | ~W_RAM_7M_DOBn[0];
++end
++`else
+ logic_74xx109 U_8N(
+ 	.CLK(W_5F2_Q[0]),
+ 	.RST(I_H_CNT[9]),
+@@ -195,6 +242,7 @@ logic_74xx109 U_8N(
+ 	.I_K(1'b1),
+ 	.O_Q(W_8N_Q)
+ 	);
++`endif
+ 
+ wire   W_6F = ~(W_8H_Q[4]&W_8H_Q[5]&W_8H_Q[6]&W_8H_Q[7]);
+ wire   W_5J = W_8N_Q|W_6F;
+@@ -212,7 +260,9 @@ begin
+       W_6H_Q <= W_6H_Q;
+ end
+ */
++`ifndef MISTER_DE25
+ wire    [7:0]W_6H_Q;
++`endif
+ reg    [7:0]W_6H_Q_reg;
+ wire   W_6H_G = ~W_5F2_Q[1];
+ assign W_6H_Q = W_6H_G ? W_HD[7:0] : W_6H_Q_reg;
+@@ -265,9 +315,16 @@ assign W_8B_B = {W_8D_Qh,W_8F_Qh,W_6L1,1'b1};
+ assign W_8B_Y = W_6K_Q[7] ? W_8B_B:W_8B_A;
+ 
+ //------  PARTS 3E & 4E  -----------------------------------------
++`ifdef MISTER_DE25
++reg    CLK_3E;
++wire   CLK_3E_D = ~(~(I_H_CNT[0]&W_6K_Q[5])& CLK_12M);
++always@(negedge CLK_24M)
++   CLK_3E <= CLK_3E_D;
++`else
+ reg    CLK_3E;
+ always@(negedge CLK_24M)
+    CLK_3E <= ~(~(I_H_CNT[0]&W_6K_Q[5])& CLK_12M);
++`endif
+ //wire CLK_3E = ~(~(I_H_CNT[0]&W_6K_Q[5])& CLK_12M);
+ 
+ wire   [7:0]W_3E_LD_DI = W_78K_Q[7:0];
+@@ -275,8 +332,13 @@ wire   [7:0]W_3E_LD_DI = W_78K_Q[7:0];
+ wire   W_3E_RST = W_5F1_Q[3]|W_6K_Q[5];
+ wire   W_3E_LD  = W_5F1_Q[1];
+ reg    [7:0]W_3E_Q;
++`ifdef MISTER_DE25
++always@(negedge CLK_24M)
++if (!CLK_3E && CLK_3E_D) begin
++`else
+ always@(posedge CLK_3E)
+ begin
++`endif
+    if(W_3E_LD == 1'b0) 
+       W_3E_Q <= W_3E_LD_DI;
+    else begin
+@@ -325,7 +387,9 @@ wire   [11:0]W_ROM_OBJ_AB = !I_PESTPLCE ?
+ 	{W_6J_Q[6],W_6H_Q[6:0],W_8H_Q[3:0]^{{4{W_6H_Q[7]}}}} :
+ 	{W_6J_Q[7:0],W_8H_Q[3:0]^{4{W_6H_Q[6]}}};
+ 
++`ifndef MISTER_DE25
+ wire   [7:0]W_OBJ_DO_7C,W_OBJ_DO_7D,W_OBJ_DO_7E,W_OBJ_DO_7F;
++`endif
+ 
+ /*
+ obj1 obj1 (

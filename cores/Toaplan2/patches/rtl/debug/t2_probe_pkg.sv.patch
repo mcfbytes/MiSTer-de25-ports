@@ -1,0 +1,13 @@
+diff --git a/rtl/debug/t2_probe_pkg.sv b/rtl/debug/t2_probe_pkg.sv
+index 57d34f3796297e9149acacd2abff9eeb7e7ef9a8..c23ab5013c64fc0b2f7561d4cf705e4d9790a78b 100644
+--- a/rtl/debug/t2_probe_pkg.sv
++++ b/rtl/debug/t2_probe_pkg.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Debug build only: the board taps the recorder's format 2 reads (PHASE3_TRUXTON2_PLAN 5q, F2.1), one definition.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ package t2_probe_pkg;
+     // 68000 pins as fx68k drives and receives them (the layout of ToaplanV25's toaplan_probe_pkg::m68k_probe_t).

@@ -1,0 +1,14 @@
+diff --git a/rtl/sound/t2_audio.sv b/rtl/sound/t2_audio.sv
+index a5085c9d6a6f570d1cdffabdee9915aa8e84237f..7f30fbf0bdbae3d2fa801ce1fe44894434f2ef2e 100644
+--- a/rtl/sound/t2_audio.sv
++++ b/rtl/sound/t2_audio.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The board's audio chain: the YM3014 and the M6295 DAC, then the board's path from t2_board_pkg (stage, mix or gain).
+ // The OSD volumes scale each chip's term where the board mixes it; at 0 (Default) the chain is the board's.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_audio
+     import t2_board_pkg::*;
+ (

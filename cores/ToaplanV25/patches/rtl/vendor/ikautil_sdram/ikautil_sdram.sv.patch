@@ -1,0 +1,55 @@
+diff --git a/rtl/vendor/ikautil_sdram/ikautil_sdram.sv b/rtl/vendor/ikautil_sdram/ikautil_sdram.sv
+index ad506dfc72cd2c292f7562f2b10ed50c3acb9c71..4f3aa52109d17ca7ae1460157fdac78ecb5b2294 100644
+--- a/rtl/vendor/ikautil_sdram/ikautil_sdram.sv
++++ b/rtl/vendor/ikautil_sdram/ikautil_sdram.sv
+@@ -766,8 +766,14 @@ always @(*) begin
+     end
+ end
+ wire [2:0]  oe_beat  = `UC_BEAT(u_word[oe_unit]);
++`ifdef MISTER_DE25
++wire        oe_mask  = oe_any && ({1'b0, oe_beat} >= u_beats[oe_unit]);
++// a one-word write keeps its word on the pins through the masked beats: the pads may move before the clock pin does
++wire [15:0] oe_data  = req_di[u_slot[oe_unit]][(oe_mask ? 3'd0 : oe_beat)*16 +: 16];
++`else
+ wire [15:0] oe_data  = req_di[u_slot[oe_unit]][oe_beat*16 +: 16];
+ wire        oe_mask  = oe_any && ({1'b0, oe_beat} >= u_beats[oe_unit]);
++`endif
+ 
+ //merge
+ reg  [2:0]  m_cmd;
+@@ -806,9 +812,16 @@ wire [1:0] dqm_val = oe_mask ? 2'b11 : 2'b00;
+ wire [12:0] m_a_final = (DQM_SHARED != 0 && init_done_r && m_cmd != CMD_ACT)
+                         ? {dqm_val, m_a[10:0]} : m_a;
+ 
++`ifdef MISTER_DE25
++// pad registers: loaded on every clock, no clear and no enable, which an I/O cell of Agilex 5 cannot share
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF; -name ALLOW_SYNCH_CTRL_USAGE OFF" *) reg [15:0] dq_out;
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF; -name ALLOW_SYNCH_CTRL_USAGE OFF" *) reg        dq_oe;
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF; -name ALLOW_SYNCH_CTRL_USAGE OFF" *) reg [15:0] rdata_reg;
++`else
+ reg  [15:0] dq_out;
+ reg         dq_oe;
+ reg  [15:0] rdata_reg;
++`endif
+ assign io_SDRAM_DQ = dq_oe ? dq_out : 16'hzzzz;
+ assign o_SDRAM_CKE = 1'b1;
+ 
+@@ -821,6 +834,10 @@ initial begin
+ end
+ 
+ always @(posedge i_CLK) begin
++`ifdef MISTER_DE25
++    // under reset m_cmd is NOP and oe_any is 0 a clock later: no branch of its own here
++    begin
++`else
+     if (!i_RST_n) begin
+         {o_SDRAM_nRAS, o_SDRAM_nCAS, o_SDRAM_nWE} <= 3'b111;
+         o_SDRAM_nCS <= 1'b0; o_SDRAM_A <= 13'd0; o_SDRAM_BA <= 2'd0;
+@@ -828,6 +845,7 @@ always @(posedge i_CLK) begin
+         dq_oe <= 1'b0; dq_out <= 16'd0; rdata_reg <= 16'd0;
+     end
+     else begin
++`endif
+         case (m_cmd)
+             CMD_ACT:   {o_SDRAM_nRAS, o_SDRAM_nCAS, o_SDRAM_nWE} <= 3'b011;
+             CMD_READ:  {o_SDRAM_nRAS, o_SDRAM_nCAS, o_SDRAM_nWE} <= 3'b101;

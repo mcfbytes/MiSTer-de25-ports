@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_object_scan.sv b/rtl/toaplanv25/toaplan_object_scan.sv
+index 5a789efb1bd21df4cf29c029171bbba42f76212c..260ab95ef32db64febd1d47436ae03558c72708f 100644
+--- a/rtl/toaplanv25/toaplan_object_scan.sv
++++ b/rtl/toaplanv25/toaplan_object_scan.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Ordered descriptor-to-row conversion. The caller supplies effective scroll,
+ // including any board origin, and starts a fresh chain for each line.
+ module toaplan_object_scan #(

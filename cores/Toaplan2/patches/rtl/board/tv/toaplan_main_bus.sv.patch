@@ -1,0 +1,44 @@
+diff --git a/rtl/board/tv/toaplan_main_bus.sv b/rtl/board/tv/toaplan_main_bus.sv
+index f89b5e16fa530b9f64b379c1d68d8905455bba8a..0692fcb0482b934884c5fd5ac6b9140bfb4f3f83 100644
+--- a/rtl/board/tv/toaplan_main_bus.sv
++++ b/rtl/board/tv/toaplan_main_bus.sv
+@@ -63,6 +63,13 @@ module toaplan_main_bus (
+     output logic [65:0] probe,
+     output logic [2:0]  probe_ph               // {phi1, phi2, dtack_late}
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    logic [2:0] drain_n;
++    logic       svc_q;
++    logic       owe_now;
++    wire run_svc;
++`endif
+     localparam logic [1:0] ROM_ACK_AT = 2'd2;  // clocks after the cycle starts that a ROM read's DTACK may assert
+     logic phi1, phi2;
+     wire hold_phases;
+@@ -177,15 +184,25 @@ module toaplan_main_bus (
+     // the decision: held at once with the bus idle, else after the game's write drains (its phases owed)
+     localparam logic [3:0] STOP_SETTLE = 4'd8;  // service phases from a resumed STOP's start into its wait
+     logic       dec_pend;                       // (a) a decision waiting for the game's bus cycle to end
++`ifndef MISTER_DE25
+     logic [2:0] drain_n;                        // (a) board phases emitted while it drained
++`endif
++`ifndef MISTER_DE25
+     logic       svc_q;                          // (a) the CPU outside board time
++`endif
+     logic       svc_seen;                       // (a) t2_halt's svc_en seen since the decision
+     logic       resumed;                        // (a) the private exit has begun
+     logic       exited;                         // (a) the exit rejoined the program
+     logic [3:0] settle;                         // (a) a resumed STOP's phases into its wait
++`ifndef MISTER_DE25
+     logic       owe_now;                        // (a) the release: the drain's phases owed
++`endif
+     wire        bus_idle = state==IDLE && as_n;
++`ifdef MISTER_DE25
++    assign run_svc = svc_q && !state_held && !state_aligned;
++`else
+     wire        run_svc  = svc_q && !state_held && !state_aligned;
++`endif
+     always_ff @(posedge clk) begin
+         state_decided <= 1'b0;
+         owe_now <= 1'b0;

@@ -1,0 +1,45 @@
+diff --git a/rtl/board/t2_board.sv b/rtl/board/t2_board.sv
+index c66a12becaa9c4c99a7b83c572f9a519cc7f384e..861d0863bc70540f6a0b87ed090f0f25ddd918bc 100644
+--- a/rtl/board/t2_board.sv
++++ b/rtl/board/t2_board.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The shared 68000 side: the 68000, its bus owner, the program fetch unit, the work RAM and the sound chips, with each board's I/O chosen by its registered flag.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_board
+     import t2_board_pkg::*;
+@@ -158,6 +160,11 @@ module t2_board
+     output logic [15:0][31:0] ss_rdata,
+     output logic [15:0]       ss_step
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    logic               oc_idle, oc_en, oc_we;
++    logic au_step, t80_step;
++`endif
+     // ---- the board, taken while it is in reset ----
+     board_flags_t flags;                     // (a) the one-hot board flags
+     board_t       board_q;                   // (a) the board id, for the bus owner's GP9001 select
+@@ -463,7 +470,9 @@ module t2_board
+     logic               fm_irq_n;                                       // the YM2151's /IRQ: TP-021's recorder tick
+     logic               au_rd, au_wr, s68_ack, aud_ack, s68_step;         // the sound group's auto_ss bus (t2_ss_auto)
+     logic [31:0]        au_wd, s68_q, aud_q;
++`ifndef MISTER_DE25
+     logic               oc_idle, oc_en, oc_we;                            // the M6295 cache's state (t2_ss_ram)
++`endif
+     logic [6:0]         oc_a;
+     logic [31:0]        oc_wd, oc_q;
+     logic [7:0]         au_dev;
+@@ -663,7 +672,9 @@ module t2_board
+     assign ss_ack   = la;
+     assign ss_rdata = ld;
+     assign ss_step  = {4'd0, t80_step, 10'd0, au_step};
++`ifndef MISTER_DE25
+     logic au_step, t80_step;
++`endif
+     // lane 0: the sound group's auto_ss devices (JT6295 +1 to +11, t2_audio +12, t2_sound_68k +13, the YM2151's +16, +17)
+     t2_ss_auto #(.LO(t2_state_pkg::DEV_OKI_FIRST), .HI(t2_state_pkg::DEV_OPM_IK2)) ss_auto (.clk(clk), .rst(rst_board), .ss_go(ss_go), .ss_rd(ss_rd),
+         .ss_write(ss_write), .ss_dev(ss_dev), .ss_word(ss_word), .ss_wdata(ss_wdata), .ack(la[0]), .rdata(ld[0]),

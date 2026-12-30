@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_host_cdc.sv b/rtl/toaplanv25/toaplan_host_cdc.sv
+index f00fd2794fa30eabbfe434d8e7c6a8f1ef548bc7..d5d764d562eb1b7ee0597f4d4bb9e4007cd3d403 100644
+--- a/rtl/toaplanv25/toaplan_host_cdc.sv
++++ b/rtl/toaplanv25/toaplan_host_cdc.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_host_cdc (
+     input  wire logic clk, refclk,
+     input  wire logic reset_async, reset_local, led_status,

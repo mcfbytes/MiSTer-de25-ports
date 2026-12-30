@@ -1,0 +1,14 @@
+diff --git a/rtl/nec_core/nec_divider.sv b/rtl/nec_core/nec_divider.sv
+index 5fd57a150098c7cd8b757a6753454f7759f2c4b2..1bcf329a05c1d370959f58ba26107f32c9847cfc 100644
+--- a/rtl/nec_core/nec_divider.sv
++++ b/rtl/nec_core/nec_divider.sv
+@@ -8,7 +8,9 @@
+ // Clock enable
+ // overflow detection
+ // signed support
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module divu_int #(parameter WIDTH=5) ( // width of numbers in bits
+     input wire logic clk,              // clock

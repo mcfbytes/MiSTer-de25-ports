@@ -1,0 +1,206 @@
+diff --git a/Arcade-Galaga.sv b/Arcade-Galaga.sv
+index fa2e9991df16940a356257b958233dcb2b4cde02..4845b6121e9a86489bcc220f8f601b137e610239 100644
+--- a/Arcade-Galaga.sv
++++ b/Arcade-Galaga.sv
+@@ -20,6 +20,9 @@
+ //============================================================================
+ module emu
+ (
++`ifdef MISTER_DE25
++`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -173,11 +176,47 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++wire clk_sys, clk_48m;
++wire [31:0] status;
++wire hs_configured, direct_video, video_rotated;
++wire ioctl_download, ioctl_upload, ioctl_upload_req, ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_dout, ioctl_din, ioctl_index;
++wire [15:0] hs_address;
++wire  [7:0] hs_data_in, hs_data_out;
++wire hs_write_enable, hs_pause;
++wire pause_cpu, dim_video;
++reg  [7:0] rgb_out;
++reg ce_pix;
++reg HSync,VSync,HBlank,VBlank;
++wire hbl,vbl,hs,vs;
++wire [2:0] r,g;
++wire [1:0] b;
++wire flip_screen = status[8];
++wire  [1:0] buttons;
++wire rom_download = ioctl_download & !ioctl_index;
++wire reset = (RESET | status[0] | buttons[1] | rom_download);
++`endif
++
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`endif
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++// no SDRAM is used: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign VGA_F1    = 0;
+ assign VGA_SCALER= 0;
+@@ -201,10 +240,16 @@ assign VIDEO_ARY = (!ar) ? ((status[2] ) ? 13'd2191 : 13'd2880) : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Galaga;",`SYS_LW_CAPS ";",
++`else
+ 	"Galaga;;",
++`endif
++`ifndef MISTER_DE25
+ 	"-,-= Analogue video output =-;",
+ 	"OOR,H-sync Adjust,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
+ 	"OSV,V-sync Adjust,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+ 	"O8,Flip Screen,Off,On;",
+ 	"O35,Scandoubler FX,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"H0-;",
+@@ -232,7 +277,9 @@ always @(posedge clk_sys)
+ 
+ ////////////////////   CLOCKS   ///////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys, clk_12m, clk_24m, clk_48m;
++`endif
+ wire pll_locked;
+ 
+ pll pll
+@@ -246,10 +293,15 @@ pll pll
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire [15:0] status_menumask = {14'h0,~hs_configured,direct_video};
++`ifndef MISTER_DE25
+ wire  [1:0] buttons;
++`endif
+ wire        forced_scandoubler;
++`ifndef MISTER_DE25
+ wire        direct_video;
+ 
+ wire        ioctl_download;
+@@ -260,6 +312,7 @@ wire [24:0] ioctl_addr;
+ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
++`endif
+ 
+ wire [15:0] joystick_0, joystick_1;
+ wire [15:0] joy = joystick_0 | joystick_1;
+@@ -308,9 +361,11 @@ wire m_coin2  = joystick_1[7];
+ wire m_pause  = joy[8];
+ 
+ // PAUSE SYSTEM
++`ifndef MISTER_DE25
+ wire				pause_cpu;
+ wire 				dim_video;
+ wire [7:0]		rgb_out;
++`endif
+ pause #(3,3,2,18) pause (
+ 	.*,
+ 	.user_button(m_pause),
+@@ -320,8 +375,10 @@ pause #(3,3,2,18) pause (
+ 	.options(~status[11:10])
+ );
+ 
++`ifndef MISTER_DE25
+ reg ce_pix;
+ reg HSync,VSync,HBlank,VBlank;
++`endif
+ always @(posedge clk_48m) begin
+ 	reg [2:0] div;
+ 	div <= div + 1'd1;
+@@ -336,12 +393,16 @@ always @(posedge clk_48m) begin
+ 	VBlank <= vbl;
+ end
+ 
++`ifndef MISTER_DE25
+ wire hbl,vbl,hs,vs;
+ wire [2:0] r,g;
+ wire [1:0] b;
++`endif
+ wire rotate_ccw = flip_screen;
+ wire flip = 0;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ screen_rotate screen_rotate (.*);
+ 
+ arcade_video #(288,8) arcade_video
+@@ -360,16 +421,22 @@ assign AUDIO_R = AUDIO_L;
+ assign AUDIO_S = 0;
+ 
+ 
++`ifndef MISTER_DE25
+ wire rom_download = ioctl_download & !ioctl_index;
+ wire reset = (RESET | status[0] | buttons[1] | rom_download);
+ wire flip_screen = status[8];
++`endif
+ 
+ galaga galaga
+ (
+ 	.clock_18(clk_sys),
+ 	.reset(reset),
+ 
++`ifdef MISTER_DE25
++	.dn_addr(ioctl_addr[15:0]),
++`else
+ 	.dn_addr(ioctl_addr[16:0]),
++`endif
+ 	.dn_data(ioctl_dout),
+ 	.dn_wr(ioctl_wr & rom_download),
+ 
+@@ -407,8 +474,14 @@ galaga galaga
+ 	.dip_switch_b(~dsw[1]),
+ 
+ 	.flip_screen(flip_screen),
++`ifdef MISTER_DE25
++	// the sync offsets move the analog picture only, which this board has not
++	.h_offset(4'd0),
++	.v_offset(4'd0),
++`else
+ 	.h_offset(status[27:24]),
+ 	.v_offset(status[31:28]),
++`endif
+ 	.pause(pause_cpu),
+ 
+ 	.hs_address(hs_address),
+@@ -421,12 +494,14 @@ galaga galaga
+ // HISCORE SYSTEM
+ // --------------
+ // NOTE: Scores are not written to RAM after a reset, reason as yet unknown
++`ifndef MISTER_DE25
+ wire [15:0]hs_address;
+ wire [7:0] hs_data_in;
+ wire [7:0] hs_data_out;
+ wire hs_write_enable;
+ wire hs_pause;
+ wire hs_configured;
++`endif
+ 
+ hiscore #(
+ 	.HS_ADDRESSWIDTH(16),

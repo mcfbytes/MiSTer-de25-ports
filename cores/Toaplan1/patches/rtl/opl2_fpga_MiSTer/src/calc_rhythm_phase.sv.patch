@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/calc_rhythm_phase.sv b/rtl/opl2_fpga_MiSTer/src/calc_rhythm_phase.sv
+index fa5a9f1be17ab8ae5f72b335ed7fa2379ba37093..6be53404e9e91d78dc08f7447c0b7894dc15fe86 100644
+--- a/rtl/opl2_fpga_MiSTer/src/calc_rhythm_phase.sv
++++ b/rtl/opl2_fpga_MiSTer/src/calc_rhythm_phase.sv
+@@ -45,7 +45,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ /* altera message_off 10958 */
+ 

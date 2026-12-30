@@ -1,0 +1,57 @@
+diff --git a/rtl/tc0100scn.sv b/rtl/tc0100scn.sv
+index ad4b79657e8f779113c400e247cb1086c58405b2..8b53b7077daf6523368755270958a71b1d15b0f9 100644
+--- a/rtl/tc0100scn.sv
++++ b/rtl/tc0100scn.sv
+@@ -89,6 +89,13 @@ module TC0100SCN #(parameter SS_IDX=-1) (
+ 
+     ssbus_if.slave ssbus
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++wire flip;
++wire [11:0] bg0_dot, bg1_dot, fg0_dot;
++reg [15:0] bg0_rowscroll, bg1_rowscroll;
++reg [15:0] bg1_colscroll;
++`endif
+ 
+ typedef enum bit [3:0]
+ {
+@@ -135,7 +142,11 @@ wire bg1_en = ~ctrl[6][1];
+ wire fg0_en = ~ctrl[6][2];
+ wire bg0_prio = ctrl[6][3];
+ wire wide = ctrl[6][4];
++`ifdef MISTER_DE25
++assign flip = ctrl[7][0];
++`else
+ wire flip = ctrl[7][0];
++`endif
+ 
+ wire [8:0] vcnt = flip ? { 9'd255 - vcnt_actual } : vcnt_actual;
+ wire [8:0] hcnt = flip ? { 9'd351 - hcnt_actual } : hcnt_actual;
+@@ -188,9 +199,15 @@ logic [3:0] next_access_cycle;
+ 
+ wire [8:0] bg0_hofs = bg0_x[8:0] + bg0_rowscroll[8:0];
+ wire [8:0] bg1_hofs = bg1_x[8:0] + bg1_rowscroll[8:0];
++`ifndef MISTER_DE25
+ wire [11:0] bg0_dot, bg1_dot, fg0_dot;
++`endif
++`ifndef MISTER_DE25
+ reg [15:0] bg0_rowscroll, bg1_rowscroll;
++`endif
++`ifndef MISTER_DE25
+ reg [15:0] bg1_colscroll;
++`endif
+ reg [15:0] bg0_code, bg1_code;
+ reg [15:0] bg0_attrib, bg1_attrib;
+ reg [15:0] fg0_code, fg0_gfx;
+@@ -471,5 +488,10 @@ always @(posedge clk) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign OLDH = '0;
++assign OLDV = '0;
++`endif
+ endmodule
+ 

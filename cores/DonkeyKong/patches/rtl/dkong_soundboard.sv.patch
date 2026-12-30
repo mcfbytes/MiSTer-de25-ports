@@ -1,0 +1,22 @@
+diff --git a/rtl/dkong_soundboard.sv b/rtl/dkong_soundboard.sv
+index 4cd6fc91000c202dc569c7d6d8a323e9ac5ba9c3..97551292965e032cf689845a018d1da95122e266 100644
+--- a/rtl/dkong_soundboard.sv
++++ b/rtl/dkong_soundboard.sv
+@@ -42,9 +42,17 @@ reg [increment_width:0] count; // one longer for overflow bit.
+ localparam int fraction_mutliplier = (1<<<increment_width);
+ // This somehow refuses to work:
+ localparam I8035_CLK_FRACTION = 6000000.0 / W_CLK_24576M_RATE;
++`ifdef MISTER_DE25
++// a real is rounded to the integer here: a size cast of a real is not IEEE 1800
++localparam int I8035_CLK_STEP = fraction_mutliplier * I8035_CLK_FRACTION;
++`endif
+ 
+ always @(posedge W_CLK_24576M) begin
++`ifdef MISTER_DE25
++	count <= {1'b0, count[increment_width - 1:0]} + (increment_width + 1)'(I8035_CLK_STEP);
++`else
+ 	count <= {1'b0, count[increment_width - 1:0]} + (increment_width + 1)'(fraction_mutliplier * I8035_CLK_FRACTION);
++`endif
+ end
+ assign I8035_CLK_EN = count[increment_width];
+ 

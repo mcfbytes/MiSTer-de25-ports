@@ -1,0 +1,100 @@
+diff --git a/ToaplanV25.sv b/ToaplanV25.sv
+index 7980a8e0a8ab09fcc9af714b4085f236680c309f..d9644dc3b8539a7e86c59ef2950ca6011b1cc653 100644
+--- a/ToaplanV25.sv
++++ b/ToaplanV25.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module emu (
+     `include "sys/emu_ports.vh"
+ );
+@@ -26,11 +28,15 @@ module emu (
+     localparam bit STATE_SERVICE=1'b0;
+ `endif
+     localparam CONF_STR = {
++`ifdef MISTER_DE25
++        "ToaplanV25;", `SYS_LW_CAPS "SS3E000000:400000;",
++`else
+         "ToaplanV25;",
+ `ifdef MISTER_FB
+         "SS3E000000:400000;",
+ `else
+         ";",
++`endif
+ `endif
+         "P1,Video Settings;",
+         "H5P1O[5:4],Rotate Screen,Yes,No,No (Flip);",
+@@ -38,8 +44,10 @@ module emu (
+         "P1-;",
+         "P1O[2],Scandoubler,Off,On;",
+         "P1-;",
++`ifndef MISTER_DE25
+         "D1P1O[75:71],CRT H Offset,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+         "D1P1O[80:76],CRT V Offset,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+         "D6P1O[81],CRT Scale Enable,Off,On;",
+         "D2P1O[85:82],CRT scale factor,0,+1,+2,+3,+4,+5,+6,+7,-8,-7,-6,-5,-4,-3,-2,-1;",
+         "DIP;",
+@@ -393,13 +401,21 @@ module emu (
+     toaplan_crt_sync crt_position (
+         .clk(clk),.rst(cold_reset),.pixel_ce(pixel_ce),.x(raster_x),.y(raster_y),
+         .stub(raster_stub),.long_frame(raster_long),.direct_video(direct_video),
++`ifdef MISTER_DE25
++        .h_setting(5'd0),.v_setting(5'd0),
++`else
+         .h_setting(framebuffer ? 5'd0 : status[75:71]),.v_setting(framebuffer ? 5'd0 : status[80:76]),
++`endif
+         .width_step(width_step),.want_double(want_double),.doubling(doubling),
+         .hs(display_hs),.vs(display_vs),.new_vmode(video_mode_change),.apply_mode(apply_mode)
+     );
+     toaplan_crt_width crt_size (
+         .clk(clk),.rst(cold_reset),.pixel_ce(pixel_ce),.x(raster_x),.y(raster_y),
++`ifdef MISTER_DE25
++        .width_step(width_step),.v_setting(5'd0),.apply_mode(apply_mode),
++`else
+         .width_step(width_step),.v_setting(framebuffer ? 5'd0 : status[80:76]),.apply_mode(apply_mode),
++`endif
+         .native_rgb(rgb),.native_vblank(vblank),.rgb(crt_rgb),.vblank(crt_vblank)
+     );
+     wire [23:0] display_rgb = idle_video || state_blank ? 24'd0 : framebuffer ? rgb : crt_rgb;
+@@ -421,6 +437,9 @@ module emu (
+     wire [63:0] slot_data, slot_result, rotate_data;
+     wire [7:0] rotate_be;
+     wire rotate_write, rotate_drained, rotate_blank, rotate_drop;
++`ifdef MISTER_DE25
++    wire rotate_busy;
++`endif
+     toaplan_state_hps state_host (
+         .clk(clk),.rst(board_reset),.media_ready(state_media_ready),
+         .inhibit(score_busy || score_hold || upload || download),.keys(ps2_key),.buttons({joy3,joy2,joy1}),
+@@ -439,6 +458,9 @@ module emu (
+         .clk(clk),.reset(board_reset),.video_write(rotate_write),.video_addr(rotate_addr),
+         .video_data(rotate_data),.video_be(rotate_be),.video_overflow(state_video_overflow),.video_drop(rotate_drop),
+         .video_drained(rotate_drained),
++`ifdef MISTER_DE25
++        .video_busy(rotate_busy),
++`endif
+         .slot_window(!framebuffer || hblank || vblank),.slot_request(slot_request),.slot_write(slot_write),
+         .slot_addr(slot_addr),.slot_data(slot_data),.slot_ready(slot_ready),.slot_response(slot_response),.slot_result(slot_result),
+         .ddr_busy(DDRAM_BUSY),.ddr_valid(DDRAM_DOUT_READY),.ddr_input(DDRAM_DOUT),.ddr_read(DDRAM_RD),
+@@ -455,7 +477,11 @@ module emu (
+         .VGA_HS(VGA_HS),.VGA_VS(VGA_VS),.VGA_DE(VGA_DE),.rotate_ccw(1'b1),.no_rotate(!rotate),.flip(screen_flip),
+         .video_rotated(video_rotated),.FB_EN(FB_EN),.FB_FORMAT(FB_FORMAT),.FB_WIDTH(FB_WIDTH),.FB_HEIGHT(FB_HEIGHT),
+         .FB_BASE(FB_BASE),.FB_STRIDE(FB_STRIDE),.FB_VBL(FB_VBL),.FB_LL(FB_LL),.DDRAM_CLK(DDRAM_CLK),
++`ifdef MISTER_DE25
++        .DDRAM_BUSY(rotate_busy),.DDRAM_BURSTCNT(DDRAM_BURSTCNT),.DDRAM_ADDR(rotate_addr),.DDRAM_DIN(rotate_data),
++`else
+         .DDRAM_BUSY(1'b0),.DDRAM_BURSTCNT(DDRAM_BURSTCNT),.DDRAM_ADDR(rotate_addr),.DDRAM_DIN(rotate_data),
++`endif
+         .DDRAM_BE(rotate_be),.DDRAM_WE(rotate_write),.DDRAM_RD()
+     );
+ `else
+@@ -465,4 +491,6 @@ module emu (
+     assign {DDRAM_CLK,DDRAM_BURSTCNT,DDRAM_ADDR,DDRAM_DIN,DDRAM_BE,DDRAM_WE,DDRAM_RD} = '0;
+ `endif
+ endmodule
++`ifndef MISTER_DE25
+ `default_nettype wire
++`endif

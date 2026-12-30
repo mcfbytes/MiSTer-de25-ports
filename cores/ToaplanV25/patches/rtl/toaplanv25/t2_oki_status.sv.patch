@@ -1,0 +1,14 @@
+diff --git a/rtl/toaplanv25/t2_oki_status.sv b/rtl/toaplanv25/t2_oki_status.sv
+index 14ec6610ccdbdf918262e2a79a9763f32a558fdf..f183430487b93c232ad7a55482c320b92cce7762 100644
+--- a/rtl/toaplanv25/t2_oki_status.sv
++++ b/rtl/toaplanv25/t2_oki_status.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The M6295 status bits as the CPU reads them, timed as the OKI data sheet's start and stop figures; a phrase end's
+ // fall at the next sample point.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_oki_status #(
+     parameter bit END_AT_SAMPLE = 1'b1      // a phrase end's fall waits for the next sample point
+ ) (

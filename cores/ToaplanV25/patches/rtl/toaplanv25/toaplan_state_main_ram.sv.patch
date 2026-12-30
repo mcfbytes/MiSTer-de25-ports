@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_main_ram.sv b/rtl/toaplanv25/toaplan_state_main_ram.sv
+index 26eaf427b5efdb1a3fe9061e430e3d6f0d01b66e..c8f9a1fb454860b67f64bf629d3091752eaaeb8f 100644
+--- a/rtl/toaplanv25/toaplan_state_main_ram.sv
++++ b/rtl/toaplanv25/toaplan_state_main_ram.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_state_main_ram (
+     input  wire logic        clk, rst, owned,
+     input  var toaplan_profiles::board_t board_id,

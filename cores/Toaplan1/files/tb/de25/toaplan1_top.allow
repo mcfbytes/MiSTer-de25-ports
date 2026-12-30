@@ -1,0 +1,7 @@
+PINMISSING: Arcade-Toaplan1.sv:356:31: Instance has missing pin: 
+PINMISSING: Arcade-Toaplan1.sv:1077:19: Instance has missing pin: 'dim_video'
+PINMISSING: Arcade-Toaplan1.sv:1271:7: Instance has missing pin: 'E'
+PINMISSING: Arcade-Toaplan1.sv:1271:7: Instance has missing pin: 'VMAn'
+PINMISSING: Arcade-Toaplan1.sv:1271:7: Instance has missing pin: 'BGn'
+PINMISSING: Arcade-Toaplan1.sv:3168:47: Instance has missing pin: 'q_a'
+envelope_generator.sv:207:5: Latch inferred for signal

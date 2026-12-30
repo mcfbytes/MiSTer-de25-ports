@@ -1,0 +1,33 @@
+diff --git a/rtl/objram.sv b/rtl/objram.sv
+index bf502d824c2ee1dd2d499879f8c139035c9c0ccf..dc5cc453aec2dd7a2534bd12d9c182a9222c4fd8 100644
+--- a/rtl/objram.sv
++++ b/rtl/objram.sv
+@@ -33,6 +33,21 @@ wire [63:0] data64 = { col == 2'd3 ? data  : 16'd0, col == 2'd2 ? data  : 16'd0,
+ wire [7:0] byte_en = { col == 2'd3 ? 2'b11 : 2'b00, col == 2'd2 ? 2'b11 : 2'b00, col == 2'd1 ? 2'b11 : 2'b00, col == 2'd0 ? 2'b11 : 2'b00 };
+ assign q = col == 2'd0 ? q64[15:0] : col == 2'd1 ? q64[31:16] : col == 2'd2 ? q64[47:32] : q64[63:48];
+ 
++`ifdef MISTER_DE25
++// four 16-bit lanes of 512 words, one written at a time; a read during a write is DONT_CARE on both boards
++genvar i;
++generate
++for (i = 0; i < 4; i = i + 1) begin : lane
++    (* ramstyle = "M20K, no_rw_check" *) reg [15:0] ram[0:511];
++    reg [15:0] q0;
++    always @(posedge clk) begin
++        if (we && col == i) ram[addr[10:2]] <= data;
++        q0 <= ram[addr[10:2]];
++    end
++    assign q64[16*i +: 16] = q0;
++end
++endgenerate
++`else
+ altsyncram	altsyncram_component (
+             .address_a (addr[10:2]),
+             .byteena_a (byte_en),
+@@ -74,4 +89,5 @@ defparam
+     altsyncram_component.width_a = 64,
+     altsyncram_component.width_byteena_a = 8;
+ 
++`endif
+ endmodule
+\ No newline at end of file

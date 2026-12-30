@@ -1,0 +1,14 @@
+diff --git a/rtl/i8035ip.v b/rtl/i8035ip.v
+index 9adba494d9665aeca71cb388bd83dd6272857e18..026b27a6d9d6d2d7cecfa690615c194b2deade93 100644
+--- a/rtl/i8035ip.v
++++ b/rtl/i8035ip.v
+@@ -106,7 +106,9 @@ t48_core t48_core(
+ .t1_i(I_T1),
+ .p2_i(I_P2),
+ .p2_o(O_P2),
++`ifndef MISTER_DE25
+ .p2_low_imp_o(),
++`endif
+ .p1_i(I_P1),
+ .p1_o(O_P1),
+ .p1_low_imp_o(),

@@ -1,0 +1,29 @@
+diff --git a/rtl/savestate/savestates.sv b/rtl/savestate/savestates.sv
+index afa3d01122f749a82af44f5957817813ec83b7bc..d6bc89c6374feac835a6c0acb034a97ff072585a 100644
+--- a/rtl/savestate/savestates.sv
++++ b/rtl/savestate/savestates.sv
+@@ -98,15 +98,24 @@ module auto_save_adaptor #(parameter N_BITS=16, SS_IDX=-1)(
+ 
+     input [N_BITS-1:0] bits_in,
+     output [N_BITS-1:0] bits_out,
++`ifdef MISTER_DE25
++    output logic bits_wr
++`else
+     output bits_wr
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++localparam N_WORDS = (N_BITS + 15) / 16;
++`endif
+ reg [(N_WORDS * 16) - 1:0] storage;
+ reg [(N_WORDS * 16) - 1:0] storage1;
+ 
+ assign bits_out = storage[N_BITS-1:0];
+ 
++`ifndef MISTER_DE25
+ localparam N_WORDS = (N_BITS + 15) / 16;
++`endif
+ 
+ always @(posedge clk) begin
+     storage1[N_BITS-1:0] <= bits_in;

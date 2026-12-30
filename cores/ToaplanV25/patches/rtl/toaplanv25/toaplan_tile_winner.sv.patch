@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_tile_winner.sv b/rtl/toaplanv25/toaplan_tile_winner.sv
+index 9d70998be79dea02961dc00d05187d2df3ca7d75..35de15d1999ed7861028a8eedf0696d79a1229f0 100644
+--- a/rtl/toaplanv25/toaplan_tile_winner.sv
++++ b/rtl/toaplanv25/toaplan_tile_winner.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_tile_winner (
+     input  wire logic [14:0] a, b, c, // {raw priority, palette index}
+     output logic [14:0] pixel,

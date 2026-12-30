@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/synchronizer.sv b/rtl/modules/opl2_fpga_MiSTer/src/synchronizer.sv
+index 82edddb1fce194f9023fbe515b707d943fe0c4c9..1292c15757177aec568ec24cbf7d10c30cd121df 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/synchronizer.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/synchronizer.sv
+@@ -21,7 +21,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module synchronizer #(
+     parameter DATA_WIDTH = 1

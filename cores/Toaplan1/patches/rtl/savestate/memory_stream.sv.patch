@@ -1,0 +1,16 @@
+diff --git a/rtl/savestate/memory_stream.sv b/rtl/savestate/memory_stream.sv
+index 4e874635b8ec803e5bbecb067ac21d0c4b96272a..d70fe3ba2a64a474e62d395d3c9b1bdf9f5ecd1a 100644
+--- a/rtl/savestate/memory_stream.sv
++++ b/rtl/savestate/memory_stream.sv
+@@ -22,7 +22,11 @@ module memory_stream #(parameter COUNT = 32)
+ 
+     output reg          query_req,
+     output reg [31:0]   chunk_address,
++`ifdef MISTER_DE25
++    output logic[7:0]   chunk_select,
++`else
+     output      [7:0]   chunk_select,
++`endif
+ 
+     // Toaplan1: read-pass checks (PHASE7 design 3.5); a failed check ends the pass
+     input  [COUNT-1:0]  chunk_mask,     // chunks the slot must hold

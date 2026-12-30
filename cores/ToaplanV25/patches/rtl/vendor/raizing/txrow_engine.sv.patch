@@ -1,0 +1,34 @@
+diff --git a/rtl/vendor/raizing/txrow_engine.sv b/rtl/vendor/raizing/txrow_engine.sv
+index e718a2965400a4a90815ef3c9f3cc3afdbd159f9..a29b86ebf45c5e77d5cc62f7385bf9ab61d2d5db 100644
+--- a/rtl/vendor/raizing/txrow_engine.sv
++++ b/rtl/vendor/raizing/txrow_engine.sv
+@@ -31,7 +31,9 @@
+ 
+ // Synchronous reset invalidates the job and pixel stream.
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module txrow_engine #(
+   parameter logic [8:0] POSE1_XOFF       = 9'd40,   // Sets the forward-pose X offset to 40 (Garegga PCB A33-P22).
+@@ -283,7 +285,9 @@ endmodule
+ // Clear abandons the job but leaves each accepted request pending until its response is dropped.
+ 
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module txrow_fetch (
+   input  logic        clk,
+@@ -479,7 +483,9 @@ endmodule
+ // Releases the cell after its last needed pen or the sample at X319.
+ // A missing cell leaves pix_valid low without advancing X.
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module txrow_emit (
+   input  logic        clk,

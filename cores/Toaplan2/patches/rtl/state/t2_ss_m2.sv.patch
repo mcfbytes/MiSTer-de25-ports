@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_ss_m2.sv b/rtl/state/t2_ss_m2.sv
+index 25f73a2b629dcc6275163242c7720cbd2b1752de..8732b5404d95b91372612ad1bbaab32baa7aee93 100644
+--- a/rtl/state/t2_ss_m2.sv
++++ b/rtl/state/t2_ss_m2.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, class F: opl2_fpga's M2 port (words 0x000-0x16D; a read three clocks after the address, a
+ // write one clock); word 0x169, the sample divider's count, is read-only and its write is not issued.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_m2 #(
+     parameter logic [7:0] DEV = 8'h32

@@ -1,0 +1,59 @@
+diff --git a/rtl/m92.sv b/rtl/m92.sv
+index 7ee84f04e75d971eb43149095d5c79e392629111..957155f0dd5eb5717b31689d69cf0137c57407cf 100644
+--- a/rtl/m92.sv
++++ b/rtl/m92.sv
+@@ -112,6 +112,10 @@ module m92 (
+ 
+     input sprite_freeze
+ );
++`ifdef MISTER_DE25
++wire [7:0] int_vector;
++wire vblank, hblank, vsync, hsync, vpulse, hpulse, hint;
++`endif
+ 
+ assign ioctl_upload_index = 8'd1;
+ 
+@@ -161,7 +165,11 @@ wire dma_busy;
+ wire [15:0] cpu_mem_out;
+ wire [19:0] cpu_mem_addr;
+ 
++`ifdef MISTER_DE25
++logic [15:0] cpu_mem_in;
++`else
+ wire [15:0] cpu_mem_in;
++`endif
+ 
+ /* Global signals from schematics */
+ wire cpu_n_dstb, cpu_busst0, cpu_busst1, cpu_n_bcyst;
+@@ -403,7 +411,9 @@ always_comb begin
+ end
+ 
+ wire int_req;
++`ifndef MISTER_DE25
+ wire [7:0] int_vector;
++`endif
+ 
+ V33 v33(
+     .clk(clk_sys),
+@@ -458,7 +468,9 @@ address_translator address_translator(
+     .bank_select
+ );
+ 
++`ifndef MISTER_DE25
+ wire vblank, hblank, vsync, hsync, vpulse, hpulse, hint;
++`endif
+ 
+ m92_pic m92_pic(
+     .clk(clk_sys),
+@@ -564,7 +576,11 @@ GA21 ga21(
+     .clk(clk_sys),
+     .ce(ce_9m),
+ 
++`ifdef MISTER_DE25
++    .reset(1'b0),   // open upstream: low on the DE10
++`else
+     .reset(),
++`endif
+ 
+     .din(cpu_mem_out),
+     .dout(ga21_dout),

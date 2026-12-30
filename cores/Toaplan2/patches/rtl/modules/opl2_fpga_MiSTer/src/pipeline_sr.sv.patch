@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/pipeline_sr.sv b/rtl/modules/opl2_fpga_MiSTer/src/pipeline_sr.sv
+index 6ecb5ad75bfc928fcf7ca1c32fb3494a10ef4265..07ae38e3341e4a5847ca7ffda33007c6a6752428 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/pipeline_sr.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/pipeline_sr.sv
+@@ -42,7 +42,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module pipeline_sr #(
+     parameter DATA_WIDTH = 1,

@@ -1,0 +1,13 @@
+diff --git a/rtl/board/t2_text_tp024.sv b/rtl/board/t2_text_tp024.sv
+index 0020b840ea498a7c63a50d13e56250615fdeb065..5a11e1ce2b586ba2e381e486646293670d4177bc 100644
+--- a/rtl/board/t2_text_tp024.sv
++++ b/rtl/board/t2_text_tp024.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-024 text layer (ToaplanV25's toaplan_text with T12 and T4): its RAMs on the 68000's bus with a state port, and its pixel.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_text_tp024 (
+     input  logic        clk,

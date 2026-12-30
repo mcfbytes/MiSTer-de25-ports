@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_oki.sv b/rtl/toaplanv25/toaplan_state_oki.sv
+index df4f5de07ee6927aecde8d899a313a50062e5a19..a75c7152787175517b1e862df83e716f701d83c6 100644
+--- a/rtl/toaplanv25/toaplan_state_oki.sv
++++ b/rtl/toaplanv25/toaplan_state_oki.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // J8's frozen state port: two 32-bit registers per word, then sixteen
+ // four-channel bit planes per word. Device 11:2 is diagnostic only.
+ module toaplan_state_oki (

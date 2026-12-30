@@ -1,0 +1,88 @@
+diff --git a/rtl/toaplanv25/toaplan_state_ddr.sv b/rtl/toaplanv25/toaplan_state_ddr.sv
+index ad864c6f615b313b7886b2b6f180f2fb5a348ff6..d90c8c98f0138a601448a6ef480d47e17ac1332a 100644
+--- a/rtl/toaplanv25/toaplan_state_ddr.sv
++++ b/rtl/toaplanv25/toaplan_state_ddr.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Both clients and the MiSTer DDR port use the 81 MHz system/video clock.
+ module toaplan_state_ddr #(
+     parameter integer VIDEO_BITS=5
+@@ -11,6 +13,9 @@ module toaplan_state_ddr #(
+     input  wire logic [7:0]  video_be,
+     output logic        video_overflow, video_drop, video_drained,
+ 
++`ifdef MISTER_DE25
++    output logic        video_busy,     // the queue is full: the rotator keeps its pixel
++`endif
+     input  wire logic        slot_window,
+     input  wire logic        slot_request, slot_write,
+     input  wire logic [28:0] slot_addr,
+@@ -33,21 +38,47 @@ module toaplan_state_ddr #(
+     wire full = head==(tail ^ {1'b1,{VIDEO_BITS{1'b0}}});
+     wire video_valid = queued || video_write;
+     assign video_drained = !video_valid;
++`ifdef MISTER_DE25
++    // this board's DDR port answers a command with BUSY in the same clock: a command must not depend on it,
++    // and one that met BUSY stays as it is until it is taken
++    logic slot_held = 1'b0;
++    wire video_cmd = !reset && video_valid && !slot_held;
++    wire video_fire = video_cmd && !ddr_busy;
++`else
+     wire video_fire = !reset && video_valid && !ddr_busy;
++`endif
+     wire pop = queued && video_fire;
+     wire need_queue = video_write && (queued || !video_fire);
+     wire push = need_queue && (!full || pop);
++`ifdef MISTER_DE25
++    assign video_drop = 1'b0;           // a pixel that finds the queue full waits in screen_rotate
++    assign video_busy = !reset && need_queue && !push;
++`else
+     assign video_drop = !reset && need_queue && !push;
++`endif
+ 
+     // A reset aborts the file operation, not an Avalon read already in flight.
+     // Drain that reply before admitting a request from the next operation.
+     logic read_pending=1'b0,discard_read=1'b0;
++`ifdef MISTER_DE25
++    wire slot_open = !reset && !read_pending && (slot_held || (!video_valid && slot_window));
++    always_ff @(posedge clk) slot_held <= slot_request && slot_open && ddr_busy;
++    assign slot_ready = slot_open && !ddr_busy;
++    assign ddr_read = slot_request && slot_open && !slot_write;
++    assign ddr_write = video_cmd || (slot_request && slot_open && slot_write);
++`else
+     assign slot_ready = !reset && !read_pending && !video_valid && slot_window && !ddr_busy;
+     wire slot_fire = slot_request && slot_ready;
+     assign ddr_read = slot_fire && !slot_write;
+     assign ddr_write = video_fire || (slot_fire && slot_write);
++`endif
++`ifdef MISTER_DE25
++    assign {ddr_addr,ddr_output,ddr_be} = slot_held ? {slot_addr,slot_data,8'hff} : queued ? video_queue[head[VIDEO_BITS-1:0]] :
++        video_write ? {video_addr,video_data,video_be} : {slot_addr,slot_data,8'hff};
++`else
+     assign {ddr_addr,ddr_output,ddr_be} = queued ? video_queue[head[VIDEO_BITS-1:0]] :
+         video_write ? {video_addr,video_data,video_be} : {slot_addr,slot_data,8'hff};
++`endif
+ 
+     always_ff @(posedge clk) begin
+         if (reset) begin
+@@ -64,10 +95,17 @@ module toaplan_state_ddr #(
+         end
+ 
+         slot_response <= 0;
++`ifdef MISTER_DE25
++        if (ddr_read && !ddr_busy) begin
++            read_pending <= 1;
++            discard_read <= 0;
++        end
++`else
+         if (ddr_read) begin
+             read_pending <= 1;
+             discard_read <= 0;
+         end
++`endif
+         if (reset && read_pending) discard_read <= 1;
+         if (ddr_valid && (read_pending || ddr_read)) begin
+             read_pending <= 0;

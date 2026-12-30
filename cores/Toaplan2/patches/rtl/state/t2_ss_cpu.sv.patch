@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_ss_cpu.sv b/rtl/state/t2_ss_cpu.sv
+index bca1350db2f6d409de883f679223473534abeabd..0bd71ec3e55c9b8a07a3922a3065e50e42b6c410 100644
+--- a/rtl/state/t2_ss_cpu.sv
++++ b/rtl/state/t2_ss_cpu.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, class D: the 68000's register image (toaplan_fx68k_state's ten 64-bit words) as 20 words,
+ // low half first; answered only while the engine holds the CPU parked.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_cpu #(
+     parameter logic [7:0] DEV = 8'h20

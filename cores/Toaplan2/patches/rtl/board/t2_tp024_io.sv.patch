@@ -1,0 +1,13 @@
+diff --git a/rtl/board/t2_tp024_io.sv b/rtl/board/t2_tp024_io.sv
+index 01c1c6cbaf7f55e90877f15dca7e7cc52efb673c..183e9f41d83298ffd504dce39950d83b81edbf43 100644
+--- a/rtl/board/t2_tp024_io.sv
++++ b/rtl/board/t2_tp024_io.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-024 I/O beside the shared 68000 side: the map's reply to the bus owner, the raster port and the text layer.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_tp024_io (
+     input  logic        clk,

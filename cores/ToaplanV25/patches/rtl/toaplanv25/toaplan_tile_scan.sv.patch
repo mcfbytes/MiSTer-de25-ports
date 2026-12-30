@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_tile_scan.sv b/rtl/toaplanv25/toaplan_tile_scan.sv
+index da3adc897870ce8f7a0b2080816d4a944b71d5af..b302ed0f2ed97559cea238a3a62eb8f829fc0aac 100644
+--- a/rtl/toaplanv25/toaplan_tile_scan.sv
++++ b/rtl/toaplanv25/toaplan_tile_scan.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // One GP's tile-only scanout. Jobs target the next raster row, not the current
+ // row. Coordinates and the displayed winner are aligned by one host edge.
+ module toaplan_tile_scan (

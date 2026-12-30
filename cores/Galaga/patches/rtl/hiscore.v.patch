@@ -1,0 +1,74 @@
+diff --git a/rtl/hiscore.v b/rtl/hiscore.v
+index 5da7d55ff05bfeba3ca2c316203c20cd4288c724..117d958d1688703dd3af10a2f979db833b5fb8b3 100644
+--- a/rtl/hiscore.v
++++ b/rtl/hiscore.v
+@@ -192,6 +192,9 @@ assign downloading_dump = ioctl_download && (ioctl_index==HS_DUMPINDEX);
+ assign uploading_dump = ioctl_upload && (ioctl_index==HS_DUMPINDEX);
+ assign ram_intent_read = reading_scores | checking_scores;
+ assign ram_intent_write = writing_scores;
++`ifdef MISTER_DE25
++reg [24:0] ram_addr;   // declared before its first use, which Quartus Prime Pro asks for
++`endif
+ assign ram_address = ram_addr[HS_ADDRESSWIDTH-1:0];
+ 
+ reg	[(SM_STATEWIDTH-1):0]		state = SM_INIT_RESTORE;			// Current state machine index
+@@ -212,7 +215,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -256,6 +261,9 @@ address_table(
+ 	.we_a(address_we & ioctl_wr),
+ 	.d_a(address_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b({24{1'b0}}),   // the port that only reads: tied off
++`endif
+ 	.q_b(addr_base)
+ );
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+@@ -266,6 +274,9 @@ length_table(
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b({CFG_LENGTHWIDTH*8{1'b0}}),   // the port that only reads: tied off
++`endif
+ 	.q_b(length)
+ );
+ // - Start data table
+@@ -276,6 +287,9 @@ startdata_table(
+ 	.we_a(startdata_we & ioctl_wr), 
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b({8{1'b0}}),   // the port that only reads: tied off
++`endif
+ 	.q_b(start_val)
+ );
+ // - End data table
+@@ -286,6 +300,9 @@ enddata_table(
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b({8{1'b0}}),   // the port that only reads: tied off
++`endif
+ 	.q_b(end_val)
+ );
+ 
+@@ -305,6 +322,9 @@ hiscore_data (
+ dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8))
+ hiscore_buffer (
+ 	.clk(clk),
++`ifdef MISTER_DE25
++	.addr_b({HS_SCOREWIDTH{1'b0}}), .d_b(8'd0), .we_b(1'b0),   // the second port is not used: tied off
++`endif
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write),
+ 	.d_a(data_from_ram),

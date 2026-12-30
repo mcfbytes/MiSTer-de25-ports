@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_state_check.sv b/rtl/state/t2_state_check.sv
+index 45f831bdbb9208ac183d8260c48795383a3f9924..5e95f53263c3972826cae06a9ca7f196c9f19d1c 100644
+--- a/rtl/state/t2_state_check.sv
++++ b/rtl/state/t2_state_check.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // A load's verify pass (S2): the slot's image CRC, board class, frame class, hold positions and, on the boards whose
+ // dividers run through a halt, their phase against the raster, each checked before any word is written.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_state_check
+     import t2_state_pkg::*;

@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_rgb.sv b/rtl/toaplanv25/toaplan_rgb.sv
+index d4a2d577c4f6eea8976df048149060ebfd2e0efe..06d3fc89c1610ca1859e66cba7f59c39cbb26a9e 100644
+--- a/rtl/toaplanv25/toaplan_rgb.sv
++++ b/rtl/toaplanv25/toaplan_rgb.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Palette word is available ahead of this dot's CE in the common clock domain.
+ module toaplan_rgb (
+     input  wire logic        clk, rst, pixel_ce,

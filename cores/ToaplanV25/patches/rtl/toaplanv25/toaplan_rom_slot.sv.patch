@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_rom_slot.sv b/rtl/toaplanv25/toaplan_rom_slot.sv
+index 0c8d1ecbcabeff25e6d100d030136f66b582bef9..884734e320224f38bcc10145e521af7838daa68c 100644
+--- a/rtl/toaplanv25/toaplan_rom_slot.sv
++++ b/rtl/toaplanv25/toaplan_rom_slot.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // IKA busy/completion to an ordered, backpressured one-word service.
+ module toaplan_rom_slot #(
+     parameter int WIDTH=16,

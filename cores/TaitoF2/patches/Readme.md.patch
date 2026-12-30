@@ -1,0 +1,13 @@
+diff --git a/Readme.md b/Readme.md
+index 5e6bd479bf57454e0a26fb19ccc671ee55dbfebf..ed016c08dd070d1a844a0c9f39453b9f7e724abb 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -53,3 +53,8 @@ Many people, knowingly or not, contributed to this work.
+ - @ArtemioUrbina, for their support building MDfourier tests.
+ - The MiSTer FPGA discord server for support, advice and testing.
+ 
++
++## DE25-Nano
++
++A port to the DE25-Nano is in this tree (`TaitoF2_DE25.qpf`). Status: **built, timing met, and run on a DE25-Nano.**
++Clocks, memory, licences and what was not checked: `de25/NOTES.md`. The DE10 project now builds with the newer `sys/` framework.

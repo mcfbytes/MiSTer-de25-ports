@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/t2_sdram_la.sv b/rtl/platform/t2_sdram_la.sv
+index d7b39b7aab90b46635b7e6bb7e5b9c49c4e27ecd..5ee587bd598db0e244024102f7f20d2950fcadae 100644
+--- a/rtl/platform/t2_sdram_la.sv
++++ b/rtl/platform/t2_sdram_la.sv
+@@ -5,7 +5,9 @@
+ // L3's registered bank flags and L6's one-hot grant follow MiSTer-devel/Arcade-RaizingMD_MiSTer b718fb0
+ // rtl/memory/ika95/ikautil_sdram_rz.sv lines 385-391, 556-578 and 697-737 (Copyright (c) 2026, Raki, BSD-2-Clause; the
+ // licence text is rtl/modules/ikautil_sdram/LICENSE). Line references "l." are ikautil_sdram.sv's upstream text.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_sdram_la #(
+     parameter int         DQM_SHARED = 1,

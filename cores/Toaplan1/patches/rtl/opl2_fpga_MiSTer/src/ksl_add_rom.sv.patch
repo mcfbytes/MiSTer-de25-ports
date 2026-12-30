@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/ksl_add_rom.sv b/rtl/opl2_fpga_MiSTer/src/ksl_add_rom.sv
+index 875aa1cf0a42e93b9843a05e9cf8f87d4825270a..1521e28ce0351a05e53a5ed2982a85a5f5e65f32 100644
+--- a/rtl/opl2_fpga_MiSTer/src/ksl_add_rom.sv
++++ b/rtl/opl2_fpga_MiSTer/src/ksl_add_rom.sv
+@@ -40,7 +40,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module ksl_add_rom

@@ -1,0 +1,221 @@
+diff --git a/Arcade-Toaplan2.sv b/Arcade-Toaplan2.sv
+index 0631faccb15cd18dfb21d59f0d56146d6dc74d8d..c805a5589e73c7488ca2651a011b5cdeed26767b 100644
+--- a/Arcade-Toaplan2.sv
++++ b/Arcade-Toaplan2.sv
+@@ -6,7 +6,27 @@
+ module emu (
+     `include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    logic        hold68, hold_isl, svc_en, arm_nmi, cpu_resume, cpu_decided, cpu_parked, cpu_aligned;
++    logic        z_canon, z_canon_ready, z_canon_fault, ym_halt, ym_frozen, mem_idle, halt_blank, muted, fail_reset;
++    logic        fm_ss_ready, fm_fault;
++    logic [63:0] frozen;
++    logic              ss_go, ss_rd, ss_write;
++    logic [7:0]        ss_dev;
++    logic [15:0]       ss_word;
++    logic [31:0]       ss_wdata;
++    logic [23:0]       ss_ack, ss_step;
++    logic [23:0][31:0] ss_rdata;
++    logic        hs_scan_tick, hs_hold_req, hs_held, hs_halt_req;
++    logic        hs_svc_req, hs_svc_write, hs_svc_owns, hs_svc_ready, hs_svc_done, hs_cpu_wr;
++    logic [14:0] hs_svc_addr, hs_cpu_addr;
++    logic [15:0] hs_svc_data, hs_svc_q;
++    logic [1:0]  hs_svc_lanes, hs_cpu_lanes;
++`endif
++`ifndef MISTER_DE25
+ `default_nettype none   // after the port list: the framework's port declarations carry no net type
++`endif
+ 
+     // Framework ports this core does not use.
+     assign ADC_BUS = 'Z;
+@@ -25,8 +45,12 @@ module emu (
+     // 5 framebuffer in use, 6 no M6295.
+     `include "build_id.v"
+     localparam CONF_STR = {
++`ifdef MISTER_DE25
++        "Toaplan2;", `SYS_LW_CAPS "SS3E000000:400000;",   // item 1: Main reads both only there
++`else
+         "Toaplan2;",
+         "SS3E000000:400000;",                   // item 1: Main reads SS only there (user_io.cpp parse_config)
++`endif
+         "P1,Video Settings;",
+         "P1-;",
+         "H0P1O[11:10],Rotate screen,Yes,No,No (Flip);",
+@@ -35,9 +59,11 @@ module emu (
+         "P1O[16:14],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+         "P1O[17],Force scandoubler,Off,On;",
+         "P1-;",
++`ifndef MISTER_DE25
+         "D5P1O[22:18],CRT H offset,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,-14,-13,-12,-11,-10,-9,-8,-7,-6,",
+         "-5,-4,-3,-2,-1;",
+         "D5P1O[27:23],CRT V offset,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,-2,-1;",
++`endif
+         "P2,Audio Settings;",
+         "P2-;",
+         "P2O[37:36],FM volume,Default,75%,50%,0%;",
+@@ -74,6 +100,16 @@ module emu (
+     /* verilator lint_on UNUSEDSIGNAL */
+ 
+     // Clocks: 81 MHz system clock, and the same with a 2469 ps shift for the SDRAM clock pin.
++`ifdef MISTER_DE25
++    // outclk_1 already has the pin's phase (de25/core_mhz); the lock goes through two flops of the core's clock
++    logic clk_sys, clk_sdram, pll_locked, pll_lock_raw;
++    logic [1:0] pll_lock_s = 2'b00;
++    pll pll (.refclk(CLK_50M), .rst(1'b0), .locked(pll_lock_raw), .outclk_0(clk_sys), .outclk_1(clk_sdram));
++    always_ff @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock_raw};
++    assign pll_locked = pll_lock_s[1];
++    de25_sdram_clk sdram_clock (.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++
++`else
+     logic clk_sys, clk_sdram, pll_locked;
+     pll pll (.refclk(CLK_50M), .rst(1'b0), .locked(pll_locked), .outclk_0(clk_sys), .outclk_1(clk_sdram));
+ 
+@@ -83,6 +119,7 @@ module emu (
+         .aclr(1'b0), .aset(1'b0), .oe(1'b1), .outclocken(1'b1), .sclr(1'b0), .sset(1'b0)
+     );
+ 
++`endif
+     // HPS link.
+     logic [127:0] status;
+     logic [15:0]  menumask;                     // (a) the OSD's mask for the loaded board
+@@ -285,8 +322,13 @@ module emu (
+     assign dbl_on = forced_scandoubler || status[17] || status[16:14] != 3'd0;   // any line doubling
+     t2_crt_sync crt_sync (
+         .clk(clk_sys), .rst(rst_plat), .pix_ce(pix_ce), .g(gp_g), .line(gp_line), .stub(gp_stub), .phs(phs), .pvs(pvs),
++`ifdef MISTER_DE25
++        .dv(direct_video), .long_frame(frame_long), .en(!fbuf), .dbl(dbl_on), .h_code(5'd0),
++        .v_code(5'd0), .hs(crt_hs), .vs(crt_vs), .vmode(crt_vm)
++`else
+         .dv(direct_video), .long_frame(frame_long), .en(!fbuf), .dbl(dbl_on), .h_code(status[22:18]),
+         .v_code(status[27:23]), .hs(crt_hs), .vs(crt_vs), .vmode(crt_vm)
++`endif
+     );
+     t2_palette palette (
+         .clk(clk_sys), .rst_plat(rst_plat), .reset(rst_board), .pix_ce(pix_ce), .pix_index(pix_index), .tx_index(tx_index), .pde(pde),
+@@ -471,19 +513,27 @@ module emu (
+     end
+ 
+     // the board halt
++`ifndef MISTER_DE25
+     logic        hold68, hold_isl, svc_en, arm_nmi, cpu_resume, cpu_decided, cpu_parked, cpu_aligned;
++`endif
++`ifndef MISTER_DE25
+     logic        z_canon, z_canon_ready, z_canon_fault, ym_halt, ym_frozen, mem_idle, halt_blank, muted, fail_reset;
++`endif
+     logic        gave_up;                       // a wait's bound passed before any live write: released untouched
+     /* verilator lint_off UNUSEDSIGNAL */
+     logic        halt_abandoned;                // an attempt given up and retried (read by the debug build's DBG8)
+     /* verilator lint_on UNUSEDSIGNAL */
++`ifndef MISTER_DE25
+     logic        fm_ss_ready, fm_fault;         // the YM2151's +16 / +17 accessible; its load step failed
++`endif
+     logic [63:0] frozen_q;                      // the write gate with the YM2151's own acknowledgement for +16 / +17
+     assign frozen_q = frozen & ~({62'd0, !fm_ss_ready, !fm_ss_ready} << 16);
+     logic        halt_req, halt_load, halt_ready, halt_cap_ready, halt_release, halt_fail, halt_fail_d;
+     logic        halt_untouched;                // a transfer failed before any live write: released at its own positions
+     logic [21:0] pos68, posi, posy, sp68, spi, spy;
++`ifndef MISTER_DE25
+     logic [63:0] frozen;
++`endif
+     t2_halt halt (
+         .clk(clk_sys), .rst(rst_board), .board(board_r), .fo_ss(fo_ss), .fo_halt(fo_halt), .line(gp_line), .g(gp_g),
+         .ph(ck_st[2:0]), .stub_cnt(stub_cnt), .boundary(gp_boundary), .frame_long(frame_long), .pause_key(pause_key),
+@@ -562,12 +612,24 @@ module emu (
+         .rs_ack(rs_ack), .rs_fault(rs_fault), .rs_rdata(rs_rdata), .fault(st_fault)
+     );
+     // the transport: t2_board's 16 answer lanes, then the top's 8
++`ifndef MISTER_DE25
+     logic              ss_go, ss_rd, ss_write;
++`endif
++`ifndef MISTER_DE25
+     logic [7:0]        ss_dev;
++`endif
++`ifndef MISTER_DE25
+     logic [15:0]       ss_word;
++`endif
++`ifndef MISTER_DE25
+     logic [31:0]       ss_wdata;
++`endif
++`ifndef MISTER_DE25
+     logic [23:0]       ss_ack, ss_step;
++`endif
++`ifndef MISTER_DE25
+     logic [23:0][31:0] ss_rdata;
++`endif
+     t2_state_xport #(.NA(24)) xport (
+         .clk(clk_sys), .rst(rst_board), .rq_valid(rq_valid && !fo_ss), .rq_write(rq_write), .rq_dev(rq_dev),
+         .rq_word(rq_word), .rq_wdata(rq_wdata), .rs_ack(rs_ack), .rs_fault(rs_fault), .rs_rdata(rs_rdata),
+@@ -622,11 +684,21 @@ module emu (
+         .ss_write(ss_write), .ss_dev(ss_dev), .ss_word(ss_word), .ss_wdata(ss_wdata), .ack(ss_ack[21]),
+         .rdata(ss_rdata[21]), .st_load(sc_ld), .st_in(sc_in), .st_out(sc_word));
+     // high scores (9.2): the hiscore.dat layout on index 5, the score file on index 2; neither reaches the loader
++`ifndef MISTER_DE25
+     logic        hs_scan_tick, hs_hold_req, hs_held, hs_halt_req;
++`endif
++`ifndef MISTER_DE25
+     logic        hs_svc_req, hs_svc_write, hs_svc_owns, hs_svc_ready, hs_svc_done, hs_cpu_wr;
++`endif
++`ifndef MISTER_DE25
+     logic [14:0] hs_svc_addr, hs_cpu_addr;
++`endif
++`ifndef MISTER_DE25
+     logic [15:0] hs_svc_data, hs_svc_q;
++`endif
++`ifndef MISTER_DE25
+     logic [1:0]  hs_svc_lanes, hs_cpu_lanes;
++`endif
+     always_ff @(posedge clk_sys) hs_scan_tick <= gp_ce && gp_line == 9'd128 && gp_g == 10'd0;   // once a frame, mid-display
+     t2_score score (
+         .clk(clk_sys), .rst_plat(rst_plat), .rst_board(rst_board), .fo_hs(fo_hs), .use_halt(1'b0),
+@@ -658,7 +730,11 @@ module emu (
+     /* verilator lint_off PINCONNECTEMPTY */
+     altsyncram #(
+         .operation_mode("SINGLE_PORT"), .width_a(32), .widthad_a(4), .numwords_a(16), .outdata_reg_a("UNREGISTERED"),
++`ifdef MISTER_DE25
++        .ram_block_type("M20K"), .intended_device_family("Agilex 5"), .lpm_type("altsyncram"),
++`else
+         .ram_block_type("M10K"), .intended_device_family("Cyclone V"), .lpm_type("altsyncram"),
++`endif
+         .lpm_hint("ENABLE_RUNTIME_MOD=YES,INSTANCE_NAME=DBG8"), .power_up_uninitialized("FALSE")
+     ) dbg8 (.clock0(clk_sys), .address_a(d8_w), .data_a(d8_q), .wren_a(1'b1), .q_a());
+     /* verilator lint_on PINCONNECTEMPTY */
+@@ -681,19 +757,29 @@ module emu (
+     logic [28:0] rot_addr, ddr_addr;
+     logic [63:0] rot_data, ddr_data;
+     logic        rot_we, rot_rd, rot_drained, rot_overflow, rot_blank, ddr_rd, ddr_we, rot_vs_q;
++`ifdef MISTER_DE25
++    logic        rot_busy;
++`endif
+     always_ff @(posedge clk_sys) rot_vs_q <= VGA_VS;   // the frame end as toaplan_state_rotated's
+     screen_rotate rotation (
+         .CLK_VIDEO(clk_sys), .CE_PIXEL(CE_PIXEL), .VGA_R(VGA_R), .VGA_G(VGA_G), .VGA_B(VGA_B),
+         .VGA_HS(VGA_HS), .VGA_VS(VGA_VS), .VGA_DE(VGA_DE), .rotate_ccw(1'b1), .no_rotate(!rotate), .flip(flip),
+         .video_rotated(video_rotated), .FB_EN(FB_EN), .FB_FORMAT(FB_FORMAT), .FB_WIDTH(FB_WIDTH),
+         .FB_HEIGHT(FB_HEIGHT), .FB_BASE(FB_BASE), .FB_STRIDE(FB_STRIDE), .FB_VBL(FB_VBL), .FB_LL(FB_LL),
++`ifdef MISTER_DE25
++        .DDRAM_CLK(DDRAM_CLK), .DDRAM_BUSY(fo_ss ? DDRAM_BUSY : rot_busy), .DDRAM_BURSTCNT(rot_burst),
++`else
+         .DDRAM_CLK(DDRAM_CLK), .DDRAM_BUSY(fo_ss ? DDRAM_BUSY : 1'b0), .DDRAM_BURSTCNT(rot_burst),
++`endif
+         .DDRAM_ADDR(rot_addr), .DDRAM_DIN(rot_data), .DDRAM_BE(rot_be), .DDRAM_WE(rot_we), .DDRAM_RD(rot_rd)
+     );
+     toaplan_state_ddr #(.VIDEO_BITS(6)) shared_ddr (   // 64 entries: absorbs a DDR stall at HQ2x's write rate
+         .clk(clk_sys), .reset(rst_board), .frame_end(VGA_VS && !rot_vs_q), .video_write(rot_we && !fo_ss),
+         .video_addr(rot_addr), .video_data(rot_data),
+         .video_be(rot_be), .video_overflow(rot_overflow), .video_drained(rot_drained),
++`ifdef MISTER_DE25
++        .video_busy(rot_busy),
++`endif
+         .slot_window(!fbuf || v_hblank || v_vblank), .slot_request(slot_request), .slot_write(slot_write),
+         .slot_addr(slot_addr), .slot_data(slot_data), .slot_ready(slot_ready), .slot_response(slot_response),
+         .slot_result(slot_result), .ddr_busy(DDRAM_BUSY), .ddr_valid(DDRAM_DOUT_READY), .ddr_input(DDRAM_DOUT),
+@@ -716,5 +802,7 @@ module emu (
+     // User LED: lit while the board is held in reset.
+     assign LED_USER = rst_board;
+ 
++`ifndef MISTER_DE25
+ `default_nettype wire
++`endif
+ endmodule

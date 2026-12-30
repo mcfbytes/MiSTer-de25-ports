@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_pattern.sv b/rtl/platform/t2_pattern.sv
+index 298ed08cc19bc749b2125801b90df49b24e714e7..61bced5e61e42874ca5a85d7c86dcc1048ed7c0a 100644
+--- a/rtl/platform/t2_pattern.sv
++++ b/rtl/platform/t2_pattern.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Phase 1 test pattern on the 320 x 240 window: border, 16-pixel grid, colour bars, frame counter, controllers.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_pattern (
+     input  logic        clk,

@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_output_stage.sv b/rtl/toaplanv25/toaplan_output_stage.sv
+index 1c6fc029b39e9d337258e15d11b312e82c3b48aa..b53823a827490b57535022ac1668023742e5c035 100644
+--- a/rtl/toaplanv25/toaplan_output_stage.sv
++++ b/rtl/toaplanv25/toaplan_output_stage.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // TP-023 component values, provisionally shared with the other four boards.
+ // Q3.24 taps: 47k/47k, 1n/390p Sallen-Key, R20/R21 and R20/R22,
+ // then the loaded R19/C8 network. Prewarped for 81 MHz / 384.

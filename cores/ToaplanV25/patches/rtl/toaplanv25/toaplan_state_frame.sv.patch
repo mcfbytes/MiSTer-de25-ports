@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_frame.sv b/rtl/toaplanv25/toaplan_state_frame.sv
+index adaa29b56e9e402ae212428026ec4e871457eaab..03444a0e251e833979a42ddde0d906bbfbabdc44 100644
+--- a/rtl/toaplanv25/toaplan_state_frame.sv
++++ b/rtl/toaplanv25/toaplan_state_frame.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_state_frame (
+     input  wire logic clk, rst,
+     input  wire logic restore_begin, restore_end,

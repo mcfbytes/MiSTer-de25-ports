@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/opl2_log_sine_lut.sv b/rtl/opl2_fpga_MiSTer/src/opl2_log_sine_lut.sv
+index df39981cc3c2b992a1cef44ffd7c8c0637101f14..7560d1cc36997204ccbbdb7cffae9951d6a69125 100644
+--- a/rtl/opl2_fpga_MiSTer/src/opl2_log_sine_lut.sv
++++ b/rtl/opl2_fpga_MiSTer/src/opl2_log_sine_lut.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module opl2_log_sine_lut (
+     input wire clk,

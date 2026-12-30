@@ -1,0 +1,14 @@
+diff --git a/rtl/tc0430grw.sv b/rtl/tc0430grw.sv
+index 3c96bfef20c33509e83b5d058f2db59ab189c28d..b1293de74b4aa6e7d285d96812f6c6e0c992462d 100644
+--- a/rtl/tc0430grw.sv
++++ b/rtl/tc0430grw.sv
+@@ -1,5 +1,9 @@
+ // Don't know what the pin names are, so basing them on TC0100SCN
+ 
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module tc0430grw_fifo
+ (
+     input clk,

@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/envelope_generator.sv b/rtl/modules/opl2_fpga_MiSTer/src/envelope_generator.sv
+index 713ba82aa739a71bdd6edcd67de44f7225cc71a9..ff21caa3d711d8f664c9f4d992bb1d0d3f64f412 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/envelope_generator.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/envelope_generator.sv
+@@ -47,7 +47,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module envelope_generator

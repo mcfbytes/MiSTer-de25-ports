@@ -1,0 +1,24 @@
+diff --git a/rtl/nec_core/nec_decode.sv b/rtl/nec_core/nec_decode.sv
+index e203b46ce90c1b8038701706315d0c6720f6503b..02995219742201c69942f18fd4fe345a1bbaf749 100644
+--- a/rtl/nec_core/nec_decode.sv
++++ b/rtl/nec_core/nec_decode.sv
+@@ -25,6 +25,9 @@ module nec_decode(
+ 
+     output nec_decode_t decoded
+ );
++`ifdef MISTER_DE25
++reg decode_valid;
++`endif
+ 
+ function bit [7:0] ipq_byte(bit [2:0] ofs);
+     return ipq[pc[2:0] + ofs[2:0]];
+@@ -116,7 +119,9 @@ endtask
+ //wire [2:0] disp_size = calc_disp_size(d.rm, d.mod);
+ wire [2:0] imm_size = calc_imm_size(d.width, d.source0, d.source1);
+ 
++`ifndef MISTER_DE25
+ reg decode_valid;
++`endif
+ 
+ `ifdef ONE_CYCLE_DECODE_DELAY
+ wire decode_ready = state == TERMINAL && d.disp_size == disp_read && imm_size == imm_read && decode_valid;

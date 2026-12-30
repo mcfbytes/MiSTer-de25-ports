@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_gp_core.sv b/rtl/gp9001/t2_gp_core.sv
+index 4ac611e01e21443e9d9db21488d881f60bdc5281..b3bb54dcd66da6b4d98232fffe9e9ed84ebc876d 100644
+--- a/rtl/gp9001/t2_gp_core.sv
++++ b/rtl/gp9001/t2_gp_core.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // GP9001 CPU port, VRAM, registers, frame epochs and state access, with the builder-facing ports (PHASE2 plan A3a).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_gp_core (
+     input  logic                  clk, rst,
+     input  t2_board_pkg::board_t  board_id,

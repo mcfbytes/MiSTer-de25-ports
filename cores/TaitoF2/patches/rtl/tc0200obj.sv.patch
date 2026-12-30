@@ -1,0 +1,83 @@
+diff --git a/rtl/tc0200obj.sv b/rtl/tc0200obj.sv
+index ca861251bd7c9744769af5f2349fb3bb9ce1eb2e..e80a862ef4e346b5f0cf8e4ba56a143fbc344c4d 100644
+--- a/rtl/tc0200obj.sv
++++ b/rtl/tc0200obj.sv
+@@ -1,3 +1,7 @@
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module TC0200OBJ #(parameter SS_IDX=-1) (
+     input clk,
+ 
+@@ -19,7 +23,11 @@ module TC0200OBJ #(parameter SS_IDX=-1) (
+     output reg EDMAn, // TODO - is dma started by vblank?
+     input dma_start,
+ 
++`ifdef MISTER_DE25
++    output reg [11:0] DOT,
++`else
+     output [11:0] DOT,
++`endif
+ 
+     input EXHBLn,
+     input EXVBLn,
+@@ -35,6 +43,13 @@ module TC0200OBJ #(parameter SS_IDX=-1) (
+ 
+     ssbus_if.slave ssbus
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++wire [14:0] shifter_addr;
++wire [15:0] row_advance, col_valid;
++wire [(16 * 4)-1:0] col_index;
++wire [63:0] lb_dout;
++`endif
+ 
+ ddr_if ddr_obj(), ddr_fb();
+ 
+@@ -182,7 +197,9 @@ wire [7:0] read_tile_burstcnt;
+ wire read_tile_complete;
+ wire [63:0] shifter_data;
+ wire [7:0] shifter_be;
++`ifndef MISTER_DE25
+ wire [14:0] shifter_addr;
++`endif
+ wire shifter_ready, shifter_done;
+ reg shifter_read;
+ 
+@@ -222,8 +239,12 @@ tc0200obj_data_shifter shifter(
+ reg row_calc_start, col_calc_start;
+ wire row_calc_ready, col_calc_ready;
+ wire [4:0] row_count, col_count;
++`ifndef MISTER_DE25
+ wire [15:0] row_advance, col_valid;
++`endif
++`ifndef MISTER_DE25
+ wire [(16 * 4)-1:0] col_index;
++`endif
+ 
+ tc0200obj_zoom_row_calc row_calc(
+     .clk,
+@@ -610,7 +631,9 @@ dualport_ram_unreg #(.WIDTH(64), .WIDTHAD(8)) line_buffer
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire [63:0] lb_dout;
++`endif
+ 
+ reg ex_vbl_n_prev;
+ reg ex_vbl_end, vbl_start;
+@@ -638,6 +661,11 @@ always_comb begin
+ end
+ 
+ assign ddr_fb.write = 0;
++`ifdef MISTER_DE25
++// this port only reads; Quartus Prime Pro reports the open net (16788)
++assign ddr_fb.wdata = 64'd0;
++assign ddr_fb.byteenable = 8'hff;
++`endif
+ 
+ reg ex_hbl_n_prev;
+ always_ff @(posedge clk) begin

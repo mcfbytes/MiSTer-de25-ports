@@ -1,0 +1,15 @@
+diff --git a/rtl/tc0220ioc.sv b/rtl/tc0220ioc.sv
+index 31ae840aa8ebe18f5e1256db3d7980651cf27df7..054753fc9dc2f54564e4358ce423f0047c6f2ae4 100644
+--- a/rtl/tc0220ioc.sv
++++ b/rtl/tc0220ioc.sv
+@@ -98,6 +98,10 @@ always_ff @(posedge clk) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign RES_OUTn = '0;
++`endif
+ endmodule
+ 
+ 

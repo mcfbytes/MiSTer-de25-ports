@@ -1,0 +1,28 @@
+diff --git a/rtl/toaplanv25/toaplan_tile_lines.sv b/rtl/toaplanv25/toaplan_tile_lines.sv
+index c5d36f2a4c37706becaa2ec090cad1e1fac8f12b..b5254c86ce490092ecc41eaaf4982d112c4b4c41 100644
+--- a/rtl/toaplanv25/toaplan_tile_lines.sv
++++ b/rtl/toaplanv25/toaplan_tile_lines.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Owns publication only. The line producer may finish early but cannot replace
+ // the display bank mid-line. An incomplete row is invisible at its deadline.
+ module toaplan_tile_lines (
+@@ -83,7 +85,14 @@ module toaplan_tile_lines (
+             if (rst || (launch && available)) count[p] <= '0;
+             else if (write_pixel) count[p] <= count[p]+9'd1;
+         end
+-`ifdef TOAPLAN_M10K
++`ifdef MISTER_DE25
++        // display and producer always use opposite halves
++        (* ramstyle = "M20K, no_rw_check" *) logic [14:0] line[0:1023];
++        always_ff @(posedge clk) begin
++            if (write_pixel) line[{!display_bank,pos}] <= pix[15*p+:15];
++            read_q[15*p+:15] <= line[{display_bank,x}];
++        end
++`elsif TOAPLAN_M10K
+         // Display and producer always use opposite halves. Reading the old
+         // display half on the publication edge matches the RTL model.
+         altsyncram #(

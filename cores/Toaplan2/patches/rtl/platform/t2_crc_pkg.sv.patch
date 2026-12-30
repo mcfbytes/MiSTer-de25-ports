@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_crc_pkg.sv b/rtl/platform/t2_crc_pkg.sv
+index d58c1ba63acec8056871c41c30d855758215c2ba..fcc3aa831b9b53461581c54dc918a9e9631c5bd5 100644
+--- a/rtl/platform/t2_crc_pkg.sv
++++ b/rtl/platform/t2_crc_pkg.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // CRC steps shared by the loader, the read-back engine and the recorder.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ package t2_crc_pkg;
+     // CRC-32/IEEE byte step (reflected 0xEDB88320): the ROM image CRC.

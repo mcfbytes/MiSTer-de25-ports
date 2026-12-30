@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_video.sv b/rtl/toaplanv25/toaplan_video.sv
+index 2933198d810d3c44ba1e45b56981339069d0ba6e..e851146dbc374d750011e78616f7b61cf293a049 100644
+--- a/rtl/toaplanv25/toaplan_video.sv
++++ b/rtl/toaplanv25/toaplan_video.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_video (
+     input  wire logic                     clk, rst, pixel_ce,
+     input  wire logic                     sync_rst,       // platform reset for the display syncs

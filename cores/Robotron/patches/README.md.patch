@@ -1,0 +1,15 @@
+diff --git a/README.md b/README.md
+index 2bd95b9536b87fd5702baa2bcac0fe006a555c5e..4d1ada1451a67998cbeb354aae672d7d3ea153f8 100644
+--- a/README.md
++++ b/README.md
+@@ -58,4 +58,8 @@ Blaster support is experimental. The conversion kit uses mono sound; the dedicat
+ -- 6800/01 compatible CPU core 
+ -- GNU public license - December 2002 : John E. Kent
+ ---------------------------------------------------------------------------------
+-```
+\ No newline at end of file
++```
++## DE25-Nano
++
++Ported to the Terasic DE25-Nano (`Robotron_DE25.qsf`, Quartus Prime Pro): status **built, timing met, and run on a DE25-Nano**.
++See `de25/NOTES.md`.

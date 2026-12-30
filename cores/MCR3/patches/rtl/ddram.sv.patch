@@ -1,0 +1,116 @@
+diff --git a/rtl/ddram.sv b/rtl/ddram.sv
+index 77237fb0db1e9eb34a4c1e480dafcd10575f9ab4..501d98537f3f6ec18998a5a85c217697108fbb63 100644
+--- a/rtl/ddram.sv
++++ b/rtl/ddram.sv
+@@ -67,7 +67,24 @@ module ddram
+ 	input         DDRAM_DOUT_READY
+ );
+ 
++`ifdef MISTER_DE25
++wire [28:0] f_addr;
++wire [63:0] f_data;
++wire  [7:0] f_be;
++wire        f_wr, f_busy, side_busy;
++reg  [24:0] cache_addr = {25{1'b1}};
++reg  [63:0] s_c1_r, s_c2_r, s_dout_r;
++reg  [24:0] ram_addr, s_addr_r;
++reg  [63:0] ram_data;
++reg         ram_wr;
++reg         ram_rd;
++reg   [7:0] ram_be;
++reg   [1:0] ram_bc = 0;
++
++mcr_screen_rotate screen_rotate   // half the DDR writes (de25/NOTES.md, "DDR")
++`else
+ screen_rotate screen_rotate
++`endif
+ (
+ 	.CLK_VIDEO(CLK_VIDEO),
+ 	.CE_PIXEL(CE_PIXEL),
+@@ -81,6 +98,9 @@ screen_rotate screen_rotate
+ 
+ 	.rotate_ccw(rotate_ccw),
+ 	.no_rotate(no_rotate),
++`ifdef MISTER_DE25
++	.flip(1'b0), .video_rotated(), .DDRAM_BURSTCNT(), .DDRAM_RD(),   // open upstream
++`endif
+ 
+ 	.FB_EN(FB_EN),
+ 	.FB_FORMAT(FB_FORMAT),
+@@ -92,20 +112,37 @@ screen_rotate screen_rotate
+ 	.FB_LL(FB_LL),
+ 
+ 	.DDRAM_CLK(DDRAM_CLK),
++`ifdef MISTER_DE25
++	.DDRAM_BUSY(f_busy),
++`else
+ 	.DDRAM_BUSY(DDRAM_BUSY),
++`endif
+ 	.DDRAM_ADDR(f_addr),
+ 	.DDRAM_DIN(f_data),
+ 	.DDRAM_BE(f_be),
+ 	.DDRAM_WE(f_wr)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [28:0] f_addr;
+ wire [63:0] f_data;
+ wire  [7:0] f_be;
+ wire        f_wr;
++`endif
+ 
+ parameter MEM_BASE    = 4'd3;  // buffer at 0x30000000
+ 
++`ifdef MISTER_DE25
++mcr3_ddr_a5 arb
++(
++	.clk(CLK_VIDEO),
++	.f_addr(f_addr), .f_data(f_data), .f_be(f_be), .f_wr(f_wr), .f_busy(f_busy),
++	.s_addr({MEM_BASE, ram_addr}), .s_data(ram_data), .s_be(ram_be), .s_bc(ram_bc), .s_rd(ram_rd), .s_wr(ram_wr), .s_busy(side_busy),
++	.DDRAM_BUSY(DDRAM_BUSY), .DDRAM_BURSTCNT(DDRAM_BURSTCNT), .DDRAM_ADDR(DDRAM_ADDR), .DDRAM_DIN(DDRAM_DIN), .DDRAM_BE(DDRAM_BE),
++	.DDRAM_WE(DDRAM_WE), .DDRAM_RD(DDRAM_RD)
++);
++assign     s_dout = s_dout_r;
++`else
+ assign DDRAM_BURSTCNT = DDRAM_WE ? 8'd1 : ram_bc;
+ assign DDRAM_ADDR     = s_act ? {MEM_BASE, ram_addr} : f_addr;
+ assign DDRAM_BE       = s_act ? ram_be : f_be;
+@@ -123,11 +160,16 @@ reg        ram_wr;
+ reg        ram_rd;
+ reg  [7:0] ram_be;
+ reg  [1:0] ram_bc = 0;
++`endif
+ 
+ always @(posedge CLK_VIDEO) begin
+ 	reg        old_de, old_hs;
+ 	reg        s_wr1, s_wr2, s_rd1, s_rd2;
++`ifdef MISTER_DE25
++	reg [24:0] next_caddr;
++`else
+ 	reg [24:0] cache_addr = {25{1'b1}}, next_caddr;
++`endif
+ 	reg        next_ack;
+ 	reg [11:0] pcnt;
+ 	reg [11:0] hbl;
+@@ -161,7 +203,11 @@ always @(posedge CLK_VIDEO) begin
+ 		pcnt <= pcnt + 1'd1;
+ 		if(~old_hs & VGA_HS) pcnt <= 0;
+ 
++`ifdef MISTER_DE25
++		if(~VGA_DE && hbl && (hbl == pcnt || hbl[11:1] == pcnt) && !ram_bc && !side_busy) begin
++`else
+ 		if(~VGA_DE && hbl && (hbl == pcnt || hbl[11:1] == pcnt) && !ram_bc) begin
++`endif
+ 			if(s_wr1 ^ s_wr2) begin
+ 				cache_addr <= {25{1'b1}};
+ 				ram_addr   <= s_addr;
+@@ -189,7 +235,9 @@ always @(posedge CLK_VIDEO) begin
+ 			end
+ 		end
+ 
++`ifndef MISTER_DE25
+ 		s_act <= ~VGA_DE;
++`endif
+ 	end
+ 
+ 	if(DDRAM_DOUT_READY && ram_bc) begin

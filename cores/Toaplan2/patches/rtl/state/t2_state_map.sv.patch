@@ -1,0 +1,13 @@
+diff --git a/rtl/state/t2_state_map.sv b/rtl/state/t2_state_map.sv
+index d7c1d63e516c1437cfe802f236582b6af35865ad..74cd9bf5eb61371de649bf7b3e999b34179f03a4 100644
+--- a/rtl/state/t2_state_map.sv
++++ b/rtl/state/t2_state_map.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The slot file's 64-bit word stream onto the state transport: two 32-bit owner words per file word, in owner order.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_state_map
+     import t2_state_pkg::*;

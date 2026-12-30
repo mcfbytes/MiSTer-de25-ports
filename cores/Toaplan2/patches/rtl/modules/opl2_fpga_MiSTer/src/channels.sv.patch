@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/channels.sv b/rtl/modules/opl2_fpga_MiSTer/src/channels.sv
+index 31267bf6007a07971e06bce00482113ca0a29625..bfb9bafc52d08049563c5ad6d5b5ed7b54ab3976 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/channels.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/channels.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module channels

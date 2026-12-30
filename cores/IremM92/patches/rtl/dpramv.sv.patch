@@ -1,0 +1,75 @@
+diff --git a/rtl/dpramv.sv b/rtl/dpramv.sv
+index 0d6372c78877ff3c881a9834666e79ef697b2980..834bbd7d90c3f30c1ba3afb3168c5e361ca3c03e 100644
+--- a/rtl/dpramv.sv
++++ b/rtl/dpramv.sv
+@@ -36,6 +36,14 @@ module dualport_ram #(
+     input   wire    [width-1:0]   data_b,
+     output  reg     [width-1:0]   q_b
+ );
++`ifdef MISTER_DE25
++// one clock at every instance; Agilex 5 has no true dual-port RAM on two
++wire [width-1:0] ram_qa, ram_qb;
++a5_tdp #(.ABITS(widthad), .BYTES(1), .BSIZE(width)) ram (.clock(clock_a),
++    .address_a(address_a), .data_a(data_a), .wren_a(wren_a), .byteena_a(1'b1), .q_a(ram_qa),
++    .address_b(address_b), .data_b(data_b), .wren_b(wren_b), .byteena_b(1'b1), .q_b(ram_qb));
++always_comb begin q_a = ram_qa; q_b = ram_qb; end
++`else
+ 
+ // Shared ramory
+ reg [width-1:0] ram[(2**widthad)-1:0];
+@@ -60,6 +68,7 @@ always @(posedge clock_b) begin
+     end
+ end
+ 
++`endif
+ endmodule
+ 
+ module singleport_ram #(
+@@ -74,6 +83,16 @@ module singleport_ram #(
+     output  reg     [width-1:0]    q
+ 
+ );
++`ifdef MISTER_DE25
++// inferred; the DE10's output register is q. A read during a write is DONT_CARE on both boards
++(* ramstyle = "M20K, no_rw_check" *) reg [width-1:0] ram[0:(2**widthad)-1];
++reg [width-1:0] q0;
++always @(posedge clock) begin
++    if (wren) ram[address] <= data;
++    q0 <= ram[address];
++    q  <= q0;
++end
++`else
+ 
+ altsyncram	altsyncram_component (
+             .address_a (address),
+@@ -117,6 +136,7 @@ defparam
+     altsyncram_component.width_byteena_a = 1;
+ 
+ 
++`endif
+ endmodule
+ 
+ module singleport_unreg_ram #(
+@@ -130,6 +150,15 @@ module singleport_unreg_ram #(
+     input   wire    [width-1:0]    data,
+     output  wire    [width-1:0]    q
+ );
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [width-1:0] ram[0:(2**widthad)-1];
++reg [width-1:0] q0;
++always @(posedge clock) begin
++    if (wren) ram[address] <= data;
++    q0 <= ram[address];
++end
++assign q = q0;
++`else
+ 
+ altsyncram	altsyncram_component (
+             .address_a (address),
+@@ -172,4 +201,5 @@ defparam
+     altsyncram_component.width_a = width,
+     altsyncram_component.width_byteena_a = 1;
+ 
++`endif
+ endmodule
+\ No newline at end of file

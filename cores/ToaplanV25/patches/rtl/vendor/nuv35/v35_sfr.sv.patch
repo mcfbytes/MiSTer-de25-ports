@@ -1,0 +1,68 @@
+diff --git a/rtl/vendor/nuv35/v35_sfr.sv b/rtl/vendor/nuv35/v35_sfr.sv
+index 449b90889492c52ffdec139100c70c2f1fbe3ff5..5c9caeaa6cfc513275f59eefeb924d0965e76957 100644
+--- a/rtl/vendor/nuv35/v35_sfr.sv
++++ b/rtl/vendor/nuv35/v35_sfr.sv
+@@ -116,6 +116,12 @@ module v35_sfr (
+     input  wire        ss_sw,
+     output reg  [15:0] ss_q
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    wire        ss_c_tm, ss_c_tb, ss_c_s0, ss_c_s1;
++    wire [2:0]  tfp;
++    reg  h1 = 1'b0;
++`endif
+     // the shift path's enable, registered locally from v35_ss's next value to keep its fan-out local
+     reg         ss_sh = 1'b0;
+     always @(posedge clk) ss_sh <= ss_shn;
+@@ -434,7 +440,9 @@ module v35_sfr (
+     wire       sr0, st0, se0, sr1, st1, se1;
+     // the shift path through the peripherals: timer, time base, serial 0 and 1, DMA (each
+     // segment's tail)
++`ifndef MISTER_DE25
+     wire        ss_c_tm, ss_c_tb, ss_c_s0, ss_c_s1;
++`endif
+     v35_serial #(.IO_MODE(1'b1)) ser0 (
+         .clk, .reset_n, .ce_a, .s_scm(p_we && wo_b == 8'h68), .v_scm(w_lo),
+         .s_txb(p_we && wo_b == 8'h62), .v_txb(w_lo),
+@@ -475,7 +483,9 @@ module v35_sfr (
+     assign pf_set = {tbf, dic, tf, st1, sr1, se1, st0, sr0, se0, 3'd0};
+     // the timers' count-outs in the clock they are made (the terms `tf` is loaded from), in
+     // pf_set's TMIC0-2 places
++`ifndef MISTER_DE25
+     wire [2:0]  tfp;
++`endif
+     assign pf_pre = {1'b0, 2'b00, tfp, 9'd0};
+ 
+     // the ports: a bit in input mode (PM 1) reads its pin, in output mode its latch; P10-P13 are
+@@ -634,7 +644,9 @@ module v35_sfr (
+     assign clkout = pfs[7] ? pins[7] : 1'b1;      // CLKOUT as P07 shows it (1 unselected: its stop level)
+     // bus hold's request: HLDRQ (P27) while PMC2 bit 7 selects it, through two more flops at the
+     // CPU clock (ce_a); READY (P17) only while PMC1 bit 7 selects it
++`ifndef MISTER_DE25
+     reg  h1 = 1'b0;
++`endif
+     initial hrq = 1'b0;
+     always_ff @(posedge clk) begin
+         if (!reset_n) begin
+@@ -814,6 +826,10 @@ module v35_intc (
+     input  wire        ss_ci,
+     output wire        ss_co
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    reg  [3:0] tk_i = 4'd0;
++`endif
+     // the shift path's enable, registered locally from v35_ss's next value to keep its fan-out local
+     reg         ss_sh = 1'b0;
+     always @(posedge clk) ss_sh <= ss_shn;
+@@ -946,7 +962,9 @@ module v35_intc (
+             {nd, idl[0], idl[1], idl[2]} <= {ss_ca[14:0], ss_ci};   // the shift path
+     end
+     reg  [2:0] tk_k = 3'd0;             // the last take: {NMI, the offer, the step}
++`ifndef MISTER_DE25
+     reg  [3:0] tk_i = 4'd0;
++`endif
+     reg  [2:0] tk_l = 3'd0;
+     reg  [3:0] ir_i = 4'd0;
+     reg  [2:0] ir_l = 3'd0;

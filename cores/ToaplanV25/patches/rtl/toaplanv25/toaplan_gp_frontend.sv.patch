@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_gp_frontend.sv b/rtl/toaplanv25/toaplan_gp_frontend.sv
+index 0af127d94a32555a5112442d294ce53388ecf58d..0d5f92b23a44381b40ba178a8b3e6faf0c716863 100644
+--- a/rtl/toaplanv25/toaplan_gp_frontend.sv
++++ b/rtl/toaplanv25/toaplan_gp_frontend.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // A load-time board ID stays stable from reset release until the next reset.
+ // This owns GP address routing, not CPU bus timing or video interrupt timing.
+ module toaplan_gp_frontend #(

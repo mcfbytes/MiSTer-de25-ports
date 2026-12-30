@@ -1,0 +1,207 @@
+diff --git a/Arcade-MCR1.sv b/Arcade-MCR1.sv
+index f6b89fd737cdd8988c44f8df8910b86d72d0eeb2..8cbd941086c4c1b69b3e3e84fd355d7b92d9c6cd 100644
+--- a/Arcade-MCR1.sv
++++ b/Arcade-MCR1.sv
+@@ -21,6 +21,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -172,6 +175,7 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
+ ///////// Default values for ports not used in this core /////////
+@@ -179,8 +183,31 @@ module emu
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++// the core does not use the SDRAM: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++assign {HDMI_FREEZE, HDMI_BLACKOUT, HDMI_BOB_DEINT} = '0;
++
++// Quartus Prime Pro can make an undriven net of a name used above its declaration: these come first
++wire [31:0] status;
++wire        ioctl_download, ioctl_upload, ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_dout, ioctl_din, ioctl_index;
++wire        ioctl_wait = 1'b0;   // no driver upstream
++wire        rom_download, hblank, vblank, hs, vs, cs, hires;
++wire  [3:0] r, g, b, spin_angle;
++reg         mod_kick = 0;
++reg         mod_solarfox = 0;
++reg         reset = 1;
++reg   [7:0] mod = 0;
++reg         sp_sel = 0;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ assign VGA_F1 = 0;
+ assign VGA_SCALER = 0;
+@@ -201,10 +228,18 @@ assign VIDEO_ARY = (!ar) ? (status[2] ? 8'd20 : 8'd21) : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.MCR1;", `SYS_LW_CAPS ";",
++`else
+ 	"A.MCR1;;",
++`endif
+ 	"H0OGH,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H0O2,Orientation,Vert,Horz;",
++`ifdef MISTER_DE25
++	"O6,Flip Screen,Off,On;",   // upstream ends it with a comma, which hides the next line
++`else
+ 	"O6,Flip Screen,Off,On,",
++`endif
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+ 	"D2OD,Deinterlacer Hi-Res,Off,On;",
+ 	"-;",
+@@ -234,8 +269,12 @@ pll pll
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifdef MISTER_DE25
++wire  [1:0] buttons;
++`else
+ wire [31:0] status;
+ wire  [1:0] buttons;
++`endif
+ wire        forced_scandoubler;
+ wire        direct_video;
+ wire        video_rotated;
+@@ -284,12 +323,16 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ reg mod_kick     = 0;
+ reg mod_solarfox = 0;
++`endif
+ //reg mod_dpoker   = 0;
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [7:0] mod = 0;
++`endif
+ 	if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ 	mod_kick     <= ( mod == 0 );
+@@ -357,7 +400,9 @@ pause #(4,4,4,40) pause (
+ reg [8:0] sp;
+ always @(posedge clk_sys) begin
+ 	reg [8:0] old_sp1, old_sp2;
++`ifndef MISTER_DE25
+ 	reg       sp_sel = 0;
++`endif
+ 
+ 	old_sp1 <= sp1;
+ 	old_sp2 <= sp2;
+@@ -400,7 +445,11 @@ always @(*) begin
+ 	end */
+ end
+ 
++`ifdef MISTER_DE25
++assign rom_download = ioctl_download && !ioctl_index;
++`else
+ wire rom_download = ioctl_download && !ioctl_index;
++`endif
+ wire [24:0] dl_addr = ioctl_addr[16:0];
+ 
+ wire [14:0] rom_addr;
+@@ -408,6 +457,7 @@ wire  [7:0] rom_do;
+ wire [13:0] snd_addr;
+ wire  [7:0] snd_do;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
+ wire        ioctl_upload;
+ wire        ioctl_wr;
+@@ -416,8 +466,13 @@ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wait;
++`endif
+ 
++`ifdef MISTER_DE25
++mcr_ram_a5 #(.aw(16), .dw(8)) rom
++`else
+ dpram #(8,16) rom
++`endif
+ (
+ 	.clk_a(clk_sys),
+ 	.we_a(ioctl_wr && rom_download && !ioctl_addr[24:16]),
+@@ -425,13 +480,19 @@ dpram #(8,16) rom
+ 	.d_a(ioctl_dout),
+ 	.q_a(rom_do),
+ 
++`ifdef MISTER_DE25
++	.we_b(1'b0),      // dpram.vhd's defaults, which a Verilog module has not
++	.d_b(8'd0),
++`endif
+ 	.clk_b(clk_sys),
+ 	.addr_b({2'b10,snd_addr}),
+ 	.q_b(snd_do)
+ ); 
+ 
+ // reset signal generation
++`ifndef MISTER_DE25
+ reg reset = 1;
++`endif
+ reg rom_loaded = 0;
+ always @(posedge clk_sys) begin
+ 	reg ioctl_downlD;
+@@ -485,17 +546,29 @@ mcr1 mcr1
+ 	.flip (status[6])
+ );
+ 
++`ifndef MISTER_DE25
+ wire hs, vs, cs;
+ wire hblank, vblank;
++`endif
+ wire HSync, VSync;
++`ifndef MISTER_DE25
+ wire [3:0] r,g,b;
++`endif
+ 
+ wire no_rotate = status[2] | direct_video;
+ wire rotate_ccw = 0;
+ wire flip       = 0;
++`ifdef MISTER_DE25
++mcr_screen_rotate screen_rotate (.*);   // half the DDR writes (de25/NOTES.md, "DDR")
++`else
+ screen_rotate screen_rotate (.*);
++`endif
+ 
++`ifdef MISTER_DE25
++assign hires = status[13] && !status[5:3];
++`else
+ wire hires = status[13] && !status[5:3];
++`endif
+ 
+ reg  ce_pix;
+ always @(posedge clk_80M) begin
+@@ -523,7 +596,9 @@ assign AUDIO_L = { audio_l };
+ assign AUDIO_R = { audio_r };
+ assign AUDIO_S = 0;
+ 
++`ifndef MISTER_DE25
+ wire [3:0] spin_angle;
++`endif
+ spinner #(4,8,2) spinner
+ (
+ 	.clk(clk_sys),

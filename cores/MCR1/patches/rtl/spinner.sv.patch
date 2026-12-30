@@ -1,0 +1,34 @@
+diff --git a/rtl/spinner.sv b/rtl/spinner.sv
+index 8e361396e832b0acfdbed38d61fb40a991191bd7..20cbcb110b00e77a5bff404f43d825f4f8cc31c6 100644
+--- a/rtl/spinner.sv
++++ b/rtl/spinner.sv
+@@ -20,7 +20,11 @@
+ 
+ module spinner #(parameter INC_NORMAL = 20, INC_FAST = 27, INC_SPINNER = 20)
+ (
++`ifdef MISTER_DE25
++	input        clk,
++`else
+ 	inout        clk,
++`endif
+ 	input        reset,
+ 
+ 	input        minus,
+@@ -32,10 +36,17 @@ module spinner #(parameter INC_NORMAL = 20, INC_FAST = 27, INC_SPINNER = 20)
+ 	output [7:0] spin_out
+ );
+ 
++`ifdef MISTER_DE25
++reg  [31:0] spin_count;
++assign spin_out = spin_count[9:2];
++`else
+ assign spin_out = spin_count[9:2];
++`endif
+ 
+ wire [31:0] inc = fast ? INC_FAST : INC_NORMAL;
++`ifndef MISTER_DE25
+ reg  [31:0] spin_count;
++`endif
+ 
+ always @(posedge clk) begin
+ 	reg strobe_r;

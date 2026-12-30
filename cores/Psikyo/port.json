@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Psikyo_MiSTer",
+  "commit": "e2f717e110f9c113e46d949072c81c4b5e966965"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "a5bc856e2c73de26e3018c29e0faca04414d1ca8"
+}

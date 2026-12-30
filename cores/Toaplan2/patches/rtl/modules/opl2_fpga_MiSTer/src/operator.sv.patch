@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/operator.sv b/rtl/modules/opl2_fpga_MiSTer/src/operator.sv
+index a2cf38fe36231059079ef94dd64cbb31621ce013..b542f1ba52f942dc6545b1e71b052c26e5cb42a7 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/operator.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/operator.sv
+@@ -43,7 +43,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module operator

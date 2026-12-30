@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/t2_rom_loader.sv b/rtl/platform/t2_rom_loader.sv
+index 122447d0c9efdf06fcf6bc90e04792cee2261a1e..742f5a7f5e91489e6d5bd202b7fe9bca1ebc2a2a 100644
+--- a/rtl/platform/t2_rom_loader.sv
++++ b/rtl/platform/t2_rom_loader.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Adapted from TheJesusFish/Arcade-ToaplanV25_MiSTer c31e826 rtl/toaplanv25/toaplan_rom_loader.sv, TheJesusFish, GPL-3.0-or-later.
+ // Modified: index 1 held until the next index-0 transfer; fixed 4 MB range map; CRC-32; sound byte port; identity port.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_rom_loader #(
+     parameter logic [23:0] IMAGE_LEN = toaplan_rom_pkg::IMAGE_BYTES   // bytes index 0 must deliver

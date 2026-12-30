@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_raster_port.sv b/rtl/toaplanv25/toaplan_raster_port.sv
+index 4db3e2f21090dc32576d2394da82cda4ce95d30a..64bd157b67db2603c6eae3c567d66840c8eb1b3e 100644
+--- a/rtl/toaplanv25/toaplan_raster_port.sv
++++ b/rtl/toaplanv25/toaplan_raster_port.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // TP-023 raster-port latch: takes {HSYNC, VSYNC, 11111, FBLANK, count} on the select's first clock (AS low at the port).
+ // Derived from t2_rasterport.sv in Arcade-Toaplan2_MiSTer.
+ module toaplan_raster_port (

@@ -1,0 +1,84 @@
+diff --git a/rtl/hiscore.sv b/rtl/hiscore.sv
+index a89c7033b0bc8d48111955a12e4004e389ba07e1..65c0e9d046bc98c053ff0c19d69f28de16d919ee 100644
+--- a/rtl/hiscore.sv
++++ b/rtl/hiscore.sv
+@@ -42,7 +42,9 @@
+ */
+ 
+ `timescale 1 ps / 1 ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module hiscore 
+ #(
+@@ -83,6 +85,9 @@ module hiscore
+ 	output									configured			// Hiscore module has valid configuration (active high)
+ 
+ );
++`ifdef MISTER_DE25
++reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ 
+ // Parameters read from config header
+ reg [31:0]	START_WAIT			= 32'd0;	// Delay before beginning check process
+@@ -244,7 +249,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -290,6 +297,9 @@ address_table(
+ 	.d_a(address_data_in),
+ 
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(addr_base)
+ );
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+@@ -300,6 +310,9 @@ length_table(
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(length)
+ );
+ // - Start data table
+@@ -310,6 +323,9 @@ startdata_table(
+ 	.we_a(startdata_we & ioctl_wr), 
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(start_val)
+ );
+ // - End data table
+@@ -320,6 +336,9 @@ enddata_table(
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(end_val)
+ );
+ 
+@@ -342,6 +361,9 @@ hiscore_buffer (
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write),
+ 	.d_a(data_from_ram),
++`ifdef MISTER_DE25
++	.addr_b('0), .we_b(1'b0), .d_b('0),
++`endif
+ 	.q_a(hiscore_buffer_out)
+ );
+ 

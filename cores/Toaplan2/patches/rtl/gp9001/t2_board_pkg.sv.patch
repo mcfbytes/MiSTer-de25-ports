@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_board_pkg.sv b/rtl/gp9001/t2_board_pkg.sv
+index 219b2ad60205c6782815aed315b345811771b4d1..eabe3c8acc9d46540c0f08a7d2d43187cfd9bd3c 100644
+--- a/rtl/gp9001/t2_board_pkg.sv
++++ b/rtl/gp9001/t2_board_pkg.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Board ids (PLAN 2.3), the GP9001 block's board-boundary constants (PHASE2 plan 5.2), audio and the players' controls.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ package t2_board_pkg;
+     typedef logic [2:0] board_t;
+ 

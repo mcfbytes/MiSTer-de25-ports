@@ -1,0 +1,12 @@
+diff --git a/README.md b/README.md
+index edbba8f9416ee608f2532489a657c21eb941b081..f7ff64433cf0574ae1e4e55e498f0c85fedb8021 100644
+--- a/README.md
++++ b/README.md
+@@ -59,3 +59,7 @@ Quickreference for folders and file placement:
+ /_Arcade/cores/<game rbf>.rbf
+ /_Arcade/mame/<mame rom>.zip
+ /_Arcade/hbmame/<hbmame rom>.zip
++
++## DE25-Nano
++
++Built, timing met, and run on a DE25-Nano. Project `MCR1_DE25`; see [de25/NOTES.md](de25/NOTES.md).

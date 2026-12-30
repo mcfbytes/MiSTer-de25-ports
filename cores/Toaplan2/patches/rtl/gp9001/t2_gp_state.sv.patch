@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_gp_state.sv b/rtl/gp9001/t2_gp_state.sv
+index e9c965d43a0a624a113db404f50a7829a5ce26a6..a6a2e3f2f10eb97dd814fcf3b69a85926dd6e4ff 100644
+--- a/rtl/gp9001/t2_gp_state.sv
++++ b/rtl/gp9001/t2_gp_state.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // GP9001 state-access engine: regions 0 front-end words, 1 epoch store, 2 epoch book, 3 raster, 4 diagnostics (plan 8.3).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_gp_state (
+     input  logic        clk, rst,
+     input  logic        quiesced,

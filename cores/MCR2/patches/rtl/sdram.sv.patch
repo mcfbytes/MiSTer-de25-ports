@@ -1,0 +1,170 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index c4b4fa5b5322a0b0ac8552f767f3a275b77dd5e7..5b4a321ec5e702447be7181c42eff90b3a8fcf1e 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -25,7 +25,13 @@ module sdram
+ 	input             init,        // reset to initialize RAM
+ 	input             clk,         // clock ~100MHz
+ 
++`ifdef MISTER_DE25
++	inout      [15:0] SDRAM_DQ,
++	input             CLK_PIN,     // the chip's clock, a PLL output later than clk
++	input             CLK_CAP,    // takes the read data, 1.75 ns after CLK_PIN
++`else
+ 	inout  reg [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`endif
+ 	output reg [12:0] SDRAM_A,     // 13 bit multiplexed address bus
+ 	output            SDRAM_DQML,  // two byte masks
+ 	output            SDRAM_DQMH,  // 
+@@ -44,6 +50,9 @@ module sdram
+ 	input             ch1_rnw      // 1 - read, 0 - write
+ );
+ 
++`ifdef MISTER_DE25
++reg  [2:0] command;
++`endif
+ assign SDRAM_nCS  = 0;
+ assign SDRAM_nRAS = command[2];
+ assign SDRAM_nCAS = command[1];
+@@ -61,7 +70,12 @@ localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allow
+ localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
+ localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_CODE};
+ 
++`ifdef MISTER_DE25
++// this board's chips want 200 us: 16200 clocks of 80 MHz
++localparam sdram_startup_cycles= 14'd16200;
++`else
+ localparam sdram_startup_cycles= 14'd12100;// 100us, plus a little more, @ 100MHz
++`endif
+ localparam startup_refresh_max = 14'b11111111111111;
+ 
+ // SDRAM commands
+@@ -74,7 +88,9 @@ wire [2:0] CMD_AUTO_REFRESH    = 3'b001;
+ wire [2:0] CMD_LOAD_MODE       = 3'b000;
+ 
+ reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++`ifndef MISTER_DE25
+ reg  [2:0] command;
++`endif
+ 
+ localparam STATE_STARTUP = 0;
+ localparam STATE_WAIT    = 1;
+@@ -82,6 +98,18 @@ localparam STATE_RW1     = 2;
+ localparam STATE_IDLE    = 3;
+ 
+ 
++`ifdef MISTER_DE25
++reg  [3:0] state = 4'd0;   // STATE_STARTUP
++reg [15:0] dq_cap;
++// no register in the data pins' I/O cells may have a clock enable: a cell has one for all (Error 14996)
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF", preserve, dont_merge *) reg [15:0] dq_out;
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg dq_oe;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'bZ;
++// the chip's clock is 4.75 ns after ours and a word is whole 14.25 ns later, on CLK_CAP. Not on our falling edge: the first fit then
++// ran the pads' output registers on it too (de25/NOTES.md, "SDRAM", tb/de25/mcr_sdram.sh)
++always @(posedge CLK_CAP) dq_cap <= SDRAM_DQ;
++`endif
++
+ always @(posedge clk) begin
+ 	reg [CAS_LATENCY+BURST_LENGTH:0] data_ready_delay;
+ 
+@@ -89,7 +117,9 @@ always @(posedge clk) begin
+ 	reg [12:0] cas_addr;
+ 	reg [31:0] saved_data;
+ 	reg [15:0] dq_reg;
++`ifndef MISTER_DE25
+ 	reg  [3:0] state = STATE_STARTUP;
++`endif
+ 	reg        ch1_rq;
+ 
+ 	refresh_count <= refresh_count+1'b1;
+@@ -97,12 +127,21 @@ always @(posedge clk) begin
+ 	ch1_rq <= ch1_req;
+ 	data_ready_delay <= data_ready_delay>>1;
+ 
++`ifdef MISTER_DE25
++	dq_reg <= dq_cap;
++`else
+ 	dq_reg <= SDRAM_DQ;
++`endif
+ 
+ 	if(data_ready_delay[1]) ch1_dout[15:00] <= dq_reg;
+ 	if(data_ready_delay[0]) ch1_dout[31:16] <= dq_reg;
+ 
++`ifdef MISTER_DE25
++	dq_oe <= 0;
++	dq_out <= saved_data[15:0];   // loaded every clock: the pins take it only with dq_oe
++`else
+ 	SDRAM_DQ <= 16'bZ;
++`endif
+ 
+ 	command <= CMD_NOP;
+ 	case (state)
+@@ -111,6 +150,17 @@ always @(posedge clk) begin
+ 			SDRAM_BA   <= 0;
+ 
+ 			// All the commands during the startup are NOPS, except these
++`ifdef MISTER_DE25
++			// as below, with the eight refreshes, 100 ns apart, that this chip's data sheet asks
++			if (refresh_count == startup_refresh_max-79) begin
++				command     <= CMD_PRECHARGE;
++				SDRAM_A[10] <= 1;  // all banks
++				SDRAM_BA    <= 2'b00;
++			end
++			if (refresh_count >= startup_refresh_max-71 && refresh_count <= startup_refresh_max-15 && refresh_count[2:0] == 3'd0) begin
++				command     <= CMD_AUTO_REFRESH;
++			end
++`else
+ 			if (refresh_count == startup_refresh_max-31) begin
+ 				// ensure all rows are closed
+ 				command     <= CMD_PRECHARGE;
+@@ -124,6 +174,7 @@ always @(posedge clk) begin
+ 			if (refresh_count == startup_refresh_max-15) begin
+ 				command     <= CMD_AUTO_REFRESH;
+ 			end
++`endif
+ 			if (refresh_count == startup_refresh_max-7) begin
+ 				// Now load the mode register
+ 				command     <= CMD_LOAD_MODE;
+@@ -138,7 +189,12 @@ always @(posedge clk) begin
+ 
+ 		STATE_IDLE: begin
+ 			if(~ch1_rq & ch1_req) begin
++`ifdef MISTER_DE25
++				// the bank from address bits 3:2: the picture is read every 4 clocks at 20 MHz pixels, too fast for one bank
++				{cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 2'b10, ch1_addr[3:2], ch1_addr[24:4], ch1_addr[1]};
++`else
+ 				{cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 2'b10, ch1_addr[24:1]};
++`endif
+ 				saved_data <= ch1_din;
+ 				saved_wr   <= ~ch1_rnw;
+ 				command    <= CMD_ACTIVE;
+@@ -151,7 +207,11 @@ always @(posedge clk) begin
+ 			SDRAM_A <= cas_addr;
+ 			if(saved_wr) begin
+ 				command  <= CMD_WRITE;
++`ifdef MISTER_DE25
++				dq_oe  <= 1;
++`else
+ 				SDRAM_DQ <= saved_data[15:0];
++`endif
+ 				state <= STATE_IDLE;
+ 			end
+ 			else begin
+@@ -168,6 +228,9 @@ always @(posedge clk) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clk(.clk(CLK_PIN), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+ 	.extend_oe_disable("OFF"),
+@@ -192,5 +255,6 @@ sdramclk_ddr
+ 	.sclr(1'b0),
+ 	.sset(1'b0)
+ );
++`endif
+ 
+ endmodule

@@ -1,0 +1,40 @@
+diff --git a/rtl/platform/t2_palette.sv b/rtl/platform/t2_palette.sv
+index dd9ce89e1cfdf0d09f2bb5db293c6cfd51a0fb66..9e78170cac3d0982f55020cc1feb032a0512f0b4 100644
+--- a/rtl/platform/t2_palette.sv
++++ b/rtl/platform/t2_palette.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-023 palette: the RAM with the CPU's port and the pixel's own read port, and the colour latches with the ladder levels.
+ // No CPU access reaches the picture (RGB-04 not shown: real Truxton II PCB footage has no sparkle, 2026-12-12).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_palette (
+     input  logic        clk,
+@@ -69,14 +71,25 @@ module t2_palette (
+     always_ff @(posedge clk) b_q <= tx_index[10] ? tx_index : pix_index;
+ 
+     // Palette RAM, 2,048 x 16, true dual port (A read / write, B read), registered reads.
++`ifdef MISTER_DE25
++    // two copies: Agilex 5 gives the old word on a collision only with one write and one read port
++    (* ramstyle = "M20K" *) logic [15:0] mem  [0:2047];
++    (* ramstyle = "M20K" *) logic [15:0] mem2 [0:2047];
++    always_ff @(posedge clk) if (we_q) mem2[a_q] <= wd_q;
++`else
+     (* ramstyle = "M10K" *) logic [15:0] mem [0:2047];
++`endif
+     logic [15:0] q;
+     logic [14:0] qb;                             // bit 15 has no latch
+     always_ff @(posedge clk) begin
+         if (we_q) mem[a_q] <= wd_q;
+         q <= mem[a_q];
+     end
++`ifdef MISTER_DE25
++    always_ff @(posedge clk) qb <= mem2[b_q][14:0];
++`else
+     always_ff @(posedge clk) qb <= mem[b_q][14:0];
++`endif
+     assign cpu_rdata = q;
+     assign st_rdata  = q;
+ 

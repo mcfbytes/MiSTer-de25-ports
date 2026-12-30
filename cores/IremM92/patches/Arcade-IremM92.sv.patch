@@ -1,0 +1,188 @@
+diff --git a/Arcade-IremM92.sv b/Arcade-IremM92.sv
+index c08e10c146058f502d2f1380291446cbd0b9df33..43fbb05db1e3415a8476bc8f205bc51867a5b4a0 100644
+--- a/Arcade-IremM92.sv
++++ b/Arcade-IremM92.sv
+@@ -23,6 +23,9 @@ import m92_pkg::*;
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+     //Master input clock
+     input         CLK_50M,
+ 
+@@ -176,7 +179,20 @@ module emu
+     output  [6:0] USER_OUT,
+ 
+     input         OSD_STATUS
++`endif
+ );
++`ifdef MISTER_DE25
++wire [128:0] status;
++wire clk_sys;
++wire rom_load_busy;
++wire [19:0]     hs_address;
++wire [7:0]      hs_din;
++wire [7:0]      hs_dout;
++wire hs_write;
++wire hs_read;
++wire hs_pause;
++wire cpu_paused;
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -200,6 +216,10 @@ assign AUDIO_MIX = 0;
+ assign LED_DISK = 0;
+ assign LED_POWER = 0;
+ assign BUTTONS = 0;
++`ifdef MISTER_DE25
++assign LED_USER = 0;
++assign FB_FORCE_BLANK = 0;
++`endif
+ 
+ //////////////////////////////////////////////////////////////////
+ 
+@@ -218,7 +238,11 @@ wire dbg_sprite_freeze = 0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "IremM92;", `SYS_LW_CAPS ";",
++`else
+     "IremM92;;",
++`endif
+     "-;",
+     "P1,Video Settings;",
+     "P1O[2:1],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -229,8 +253,10 @@ localparam CONF_STR = {
+     "P1-;",
+     "P1O[11],Squished 224p,Off,On;",
+     "P1-;",
++`ifndef MISTER_DE25
+     "P1O[21:17],Analog Video H-Pos,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "P1O[26:22],Analog Video V-Pos,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+     "-;",
+     "O[7],OSD Pause,Off,On;",
+     "-;",
+@@ -251,7 +277,9 @@ localparam CONF_STR = {
+ 
+ wire        forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [128:0] status;
++`endif
+ wire [10:0] ps2_key;
+ 
+ wire ioctl_rom_wait;
+@@ -317,17 +345,30 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire clk_ram;
+ wire pll_locked;
++`ifdef MISTER_DE25
++wire clk_sdram_pin;
++`endif
+ pll pll
+ (
+     .refclk(CLK_50M),
+     .rst(0),
+     .outclk_0(clk_ram),
+     .outclk_1(clk_sys),
++`ifdef MISTER_DE25
++    .outclk_2(clk_sdram_pin),
++`endif
+     .locked(pll_locked)
+ );
++`ifdef MISTER_DE25
++// the IOPLL's lock through two flops before the SDRAM's start-up takes it
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_ram) pll_lock_s <= {pll_lock_s[0], pll_locked};
++`endif
+ 
+ wire reset = RESET | status[0] | buttons[1] | rom_load_busy;
+ 
+@@ -355,7 +396,9 @@ reg [15:0] sdr_rom_data;
+ reg [1:0] sdr_rom_be;
+ reg sdr_rom_req;
+ 
++`ifndef MISTER_DE25
+ wire rom_load_busy;
++`endif
+ wire sdr_rom_write = rom_load_busy;
+ 
+ wire [24:0] sdr_ch3_addr = sdr_rom_write ? sdr_rom_addr : sdr_cpu_addr;
+@@ -377,8 +420,15 @@ board_cfg_t board_cfg;
+ sdram sdram
+ (
+     .*,
++`ifdef MISTER_DE25
++    .CLK_PIN(clk_sdram_pin),
++`endif
+     .doRefresh(sdr_sprite_refresh),
++`ifdef MISTER_DE25
++    .init(~pll_lock_s[1]),
++`else
+     .init(~pll_locked),
++`endif
+     .clk(clk_ram),
+ 
+     .ch1_addr(sdr_bg_addr[24:1]),
+@@ -613,8 +663,13 @@ wire [1:0] ar             = status[2:1];
+ wire [2:0] scandoubler_fx = status[31:29];
+ wire [1:0] scale          = status[6:5];
+ wire       enable_vshrink = status[11];
++`ifdef MISTER_DE25
++wire [4:0] hoffset        = 5'd0;   // analog sync position only
++wire [4:0] voffset        = 5'd0;
++`else
+ wire [4:0] hoffset        = status[21:17];
+ wire [4:0] voffset        = status[26:22];
++`endif
+ wire       rotate         = status[10];
+ 
+ irem_video irem_video(
+@@ -662,20 +717,37 @@ pause pause(
+     .user_button(m_pause),
+     .pause_request(hs_pause),
+     .options({1'b0, pause_in_osd}),
++`ifdef MISTER_DE25
++    .r(8'd0), .g(8'd0), .b(8'd0),   // the colours it would dim: not used here
++`endif
+     .pause_cpu(system_pause),
+     .OSD_STATUS(OSD_STATUS)
+ );
+ 
+ //HISCORE
+ 
++`ifndef MISTER_DE25
+ wire [19:0]     hs_address;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0]      hs_din;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0]      hs_dout;
++`endif
++`ifndef MISTER_DE25
+ wire hs_write;
++`endif
++`ifndef MISTER_DE25
+ wire hs_read;
++`endif
++`ifndef MISTER_DE25
+ wire hs_pause;
++`endif
+ wire hs_configured;
++`ifndef MISTER_DE25
+ wire cpu_paused;
++`endif
+ reg hs_data_ready;
+ 
+ always_ff @(posedge clk_sys) begin

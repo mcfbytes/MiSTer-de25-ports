@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_fx68k_state.sv b/rtl/toaplanv25/toaplan_fx68k_state.sv
+index f08143dd867960be18eac17f138ec7c8d92bcd0f..e235ff4e4473046719197106490dd7d46cb33590 100644
+--- a/rtl/toaplanv25/toaplan_fx68k_state.sv
++++ b/rtl/toaplanv25/toaplan_fx68k_state.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_fx68k_state (
+     input  wire logic        clk, rst,
+     input  wire logic        start, resume, private_entry, game_idle,

@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_controls.sv b/rtl/toaplanv25/toaplan_controls.sv
+index 6ae7f93b0dd2c2a14772128732e89e28747e1eaa..86dc52557e9be4cdf2301667701d823709392b50 100644
+--- a/rtl/toaplanv25/toaplan_controls.sv
++++ b/rtl/toaplanv25/toaplan_controls.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_controls (
+     input  wire logic                   clk, rst,
+     input  var toaplan_profiles::board_t board_id,

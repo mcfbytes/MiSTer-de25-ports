@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/t2_controls.sv b/rtl/platform/t2_controls.sv
+index 6b2cd6970268edc3793b5546641365de096d382c..a18c0fdfde0f158980ea4c49f080b5650c68cecc 100644
+--- a/rtl/platform/t2_controls.sv
++++ b/rtl/platform/t2_controls.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The four MiSTer controllers as the players' words, with Service and Test from any controller, registered once; while
+ // controller 1 holds L its directions go to the save-state controls instead of player 1; any controller's Pause.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_controls
+     import t2_board_pkg::*;

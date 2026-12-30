@@ -1,0 +1,30 @@
+diff --git a/rtl/mister-discrete/dk_walk.sv b/rtl/mister-discrete/dk_walk.sv
+index 58d1a70ac39397da1394c518ce15843d8ac18220..6b8d3d03537bbaba057c9f90add6880a3ed0c7ac 100644
+--- a/rtl/mister-discrete/dk_walk.sv
++++ b/rtl/mister-discrete/dk_walk.sv
+@@ -57,6 +57,13 @@ module dk_walk #(
+         .out(square_osc_out)
+     );
+ 
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++    // the port is unsigned: the same bits, as Quartus 17 passes them
++    wire [15:0] mixer_input_u[1:0];
++    assign mixer_input_u[0] = mixer_input[0];
++    assign mixer_input_u[1] = mixer_input[1];
++`endif
+     resistive_two_way_mixer #(
+         .R0(10000),
+         .R1(12000)
+@@ -64,7 +71,11 @@ module dk_walk #(
+         .clk(clk),
+         .I_RSTn(I_RSTn),
+         .audio_clk_en(audio_clk_en),
++`ifdef MISTER_DE25
++        .inputs(mixer_input_u),
++`else
+         .inputs(mixer_input),
++`endif
+         .out(v_control)
+     );
+ 

@@ -1,0 +1,27 @@
+diff --git a/rtl/tc0150rod.sv b/rtl/tc0150rod.sv
+index 01bf297e3e988ce15511d930ec0ac37a01ad6738..fa7d559923358c38f9dbe0be20ccd41b9d87b07c 100644
+--- a/rtl/tc0150rod.sv
++++ b/rtl/tc0150rod.sv
+@@ -173,6 +173,10 @@ module TC0150ROD #(parameter SS_IDX=-1) (
+ 
+     ssbus_if.slave    ssbus
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++wire left;
++`endif
+ 
+ //////////////////////////////////
+ //// Position
+@@ -305,7 +309,11 @@ always_comb begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++assign left = place[10];
++`else
+ wire left = place[10];
++`endif
+ 
+ // Place from where the body ends. In the left edge it is negative, in the right one positive.
+ wire [10:0] edge_place = left ? place + word0[10:0] : place - word1[10:0];

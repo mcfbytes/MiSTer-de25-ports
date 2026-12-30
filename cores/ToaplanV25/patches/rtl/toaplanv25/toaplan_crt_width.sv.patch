@@ -1,0 +1,24 @@
+diff --git a/rtl/toaplanv25/toaplan_crt_width.sv b/rtl/toaplanv25/toaplan_crt_width.sv
+index 367aff8b25139014a4d688b6f9fc101acdcf2667..6a7bd005d8e32a034952571ffd351c79bbc52a0d 100644
+--- a/rtl/toaplanv25/toaplan_crt_width.sv
++++ b/rtl/toaplanv25/toaplan_crt_width.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_crt_width (
+     input  wire logic        clk, rst, pixel_ce, apply_mode,
+     input  wire logic [8:0]  x, y,
+@@ -22,7 +24,11 @@ module toaplan_crt_width (
+     logic signed [16:0] phase;
+ 
+     // The oldest reader is 14 rows down plus one row for scaling, never the writer.
++`ifdef MISTER_DE25
++    (* ramstyle="M20K, no_rw_check" *) logic [14:0] lines [0:5119];
++`else
+     (* ramstyle="M10K, no_rw_check" *) logic [14:0] lines [0:5119];
++`endif
+     function automatic logic [12:0] row_base(input logic [3:0] row);
+         return {1'b0,row,8'd0} + {3'd0,row,6'd0};
+     endfunction

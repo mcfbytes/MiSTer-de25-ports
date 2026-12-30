@@ -1,0 +1,12 @@
+diff --git a/rtl/tc0200obj_extender.sv b/rtl/tc0200obj_extender.sv
+index 041c7ab066b37219c0fdbe7912810c82341b452f..75fe328d2dcc77ea3543034aa9591cdcbcea519c 100644
+--- a/rtl/tc0200obj_extender.sv
++++ b/rtl/tc0200obj_extender.sv
+@@ -1,3 +1,7 @@
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module TC0200OBJ_Extender(
+     input clk,
+ 

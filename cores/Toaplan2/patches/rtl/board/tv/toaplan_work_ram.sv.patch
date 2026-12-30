@@ -1,0 +1,28 @@
+diff --git a/rtl/board/tv/toaplan_work_ram.sv b/rtl/board/tv/toaplan_work_ram.sv
+index 8199ed1a5f3d16a5795fa058d623a331be49c581..50b5d574ec3c869281bea7fc82a891160f2288e8 100644
+--- a/rtl/board/tv/toaplan_work_ram.sv
++++ b/rtl/board/tv/toaplan_work_ram.sv
+@@ -17,10 +17,22 @@ module toaplan_work_ram (
+     output logic        service_ready, service_done,
+     output logic [15:0] service_q
+ );
++`ifdef MISTER_DE25
++    // a service read waits while the CPU writes: this RAM has no old word to give for the word being written
++    assign service_ready = !rst && (service_write ? service_owns && !cpu_en : !(cpu_en && cpu_write));
++`else
+     assign service_ready = !rst && (!service_write || (service_owns && !cpu_en));
++`endif
+     wire service_en = service_req && service_ready;
+     always_ff @(posedge clk) service_done <= service_en;
+-`ifdef TOAPLAN_M10K
++`ifdef MISTER_DE25
++    a5_toaplan_tdp #(.AW(15),.LANES(2)) memory (
++        .clk(clk),.addr_a(cpu_addr),.wd_a(cpu_data),.we_a({2{cpu_en && cpu_write}} & cpu_lanes),
++        .re_a(cpu_en && !cpu_write),.q_a(cpu_q),
++        .addr_b(service_addr),.wd_b(service_data),.we_b({2{service_en && service_write}} & service_lanes),
++        .re_b(service_en && !service_write),.q_b(service_q)
++    );
++`elsif TOAPLAN_M10K
+     altsyncram #(
+         .intended_device_family("Cyclone V"),.ram_block_type("M10K"),.operation_mode("BIDIR_DUAL_PORT"),
+         .width_a(16),.widthad_a(15),.numwords_a(32768),.width_byteena_a(2),

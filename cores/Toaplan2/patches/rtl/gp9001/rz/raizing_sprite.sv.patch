@@ -1,0 +1,26 @@
+diff --git a/rtl/gp9001/rz/raizing_sprite.sv b/rtl/gp9001/rz/raizing_sprite.sv
+index 80a41a14c0f0099c7f583722fceee963225b9741..0f4cd4b63812aba1ef2ae7d350bafaaec74740fc 100644
+--- a/rtl/gp9001/rz/raizing_sprite.sv
++++ b/rtl/gp9001/rz/raizing_sprite.sv
+@@ -1,7 +1,9 @@
+ // From MiSTer-devel/Arcade-RaizingMD_MiSTer b718fb0 rtl/video/raizing_sprite.sv lines 1-1230, TheJesusFish, GPL-3.0-or-later.
+ // Modified: per-line observation outputs (P5), FIFO storage in registers (P6), default_nettype and always_ff (P7),
+ // real ROM reply tags (P4); see patches/raizing_sprite_p5.patch, _p6.patch, _p7.patch and _p4.patch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // GP9001 sprite-row producer.
+ 
+@@ -1116,7 +1118,11 @@ module rzspr_scanline #(
+         .fault_ack(1'b0),.dbg_state(),.dbg_scan_done());
+ 
+     // Writes target only the unpublished line bank without clearing its data RAM.
++`ifdef MISTER_DE25
++    (* ramstyle="M20K, no_rw_check" *) logic [14:0] lines [0:1023];
++`else
+     (* ramstyle="M10K, no_rw_check" *) logic [14:0] lines [0:1023];
++`endif
+     logic [14:0] scan_pixel;
+     always_ff @(posedge clk) begin
+         scan_pixel<=lines[{display_bank,h}];

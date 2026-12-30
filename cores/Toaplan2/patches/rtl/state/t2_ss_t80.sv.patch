@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_ss_t80.sv b/rtl/state/t2_ss_t80.sv
+index 568421d1b319d94c5650bc9871a88f858b28ef67..0372f522a88740ddc6dd3821e654d6ed671017f1 100644
+--- a/rtl/state/t2_ss_t80.sv
++++ b/rtl/state/t2_ss_t80.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, class E: the sound CPU's 256-bit register image (raizing_z80) as 8 words; the restore after
+ // the last word runs on service enables (one every second clock) until raizing_z80 reports it done.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_t80 #(
+     parameter logic [7:0] DEV = 8'h2F

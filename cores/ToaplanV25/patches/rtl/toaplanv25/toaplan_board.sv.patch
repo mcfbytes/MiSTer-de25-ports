@@ -1,0 +1,33 @@
+diff --git a/rtl/toaplanv25/toaplan_board.sv b/rtl/toaplanv25/toaplan_board.sv
+index 6e1f2cb0b3badf5c2cde9d7db7fe063cf6f33e1c..ff19bd8a7c59081caa389f4b271cbe642d2316fe 100644
+--- a/rtl/toaplanv25/toaplan_board.sv
++++ b/rtl/toaplanv25/toaplan_board.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Game board only: no HPS, scaler, SDRAM pins or MiSTer menu dependencies.
+ module toaplan_board #(
+     parameter NITRO_FILE="rtl/toaplanv25/nitro.hex",
+@@ -70,6 +72,10 @@ module toaplan_board #(
+     output logic                 sound_fault, ym_overrun,
+     output toaplan_probe_pkg::board_probe_t probe
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    wire req_write, peripheral_reset, main_paused, sound_paused, audio_paused;
++`endif
+     wire irq4, irq_state_restore, visible, hsync_n, vsync_n, vblank_start;
+     logic sync_hold, serial_pause, v25_pause_request;
+     wire main_safe, sound_safe, audio_safe, sound_frozen;
+@@ -90,7 +96,9 @@ module toaplan_board #(
+         end
+     end
+ 
++`ifndef MISTER_DE25
+     wire req_write, peripheral_reset, main_paused, sound_paused, audio_paused;
++`endif
+     // A state command promotes an existing user pause to a full architectural park.
+     wire service = ((CPU_STATE_SERVICE || BOARD_STATE_SERVICE) && cpu_state_start) ||
+                    (BOARD_STATE_SERVICE && state_pause);

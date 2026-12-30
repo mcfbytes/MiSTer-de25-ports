@@ -1,0 +1,1134 @@
+diff --git a/rtl/jt10_auto_ss.sv b/rtl/jt10_auto_ss.sv
+index 9f1e9150a937b70ce24bcc30375fe69fd2019293..0fbcdf46a7ee40d7df8cd4d8a2f2dab1a812c58c 100644
+--- a/rtl/jt10_auto_ss.sv
++++ b/rtl/jt10_auto_ss.sv
+@@ -426,29 +426,62 @@ module jt12_kon (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_konch3_ack;
++  wire  [31:0] auto_ss_u_konch3_data_out;
++  wire         auto_ss_u_konch2_ack;
++  wire  [31:0] auto_ss_u_konch2_data_out;
++  wire         auto_ss_u_konch1_ack;
++  wire  [31:0] auto_ss_u_konch1_data_out;
++  wire         auto_ss_u_konch0_ack;
++  wire  [31:0] auto_ss_u_konch0_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_konch0_ack | auto_ss_u_konch1_ack | auto_ss_u_konch2_ack | auto_ss_u_konch3_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_konch0_data_out | auto_ss_u_konch1_data_out | auto_ss_u_konch2_data_out | auto_ss_u_konch3_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konch3_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konch3_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konch2_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konch2_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konch1_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konch1_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konch0_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konch0_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -700,6 +733,11 @@ module jt12_kon (
+   endgenerate
+ 
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign auto_ss_local_ack = '0;
++assign auto_ss_local_data_out = '0;
++`endif
+ endmodule
+ 
+ 
+@@ -1066,13 +1104,22 @@ module jt12_csr (  // Circular Shift Register + input mux
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire        auto_ss_u_regch_ack;
++  wire [31:0] auto_ss_u_regch_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_u_regch_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_regch_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_regch_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_regch_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -1230,29 +1277,62 @@ module jt12_reg (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_csr1_ack;
++  wire  [31:0] auto_ss_u_csr1_data_out;
++  wire         auto_ss_u_csr0_ack;
++  wire  [31:0] auto_ss_u_csr0_data_out;
++  wire         auto_ss_u_regch_ack;
++  wire  [31:0] auto_ss_u_regch_data_out;
++  wire         auto_ss_u_kon_ack;
++  wire  [31:0] auto_ss_u_kon_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_kon_ack | auto_ss_u_regch_ack | auto_ss_u_csr0_ack | auto_ss_u_csr1_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_kon_data_out | auto_ss_u_regch_data_out | auto_ss_u_csr0_data_out | auto_ss_u_csr1_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_csr1_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_csr1_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_csr0_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_csr0_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_regch_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_regch_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_kon_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_kon_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -1709,21 +1789,42 @@ module jt12_mmr (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_reg_ack;
++  wire  [31:0] auto_ss_u_reg_data_out;
++  wire         auto_ss_u_div_ack;
++  wire  [31:0] auto_ss_u_div_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_div_ack | auto_ss_u_reg_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_div_data_out | auto_ss_u_reg_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_reg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_reg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_div_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_div_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -2448,17 +2549,32 @@ module jt12_timers (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire        auto_ss_timer_B_ack;
++  wire [31:0] auto_ss_timer_B_data_out;
++  wire        auto_ss_timer_A_ack;
++  wire [31:0] auto_ss_timer_A_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_timer_A_ack | auto_ss_timer_B_ack;
+ 
+   assign auto_ss_data_out = auto_ss_timer_A_data_out | auto_ss_timer_B_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_timer_B_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_timer_B_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_timer_A_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_timer_A_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -2911,21 +3027,42 @@ module jt12_pg (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_pad_ack;
++  wire  [31:0] auto_ss_u_pad_data_out;
++  wire         auto_ss_u_phsh_ack;
++  wire  [31:0] auto_ss_u_phsh_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_phsh_ack | auto_ss_u_pad_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_phsh_data_out | auto_ss_u_pad_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_pad_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_pad_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_phsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_phsh_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -3641,37 +3778,82 @@ module jt12_eg (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_konsh_ack;
++  wire  [31:0] auto_ss_u_konsh_data_out;
++  wire         auto_ss_u_ssg_inv_ack;
++  wire  [31:0] auto_ss_u_ssg_inv_data_out;
++  wire         auto_ss_u_egstate_ack;
++  wire  [31:0] auto_ss_u_egstate_data_out;
++  wire         auto_ss_u_egsh_ack;
++  wire  [31:0] auto_ss_u_egsh_data_out;
++  wire         auto_ss_u_cntsh_ack;
++  wire  [31:0] auto_ss_u_cntsh_data_out;
++  wire         auto_ss_u_egcnt_ack;
++  wire  [31:0] auto_ss_u_egcnt_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_egcnt_ack | auto_ss_u_cntsh_ack | auto_ss_u_egsh_ack | auto_ss_u_egstate_ack | auto_ss_u_ssg_inv_ack | auto_ss_u_konsh_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_egcnt_data_out | auto_ss_u_cntsh_data_out | auto_ss_u_egsh_data_out | auto_ss_u_egstate_data_out | auto_ss_u_ssg_inv_data_out | auto_ss_u_konsh_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konsh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_ssg_inv_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_ssg_inv_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_egstate_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_egstate_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_egsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_egsh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_cntsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_cntsh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_egcnt_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_egcnt_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -4637,37 +4819,82 @@ module jt12_op (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_exprom_ack;
++  wire  [31:0] auto_ss_u_exprom_data_out;
++  wire         auto_ss_u_logsin_ack;
++  wire  [31:0] auto_ss_u_logsin_data_out;
++  wire         auto_ss_phasemod_sh_ack;
++  wire  [31:0] auto_ss_phasemod_sh_data_out;
++  wire         auto_ss_prev2_buffer_ack;
++  wire  [31:0] auto_ss_prev2_buffer_data_out;
++  wire         auto_ss_prevprev1_buffer_ack;
++  wire  [31:0] auto_ss_prevprev1_buffer_data_out;
++  wire         auto_ss_prev1_buffer_ack;
++  wire  [31:0] auto_ss_prev1_buffer_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_prev1_buffer_ack | auto_ss_prevprev1_buffer_ack | auto_ss_prev2_buffer_ack | auto_ss_phasemod_sh_ack | auto_ss_u_logsin_ack | auto_ss_u_exprom_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_prev1_buffer_data_out | auto_ss_prevprev1_buffer_data_out | auto_ss_prev2_buffer_data_out | auto_ss_phasemod_sh_data_out | auto_ss_u_logsin_data_out | auto_ss_u_exprom_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_exprom_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_exprom_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_logsin_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_logsin_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_phasemod_sh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_phasemod_sh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_prev2_buffer_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_prev2_buffer_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_prevprev1_buffer_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_prevprev1_buffer_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_prev1_buffer_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_prev1_buffer_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -6014,17 +6241,32 @@ module jt10_adpcm (
+     output logic auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_lut_ack;
++  wire  [31:0] auto_ss_u_lut_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_u_lut_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_lut_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_lut_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_lut_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -6632,33 +6874,72 @@ module jt10_adpcm_drvA (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_acc_right_ack;
++  wire  [31:0] auto_ss_u_acc_right_data_out;
++  wire         auto_ss_u_acc_left_ack;
++  wire  [31:0] auto_ss_u_acc_left_data_out;
++  wire         auto_ss_u_gain_ack;
++  wire  [31:0] auto_ss_u_gain_data_out;
++  wire         auto_ss_u_decoder_ack;
++  wire  [31:0] auto_ss_u_decoder_data_out;
++  wire         auto_ss_u_cnt_ack;
++  wire  [31:0] auto_ss_u_cnt_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_cnt_ack | auto_ss_u_decoder_ack | auto_ss_u_gain_ack | auto_ss_u_acc_left_ack | auto_ss_u_acc_right_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_cnt_data_out | auto_ss_u_decoder_data_out | auto_ss_u_gain_data_out | auto_ss_u_acc_left_data_out | auto_ss_u_acc_right_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_acc_right_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_acc_right_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_acc_left_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_acc_left_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_gain_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_gain_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_decoder_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_decoder_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_cnt_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_cnt_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -7355,17 +7636,32 @@ module jt10_adpcmb_interpol (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_div_ack;
++  wire  [31:0] auto_ss_u_div_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_u_div_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_div_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_div_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_div_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -7632,29 +7928,62 @@ module jt10_adpcm_drvB (
+     output logic             auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_gain_ack;
++  wire  [31:0] auto_ss_u_gain_data_out;
++  wire         auto_ss_u_interpol_ack;
++  wire  [31:0] auto_ss_u_interpol_data_out;
++  wire         auto_ss_u_decoder_ack;
++  wire  [31:0] auto_ss_u_decoder_data_out;
++  wire         auto_ss_u_cnt_ack;
++  wire  [31:0] auto_ss_u_cnt_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_cnt_ack | auto_ss_u_decoder_ack | auto_ss_u_interpol_ack | auto_ss_u_gain_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_cnt_data_out | auto_ss_u_decoder_data_out | auto_ss_u_interpol_data_out | auto_ss_u_gain_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_gain_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_gain_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_interpol_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_interpol_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_decoder_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_decoder_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_cnt_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_cnt_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -7938,17 +8267,32 @@ module jt10_acc (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire        auto_ss_u_right_ack;
++  wire [31:0] auto_ss_u_right_data_out;
++  wire        auto_ss_u_left_ack;
++  wire [31:0] auto_ss_u_left_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_u_left_ack | auto_ss_u_right_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_left_data_out | auto_ss_u_right_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_right_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_right_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_left_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_left_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -8321,17 +8665,32 @@ module jt49_noise (
+                         output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_div_ack;
++  wire  [31:0] auto_ss_u_div_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_u_div_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_div_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_div_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_div_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -8803,45 +9162,102 @@ module jt49 (  // note that input ports are not multiplexed
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_exp_ack;
++  wire  [31:0] auto_ss_u_exp_data_out;
++  wire         auto_ss_u_env_ack;
++  wire  [31:0] auto_ss_u_env_data_out;
++  wire         auto_ss_u_envdiv_ack;
++  wire  [31:0] auto_ss_u_envdiv_data_out;
++  wire         auto_ss_u_ng_ack;
++  wire  [31:0] auto_ss_u_ng_data_out;
++  wire         auto_ss_u_chC_ack;
++  wire  [31:0] auto_ss_u_chC_data_out;
++  wire         auto_ss_u_chB_ack;
++  wire  [31:0] auto_ss_u_chB_data_out;
++  wire         auto_ss_u_chA_ack;
++  wire  [31:0] auto_ss_u_chA_data_out;
++  wire         auto_ss_u_cen_ack;
++  wire  [31:0] auto_ss_u_cen_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_cen_ack | auto_ss_u_chA_ack | auto_ss_u_chB_ack | auto_ss_u_chC_ack | auto_ss_u_ng_ack | auto_ss_u_envdiv_ack | auto_ss_u_env_ack | auto_ss_u_exp_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_cen_data_out | auto_ss_u_chA_data_out | auto_ss_u_chB_data_out | auto_ss_u_chC_data_out | auto_ss_u_ng_data_out | auto_ss_u_envdiv_data_out | auto_ss_u_env_data_out | auto_ss_u_exp_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_exp_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_exp_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_env_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_env_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_envdiv_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_envdiv_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_ng_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_ng_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_chC_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_chC_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_chB_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_chB_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_chA_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_chA_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_cen_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_cen_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -9254,17 +9670,32 @@ module jt12_pcm_interpol #(
+     output logic               auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_div_ack;
++  wire  [31:0] auto_ss_u_div_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_u_div_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_div_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_div_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_div_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -9428,21 +9859,42 @@ module jt12_acc (
+     output logic             auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_right_ack;
++  wire  [31:0] auto_ss_u_right_data_out;
++  wire         auto_ss_u_left_ack;
++  wire  [31:0] auto_ss_u_left_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_left_ack | auto_ss_u_right_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_left_data_out | auto_ss_u_right_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_right_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_right_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_left_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_left_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -9595,13 +10047,22 @@ module jt03_acc (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire        auto_ss_u_mono_ack;
++  wire [31:0] auto_ss_u_mono_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_u_mono_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_mono_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_mono_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_mono_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -9706,69 +10167,166 @@ module jt12_top (
+     output logic auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire [13:0] op_result_hd;
++`endif
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire        auto_ss_u_pcm_ack;
++  wire [31:0] auto_ss_u_pcm_data_out;
++  wire        auto_ss_u_rst_pcm_ack;
++  wire [31:0] auto_ss_u_rst_pcm_data_out;
++  wire        auto_ss_u_psg_ack;
++  wire [31:0] auto_ss_u_psg_data_out;
++  wire        auto_ss_u_lfo_ack;
++  wire [31:0] auto_ss_u_lfo_data_out;
++  wire        auto_ss_u_acc_ack;
++  wire [31:0] auto_ss_u_acc_data_out;
++  wire        auto_ss_u_adpcm_b_ack;
++  wire [31:0] auto_ss_u_adpcm_b_data_out;
++  wire        auto_ss_u_adpcm_a_ack;
++  wire [31:0] auto_ss_u_adpcm_a_data_out;
++  wire        auto_ss_u_rst_ack;
++  wire [31:0] auto_ss_u_rst_data_out;
++  wire        auto_ss_u_op_ack;
++  wire [31:0] auto_ss_u_op_data_out;
++  wire        auto_ss_u_egpad_ack;
++  wire [31:0] auto_ss_u_egpad_data_out;
++  wire        auto_ss_u_eg_ack;
++  wire [31:0] auto_ss_u_eg_data_out;
++  wire        auto_ss_u_pg_ack;
++  wire [31:0] auto_ss_u_pg_data_out;
++  wire        auto_ss_u_timers_ack;
++  wire [31:0] auto_ss_u_timers_data_out;
++  wire        auto_ss_u_mmr_ack;
++  wire [31:0] auto_ss_u_mmr_data_out;
++  wire        auto_ss_u_dout_ack;
++  wire [31:0] auto_ss_u_dout_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_u_dout_ack | auto_ss_u_mmr_ack | auto_ss_u_timers_ack | auto_ss_u_pg_ack | auto_ss_u_eg_ack | auto_ss_u_egpad_ack | auto_ss_u_op_ack | auto_ss_u_rst_ack | auto_ss_u_adpcm_a_ack | auto_ss_u_adpcm_b_ack | auto_ss_u_acc_ack | auto_ss_u_lfo_ack | auto_ss_u_psg_ack | auto_ss_u_rst_pcm_ack | auto_ss_u_pcm_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_dout_data_out | auto_ss_u_mmr_data_out | auto_ss_u_timers_data_out | auto_ss_u_pg_data_out | auto_ss_u_eg_data_out | auto_ss_u_egpad_data_out | auto_ss_u_op_data_out | auto_ss_u_rst_data_out | auto_ss_u_adpcm_a_data_out | auto_ss_u_adpcm_b_data_out | auto_ss_u_acc_data_out | auto_ss_u_lfo_data_out | auto_ss_u_psg_data_out | auto_ss_u_rst_pcm_data_out | auto_ss_u_pcm_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_pcm_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_pcm_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_rst_pcm_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_rst_pcm_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_psg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_psg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_lfo_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_lfo_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_acc_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_acc_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_adpcm_b_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_adpcm_b_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_adpcm_a_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_adpcm_a_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_rst_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_rst_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_op_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_op_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_egpad_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_egpad_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_eg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_eg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_pg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_pg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_timers_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_timers_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_mmr_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_mmr_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_dout_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_dout_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -10290,7 +10848,9 @@ module jt12_top (
+ 
+ 
+   wire [ 8:0] op_result;
++`ifndef MISTER_DE25
+   wire [13:0] op_result_hd;
++`endif
+ 
+ 
+   jt12_pg #(
+@@ -10552,6 +11112,13 @@ module jt12_top (
+   endgenerate
+ 
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign auto_ss_u_pcm_ack = '0;
++assign auto_ss_u_pcm_data_out = '0;
++assign auto_ss_u_rst_pcm_ack = '0;
++assign auto_ss_u_rst_pcm_data_out = '0;
++`endif
+ endmodule
+ 
+ 
+@@ -10597,13 +11164,22 @@ module jt10 (
+     output logic auto_ss_ack
+     // ADPCM-A channels
+ );
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++  wire        auto_ss_u_jt12_ack;
++  wire [31:0] auto_ss_u_jt12_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_u_jt12_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_jt12_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_jt12_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_jt12_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 

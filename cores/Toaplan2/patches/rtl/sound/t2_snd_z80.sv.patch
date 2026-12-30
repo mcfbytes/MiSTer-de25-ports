@@ -1,0 +1,13 @@
+diff --git a/rtl/sound/t2_snd_z80.sv b/rtl/sound/t2_snd_z80.sv
+index 7a40b29ad588b850dd5178f10eab1a755f71207a..b73f36076762114650fbd0dc47e11a2c56a75f18 100644
+--- a/rtl/sound/t2_snd_z80.sv
++++ b/rtl/sound/t2_snd_z80.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The sound CPU (T80 in raizing_z80): TP-025's Z80 on fm_ce with its memory map, or TP-020's / TP-021's HD647180 core.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_snd_z80 (
+     input  logic         clk,

@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_gp9001.sv b/rtl/gp9001/t2_gp9001.sv
+index 08fee678c2d5354d97212b5a6f948430547fe161..c9a517b7394f5be94df4434e0313ab5a7e42c495 100644
+--- a/rtl/gp9001/t2_gp9001.sv
++++ b/rtl/gp9001/t2_gp9001.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // GP9001 block: raster, CPU port and VRAM, sprite and tile builders, mix, graphics adapter and render-window monitor.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_gp9001
+     import t2_board_pkg::*;
+ (

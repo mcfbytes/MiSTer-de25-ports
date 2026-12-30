@@ -1,0 +1,57 @@
+diff --git a/rtl/pal.sv b/rtl/pal.sv
+index a4d453edfb216c8ebc8dd25974035778facb1fc2..9a512ee5985be6c8e70077241af740cdbcdeb535 100644
+--- a/rtl/pal.sv
++++ b/rtl/pal.sv
+@@ -29,16 +29,52 @@ module address_translator
+   
+     input board_cfg_t board_cfg,
+ 
++`ifdef MISTER_DE25
++    output logic [19:0] rom_addr,
++`else
+     output [19:0] rom_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic cpu_rom_memrq,
++`else
+     output cpu_rom_memrq,
++`endif
++`ifdef MISTER_DE25
++    output logic cpu_ram_memrq,
++`else
+     output cpu_ram_memrq,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic buffer_memrq,
++`else
+     output buffer_memrq,
++`endif
++`ifdef MISTER_DE25
++    output logic sprite_control_memrq,
++`else
+     output sprite_control_memrq,
++`endif
++`ifdef MISTER_DE25
++    output logic video_control_memrq,
++`else
+     output video_control_memrq,
++`endif
++`ifdef MISTER_DE25
++    output logic pf_vram_memrq,
++`else
+     output pf_vram_memrq,
++`endif
++`ifdef MISTER_DE25
++	output logic eeprom_memrq,
++`else
+ 	output eeprom_memrq,
++`endif
++`ifdef MISTER_DE25
++	output logic timer_memrq
++`else
+ 	output timer_memrq
++`endif
+ );
+ 
+ wire [3:0] bank_a19_16 = ( bank_select & board_cfg.bank_mask ) | ( A[19:16] & ~board_cfg.bank_mask );

@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Toaplan1_MiSTer",
+  "commit": "9f536cebe9ef141638f9ddc9b8d7a82290f586f1"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "3946957028da753c7d42382254de78889aa11367"
+}

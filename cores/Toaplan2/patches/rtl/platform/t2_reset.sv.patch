@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/t2_reset.sv b/rtl/platform/t2_reset.sv
+index 875078b8379d5e791fbca77e9520633f643b3cdf..85f0da95d2666c08757b1e2353d4455b084852a5 100644
+--- a/rtl/platform/t2_reset.sv
++++ b/rtl/platform/t2_reset.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Reset chain: platform reset (asynchronous assert, synchronous release) and the registered board reset, which is
+ // released only at a raster frame start so that every release falls at the same enable phase (PLAN 4.2 B.1).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_reset (
+     input  logic clk,

@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/opl2_exp_lut.sv b/rtl/opl2_fpga_MiSTer/src/opl2_exp_lut.sv
+index 46df71d54fc31422f8d52e8ab033c1d4e484f200..48dc55bde71334cc59c3ca97313f3d9a5b8cabef 100644
+--- a/rtl/opl2_fpga_MiSTer/src/opl2_exp_lut.sv
++++ b/rtl/opl2_fpga_MiSTer/src/opl2_exp_lut.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module opl2_exp_lut (
+     input wire clk,

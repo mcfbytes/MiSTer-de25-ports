@@ -1,0 +1,7 @@
+%Warning-PINMISSING: Arcade-IremM92.sv:
+%Warning-PINMISSING: rtl/m92.sv:
+%Warning-PINMISSING: rtl/sound.sv:
+%Warning-PINMISSING: rtl/hiscore.sv:
+%Warning-PINMISSING: rtl/irem_video.sv:
+.ram.i [
+\sd.Hq2x.mono

@@ -1,0 +1,390 @@
+diff --git a/Arcade-MCR2.sv b/Arcade-MCR2.sv
+index d4f3fb3b5402156523eb62c38b0a8d8ba57303ec..7e749ad35ce7e63ad2419ac5d4b87f90dbe7f99c 100644
+--- a/Arcade-MCR2.sv
++++ b/Arcade-MCR2.sv
+@@ -21,6 +21,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -174,7 +177,36 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
++`ifdef MISTER_DE25
++assign ADC_BUS = 'Z;
++assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++assign HDMI_FREEZE = 0;
++assign {BUTTONS, AUDIO_MIX, FB_FORCE_BLANK} = 0;   // no driver upstream
++
++// Quartus Prime Pro can make an undriven net of a name used above its declaration: these come first
++wire [31:0] status;
++wire        ioctl_download, ioctl_upload, ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_dout, ioctl_din, ioctl_index;
++wire        ioctl_wait = 1'b0;   // no driver upstream
++wire        rom_download, bg_download, hblank, vblank, hs, vs, cs, hires;
++wire  [2:0] r, g, b;
++wire  [7:0] spin_tron, spin_krookz, spin_angle1, spin_angle2, wx, wy;
++reg         mod_shollow = 0, mod_tron = 0, mod_twotiger = 0, mod_wacko = 0, mod_kroozr = 0, mod_domino = 0;
++reg   [7:0] mod = 0;
++reg         sp_sel = 0;
++reg         use_bg = 0;
++reg         reset = 1;
++reg         ce_pix;
++reg         pic_req;
++reg  [24:1] pic_addr;
++reg   [7:0] bg_r, bg_g, bg_b, bg_a;
++wire        clk_ram, clk_cap;
++reg   [1:0] orientation;
++`endif
+ assign VGA_F1    = 0;
+ assign VGA_SCALER= 0;
+ assign VGA_DISABLE = 0;
+@@ -193,7 +225,11 @@ assign VIDEO_ARY = (!ar) ? ((status[2] | orientation[0]) ? 8'd20 : 8'd21) : 12'd
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.MCR2;", `SYS_LW_CAPS ";",
++`else
+ 	"A.MCR2;;",
++`endif
+ 	"H0OGH,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H1H0O2,Orientation,Vert,Horz;",
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -220,12 +256,18 @@ pll pll
+ 	.rst(0),
+ 	.outclk_0(clk_sys), // 40M
+ 	.outclk_1(clk_80m), // 80M
++`ifdef MISTER_DE25
++	.outclk_2(clk_ram), // the SDRAM's clock
++	.outclk_3(clk_cap), // its read data's
++`endif
+ 	.locked(pll_locked)
+ );
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+@@ -237,14 +279,30 @@ wire  [8:0] sp1, sp2;
+ 
+ wire [21:0] gamma_bus;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_upload;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
++`endif
++`ifndef MISTER_DE25
+ wire [24:0] ioctl_addr;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_dout;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_din;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_index;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_wait;
++`endif
+ 
+ wire [15:0] sdram_sz;
+ 
+@@ -281,15 +339,19 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 
+ );
+ 
++`ifndef MISTER_DE25
+ reg mod_shollow    = 0;
+ reg mod_tron       = 0;
+ reg mod_twotiger   = 0;
+ reg mod_wacko      = 0;
+ reg mod_kroozr     = 0;
+ reg mod_domino     = 0;
++`endif
+ 
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [7:0] mod = 0;
++`endif
+ 	if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ 	mod_shollow    <= ( mod == 0 );
+@@ -358,7 +420,9 @@ wire m_spcw    = m_spcw1  | m_spcw2;
+ reg [8:0] sp;
+ always @(posedge clk_sys) begin
+ 	reg [8:0] old_sp1, old_sp2;
++`ifndef MISTER_DE25
+ 	reg       sp_sel = 0;
++`endif
+ 
+ 	old_sp1 <= sp1;
+ 	old_sp2 <= sp2;
+@@ -369,7 +433,9 @@ always @(posedge clk_sys) begin
+ 	sp <= sp_sel ? sp2 : sp1;
+ end
+  
++`ifndef MISTER_DE25
+ reg  [1:0] orientation; //left/right / portrait/landscape
++`endif
+ reg  [7:0] input_0;
+ reg  [7:0] input_1;
+ reg  [7:0] input_2;
+@@ -426,7 +492,11 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifdef MISTER_DE25
++assign rom_download = ioctl_download && !ioctl_index;
++`else
+ wire rom_download = ioctl_download && !ioctl_index;
++`endif
+ 
+ wire [15:0] rom_addr;
+ wire  [7:0] rom_do;
+@@ -442,7 +512,11 @@ wire  [7:0] snd_do;
+ 
+ wire [24:0] dl_addr = ioctl_addr[16:0];
+ 
++`ifdef MISTER_DE25
++mcr_ram_a5 #(.aw(16), .dw(8)) rom
++`else
+ dpram #(8,16) rom
++`endif
+ (
+ 	.clk_a(clk_sys),
+ 	.we_a(ioctl_wr && rom_download && !ioctl_addr[24:16]),
+@@ -450,13 +524,19 @@ dpram #(8,16) rom
+ 	.d_a(ioctl_dout),
+ 	.q_a(rom_do),
+ 
++`ifdef MISTER_DE25
++	.we_b(1'b0),      // dpram.vhd's defaults, which a Verilog module has not
++	.d_b(8'd0),
++`endif
+ 	.clk_b(clk_sys),
+ 	.addr_b({2'b11,snd_addr}),
+ 	.q_b(snd_do)
+ );
+ 
+ // reset signal generation
++`ifndef MISTER_DE25
+ reg reset = 1;
++`endif
+ reg rom_loaded = 0;
+ always @(posedge clk_sys) begin
+ 	reg rom_downloadD;
+@@ -508,9 +588,15 @@ mcr2 mcr2
+ 	.dl_nvram(ioctl_index=='d4)
+ );
+ 
++`ifndef MISTER_DE25
+ wire hs, vs, cs;
++`endif
++`ifndef MISTER_DE25
+ wire hblank, vblank;
++`endif
++`ifndef MISTER_DE25
+ wire [2:0] r,g,b;
++`endif
+ 
+ wire no_rotate = status[2] | direct_video | orientation[0];
+ 
+@@ -521,11 +607,21 @@ wire [8:0] rgbdata  = status[10]? {r,g,b}  : (fg && !bg_a) ? {r,g,b} : {bg_r[7:5
+ wire rotate_ccw=orientation[1];
+ wire flip       = status[6];
+ 
++`ifdef MISTER_DE25
++mcr_screen_rotate screen_rotate (.*);   // half the DDR writes (de25/NOTES.md, "DDR")
++`else
+ screen_rotate screen_rotate (.*);
++`endif
+ 
++`ifdef MISTER_DE25
++assign hires = status[13] && !status[5:3];
++`else
+ wire hires = status[13] && !status[5:3];
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  ce_pix;
++`endif
+ always @(posedge clk_80m) begin
+ 	reg [2:0] div;
+ 	
+@@ -551,7 +647,9 @@ assign AUDIO_S = 0;
+ 
+ 
+ // Spinner for Tron
++`ifndef MISTER_DE25
+ wire [7:0] spin_tron;
++`endif
+ spinner #(25, 0, 12) spinner_tr
+ (
+ 	.clk(clk_sys),
+@@ -559,12 +657,17 @@ spinner #(25, 0, 12) spinner_tr
+ 	.minus(m_rccw | m_spccw),
+ 	.plus(m_rcw | m_spcw),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp),
+ 	.spin_out(spin_tron)
+ );
+ 
+ // Spinner for Krooz'r
++`ifndef MISTER_DE25
+ wire [7:0] spin_krookz;
++`endif
+ spinner #(25, 0, 12) spinner_kr
+ (
+ 	.clk(clk_sys),
+@@ -572,12 +675,17 @@ spinner #(25, 0, 12) spinner_kr
+ 	.minus(m_rccw | m_spccw),
+ 	.plus(m_rcw | m_spcw),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp),
+ 	.spin_out(spin_krookz)
+ );
+ 
+ // Spinners Two Tigers
++`ifndef MISTER_DE25
+ wire [7:0] spin_angle1;
++`endif
+ spinner #(55, 0, 25) spinner1 
+ (
+ 	.clk(clk_sys),
+@@ -585,11 +693,16 @@ spinner #(55, 0, 25) spinner1
+ 	.minus(m_rccw1 | m_left1 | m_spccw1),
+ 	.plus(m_rcw1 | m_right1 | m_spcw1),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp1),
+ 	.spin_out(spin_angle1)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] spin_angle2;
++`endif
+ spinner #(55, 0, 25) spinner2 
+ (
+ 	.clk(clk_sys),
+@@ -597,12 +710,17 @@ spinner #(55, 0, 25) spinner2
+ 	.minus(m_rccw2 | m_left2 | m_spccw2),
+ 	.plus(m_rcw2 | m_right2 | m_spcw2),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp2),
+ 	.spin_out(spin_angle2)
+ );
+ 
+ // wacko
++`ifndef MISTER_DE25
+ wire [7:0] wx;
++`endif
+ spinner #(10) spinner_wx 
+ (
+ 	.clk(clk_sys),
+@@ -610,10 +728,15 @@ spinner #(10) spinner_wx
+ 	.minus(m_left),
+ 	.plus(m_right),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0), .spin_in(9'd0),   // open upstream
++`endif
+ 	.spin_out(wx)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] wy;
++`endif
+ spinner #(10) spinner_wy 
+ (
+ 	.clk(clk_sys),
+@@ -621,20 +744,40 @@ spinner #(10) spinner_wy
+ 	.minus(m_down),
+ 	.plus(m_up),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0), .spin_in(9'd0),   // open upstream
++`endif
+ 	.spin_out(wy)
+ );
+ 
++`ifdef MISTER_DE25
++assign bg_download = ioctl_download && (ioctl_index == 2);
++`else
+ wire bg_download = ioctl_download && (ioctl_index == 2);
++`endif
+ 
+ reg [7:0] ioctl_dout_r;
+ always @(posedge clk_sys) if(ioctl_wr & ~ioctl_addr[0]) ioctl_dout_r <= ioctl_dout;
+ 
+ wire [31:0] pic_data;
++`ifdef MISTER_DE25
++// the lock comes from another clock: two registers before the controller reads it
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_80m) pll_lock_s <= {pll_lock_s[0], pll_locked};
++`endif
+ sdram sdram
+ (
+         .*,
+ 
++`ifdef MISTER_DE25
++        .CLK_PIN(clk_ram),
++        .CLK_CAP(clk_cap),
++`endif
++`ifdef MISTER_DE25
++        .init(~pll_lock_s[1]),
++`else
+         .init(~pll_locked),
++`endif
+         .clk(clk_80m),
+         .ch1_addr(bg_download ? ioctl_addr[24:1] : pic_addr),
+         .ch1_dout(pic_data),
+@@ -644,12 +787,16 @@ sdram sdram
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ reg        pic_req;
+ reg [24:1] pic_addr;
+ reg  [7:0] bg_r,bg_g,bg_b,bg_a;
++`endif
+ always @(posedge clk_sys) begin
+         reg old_vs;
++`ifndef MISTER_DE25
+         reg use_bg = 0;
++`endif
+ 
+         if(bg_download && sdram_sz[2:0]) use_bg <= 1;
+ 

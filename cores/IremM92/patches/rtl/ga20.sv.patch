@@ -1,0 +1,56 @@
+diff --git a/rtl/ga20.sv b/rtl/ga20.sv
+index 1c6fd9c67987f2d2c7a6b251c1f828f7f6dafb52..e262c2a1266cf878a665e1b461b9d4ca2557c607 100644
+--- a/rtl/ga20.sv
++++ b/rtl/ga20.sv
+@@ -179,12 +179,17 @@ ga20_channel ch1( .clk(clk), .reset(reset), .ce(ce & ce1), .sample_ce(ce), .cs(c
+ ga20_channel ch2( .clk(clk), .reset(reset), .ce(ce & ce2), .sample_ce(ce), .cs(cs2), .rd(rd), .wr(wr), .addr(addr[2:0]), .din(din), .dout(dout2), .sample_addr(sample_addr2), .sample_valid(sample_valid), .sample_din(sample_din), .sample_out(sample_out2));
+ ga20_channel ch3( .clk(clk), .reset(reset), .ce(ce & ce3), .sample_ce(ce), .cs(cs3), .rd(rd), .wr(wr), .addr(addr[2:0]), .din(din), .dout(dout3), .sample_addr(sample_addr3), .sample_valid(sample_valid), .sample_din(sample_din), .sample_out(sample_out3));
+ 
++`ifdef MISTER_DE25
++reg prev_ce = 0;
++`endif
+ always_ff @(posedge clk) begin
+     if (reset) begin
+         step <= 3'd0;
+         sample_rd <= 0;
+     end else begin
++`ifndef MISTER_DE25
+         reg prev_ce = 0;
++`endif
+         sample_rd <= 0;
+ 
+         prev_ce <= ce;
+@@ -205,9 +210,13 @@ reg [15:0] sample_combined;
+ 
+ // 9685hz 2nd order 10749hz 1st order
+ localparam CX = 0.00000741947949554119;
++`ifndef MISTER_DE25
+ localparam CY0 = -2.95726738834813529522;
++`endif
+ localparam CY1 = 2.91526970775390958934;
++`ifndef MISTER_DE25
+ localparam CY2 = -0.95799698165074131939;
++`endif
+ 
+ IIR_filter #(
+     .use_params(1),
+@@ -216,9 +225,19 @@ IIR_filter #(
+     .coeff_x0(3),
+     .coeff_x1(3),
+     .coeff_x2(1),
++`ifdef MISTER_DE25
++    // a literal here: sys/iir_filter.v converts a negative coefficient rightly
++    .coeff_y0(-2.95726738834813529522),
++`else
+     .coeff_y0(CY0),
++`endif
+     .coeff_y1(CY1),
++`ifdef MISTER_DE25
++    // a literal here: sys/iir_filter.v converts a negative coefficient rightly
++    .coeff_y2(-0.95799698165074131939)) lpf_sample (
++`else
+     .coeff_y2(CY2)) lpf_sample (
++`endif
+ 	.clk(clk),
+ 	.reset(reset),
+ 

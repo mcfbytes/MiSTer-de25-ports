@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Robotron_MiSTer",
+  "commit": "a83916f9c054ff7c1e9dc9746cc2a1b2bebe69cf"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "c7de10721a767dd63218486212b56f72747ec0df"
+}

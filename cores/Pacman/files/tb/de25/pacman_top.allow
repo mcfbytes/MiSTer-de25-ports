@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What pacman_top.py lets pass: file (a trailing / is a directory)|tag|text of the message|reason
+sys/|SLANG|used before its declaration|the framework's text, which the released cores are built with
+emu|CHECK|multiple conflicting drivers for a5_tdp$|the loop variable i of the framework's a5_tdp, set in both its always blocks
+Arcade-Pacman.sv|WIDTHTRUNC|LHS's AND generates 4 bits|upstream's !(indir & mask) of the one-direction stick
+Arcade-Pacman.sv|WIDTHTRUNC|VARREF 'ar'|upstream's aspect ratio expressions, as the DE10 builds them
+Arcade-Pacman.sv|WIDTHEXPAND|VARREF 'ar'|as above
+Arcade-Pacman.sv|WIDTHEXPAND|CONST '12'h|as above
+Arcade-Pacman.sv|WIDTHTRUNC|VARREF 'div'|upstream's ce <= !div
+Arcade-Pacman.sv|WIDTHTRUNC|VARREF 'ioctl_index'|upstream's !ioctl_index
+Arcade-Pacman.sv|WIDTHTRUNC|SEL generates 22 bits|upstream's !ioctl_addr[24:3] of the DIP switches
+Arcade-Pacman.sv|WIDTHEXPAND|'status_menumask'|upstream's three bits; the rest of the mask is 0
+Arcade-Pacman.sv|WIDTHEXPAND|Output port connection|hps_io's ports are wider than upstream's signals, which take the low bits as before
+Arcade-Pacman.sv|PINCONNECTEMPTY|'EXT_BUS'|upstream leaves it open
+de25/rtl/ram_a5.sv|PINMISSING|'clock1'|the framework's RAM forms: the unused second side of altera_syncram
+de25/rtl/ram_a5.sv|PINMISSING|'address_b'|as above
+Arcade-Pacman.sv|PINMISSING|'info|no info box. Open upstream too, 0
+Arcade-Pacman.sv|PINMISSING|'sd_|no disks. Open upstream too, 0
+Arcade-Pacman.sv|PINMISSING|'ioctl_upload_index'|upstream does not read it
+Arcade-Pacman.sv|PINMISSING|'ioctl_wait'|the core takes a byte on every clock. Open upstream too, 0
+Arcade-Pacman.sv|PINMISSING|'save_idle'|optional on this board: 0 means the host fetches as on the DE10
+Arcade-Pacman.sv|PINMISSING|_ffb'|no force feedback: hps_io does not read them
+Arcade-Pacman.sv|PINMISSING|_rumble'|no rumble. Open upstream too, 0
+Arcade-Pacman.sv|PINMISSING|'ps2_|no PS/2 back channel. Open upstream too, 0
+Arcade-Pacman.sv|PINMISSING|'new_vmode'|one video mode. Open upstream too, 0
+Arcade-Pacman.sv|PINMISSING|'status_|the core writes no status back. Open upstream too, 0

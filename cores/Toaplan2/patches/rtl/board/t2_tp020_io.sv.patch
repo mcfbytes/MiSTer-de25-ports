@@ -1,0 +1,13 @@
+diff --git a/rtl/board/t2_tp020_io.sv b/rtl/board/t2_tp020_io.sv
+index 9f11376224f3cc5c1eba6b3e4b7c3453bb8eadce..d5f7946c142b411b4603bfbed8b96413367b1ad3 100644
+--- a/rtl/board/t2_tp020_io.sv
++++ b/rtl/board/t2_tp020_io.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-020 I/O beside the shared 68000 side: the map's reply to the bus owner, the I/O words, the coin latch and the sound command latch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_tp020_io (
+     input  logic        clk,

@@ -1,0 +1,13 @@
+diff --git a/rtl/platform/t2_tone.sv b/rtl/platform/t2_tone.sv
+index fbcb29719f83c35464f12cb3cf9b66f2e613efb8..af85936bd881b5d248a536119bd50d0f576ac7c0 100644
+--- a/rtl/platform/t2_tone.sv
++++ b/rtl/platform/t2_tone.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Phase 1 test tone: a 1,000 Hz square at -12 dBFS, sampled every 1,536 clocks (64 fm_ce, the YM2151 rate).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_tone (
+     input  logic               clk,

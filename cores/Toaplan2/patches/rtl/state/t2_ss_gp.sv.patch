@@ -1,0 +1,14 @@
+diff --git a/rtl/state/t2_ss_gp.sv b/rtl/state/t2_ss_gp.sv
+index e0274028a85c5ec61e3c4998766829b5e62d1d36..aecbf0efee224a9d8a6f03c0ec300db0650ed008 100644
+--- a/rtl/state/t2_ss_gp.sv
++++ b/rtl/state/t2_ss_gp.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, classes D and G: the GP9001's state port regions 0-3 as devices DEV0 to DEV0 + 3, two
+ // transport words per 64-bit word, low half first; region 3 (the raster) writes only the interrupt latch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_gp #(
+     parameter logic [7:0] DEV0 = 8'h28

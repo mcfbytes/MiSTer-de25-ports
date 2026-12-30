@@ -1,0 +1,168 @@
+diff --git a/Arcade-Defender.sv b/Arcade-Defender.sv
+index 462ddb761decb21184438ac3deb7456da268e58a..ac3de1a9ae228693c6f1cd992554b1d9bd59e31b 100644
+--- a/Arcade-Defender.sv
++++ b/Arcade-Defender.sv
+@@ -24,13 +24,41 @@ module emu
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// declared before first use: Quartus Prime Pro may cut a later declaration off its users
++wire        ioctl_download;
++wire [31:0] status;
++reg         landscape;
++localparam mod_defender = 0;
++localparam mod_colony7  = 1;
++localparam mod_mayday   = 2;
++localparam mod_jin      = 3;
++reg  [7:0] mod = 0;
++wire       video_rotated;
++wire [2:0] r,g;
++wire [1:0] b;
++wire [7:0] hs_address;
++wire [7:0] hs_data_out;
++wire       hs_pause;
++wire       def_state;
++wire [7:0] audio;
++wire       core_flip;
++`endif
++
+ ///////// Default values for ports not used in this core /////////
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
++`ifdef MISTER_DE25
++// the core does not use the SDRAM: CKE low, so both chips ignore every command
++assign SDRAM_DQ = 'Z;
++assign {SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE} = '0;
++assign {SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = '1;
++`else
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ assign VGA_F1    = 0;
+ assign VGA_SCALER =0;
+ assign AUDIO_MIX = 0;
+@@ -51,7 +79,11 @@ assign VIDEO_ARY = (!ar) ? ((status[2] | landscape) ? 8'd3 : 8'd4) : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.DFNDR;", `SYS_LW_CAPS ";",
++`else
+ 	"A.DFNDR;;",
++`endif
+ 	"-;",
+ 	"H0OGH,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H1H0O2,Orientation,Vert,Horz;",
+@@ -87,12 +119,16 @@ pll pll
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_upload;
+ wire        ioctl_upload_req;
+ wire        ioctl_wr;
+@@ -102,6 +138,9 @@ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
+ wire  [7:0] ioctl_data;
+ wire        ioctl_wait;
++`ifdef MISTER_DE25
++assign ioctl_wait = 0;
++`endif
+ 
+ wire [31:0] joy1, joy2;
+ wire [31:0] joy = joy1 | joy2;
+@@ -195,12 +234,14 @@ pause #(3,3,2,6) pause (
+ 
+ ///////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ localparam mod_defender = 0;
+ localparam mod_colony7  = 1;
+ localparam mod_mayday   = 2;
+ localparam mod_jin      = 3;
+ 
+ reg [7:0] mod = 0;
++`endif
+ always @(posedge clk_sys) if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ // load the DIPS
+@@ -213,7 +254,9 @@ reg  [7:0] input0;
+ reg  [7:0] input1;
+ reg  [7:0] input2;
+ reg        mayday;
++`ifndef MISTER_DE25
+ reg        landscape;
++`endif
+ reg        rotate_ccw;
+ reg        extvbl;
+ 
+@@ -271,15 +314,19 @@ end
+ 
+ ///////////////////////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [2:0] r,g;
+ wire [1:0] b;
++`endif
+ wire HSync, VSync;
+ wire HBlank, VBlank;
+ wire HSync_i  = HSync;
+ wire VSync_i  = VSync;
+ wire HBlank_i = HBlank;
+ wire VBlank_i = VBlank;
++`ifndef MISTER_DE25
+ wire def_state;
++`endif
+ 
+ defender defender
+ (
+@@ -326,8 +373,15 @@ end
+ 
+ wire flip = 1'b0;
+ wire is_vertical_game = (mod == mod_jin) || (mod == mod_mayday) || (mod == mod_colony7);
++`ifdef MISTER_DE25
++assign core_flip = is_vertical_game & status[18];
++`endif
++`ifndef MISTER_DE25
+ wire core_flip = is_vertical_game & status[18];
++`endif
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ 
+ screen_rotate screen_rotate (.*);
+ 
+@@ -343,7 +397,9 @@ arcade_video #(306,8) arcade_video
+ 	.fx(status[5:3])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [7:0] audio;
++`endif
+ assign AUDIO_L = {audio, audio[7:2]};
+ assign AUDIO_R = AUDIO_L;
+ assign AUDIO_S = 0;
+@@ -351,9 +407,11 @@ assign AUDIO_S = 0;
+ 
+ // HISCORE SYSTEM
+ // --------------
++`ifndef MISTER_DE25
+ wire [7:0] hs_address;
+ wire [7:0] hs_data_out;
+ wire hs_pause;
++`endif
+ 
+ nvram #(
+ 	.DUMPWIDTH(8),

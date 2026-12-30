@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_sdram.sv b/rtl/toaplanv25/toaplan_sdram.sv
+index f75da6b48a76552699fc95d2f1d871a0e126000b..0bafa9ea9c0337a542ee19715698d6591c34c547 100644
+--- a/rtl/toaplanv25/toaplan_sdram.sv
++++ b/rtl/toaplanv25/toaplan_sdram.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_sdram #(
+     parameter int INIT_PAUSE=20000,
+     parameter int CAP_DELAY=1

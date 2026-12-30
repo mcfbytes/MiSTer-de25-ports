@@ -1,0 +1,14 @@
+diff --git a/rtl/platform/score/t2_score.sv b/rtl/platform/score/t2_score.sv
+index 1c774109dbec3cf800e0df8b8278f72bacde0dde..c98876e3d4c0d92683591db0b9ca4bb4a16c32a5 100644
+--- a/rtl/platform/score/t2_score.sv
++++ b/rtl/platform/score/t2_score.sv
+@@ -1,7 +1,9 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // High scores from MAME hiscore.dat: ToaplanV25's layout (index 5), score file (index 2) and work-RAM walk, with a
+ // per-line write test, a bounded 68000 hold (or a board halt) for the restore, the score word and the force-off.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_score #(
+     parameter int HOLD_WAIT  = 1024,       // clocks to wait for the 68000 hold before the attempt is abandoned

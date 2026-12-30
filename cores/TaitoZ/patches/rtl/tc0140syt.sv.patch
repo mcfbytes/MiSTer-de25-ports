@@ -1,0 +1,24 @@
+diff --git a/rtl/tc0140syt.sv b/rtl/tc0140syt.sv
+index 1433e870791e2994d87d2005348acc9aa26de788..071260e77886d22b724e83bb0503dc1ffc27b33e 100644
+--- a/rtl/tc0140syt.sv
++++ b/rtl/tc0140syt.sv
+@@ -1,3 +1,7 @@
++`ifdef MISTER_DE25
++import system_consts::*;
++`endif
++
+ module TC0140SYT #(parameter SS_IDX=-1) (
+     input             clk,
+     input             ce_12m,
+@@ -311,4 +315,11 @@ always_ff @(posedge clk) begin
+     if (ss_regs_wr) { cha_data, chb_data, cha_addr, chb_addr, cha_oe_n, chb_oe_n } <= ss_rom_regs;
+ end
+ 
++`ifdef MISTER_DE25
++// never driven: the value it has on the DE10
++assign CSAn = '0;
++assign CSBn = '0;
++assign IOA = '0;
++assign IOC = '0;
++`endif
+ endmodule

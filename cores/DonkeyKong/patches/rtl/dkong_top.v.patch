@@ -1,0 +1,133 @@
+diff --git a/rtl/dkong_top.v b/rtl/dkong_top.v
+index 3eb9e9001fec87251d7827933ef30e950491a04d..a07c0a9b66b8fc4e0fbb9e077439028a51ff57f7 100644
+--- a/rtl/dkong_top.v
++++ b/rtl/dkong_top.v
+@@ -97,6 +97,12 @@ module dkong_top
+ 
+ );
+ 
++`ifdef MISTER_DE25
++// declared before their first use, as Quartus Prime Pro asks
++wire   W_H_BLANKn, W_V_BLANKn;
++wire   W_2PSL, W_DREQ;
++wire [2:0] W_AREF;
++`endif
+ assign O_H_BLANK = ~W_H_BLANKn;
+ assign O_V_BLANK = ~W_V_BLANKn;
+ 
+@@ -146,8 +152,12 @@ wire   [7:0]W_ROM_DO;
+ //  H&V COUNTER
+ wire   [9:0]W_H_CNT;
+ //wire   [7:0]W_V_CNT;
++`ifndef MISTER_DE25
+ wire   W_H_BLANKn;
++`endif
++`ifndef MISTER_DE25
+ wire   W_V_BLANKn;
++`endif
+ wire   W_C_BLANKn;
+ 
+ 
+@@ -179,7 +189,15 @@ T80pa z80core(
+ 	.WAIT_n((W_CPU_WAITn | (W_CPU_IORQn & W_CPU_MREQn)) & (~paused)),
+ 	.INT_n(1'b1),
+ 	.NMI_n(W_CPU_NMIn),
++`ifdef MISTER_DE25
++	.BUSRQ_n(~W_CPU_BUSRQ),
++	.OUT0(1'b0),
++	.R800_mode(1'b0),
++	.DIRSet(1'b0),
++	.DIR(212'd0),
++`else
+ 	.BUSRQ_n(~W_CPU_BUSRQ),
++`endif
+ 	.BUSAK_n(W_CPU_BUSAKn),
+ 	.M1_n(W_CPU_M1n),
+ 	.IORQ_n(W_CPU_IORQn),
+@@ -338,7 +356,12 @@ dkong_dma sprite_dma
+ 	.I_CLK_EN(W_CPU_CLK_EN_P),// 3.072 Mhz
+ 	.I_DMA_TRIG(W_DREQ),
+ 	.I_DMA_DS(W_DMA_D),
++`ifdef MISTER_DE25
++	.I_HLDA(~W_CPU_BUSAKn),
++	.I_RSTn(1'b1),
++`else
+ 	.I_HLDA(~W_CPU_BUSAKn),
++`endif
+ 
+ 	.O_HRQ(W_CPU_BUSRQ),
+ 	.O_DMA_AS(W_DMA_A),
+@@ -422,8 +445,16 @@ dkong_adec adec
+ 
+ wire   W_DISPLAY = W_5H_Q[1]; // radar enable
+ wire   W_FLIPn = I_PESTPLCE ^ W_5H_Q[2];
++`ifdef MISTER_DE25
++assign W_2PSL  = W_5H_Q[3];
++`else
+ wire   W_2PSL  = W_5H_Q[3];
++`endif
++`ifdef MISTER_DE25
++assign W_DREQ  = W_5H_Q[5]; // DMA Trigger
++`else
+ wire   W_DREQ  = W_5H_Q[5]; // DMA Trigger
++`endif
+ 
+ //===========   VIDEO MODULE ( Donkey Kong )   ===================================
+ //========  Assign Wire  =========================================================
+@@ -467,8 +498,14 @@ dkong_obj obj
+ 	.CLK_12M(WB_CLK_12288M),
+ 	.CLK_12M_EN(W_CLK_12288M_EN),
+ 	.I_PESTPLCE(I_PESTPLCE),
++`ifdef MISTER_DE25
++	.I_AB(10'd0),
++`else
+ 	.I_AB(),
++`endif
++`ifndef MISTER_DE25
+ 	.I_DB(/*W_2N_DO*/),
++`endif
+ 	.I_OBJ_D(W_OBJ_DI),
+ 	.I_OBJ_WRn(1'b1),
+ 	.I_OBJ_RDn(1'b1),
+@@ -551,7 +588,9 @@ assign O_PIX = W_H_CNT[0];
+ wire [3:0] W_RED;
+ wire [3:0] W_GREEN;
+ wire [3:0] W_BLUE;
++`ifndef MISTER_DE25
+ wire [2:0] W_AREF;
++`endif
+ wire [2:0] W_GRID = {3{W_L_CMPBLKn & W_DISPLAY_O & ~W_RADARn & I_RADARSCP}} & W_AREF;
+ wire       W_STAR = W_L_CMPBLKn & W_NOISE & ~W_STARn & I_RADARSCP;
+ wire [4:0] W_RED_TOTAL = W_RED + {W_GRID[0] | W_STAR, 3'b000};
+@@ -571,6 +610,9 @@ dkong_col_pal cpal
+ 	.I_VRAM_D({W_VRAM_COL[3:0],W_VRAM_VID[1:0]}),
+ 	.I_OBJ_D(W_OBJ_DAT),
+ 	.I_CMPBLKn(W_L_CMPBLKn),
++`ifdef MISTER_DE25
++	.I_PALBNK(1'b0),
++`endif
+ 	.I_5H_Q6(W_5H_Q[6]),
+ 	.I_5H_Q7(W_5H_Q[7]),
+ 	.O_R(W_RED),
+@@ -582,8 +624,21 @@ dkong_col_pal cpal
+ 	.DL_DATA(DL_DATA)
+ );
+ 
++`ifdef MISTER_DE25
++// upstream stops the sound board's clock with logic; here the device's clock gate does it, with whole pulses only
++wire W_CLK_SND;
++de25_clkgate snd_gate(.inclk(W_CLK_24576M), .ena(~paused), .outclk(W_CLK_SND));
++`endif
+ dkong_soundboard dkong_soundboard(
++`ifdef MISTER_DE25
++	.W_CLK_24576M(W_CLK_SND),
++	// read by nothing: tied, as Quartus 17 leaves them
++	.W_W0_WE(1'b0),
++	.W_W1_WE(1'b0),
++	.W_CNF_EN(1'b0),
++`else
+ 	.W_CLK_24576M(W_CLK_24576M & ~paused),
++`endif
+ 	.W_RESETn(W_RESETn),
+ 	.use_emulated_sfx(use_emulated_sfx),
+ 	.I_DKJR(I_DKJR),

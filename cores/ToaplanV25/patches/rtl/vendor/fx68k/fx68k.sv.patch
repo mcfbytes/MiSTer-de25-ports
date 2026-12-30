@@ -1,0 +1,17 @@
+diff --git a/rtl/vendor/fx68k/fx68k.sv b/rtl/vendor/fx68k/fx68k.sv
+index def9a0fb51bc733735bd8fe44b08c487305775e2..ebb45120ab133ad46c397426ca3deef267e42589 100644
+--- a/rtl/vendor/fx68k/fx68k.sv
++++ b/rtl/vendor/fx68k/fx68k.sv
+@@ -314,7 +314,12 @@ module fx68k(
+ 	wire [15:0] psw = { pswT, 1'b0, pswS, 2'b00, pswI, ccr};
+ 
+ 	reg [15:0] ftu;
++`ifdef MISTER_DE25
++	logic [15:0] Irc;   // driven only by a port (13458)
++	reg [15:0] Ir, Ird;
++`else
+ 	reg [15:0] Irc, Ir, Ird;
++`endif
+ 	
+ 	wire [15:0] alue;
+ 	wire [15:0] Abl;

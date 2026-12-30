@@ -1,0 +1,154 @@
+diff --git a/rtl/memory/sdram/sdram.sv b/rtl/memory/sdram/sdram.sv
+index 4c2b569eff1f59bfb1b3ce29fa9abcef00f4d2b4..b77cbebecb6c2f9549bb089cdb317454eb96f9e2 100644
+--- a/rtl/memory/sdram/sdram.sv
++++ b/rtl/memory/sdram/sdram.sv
+@@ -137,7 +137,24 @@ reg [9:0] rfs_cnt = 10'd0;
+ reg        rfs = 1'b0, rfs2 = 1'b0;
+ reg         init_old = 1'b0;
+ 
++`ifdef MISTER_DE25
++// The pads are loaded every clock (one clock enable for an I/O cell). A word is stored one clock later than on the DE10, the last one is
++// shown from the pad register until then: all 64 bits are there on the DE10's clock, with the ack
++reg [15:0] dq_in = 0;
++reg [63:0] dout_r = 0;
++reg        last_word = 0;
++always @(posedge clk) begin
++	dq_in <= SDRAM_DQ;
++	last_word <= state == STATE_READ3 && ram_req != 0 && !we;
++	if (state == STATE_READ1 && ram_req != 0 && !we) dout_r[15:0]  <= dq_in;
++	if (state == STATE_READ2 && ram_req != 0 && !we) dout_r[31:16] <= dq_in;
++	if (state == STATE_READ3 && ram_req != 0 && !we) dout_r[47:32] <= dq_in;
++	if (last_word) dout_r[63:48] <= dq_in;
++end
++wire [63:0] dout = {last_word ? dq_in : dout_r[63:48], dout_r[47:0]};
++`else
+ reg [63:0] dout;
++`endif
+ 
+ assign dout0 = dout;
+ assign dout1 = dout;
+@@ -152,8 +169,17 @@ localparam MODE_RESET  = 2'b01;
+ localparam MODE_LDM    = 2'b10;
+ localparam MODE_PRE    = 2'b11;
+ 
++`ifdef MISTER_DE25
++reg [1:0] mode = MODE_RESET;
++`else
+ reg [1:0] mode;
++`endif
++`ifdef MISTER_DE25
++// 10 clocks a count: 209 us without a command, PRECHARGE, 8 refreshes, the mode register
++reg [10:0] reset = 11'd1812;
++`else
+ reg [4:0] reset=5'h1f;
++`endif
+ 
+ // access manager
+ always @(posedge clk) begin
+@@ -167,7 +193,11 @@ always @(posedge clk) begin
+ 	// longest of all before the CPU reads it. Symptom was non-deterministic
+ 	// ROM corruption -- the same .mra read back correct on one load and
+ 	// corrupt on the next. 670 cycles = 7.80 us, just inside spec.
++`ifdef MISTER_DE25
++	if (rfs_cnt == 655) begin   // 7.6 us, and up to 10 clocks until the access before it is over
++`else
+ 	if (rfs_cnt == 670) begin
++`endif
+ 		rfs <= 1;
+ 		rfs_cnt <= 0;
+ 	end
+@@ -221,11 +251,15 @@ always @(posedge clk) begin
+ 	// lowest address = dout[15:0]) matching ACCESS_TYPE=sequential above.
+ 	// Write completion (ack, no data capture) shares STATE_READ3 for a
+ 	// single uniform completion point -- see PROVENANCE.md for why.
++`ifndef MISTER_DE25
+ 	if (state == STATE_READ0 && ram_req && !we) dout[15:0]  <= SDRAM_DQ;
+ 	if (state == STATE_READ1 && ram_req && !we) dout[31:16] <= SDRAM_DQ;
+ 	if (state == STATE_READ2 && ram_req && !we) dout[47:32] <= SDRAM_DQ;
++`endif
+ 	if (state == STATE_READ3 && ram_req) begin
++`ifndef MISTER_DE25
+ 		if (!we) dout[63:48] <= SDRAM_DQ;
++`endif
+ 		active <= 0;
+ 		ram_req <= 0;
+ 		if (ram_req[0]) ack0 <= req0;
+@@ -244,10 +278,18 @@ end
+ always @(posedge clk) begin
+ 	init_old <= init;
+ 
++`ifdef MISTER_DE25
++	if(init_old & ~init) reset <= 11'd1812;
++`else
+ 	if(init_old & ~init) reset <= 5'h1f;
++`endif
+ 	else if(state == STATE_LAST) begin
+ 		if(reset != 0) begin
++`ifdef MISTER_DE25
++			reset <= reset - 11'd1;
++`else
+ 			reset <= reset - 5'd1;
++`endif
+ 			if(reset == 14)     mode <= MODE_PRE;
+ 			else if(reset == 3) mode <= MODE_LDM;
+ 			else                mode <= MODE_RESET;
+@@ -269,27 +311,47 @@ localparam CMD_LOAD_MODE       = 3'b000;
+ reg         dq_oe;
+ reg  [15:0] dq_out;
+ assign SDRAM_DQ = dq_oe ? dq_out : 16'bz;
++`ifdef MISTER_DE25
++localparam [3:0] STATE_PRE = STATE_CONT + 4'd2;   // a write's PRECHARGE: 46 ns after ACTIVE (tRAS 42), 23 ns after the word (tWR 15)
++reg  dq_keep = 0;   // the word stays one clock after its WRITE: the pad lets go before the clock pin moves
++wire init_ref = mode == MODE_RESET && state == STATE_START && reset >= 5 && reset <= 12;
++initial {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} = 3'b111;
++`endif
+ 
+ always @(posedge clk) begin
+ 	if(state == STATE_START) SDRAM_BA <= (mode == MODE_NORMAL) ? ba : 2'b00;
+ 
++`ifdef MISTER_DE25
++	dq_oe   <= dq_keep;
++	dq_keep <= active && we && mode == MODE_NORMAL && state == STATE_CONT;
++	dq_out  <= data;
++`else
+ 	dq_oe <= 1'b0;
++`endif
+ 	casex({active,we,mode,state})
+ 		{2'bXX, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= active ? CMD_ACTIVE : CMD_AUTO_REFRESH;
+ 		{2'b11, MODE_NORMAL, STATE_CONT }: begin
+ 			{SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
+ 			dq_oe  <= 1'b1;
++`ifndef MISTER_DE25
+ 			dq_out <= data;
++`endif
+ 		end
+ 		{2'b10, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_READ;
+ 
+ 		// init
+ 		{2'bXX,    MODE_LDM, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_LOAD_MODE;
+ 		{2'bXX,    MODE_PRE, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_PRECHARGE;
++`ifdef MISTER_DE25
++		{2'b11, MODE_NORMAL, STATE_PRE  }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_PRECHARGE;
++`endif
+ 
+ 		                          default: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_NOP;
+ 	endcase
+ 
++`ifdef MISTER_DE25
++	if(init_ref) {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_AUTO_REFRESH;
++`endif
+ 	if(mode == MODE_NORMAL) begin
+ 		casex(state)
+ 			// Row/column split SWAPPED from upstream (upstream: row=a[13:1]
+@@ -304,7 +366,11 @@ always @(posedge clk) begin
+ 			// silently read from rows N, N+1, N+2, N+3 at column 0 each
+ 			// time -- wrong data, not just misaligned. See PROVENANCE.md.
+ 			STATE_START: SDRAM_A <= a[22:10];
++`ifdef MISTER_DE25
++			STATE_CONT:  SDRAM_A <= {dqm, !we, 1'b0, a[9:1]};   // a write closes its row with STATE_PRE
++`else
+ 			STATE_CONT:  SDRAM_A <= {dqm, 2'b10, a[9:1]};
++`endif
+ 		endcase
+ 	end
+ 	else if(mode == MODE_LDM && state == STATE_START) SDRAM_A <= MODE;

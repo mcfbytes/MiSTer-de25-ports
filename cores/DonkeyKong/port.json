@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-DonkeyKong_MiSTer",
+  "commit": "737a576b0b5510a71f0aea68a3d5b5560ed5d468"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "7b0151645150fb6a4348c15ed410fd2a37acf5c3"
+}

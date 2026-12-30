@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/vibrato.sv b/rtl/modules/opl2_fpga_MiSTer/src/vibrato.sv
+index 560f2c038d196d44bbb434d963ecad7a7e2c7cbb..47da8467fc66f7d153b295a8f8bd891f8d3ed94a 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/vibrato.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/vibrato.sv
+@@ -45,7 +45,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module vibrato

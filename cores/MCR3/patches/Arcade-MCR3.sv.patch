@@ -1,0 +1,314 @@
+diff --git a/Arcade-MCR3.sv b/Arcade-MCR3.sv
+index d31e3ac506666ded7d20984939c993551b83f03c..9737802acebe8b50465dc5c54808487b06c2507e 100644
+--- a/Arcade-MCR3.sv
++++ b/Arcade-MCR3.sv
+@@ -22,6 +22,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	//Master input clock
+ 	input         CLK_50M,
+ 
+@@ -175,12 +178,52 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
++`ifdef MISTER_DE25
++assign HDMI_FREEZE = 0;
++assign {BUTTONS, AUDIO_MIX} = 0;   // no driver upstream
++
++// Quartus Prime Pro can make an undriven net of a name used above its declaration: these come first
++wire        clk_ram, clk_cap;
++wire [31:0] status;
++wire        ioctl_download;
++wire        ioctl_upload;
++wire        ioctl_wr;
++wire [24:0] ioctl_addr;
++wire  [7:0] ioctl_dout;
++wire  [7:0] ioctl_din;
++wire  [7:0] ioctl_index;
++wire        ioctl_wait = 1'b0;   // no driver upstream
++wire        video_rotated = 1'b0;   // no driver upstream
++reg         sp_sel = 0;
++reg [7:0] sw[8];
++reg landscape;
++reg mod_tapper = 0;
++reg mod_timber = 0;
++reg mod_dotron = 0;
++reg mod_journey= 0;
++reg   [7:0] mod = 0;
++wire [7:0] spin_tron;
++wire hs, vs;
++wire [63:0] s_dout;
++wire        s_ack;
++reg         s_rd;
++reg [15:0] j_aud_l,j_aud_r;
++wire [27:0] wav_addr;
++wire        wav_rd;
++wire [15:0] audio_l, audio_r;
++wire [24:0] s_addr;
++`endif
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+ assign {UART_RTS, UART_TXD, UART_DTR} = 0;
++`ifdef MISTER_DE25
++assign {SD_SCK, SD_MOSI, SD_CS} = 3'b001;
++`else
+ assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
+ assign {SDRAM_DQ, SDRAM_A, SDRAM_BA, SDRAM_CLK, SDRAM_CKE, SDRAM_DQML, SDRAM_DQMH, SDRAM_nWE, SDRAM_nCAS, SDRAM_nRAS, SDRAM_nCS} = 'Z;
++`endif
+ 
+ 
+ assign VGA_F1    = 0;
+@@ -189,7 +232,9 @@ assign VGA_DISABLE = 0;
+ assign HDMI_BLACKOUT = 0;
+ assign HDMI_BOB_DEINT = 0;
+ 
++`ifndef MISTER_DE25
+ assign USER_OUT  = '1;
++`endif
+ assign LED_USER  = ioctl_download;
+ assign LED_DISK  = 0;
+ assign LED_POWER = 0;
+@@ -201,7 +246,11 @@ assign VIDEO_ARY = (!ar) ? ((status[2] | landscape) ? 8'd3 : 8'd4) : 12'd0;
+ 
+ `include "build_id.v" 
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"A.MCR3;", `SYS_LW_CAPS ";",
++`else
+ 	"A.MCR3;;",
++`endif
+ 	"H0OEF,Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+ 	"H2H0O2,Orientation,Vert,Horz;",
+ 	"O35,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+@@ -229,17 +278,26 @@ pll pll
+ 	.rst(0),
+ 	.outclk_0(clk_sys), // 40M
+ 	.outclk_1(clk_80M), // 80M
++`ifdef MISTER_DE25
++	.outclk_2(clk_ram), // the SDRAM's clock
++	.outclk_3(clk_cap), // its read data's
++`endif
+ 	.locked(pll_locked)
+ );
+ 
+ ///////////////////////////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire [31:0] status;
++`endif
+ wire  [1:0] buttons;
+ wire        forced_scandoubler;
+ wire        direct_video;
++`ifndef MISTER_DE25
+ wire        video_rotated;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
+ wire        ioctl_upload;
+ wire        ioctl_wr;
+@@ -248,6 +306,7 @@ wire  [7:0] ioctl_dout;
+ wire  [7:0] ioctl_din;
+ wire  [7:0] ioctl_index;
+ wire        ioctl_wait;
++`endif
+ 
+ wire [31:0] joy1, joy2;
+ wire [31:0] joy = joy1 | joy2;
+@@ -306,10 +365,21 @@ wire [24:0] sp_ioctl_addr = ioctl_addr - 17'h12000; //SP ROM offset: 0x12000
+ wire [24:0] dl_addr = ioctl_addr - 18'h32000; //background offset
+ 
+ reg port1_req, port2_req;
++`ifdef MISTER_DE25
++// the lock comes from another clock: two registers before the controller reads it
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_80M) pll_lock_s <= {pll_lock_s[0], pll_locked};
++`endif
+ sdram sdram
+ (
+ 	.*,
++`ifdef MISTER_DE25
++	.CLK_PIN       ( clk_ram      ),
++	.CLK_CAP       ( clk_cap      ),
++	.init_n        ( pll_lock_s[1] ),
++`else
+ 	.init_n        ( pll_locked   ),
++`endif
+ 	.clk           ( clk_mem      ),
+ 
+ 	// port1 used for main + sound CPUs
+@@ -323,9 +393,17 @@ sdram sdram
+ 
+ 	.cpu1_addr     ( rom_download ? 16'hffff : (16'h7000 + snd_addr[13:1]) ),
+ 	.cpu1_q        ( snd_do ),
++`ifdef MISTER_DE25
++	.cpu2_addr     ( 23'd0 ),
++`else
+ 	.cpu2_addr     ( ),
++`endif
+ 	.cpu2_q        ( ),
++`ifdef MISTER_DE25
++	.cpu3_addr     ( 23'd0 ),
++`else
+ 	.cpu3_addr     ( ),
++`endif
+ 	.cpu3_q        ( ),
+ 
+ 	// port2 for sprite graphics
+@@ -341,7 +419,11 @@ sdram sdram
+ 	.sp_q          ( sp_do )
+ );
+ 
++`ifdef MISTER_DE25
++mcr_ram_a5 #(.aw(16), .dw(8)) cpu_rom
++`else
+ dpram #(8,16) cpu_rom
++`endif
+ (
+ 	.clk_a(clk_sys),
+ 	.we_a(ioctl_wr && rom_download && !ioctl_addr[24:16]),
+@@ -351,6 +433,9 @@ dpram #(8,16) cpu_rom
+ 	.clk_b(clk_sys),
+ 	.addr_b(rom_addr),
+ 	.q_b(rom_do)
++`ifdef MISTER_DE25
++	, .q_a(), .we_b(1'b0), .d_b(8'd0)   // dpram.vhd's defaults, which a Verilog module has not
++`endif
+ );
+ 
+ // ROM download controller
+@@ -429,7 +514,9 @@ wire m_spcw    = m_spcw1  | m_spcw2;
+ reg [8:0] sp;
+ always @(posedge clk_sys) begin
+ 	reg [8:0] old_sp1, old_sp2;
++`ifndef MISTER_DE25
+ 	reg       sp_sel = 0;
++`endif
+ 
+ 	old_sp1 <= sp1;
+ 	old_sp2 <= sp2;
+@@ -447,12 +534,16 @@ reg  [7:0] input_3;
+ reg  [7:0] input_4;
+ wire [7:0] output_4;
+ 
++`ifndef MISTER_DE25
+ reg mod_tapper = 0;
+ reg mod_timber = 0;
+ reg mod_dotron = 0;
+ reg mod_journey= 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [7:0] mod = 0;
++`endif
+ 	if (ioctl_wr & (ioctl_index==1)) mod <= ioctl_dout;
+ 
+ 	mod_tapper <= ( mod == 0 );
+@@ -462,10 +553,14 @@ always @(posedge clk_sys) begin
+ end
+ 
+ // load the DIPS
++`ifndef MISTER_DE25
+ reg [7:0] sw[8];
++`endif
+ always @(posedge clk_sys) if (ioctl_wr && (ioctl_index==254) && !ioctl_addr[24:3]) sw[ioctl_addr[2:0]] <= ioctl_dout;
+ 
++`ifndef MISTER_DE25
+ reg landscape;
++`endif
+ 
+ // Game specific sound board/DIP/input settings
+ always @(*) begin
+@@ -500,7 +595,9 @@ always @(*) begin
+ 	end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] spin_tron;
++`endif
+ spinner #(10,0,5) spinner_tr
+ (
+ 	.clk(clk_sys),
+@@ -508,12 +605,17 @@ spinner #(10,0,5) spinner_tr
+ 	.minus(m_rccw | m_spccw),
+ 	.plus(m_rcw | m_spcw),
+ 	.strobe(vs),
++`ifdef MISTER_DE25
++	.fast(1'b0),   // open upstream
++`endif
+ 	.spin_in(sp),
+ 	.spin_out(spin_tron)
+ );
+ 
+ wire hblank, vblank;
++`ifndef MISTER_DE25
+ wire hs, vs;
++`endif
+ wire [2:0] r,g;
+ wire [2:0] b;
+ 
+@@ -546,10 +648,16 @@ wire rotate_ccw = 0;
+ wire flip       = 0;
+ wire core_flip  = status[7];
+ 
++`ifdef MISTER_DE25
++assign FB_FORCE_BLANK = 0;   // no palette in this build
++`else
+ assign {FB_PAL_CLK, FB_FORCE_BLANK, FB_PAL_ADDR, FB_PAL_DOUT, FB_PAL_WR} = '0;
++`endif
+ ddram ddram (.*, .s_wr(0),.s_din(0),.s_be(0));
+ 
++`ifndef MISTER_DE25
+ wire [15:0] audio_l, audio_r;
++`endif
+ assign AUDIO_S = mod_journey;
+ assign AUDIO_L = mod_journey ? j_aud_l : audio_l;
+ assign AUDIO_R = mod_journey ? j_aud_r : audio_r;
+@@ -600,10 +708,16 @@ mcr3 mcr3
+ 
+ wire wav_load = ioctl_download && (ioctl_index == 2);
+ 
++`ifndef MISTER_DE25
+ wire [63:0] s_dout;
++`endif
++`ifdef MISTER_DE25
++assign s_addr = wav_addr[27:3];
++`else
+ wire [24:0] s_addr = wav_addr[27:3];
+ wire        s_ack;
+ reg         s_rd;
++`endif
+ reg         wav_data_ready;
+ 
+ always @(posedge clk_sys) begin
+@@ -631,9 +745,13 @@ always @(posedge clk_sys) begin
+ 	pause <= ~output_4[0];
+ end
+ 
++`ifndef MISTER_DE25
+ wire [27:0] wav_addr;
++`endif
+ wire  [7:0] wav_data = s_dout[(wav_addr[2:0]*8) +:8];
++`ifndef MISTER_DE25
+ wire        wav_rd;
++`endif
+ wire [15:0] pcm_audio;
+ 
+ wave_sound #(40000000) wave_sound
+@@ -656,7 +774,9 @@ wave_sound #(40000000) wave_sound
+ wire [16:0] j_pre_aud_l = ({{2{pcm_audio[15]}},pcm_audio[15:1]} + {1'b0,audio_l});
+ wire [16:0] j_pre_aud_r = ({{2{pcm_audio[15]}},pcm_audio[15:1]} + {1'b0,audio_r});
+ 
++`ifndef MISTER_DE25
+ reg [15:0] j_aud_l,j_aud_r;
++`endif
+ always @(posedge clk_sys) begin
+ 	if(^j_pre_aud_l[16:15]) j_aud_l <= {15{j_pre_aud_l[16]}};
+ 	else j_aud_l <= j_pre_aud_l[15:0];

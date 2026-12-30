@@ -1,0 +1,18 @@
+diff --git a/rtl/fx68k/hdl/fx68k.sv b/rtl/fx68k/hdl/fx68k.sv
+index 59d63938a3780c9a6383a30c4e032dc0959bc76f..c2aaf9a600dc378ec7f73504bc2f461cb59e9149 100644
+--- a/rtl/fx68k/hdl/fx68k.sv
++++ b/rtl/fx68k/hdl/fx68k.sv
+@@ -304,7 +304,13 @@ module fx68k(
+ 	wire [15:0] psw = { pswT, 1'b0, pswS, 2'b00, pswI, ccr};
+ 
+ 	reg [15:0] ftu;
++`ifdef MISTER_DE25
++	// only a submodule's port drives Irc: Quartus Prime Pro refuses a reg there (13458)
++	logic [15:0] Irc;
++	reg [15:0] Ir, Ird;
++`else
+ 	reg [15:0] Irc, Ir, Ird;
++`endif
+ 	
+ 	wire [15:0] alue;
+ 	wire [15:0] Abl;

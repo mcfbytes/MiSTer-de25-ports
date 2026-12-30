@@ -1,0 +1,57 @@
+diff --git a/.gitignore b/.gitignore
+index 142426be3ba6c09664e71413f028f50ff601bed5..f286d3244e583a139f038d3d599724eb91b1f79c 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -38,4 +38,50 @@ c5_pin_model_dump.txt
+ *_netlist
+ *.cdf
+ *.qarlog
+-qar_info.json
+\ No newline at end of file
++qar_info.json
++db
++greybox_tmp
++incremental_db
++output_files
++simulation
++hc_output
++scaler
++hps_isw_handoff
++vip
++*_sim
++.qsys_edit
++PLLJ_PLLSPE_INFO.txt
++*.bak
++*.orig
++*.rej
++*.qdf
++*.rpt
++*.smsg
++*.summary
++*.done
++*.jdi
++*.pin
++*.sof
++*.qws
++*.ppf
++*.ddb
++build_id.v
++c5_pin_model_dump.txt
++*.sopcinfo
++*.csv
++*.f
++*.cmp
++*.sip
++*.spd
++*.bsf
++*~
++*.xml
++*_netlist
++*.cdf
++**/.DS_Store
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_gp_rzmap.sv b/rtl/gp9001/t2_gp_rzmap.sv
+index 7d4a2aaa6529ee933fb83f9e6e410c103c05d98d..06f84226b605f016edcade073d9a2fd3a04d94ea 100644
+--- a/rtl/gp9001/t2_gp_rzmap.sv
++++ b/rtl/gp9001/t2_gp_rzmap.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The sprite and tile builders' raster meanings, made from this core's raster (PHASE2 plan 4.2 A2, A2.1).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_gp_rzmap #(
+     parameter logic [8:0] H_LEAD = 9'd1           // h leads the raster's column by this many enables (T-GP-ALIGN)

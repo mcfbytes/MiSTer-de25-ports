@@ -1,0 +1,16 @@
+diff --git a/rtl/board/tv/rztext_scanout.sv b/rtl/board/tv/rztext_scanout.sv
+index 5fc22c5af39bbd8ab6442a37a1c004af620a0f36..968277d69eb7b3aea8cdb13987ba3969fcb85f77 100644
+--- a/rtl/board/tv/rztext_scanout.sv
++++ b/rtl/board/tv/rztext_scanout.sv
+@@ -152,7 +152,11 @@ module rztext_scanout (
+   assign wd = pix_opaque ? pix_pal : 11'd0;   // transparency writes zero
+   assign ra = {rd_bank, scan_x};
+ 
++`ifdef MISTER_DE25
++  (* ramstyle = "M20K" *) logic [10:0] mem [0:1023];
++`else
+   (* ramstyle = "M10K" *) logic [10:0] mem [0:1023];
++`endif
+ 
+   always_ff @(posedge clk) begin
+     if (we) mem[wa] <= wd;

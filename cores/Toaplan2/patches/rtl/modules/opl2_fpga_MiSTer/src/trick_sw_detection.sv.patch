@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/trick_sw_detection.sv b/rtl/modules/opl2_fpga_MiSTer/src/trick_sw_detection.sv
+index ef8d009af27b7b477d587bacf53cb86bc3ab8479..adcbbe97f6684ee6ff5c751f63338f2b6b7a91f4 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/trick_sw_detection.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/trick_sw_detection.sv
+@@ -66,7 +66,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module trick_sw_detection

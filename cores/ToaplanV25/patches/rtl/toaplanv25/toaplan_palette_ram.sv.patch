@@ -1,0 +1,29 @@
+diff --git a/rtl/toaplanv25/toaplan_palette_ram.sv b/rtl/toaplanv25/toaplan_palette_ram.sv
+index 4c9cbbee2158a0c24577068c41c9929a04850ef1..c8bec81c58860587163d27654e722359a0e76e35 100644
+--- a/rtl/toaplanv25/toaplan_palette_ram.sv
++++ b/rtl/toaplanv25/toaplan_palette_ram.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // One palette for all boards. The pixel port sees the old word on a collision.
+ module toaplan_palette_ram (
+     input  wire logic clk, en, wr,
+@@ -11,7 +13,15 @@ module toaplan_palette_ram (
+     input  wire logic [10:0] pixel_addr,
+     output logic [15:0] pixel_q
+ );
+-`ifdef TOAPLAN_M10K
++`ifdef MISTER_DE25
++    // two copies: Agilex 5 gives the old word on a collision only with one write and one read port
++    a5_toaplan_sdp #(.AW(11),.LANES(2)) cpu_copy (
++        .clk(clk),.we({2{en && wr}} & lanes),.wa(addr),.wd(data),.re(en && !wr),.ra(addr),.q(q)
++    );
++    a5_toaplan_sdp #(.AW(11),.LANES(2)) pixel_copy (
++        .clk(clk),.we({2{en && wr}} & lanes),.wa(addr),.wd(data),.re(pixel_read),.ra(pixel_addr),.q(pixel_q)
++    );
++`elsif TOAPLAN_M10K
+     altsyncram #(
+         .intended_device_family("Cyclone V"),.ram_block_type("M10K"),.operation_mode("BIDIR_DUAL_PORT"),
+         .width_a(16),.widthad_a(11),.numwords_a(2048),.width_byteena_a(2),.byte_size(8),

@@ -1,0 +1,26 @@
+diff --git a/rtl/toaplanv25/toaplan_shared_ram.sv b/rtl/toaplanv25/toaplan_shared_ram.sv
+index 8f18fd7585e99f04f5771ecdcf62c47eea92bfa1..5ac984f5dc8879106334bcf7395387967ff58e3f 100644
+--- a/rtl/toaplanv25/toaplan_shared_ram.sv
++++ b/rtl/toaplanv25/toaplan_shared_ram.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_shared_ram (
+     input  wire logic clk,
+     input  wire logic main_read, main_write,
+@@ -11,7 +13,12 @@ module toaplan_shared_ram (
+     input  wire logic [7:0] sound_wdata,
+     output logic [7:0] sound_rdata
+ );
+-`ifdef TOAPLAN_M10K
++`ifdef MISTER_DE25
++    a5_toaplan_tdp #(.AW(15),.LANES(1)) shared_ram (
++        .clk(clk),.addr_a(main_addr),.wd_a(main_data),.we_a(main_write),.re_a(main_read),.q_a(main_q),
++        .addr_b(sound_addr),.wd_b(sound_wdata),.we_b(sound_en && sound_write),.re_b(sound_en && !sound_write),.q_b(sound_rdata)
++    );
++`elsif TOAPLAN_M10K
+     altsyncram #(
+         .intended_device_family("Cyclone V"),.ram_block_type("M10K"),.operation_mode("BIDIR_DUAL_PORT"),
+         .width_a(8),.widthad_a(15),.numwords_a(32768),

@@ -1,0 +1,13 @@
+diff --git a/rtl/board/t2_tp021_io.sv b/rtl/board/t2_tp021_io.sv
+index 1656903b815ae466d677bfec3e0afcf33d27fc54..f4e70568ff4a585725350bb18488883e940acfaa 100644
+--- a/rtl/board/t2_tp021_io.sv
++++ b/rtl/board/t2_tp021_io.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-021 I/O beside the shared 68000 side: the map's reply to the bus owner, the shared-RAM window, the spinner counters, the jumpers and the coin latch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_tp021_io (
+     input  logic        clk,

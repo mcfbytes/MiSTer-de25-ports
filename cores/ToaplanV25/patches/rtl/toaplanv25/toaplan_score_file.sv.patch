@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_score_file.sv b/rtl/toaplanv25/toaplan_score_file.sv
+index f7aa997b329bf368a9937776f88e31e3818b7aab..5542a6ccc5f38f66b034121e75f340fe224d3847 100644
+--- a/rtl/toaplanv25/toaplan_score_file.sv
++++ b/rtl/toaplanv25/toaplan_score_file.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Optional index-2 tail: HSC1, big-endian title ID, and declared score bytes.
+ // FixEight keeps its legacy 128-byte EEPROM at the front of the file.
+ module toaplan_score_file (

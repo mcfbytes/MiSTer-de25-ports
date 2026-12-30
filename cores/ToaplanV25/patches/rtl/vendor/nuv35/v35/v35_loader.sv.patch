@@ -1,0 +1,42 @@
+diff --git a/rtl/vendor/nuv35/v35/v35_loader.sv b/rtl/vendor/nuv35/v35/v35_loader.sv
+index fbeb8fcc2ccb0ddd7a3c956730a050e6805bbbdd..d3d0c6edd98f5f5fb854bde5f8d80fd6b18acc1f 100644
+--- a/rtl/vendor/nuv35/v35/v35_loader.sv
++++ b/rtl/vendor/nuv35/v35/v35_loader.sv
+@@ -143,6 +143,12 @@ module v35_loader
+     output wire [15:0] ip               // the instruction pointer (registers): the offset of
+                                         //   the byte after the last the routine popped
+ );
++`ifdef MISTER_DE25
++    // declared ahead of their first use for Quartus Prime Pro
++    reg  [2:0] rls_b = 3'd0;
++    reg        hp = 1'b0;
++    wire hrel;
++`endif
+     // declared first: Quartus reads a name only after its declaration
+     v35_udec_t dec1;
+     typedef struct packed {
+@@ -551,7 +557,9 @@ module v35_loader
+     v35_udec_t dec1_b = '0;
+     reg [2:0]  op3m_b = 3'd0;
+     reg        dmw_b = 1'b0;
++`ifndef MISTER_DE25
+     reg  [2:0] rls_b = 3'd0;            // this clock's releases
++`endif
+     reg        ex_lb = 1'b0;            // the word executes
+     reg        ro_b = 1'b0;             // the next opcode released now
+     reg        hrel_b = 1'b0, hw_b = 1'b0;     // HALT released now; the halt word
+@@ -602,8 +610,14 @@ module v35_loader
+     //        From the release (`hrel`: a word releasing the staged opcode HALT) a request the EU
+     //        posts is granted a clock later (the EU's, from hp_b)
+     reg  [2:0] lc = 3'd4;           // 4 from reset: a lead of 3 ending is seen once
++`ifndef MISTER_DE25
+     reg        hp = 1'b0;
++`endif
++`ifdef MISTER_DE25
++    assign hrel = ex && ro && s_v && ds.hlt;
++`else
+     wire       hrel = ex && ro && s_v && ds.hlt;
++`endif
+     // A PP_RD word releases the displacement the EAC word's hold head popped and did not release
+     // (SET1 / CLR1 / TEST1 / NOT1 mem,CL): its bytes by the mode of the ModR/M byte the EAC word
+     // popped: mod 01 one, mod 10 and the direct form two, else none

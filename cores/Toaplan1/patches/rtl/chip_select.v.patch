@@ -1,0 +1,72 @@
+diff --git a/rtl/chip_select.v b/rtl/chip_select.v
+index ecc2d14c80252f2f5e5089d05538f96c5d687d37..06ef02df6aa4f1426d6a79134f17efca12df6ef3 100644
+--- a/rtl/chip_select.v
++++ b/rtl/chip_select.v
+@@ -12,6 +12,59 @@ module chip_select
+     input        IORQ_n,
+ 
+     // M68K selects
++`ifdef MISTER_DE25
++    output logic       prog_rom_cs,
++    output logic       ram_cs,
++    output logic       scroll_ofs_x_cs,
++    output logic       scroll_ofs_y_cs,
++    output logic       frame_done_cs,
++    output logic       int_en_cs,
++    output logic       crtc_cs,
++    output logic       tile_ofs_cs,
++    output logic       tile_attr_cs,
++    output logic       tile_num_cs,
++    output logic       scroll_cs,
++    output logic       shared_ram_cs,
++    output logic       vblank_cs,
++    output logic       tile_palette_cs,
++    output logic       bcu_flip_cs,
++    output logic       sprite_palette_cs,
++    output logic       sprite_ofs_cs,
++    output logic       sprite_cs,
++    output logic       sprite_size_cs,
++    output logic       fcu_flip_cs,
++    output logic       reset_z80_cs,
++
++    // Z80 selects
++    output logic       z80_p1_cs,
++    output logic       z80_p2_cs,
++    output logic       z80_dswa_cs,
++    output logic       z80_dswb_cs,
++    output logic       z80_system_cs,
++    output logic       z80_tjump_cs,
++    output logic       z80_sound0_cs,
++    output logic       z80_sound1_cs,
++
++    // Vimana / Fire Shark sound latch (Vimana 58ece46 chip_select)
++    output logic       sound_latch_w_cs,
++    output logic       sound_latch_r_cs,
++    output logic       sound_status_cs,
++    output logic       sound_done_cs,
++
++    // Fire Shark reads inputs on the 68000 (Vimana's p1_cs..tjump_cs on that board)
++    output logic       m68_p1_cs,
++    output logic       m68_p2_cs,
++    output logic       m68_dswa_cs,
++    output logic       m68_dswb_cs,
++    output logic       m68_system_cs,
++    output logic       m68_tjump_cs,
++
++    // Rally Bike SCU sprite RAM (rb/cs:71)
++    output logic       scu_ram_cs,
++
++    // Demon's World DSP control register (DemonsWorld 98522fd7 rtl/demonwld/chip_select.v 103)
++    output logic       dsp_ctrl_cs,
++`else
+     output       prog_rom_cs,
+     output       ram_cs,
+     output       scroll_ofs_x_cs,
+@@ -63,6 +116,7 @@ module chip_select
+ 
+     // Demon's World DSP control register (DemonsWorld 98522fd7 rtl/demonwld/chip_select.v 103)
+     output       dsp_ctrl_cs,
++`endif
+ 
+     // other params
+     output reg [15:0] scroll_y_offset

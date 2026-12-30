@@ -1,0 +1,13 @@
+diff --git a/rtl/state/t2_ss_readback.sv b/rtl/state/t2_ss_readback.sv
+index 46e43a5804272f7feadf7c14df04740ffd540127..bd9bfb1c36a9792159efc3712d8026cfb7577bff 100644
+--- a/rtl/state/t2_ss_readback.sv
++++ b/rtl/state/t2_ss_readback.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Debug build only: the load's read-back (T-SS-READBACK, PHASE9_1 4.7) and the halt's abandons, as DBG8's 16 words.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_readback
+     import t2_state_pkg::*;

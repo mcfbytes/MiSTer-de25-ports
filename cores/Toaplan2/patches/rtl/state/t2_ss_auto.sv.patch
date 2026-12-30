@@ -1,0 +1,13 @@
+diff --git a/rtl/state/t2_ss_auto.sv b/rtl/state/t2_ss_auto.sv
+index c47e54147b37f48b3b8092ed52dba167a910bacc..86e4c3ea512745120a329d48bee114c5b83b4c4f 100644
+--- a/rtl/state/t2_ss_auto.sv
++++ b/rtl/state/t2_ss_auto.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // State transport adapter, class A: RaizingMD's auto_ss bus for devices LO to HI; every owner input 0 while idle.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_ss_auto #(
+     parameter logic [7:0] LO = 8'h01,

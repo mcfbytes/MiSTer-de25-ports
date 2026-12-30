@@ -1,0 +1,30 @@
+diff --git a/rtl/rom_cache.sv b/rtl/rom_cache.sv
+index 43f0a03c8b05a70dc0a2c1cf5b532bb23cc91d46..6223ab3ab477f70ea6dc6b755b374c15c329b8a4 100644
+--- a/rtl/rom_cache.sv
++++ b/rtl/rom_cache.sv
+@@ -16,16 +16,25 @@ module rom_cache(
+     input               n_bcyst,
+     input               read,
+     input [18:0]        rom_word_addr,
++`ifdef MISTER_DE25
++    output logic [15:0]       rom_data,
++`else
+     output [15:0]       rom_data,
++`endif
+     output reg          rom_ready
+ );
++`ifdef MISTER_DE25
++reg [1:0] version;
++`endif
+ 
+ localparam CACHE_WIDTH = 8;
+ 
+ wire [18-CACHE_WIDTH:0] tag = { version, rom_word_addr[18:CACHE_WIDTH+2] };
+ wire [CACHE_WIDTH-1:0] index = rom_word_addr[CACHE_WIDTH+1:2];
+ 
++`ifndef MISTER_DE25
+ reg [1:0] version;
++`endif
+ reg [63:0] cache_data[2**CACHE_WIDTH];
+ reg [18-CACHE_WIDTH:0] cache_tag[2**CACHE_WIDTH];
+ 

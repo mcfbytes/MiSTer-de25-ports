@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/clk_div.sv b/rtl/opl2_fpga_MiSTer/src/clk_div.sv
+index 5558a416817244da9f0ea227a651948c18f8c142..8b949d6411f4a6e932857ce80471ee734087b5d3 100644
+--- a/rtl/opl2_fpga_MiSTer/src/clk_div.sv
++++ b/rtl/opl2_fpga_MiSTer/src/clk_div.sv
+@@ -43,7 +43,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module clk_div #(

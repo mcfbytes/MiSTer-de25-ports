@@ -1,0 +1,24 @@
+diff --git a/rtl/toaplanv25/toaplan_object_pixels.sv b/rtl/toaplanv25/toaplan_object_pixels.sv
+index 135e8f6341af99aadb7505e31654575bcb9c3802..4fd89aac3de0b3444084041d587852dfd9db35a2 100644
+--- a/rtl/toaplanv25/toaplan_object_pixels.sv
++++ b/rtl/toaplanv25/toaplan_object_pixels.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Pixels with the same X modulo 8 share a lane. Each bank is either read
+ // for display or read/modified for the next row, never both.
+ module toaplan_object_pixels (
+@@ -62,7 +64,11 @@ module toaplan_object_pixels (
+         end
+ 
+         for (b=0; b<2; b=b+1) begin : page
++`ifdef MISTER_DE25
++            (* ramstyle = "M20K, no_rw_check" *) logic [21:0] pixels[0:63];
++`else
+             (* ramstyle = "M10K, no_rw_check" *) logic [21:0] pixels[0:63];
++`endif
+             wire [5:0] read_addr = display_bank==1'(b) ? display_entry : group_x[5:0];
+             wire write = clearing || (replace_pixel && bank==1'(b));
+             wire [5:0] write_addr = clearing ? scrub : entry;

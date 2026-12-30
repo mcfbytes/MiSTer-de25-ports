@@ -1,0 +1,13 @@
+diff --git a/rtl/state/t2_state_pkg.sv b/rtl/state/t2_state_pkg.sv
+index 7eb6625469e9eb89be4f5d3769826991b60535a1..3449904ea2d07b5ff04141e3cd8b10602de09d10 100644
+--- a/rtl/state/t2_state_pkg.sv
++++ b/rtl/state/t2_state_pkg.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Save states: the slot header's words and fields, the device numbers, each board's owner list and the info codes.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ package t2_state_pkg;
+     import t2_board_pkg::*;

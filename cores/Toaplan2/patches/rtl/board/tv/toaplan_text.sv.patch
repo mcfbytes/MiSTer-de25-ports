@@ -1,0 +1,21 @@
+diff --git a/rtl/board/tv/toaplan_text.sv b/rtl/board/tv/toaplan_text.sv
+index 109b4e7b3c488df58dfc58547a057347e11b0c8c..b2714b8e00e5cc5780766b5a009536f0fd16d6ce 100644
+--- a/rtl/board/tv/toaplan_text.sv
++++ b/rtl/board/tv/toaplan_text.sv
+@@ -156,7 +156,15 @@ module toaplan_text_ram #(parameter int AW=8) (
+     input  logic [1:0]    cpu_lanes,
+     output logic [15:0]   cpu_q, video_q
+ );
+-`ifdef TOAPLAN_M10K
++`ifdef MISTER_DE25
++    // two copies: Agilex 5 gives the old word on a collision only with one write and one read port
++    a5_toaplan_sdp #(.AW(AW),.LANES(2)) cpu_copy (
++        .clk(clk),.we({2{cpu_en}} & cpu_lanes),.wa(cpu_addr),.wd(cpu_data),.re(cpu_en && cpu_lanes==0),.ra(cpu_addr),.q(cpu_q)
++    );
++    a5_toaplan_sdp #(.AW(AW),.LANES(2)) video_copy (
++        .clk(clk),.we({2{cpu_en}} & cpu_lanes),.wa(cpu_addr),.wd(cpu_data),.re(video_en),.ra(video_addr),.q(video_q)
++    );
++`elsif TOAPLAN_M10K
+     // CPU port never reads its own write; scanout reads the old word.
+     altsyncram #(
+         .intended_device_family("Cyclone V"),.ram_block_type("M10K"),.operation_mode("BIDIR_DUAL_PORT"),

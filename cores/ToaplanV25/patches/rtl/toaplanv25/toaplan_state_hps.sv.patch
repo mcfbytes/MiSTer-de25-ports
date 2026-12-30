@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_state_hps.sv b/rtl/toaplanv25/toaplan_state_hps.sv
+index 52be9063cc961304b3494eda62046eadabfa56c8..2ba440f7e718c366c3ed358867d81a6a962c89a3 100644
+--- a/rtl/toaplanv25/toaplan_state_hps.sv
++++ b/rtl/toaplanv25/toaplan_state_hps.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_state_hps (
+     input  wire logic clk, rst, media_ready, inhibit,
+     input  wire logic [10:0] keys,

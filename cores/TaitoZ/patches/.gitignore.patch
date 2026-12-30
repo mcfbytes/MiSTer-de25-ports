@@ -1,0 +1,55 @@
+diff --git a/.gitignore b/.gitignore
+index 84f8da26b5df082942d4730eda4f1a3e83d7e583..a74197f7dc3340666ed069aa3c7b130078720cad 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -11,3 +11,50 @@ util/taito_emu
+ util/vasmz80_oldstyle
+ util/cfg/
+ util/video_view_levels.json
++
++db
++greybox_tmp
++incremental_db
++output_files
++simulation
++hc_output
++scaler
++hps_isw_handoff
++vip
++*_sim
++.qsys_edit
++PLLJ_PLLSPE_INFO.txt
++*.bak
++*.orig
++*.rej
++*.qdf
++*.rpt
++*.smsg
++*.summary
++*.done
++*.jdi
++*.pin
++*.sof
++*.qws
++*.ppf
++*.ddb
++build_id.v
++c5_pin_model_dump.txt
++*.sopcinfo
++*.csv
++*.f
++*.cmp
++*.sip
++*.spd
++*.bsf
++*~
++*.xml
++*_netlist
++*.cdf
++**/.DS_Store
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

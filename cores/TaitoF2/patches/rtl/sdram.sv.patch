@@ -1,0 +1,221 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index e3b2b5e8bfd6e70489c19430ee7ef2d232641e55..0a1d19242ca2fdbe27c20f9ce790bb5124ea07e8 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -25,7 +25,12 @@ module sdram
+ 
+     input             doRefresh,
+ 
++`ifdef MISTER_DE25
++    inout      [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++    input             clk_pad,     // the chip's clock, phase from de25/core_up
++`else
+     inout  reg [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`endif
+     output reg [12:0] SDRAM_A,     // 13 bit multiplexed address bus
+     output            SDRAM_DQML,  // two byte masks
+     output            SDRAM_DQMH,  //
+@@ -61,6 +66,14 @@ module sdram
+     output reg        ch4_ack
+ );
+ 
++`ifdef MISTER_DE25
++// declared before first use for Quartus Prime Pro
++reg  [2:0] command;
++reg        chip;
++reg [15:0] dq_out;
++reg        dq_oe, dq_keep = 0;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'bZ;
++`endif
+ assign SDRAM_nCS  = chip;
+ assign SDRAM_nRAS = command[2];
+ assign SDRAM_nCAS = command[1];
+@@ -78,9 +91,17 @@ localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allow
+ localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
+ localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_CODE};
+ 
++`ifdef MISTER_DE25
++localparam sdram_startup_cycles= 15'd22000;// over 200us at 106.744MHz
++`else
+ localparam sdram_startup_cycles= 14'd12100;// 100us, plus a little more, @ 100MHz
++`endif
+ localparam cycles_per_refresh  = 14'd500;  // (64000*64)/8192-1 Calc'd as (64ms @ 64MHz)/8192 rose
++`ifdef MISTER_DE25
++localparam startup_refresh_max = 15'b111111111111111;
++`else
+ localparam startup_refresh_max = 14'b11111111111111;
++`endif
+ 
+ // SDRAM commands
+ wire [2:0] CMD_NOP             = 3'b111;
+@@ -91,9 +112,19 @@ wire [2:0] CMD_PRECHARGE       = 3'b010;
+ wire [2:0] CMD_AUTO_REFRESH    = 3'b001;
+ wire [2:0] CMD_LOAD_MODE       = 3'b000;
+ 
++`ifdef MISTER_DE25
++reg [14:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++// clocks left to the end of the start-up, which counts up to the wrap
++wire [14:0] startup_left = startup_refresh_max - refresh_count;
++`else
+ reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++`endif
++`ifndef MISTER_DE25
+ reg  [2:0] command;
++`endif
++`ifndef MISTER_DE25
+ reg        chip;
++`endif
+ 
+ localparam STATE_STARTUP = 0;
+ localparam STATE_WAIT    = 1;
+@@ -105,6 +136,14 @@ localparam STATE_IDLE_3  = 7;
+ localparam STATE_IDLE_4  = 8;
+ localparam STATE_IDLE_5  = 9;
+ localparam STATE_RFSH    = 10;
++`ifdef MISTER_DE25
++// three more idle states after a refresh: tRFC is 80ns on this chip
++localparam STATE_IDLE_6  = 11;
++localparam STATE_IDLE_7  = 12;
++localparam STATE_IDLE_8  = 13;
++localparam STATE_WAIT2   = 3;
++reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+ 
+ always @(posedge clk) begin
+@@ -114,7 +153,10 @@ always @(posedge clk) begin
+     reg [12:0] cas_addr;
+     reg [15:0] saved_data;
+     reg [15:0] dq_reg;
++`ifdef MISTER_DE25
++`else
+     reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+     reg       ch1_req_1, ch2_req_1, ch3_req_1, ch4_req_1;
+     reg       ch1_rq, ch2_rq, ch3_rq, ch4_rq;
+@@ -177,7 +219,13 @@ always @(posedge clk) begin
+     if(data_ready_delay4[1]) ch4_dout[63:48] <= dq_reg;
+     if(data_ready_delay4[1]) ch4_ack <= ch4_req;
+ 
++`ifdef MISTER_DE25
++    dq_oe  <= dq_keep;   // the word stays one clock after its WRITE: the pad lets go before the clock pin moves
++    dq_keep <= 0;
++    dq_out <= saved_data; // loaded every clock: a pad register without an enable
++`else
+     SDRAM_DQ <= 16'bZ;
++`endif
+ 
+     command <= CMD_NOP;
+     case (state)
+@@ -185,6 +233,29 @@ always @(posedge clk) begin
+             SDRAM_A    <= 0;
+             SDRAM_BA   <= 0;
+ 
++`ifdef MISTER_DE25
++            // chip 0 in the last 256..129 clocks, chip 1 in the last 128; 8 refreshes, 12 clocks apart
++            if (startup_left == 256) chip <= 0;
++            if (startup_left == 128) chip <= 1;
++
++            if (startup_left[14:8] == 0) begin
++                if (startup_left[6:0] == 120) begin
++                    command     <= CMD_PRECHARGE;
++                    SDRAM_A[10] <= 1;  // all banks
++                    SDRAM_BA    <= 2'b00;
++                end
++                case (startup_left[6:0])
++                    116, 104, 92, 80, 68, 56, 44, 32: command <= CMD_AUTO_REFRESH;
++                    default: ;
++                endcase
++                if (startup_left[6:0] == 20) begin
++                    command     <= CMD_LOAD_MODE;
++                    SDRAM_A     <= MODE;
++                    SDRAM_BA    <= 2'b00;
++                end
++            end
++
++`else
+             if (refresh_count == (startup_refresh_max-64)) chip <= 0;
+             if (refresh_count == (startup_refresh_max-32)) chip <= 1;
+ 
+@@ -208,6 +279,7 @@ always @(posedge clk) begin
+                 SDRAM_A     <= MODE;
+             end
+ 
++`endif
+             if (!refresh_count) begin
+                 state   <= STATE_IDLE;
+                 refresh_count <= 0;
+@@ -219,10 +291,20 @@ always @(posedge clk) begin
+         STATE_IDLE_3: state <= STATE_IDLE_2;
+         STATE_IDLE_2: state <= STATE_IDLE_1;
+         STATE_IDLE_1: state <= STATE_IDLE;
++`ifdef MISTER_DE25
++        STATE_IDLE_8: state <= STATE_IDLE_7;
++        STATE_IDLE_7: state <= STATE_IDLE_6;
++        STATE_IDLE_6: state <= STATE_IDLE_5;
++`endif
+ 
+         STATE_RFSH: begin
++`ifdef MISTER_DE25
++            state    <= STATE_IDLE_8;
++            command  <= CMD_AUTO_REFRESH;
++`else
+             state    <= STATE_IDLE_5;
+             command  <= CMD_AUTO_REFRESH;
++`endif
+             chip     <= 1;
+         end
+ 
+@@ -281,17 +363,33 @@ always @(posedge clk) begin
+             end
+         end
+ 
++`ifdef MISTER_DE25
++        // a WRITE one clock later, so that its auto precharge comes after tRAS (writes are the ROM load's only)
++        STATE_WAIT: state <= saved_wr ? STATE_WAIT2 : STATE_RW1;
++        STATE_WAIT2: state <= STATE_RW1;
++`else
+         STATE_WAIT: state <= STATE_RW1;
++`endif
+         STATE_RW1: begin
+             SDRAM_A <= cas_addr;
+             if(saved_wr) begin
+                 command  <= CMD_WRITE;
++`ifdef MISTER_DE25
++                dq_oe    <= 1;
++                dq_keep  <= 1;
++`else
+                 SDRAM_DQ <= saved_data;
++`endif
+                 if(ch == 0) ch1_ack  <= ch1_req;
+                 if(ch == 1) ch2_ack  <= ch2_req;
+                 if(ch == 2) ch3_ack  <= ch3_req;
+                 if(ch == 3) ch4_ack  <= ch4_req;
++`ifdef MISTER_DE25
++                // tDAL and tRC: the next ACTIVE 7 clocks after this one (writes are the ROM load's only)
++                state <= STATE_IDLE_4;
++`else
+                 state <= STATE_IDLE_2;
++`endif
+             end
+             else begin
+                 command <= CMD_READ;
+@@ -311,6 +409,10 @@ always @(posedge clk) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++// the PLL output already has the phase
++de25_sdram_clk sdramclk(.clk(clk_pad), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+     .extend_oe_disable("OFF"),
+@@ -335,5 +437,6 @@ sdramclk_ddr
+     .sclr(1'b0),
+     .sset(1'b0)
+ );
++`endif
+ 
+ endmodule

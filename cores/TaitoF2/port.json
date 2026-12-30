@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-TaitoF2_MiSTer",
+  "commit": "9438df98f1ea826c5398db43587992def0124603"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "937f4665ed1610df92931e353e903ee0e7c956c3"
+}

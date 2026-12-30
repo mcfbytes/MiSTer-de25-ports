@@ -1,0 +1,13 @@
+diff --git a/rtl/sound/t2_hd647180.sv b/rtl/sound/t2_hd647180.sv
+index 356ead8aea37ee21eeb315db4a9c81ec03d2d572..4ae4a73d6face799f1b3ad72e9891f96619556fb 100644
+--- a/rtl/sound/t2_hd647180.sv
++++ b/rtl/sound/t2_hd647180.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // TP-020's and TP-021's HD647180X on the shared T80: internal I/O, registers, MMU, RAM, ports, INT0, reset, bus helper.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_hd647180 (
+     input  logic         clk,

@@ -1,0 +1,16 @@
+diff --git a/rtl/video/crt_vsize.sv b/rtl/video/crt_vsize.sv
+index d72d997dcc4261dc97d282102cf50e962ac60bf9..7e83c962dc711777e938e6be240d1efefe295c7c 100644
+--- a/rtl/video/crt_vsize.sv
++++ b/rtl/video/crt_vsize.sv
+@@ -170,7 +170,11 @@ module crt_vsize #(
+     // ==================================================================
+     localparam integer RAW = $clog2(RING_LINES*LINE_PX);
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "no_rw_check, M20K" *) reg [23:0] ring [0:RING_LINES*LINE_PX-1];
++`else
+     (* ramstyle = "no_rw_check, M10K" *) reg [23:0] ring [0:RING_LINES*LINE_PX-1];
++`endif
+ 
+     reg [9:0] meta_px [0:RING_LINES-1];   // active pixel count of each ring line
+     integer mi;

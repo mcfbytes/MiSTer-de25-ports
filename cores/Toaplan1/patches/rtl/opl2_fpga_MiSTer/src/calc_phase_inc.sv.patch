@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/calc_phase_inc.sv b/rtl/opl2_fpga_MiSTer/src/calc_phase_inc.sv
+index d38eecf59fd0e479b731f8416ab828bca6a80712..9aed103a4ecf1e4a60507cc2ac48ca44a84e4472 100644
+--- a/rtl/opl2_fpga_MiSTer/src/calc_phase_inc.sv
++++ b/rtl/opl2_fpga_MiSTer/src/calc_phase_inc.sv
+@@ -42,7 +42,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module calc_phase_inc

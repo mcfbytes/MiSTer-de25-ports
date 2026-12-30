@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/leds.sv b/rtl/modules/opl2_fpga_MiSTer/src/leds.sv
+index 93ef9a4a80dcc845cc0578f37b36984e0d4aaa86..6b74038b7c1d3a0af194b54c6f472beba2aa02c2 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/leds.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/leds.sv
+@@ -42,7 +42,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module leds
+     import opl2_pkg::*;

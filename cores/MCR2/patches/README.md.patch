@@ -1,0 +1,12 @@
+diff --git a/README.md b/README.md
+index 695c0289a3ded7e9ff5254f1ad3ed51ede697882..50a8667d3c17e9d3c64ccd2844a64dda6171ad83 100644
+--- a/README.md
++++ b/README.md
+@@ -98,3 +98,7 @@ Quickreference for folders and file placement:
+ ```
+ 
+ Launch game using the appropriate .MRA
++
++## DE25-Nano
++
++Built, timing met, and run on a DE25-Nano. Project `MCR2_DE25`; see [de25/NOTES.md](de25/NOTES.md).

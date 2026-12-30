@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/phase_generator.sv b/rtl/opl2_fpga_MiSTer/src/phase_generator.sv
+index b01d0788ebc408ba1f9dd9b27c87bb7b4a8914b9..db25c50f0094c8a86a3eeb7f54c6cb4ae1b3bf2c 100644
+--- a/rtl/opl2_fpga_MiSTer/src/phase_generator.sv
++++ b/rtl/opl2_fpga_MiSTer/src/phase_generator.sv
+@@ -44,7 +44,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module phase_generator

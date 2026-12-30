@@ -1,0 +1,25 @@
+diff --git a/rtl/platform/t2_prog_fetch.sv b/rtl/platform/t2_prog_fetch.sv
+index ac1b7f8391ea4b0914a3a71297fa4de14ac383ae..820dc48c0b8ac30e461280077bbd98fbc5399c4d 100644
+--- a/rtl/platform/t2_prog_fetch.sv
++++ b/rtl/platform/t2_prog_fetch.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // 68000 program ROM reads from a direct-mapped cache of four-word lines, filled through SDRAM slot 0 requested word first; a miss holds DTACK until its word.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_prog_fetch #(
+     parameter int LINE_BITS = 9                  // 2**LINE_BITS lines of four words
+@@ -70,7 +72,11 @@ module t2_prog_fetch #(
+     assign tag_rd = tags[cs_en ? cs_addr[LINE_BITS-1:0] : idx];
+ 
+     // data: four words per line, registered read of this cycle's word
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [15:0] mem [0:4*LINES-1];
++`else
+     (* ramstyle = "M10K, no_rw_check" *) logic [15:0] mem [0:4*LINES-1];
++`endif
+     logic                   dat_we;
+     logic [LINE_BITS+1:0]   dat_wa;
+     logic [15:0]            dat_q;

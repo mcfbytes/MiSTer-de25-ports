@@ -1,0 +1,86 @@
+diff --git a/rtl/ram.sv b/rtl/ram.sv
+index 93ecd6dba0bb331878d0766f46a4498652f1b856..92f18a8276b80d4bc16266b5b27e5612a94d5758 100644
+--- a/rtl/ram.sv
++++ b/rtl/ram.sv
+@@ -132,6 +132,14 @@ module dualport_ram_unreg #(
+     output          [WIDTH-1:0]   q_b
+ );
+ 
++`ifdef MISTER_DE25
++// one clock for both ports (Agilex 5 has no other true dual-port RAM): every user clocks them alike
++a5_tdp #(.ABITS(WIDTHAD), .BYTES(1), .BSIZE(WIDTH)) ram (
++    .clock(clock_a),
++    .address_a(address_a), .data_a(data_a), .wren_a(wren_a), .byteena_a(1'b1), .q_a(q_a),
++    .address_b(address_b), .data_b(data_b), .wren_b(wren_b), .byteena_b(1'b1), .q_b(q_b)
++);
++`else
+ `ifdef VERILATOR
+ // Shared ramory
+ reg [WIDTH-1:0] ram[2**WIDTHAD] /* verilator public_flat */;
+@@ -214,6 +222,7 @@ defparam
+     altsyncram_component.wrcontrol_wraddress_reg_b = "CLOCK1";
+ 
+ `endif
++`endif
+ 
+ endmodule
+ 
+@@ -228,6 +237,15 @@ module singleport_ram #(
+     output          [WIDTH-1:0]   q
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *) reg [WIDTH-1:0] ram[0:2**WIDTHAD-1];
++reg [WIDTH-1:0] q_reg;
++assign q = q_reg;
++always @(posedge clock) begin
++    if (wren) ram[address] <= data;
++    q_reg <= ram[address];
++end
++`else
+ `ifdef VERILATOR
+ // Shared ramory
+ reg [WIDTH-1:0] ram[2**WIDTHAD] /* verilator public_flat */;
+@@ -288,6 +306,8 @@ defparam
+ 
+ 
+ `endif
++`endif
++
+ endmodule
+ 
+ module m68k_ram #(
+@@ -301,6 +321,25 @@ module m68k_ram #(
+     output          [15:0]   q
+ );
+ 
++`ifdef MISTER_DE25
++// the DE10's read during a write is DONT_CARE: here the new byte, as in the text's own VERILATOR model
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] ram_l[0:2**WIDTHAD-1];
++(* ramstyle = "M20K, no_rw_check" *) reg [7:0] ram_h[0:2**WIDTHAD-1];
++reg [7:0] q_l, q_h;
++assign q = {q_h, q_l};
++always @(posedge clock) begin
++    if (~we_lds_n) begin
++        ram_l[address] <= data[7:0];
++        q_l <= data[7:0];
++    end else q_l <= ram_l[address];
++end
++always @(posedge clock) begin
++    if (~we_uds_n) begin
++        ram_h[address] <= data[15:8];
++        q_h <= data[15:8];
++    end else q_h <= ram_h[address];
++end
++`else
+ `ifdef VERILATOR
+ 
+ reg [7:0] ram_l[2**WIDTHAD];
+@@ -370,5 +409,7 @@ defparam
+ 
+ 
+ `endif
++`endif
++
+ endmodule
+ 

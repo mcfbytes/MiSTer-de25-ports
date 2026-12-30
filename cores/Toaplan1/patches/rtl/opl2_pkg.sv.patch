@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_pkg.sv b/rtl/opl2_pkg.sv
+index 8f47f2556cf3de78674c6c38f16b358695730995..694ca4445b9710bb1e6bfa8d90a060938d07d016 100644
+--- a/rtl/opl2_pkg.sv
++++ b/rtl/opl2_pkg.sv
+@@ -42,7 +42,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ package opl2_pkg;
+     /*

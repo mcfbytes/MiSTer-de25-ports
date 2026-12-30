@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank.sv b/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank.sv
+index 45cd24702f309c767feeaf1705a7612a37623210..5daa77c379d0e469b2534a9a0696fd499b4de269 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/mem_single_bank.sv
+@@ -42,7 +42,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module mem_single_bank #(
+     parameter DATA_WIDTH = 0,

@@ -1,0 +1,14 @@
+diff --git a/rtl/opl2_fpga_MiSTer/src/dac_prep.sv b/rtl/opl2_fpga_MiSTer/src/dac_prep.sv
+index 3111fe6332f4c87ea3bb16fc89825bbcf6a35324..15eb35e8d6196827ce247c2e0d8dd6c207a383b3 100644
+--- a/rtl/opl2_fpga_MiSTer/src/dac_prep.sv
++++ b/rtl/opl2_fpga_MiSTer/src/dac_prep.sv
+@@ -39,7 +39,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module dac_prep
+     import opl2_pkg::*;

@@ -1,0 +1,25 @@
+diff --git a/rtl/psikyo_top.sv b/rtl/psikyo_top.sv
+index 62e5a7716b4f54992b1e5cded267e8842b250cc9..098b83fcdcc6a8ebeff69244a38f904bcc13fbb0 100644
+--- a/rtl/psikyo_top.sv
++++ b/rtl/psikyo_top.sv
+@@ -179,6 +179,10 @@ module psikyo_top #(
+ 	// the probe reading a constant 0 -- which is exactly what the JTAG counters
+ 	// showed while the game was audibly using the chip.
+ 	logic opl4_dbg_fm_wr, opl4_dbg_fm_keyon, opl4_dbg_pcm_keyon;
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++logic core_reset;
++`endif
+ 
+ 	opl4 u_opl4 (
+ 		.clk(clk), .reset(core_reset),
+@@ -200,7 +204,9 @@ module psikyo_top #(
+ 	logic [7:0]  audiocpu_rom_data;
+ 
+ 	// Core reset: plain reset OR active download -- see module header.
++`ifndef MISTER_DE25
+ 	logic core_reset;
++`endif
+ 	// ldr_active holds the core off while the bulk DDR3 -> SDRAM copy runs,
+ 	// exactly as ioctl_download does for the byte-streaming path.
+ 	assign core_reset = reset | ioctl_download | ldr_active;

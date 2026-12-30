@@ -1,0 +1,25 @@
+diff --git a/rtl/sound/t2_snd_rom.sv b/rtl/sound/t2_snd_rom.sv
+index 01b05fe2fc1f569c531e3055d5d1c7198b4bc31f..dab0ab2622125fa3c1d26ded6b8305850fc5da5d 100644
+--- a/rtl/sound/t2_snd_rom.sv
++++ b/rtl/sound/t2_snd_rom.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // The sound CPU's program ROM: one M10K memory written by the ROM download and read by the CPU a clock after its address.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_snd_rom #(
+     parameter int AW = 15                       // address bits: 32 KB (TP-025's Z80 program)
+@@ -19,7 +21,11 @@ module t2_snd_rom #(
+     assign a = we ? wa : ra;
+ 
+     // the ROM: 2^AW x 8, single port, registered read; on a write clock it reads the old byte, which nothing takes
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] mem [0:(1 << AW) - 1];
++`else
+     (* ramstyle = "M10K" *) logic [7:0] mem [0:(1 << AW) - 1];
++`endif
+     always_ff @(posedge clk) begin
+         if (we) mem[a] <= wd;
+         q <= mem[a];

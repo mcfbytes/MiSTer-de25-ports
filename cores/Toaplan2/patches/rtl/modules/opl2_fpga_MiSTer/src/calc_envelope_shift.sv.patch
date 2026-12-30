@@ -1,0 +1,14 @@
+diff --git a/rtl/modules/opl2_fpga_MiSTer/src/calc_envelope_shift.sv b/rtl/modules/opl2_fpga_MiSTer/src/calc_envelope_shift.sv
+index 9974d90fdcbb2c2827e0b61274ca81912401d19b..2941483a9a5124eeb491815cf9b4cfb0a4b52dee 100644
+--- a/rtl/modules/opl2_fpga_MiSTer/src/calc_envelope_shift.sv
++++ b/rtl/modules/opl2_fpga_MiSTer/src/calc_envelope_shift.sv
+@@ -47,7 +47,9 @@
+ #
+ #******************************************************************************/
+ `timescale 1ns / 1ps
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ /* altera message_off 10230 */
+ 
+ module calc_envelope_shift

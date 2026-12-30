@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_gfx_slot.sv b/rtl/toaplanv25/toaplan_gfx_slot.sv
+index 5eb05b9ca540e645ab35b80fd6d9472cfccf9a42..92bcb8663bcf7008b0ed371709be8b1fceb65440 100644
+--- a/rtl/toaplanv25/toaplan_gfx_slot.sv
++++ b/rtl/toaplanv25/toaplan_gfx_slot.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Each slot has one outstanding read. A sprite slot uses stream 0; a tile
+ // slot retains one pair per plane so interleaving doesn't evict its neighbor.
+ module toaplan_gfx_slot (

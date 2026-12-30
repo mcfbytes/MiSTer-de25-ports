@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-MCR3Scroll_MiSTer",
+  "commit": "725684873349f8586ffcf79e5dfcf81581efa112"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "2f270cffbfa6de9a8be9873f18054d1c729c8058"
+}

@@ -1,0 +1,73 @@
+diff --git a/rtl/sprite_draw.sv b/rtl/sprite_draw.sv
+index e7be5c36465c616bdb6d69909561dae7998b6ddb..ba285395364ba4405c09d3d8f80f12a2bcb7642c 100644
+--- a/rtl/sprite_draw.sv
++++ b/rtl/sprite_draw.sv
+@@ -130,7 +130,15 @@ wire        half_size = zoom_x[6];          // 32 pixels wide: 4 slices, not 8
+ reg   [2:0] slice;
+ reg   [6:0] offset;                         // Pixels from the X of the word that the sprite starts in
+ wire  [1:0] chunk_col = gfx_col ^ {2{flip_x}};
++`ifdef MISTER_DE25
++// The DDR answers later here: the 2 or 4 chunks of a row are asked for in one go. gfx_ask is the next one to ask for
++reg   [2:0] gfx_ask;
++wire  [2:0] gfx_num = half_size ? 3'd2 : 3'd4;
++wire  [1:0] ask_col = gfx_ask[1:0] ^ {2{flip_x}};
++wire [15:0] chunk = map[source[5:3]][ask_col * 16 +: 16];
++`else
+ wire [15:0] chunk = map[source[5:3]][chunk_col * 16 +: 16];
++`endif
+ wire [15:0] chunk_masked = { chunk[15] & rom_4m, chunk[14:0] };
+ 
+ // The 8 pixels of a slice, from left to right on the screen
+@@ -315,7 +323,16 @@ always_ff @(posedge clk) begin
+         end
+ 
+         ST_READ_DATA: begin
++`ifdef MISTER_DE25
++            if (~ddr_draw.busy && ddr_draw.read) begin
++                if (dest == DEST_GFX && gfx_ask != gfx_num) begin
++                    ddr_draw.addr <= OBJ_DATA_DDR_BASE + { 10'd0, chunk_masked, 6'd0 };
++                    gfx_ask <= gfx_ask + 3'd1;
++                end else ddr_draw.read <= 0;
++            end
++`else
+             if (~ddr_draw.busy) ddr_draw.read <= 0;
++`endif
+             if (ddr_draw.rdata_ready) begin
+                 beat <= beat + 4'd1;
+                 case (dest)
+@@ -325,6 +342,12 @@ always_ff @(posedge clk) begin
+                     DEST_MAP:    map[beat[2:0]] <= ddr_draw.rdata;
+                     default:     gfx[{ chunk_col, beat[2:0] }] <= ddr_draw.rdata;
+                 endcase
++`ifdef MISTER_DE25
++                if (beat == 4'd7 && dest == DEST_GFX && { 1'b0, gfx_col } + 3'd1 != gfx_num) begin
++                    beat <= 4'd0;
++                    gfx_col <= gfx_col + 2'd1;
++                end else
++`endif
+                 if (beat + 4'd1 == ddr_draw.burstcnt[3:0]) begin
+                     ddr_draw.acquire <= 0;
+                     if (dest == DEST_GFX) gfx_col <= gfx_col + 2'd1;
+@@ -337,6 +360,9 @@ always_ff @(posedge clk) begin
+             slice <= 3'd0;
+             offset <= { 4'd0, x[2:0] };
+             gfx_col <= 2'd0;
++`ifdef MISTER_DE25
++            gfx_ask <= 3'd0;
++`endif
+             if (lines_left == 7'd0) state <= ST_IDLE;
+             else if (no_line) state <= ST_NEXT_LINE;
+             else if (gfx_valid && gfx_row == source[5:3]) state <= ST_SLICES;
+@@ -351,7 +377,12 @@ always_ff @(posedge clk) begin
+             ddr_draw.addr <= OBJ_DATA_DDR_BASE + { 10'd0, chunk_masked, 6'd0 };
+             ddr_draw.burstcnt <= 8'd8;
+             dest <= DEST_GFX;
++`ifdef MISTER_DE25
++            gfx_ask <= 3'd1;
++            next_state <= ST_SLICES;
++`else
+             next_state <= gfx_col == (half_size ? 2'd1 : 2'd3) ? ST_SLICES : ST_GFX;
++`endif
+             state <= ST_READ;
+         end
+ 

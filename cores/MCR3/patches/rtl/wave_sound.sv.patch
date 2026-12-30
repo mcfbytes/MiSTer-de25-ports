@@ -1,0 +1,16 @@
+diff --git a/rtl/wave_sound.sv b/rtl/wave_sound.sv
+index edb5d7c0e2ff1e75fa2c75797ca8b8860f37f115..ac98462facde9694cb93a437dd95c79edfc2555c 100644
+--- a/rtl/wave_sound.sv
++++ b/rtl/wave_sound.sv
+@@ -17,7 +17,11 @@ module wave_sound #(parameter SYSCLOCK = 40000000)
+ 	input         I_PAUSE,
+ 	
+ 	output [27:0] O_ADDR, // output address to wave ROM
++`ifdef MISTER_DE25
++	output reg    O_READ,
++`else
+ 	output        O_READ, // read a byte
++`endif
+ 	input   [7:0] I_DATA,  // Data coming back from wave ROM
+ 	input         I_READY, // data is ready
+ 

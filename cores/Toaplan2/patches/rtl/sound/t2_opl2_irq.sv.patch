@@ -1,0 +1,13 @@
+diff --git a/rtl/sound/t2_opl2_irq.sv b/rtl/sound/t2_opl2_irq.sv
+index 696c208fa349fc3139b1d46b82802ad894632a67..3816d6344a170dbb5b5ebe20ed2b203bfe030960 100644
+--- a/rtl/sound/t2_opl2_irq.sv
++++ b/rtl/sound/t2_opl2_irq.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // opl2_fpga patch O8: the YM3812's timer-flag and /IRQ edges and register 4's write point on YM3812-LLE's call grid (PLAN D46, D52).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module t2_opl2_irq (
+     input  logic        clk,
+     input  logic        reset,          // opl2_fpga's /IC reset

@@ -1,0 +1,39 @@
+diff --git a/rtl/rom_loader.sv b/rtl/rom_loader.sv
+index d352f1eb0fbc4bd4f1ff1de6acaff4d220d47865..cb0188d0c2565e3a86a5a400a1c7adc0f6d0de55 100644
+--- a/rtl/rom_loader.sv
++++ b/rtl/rom_loader.sv
+@@ -38,9 +38,21 @@ module rom_loader
+ 
+     ddr_if.to_host ddr,
+ 
++`ifdef MISTER_DE25
++    output reg [23:0] bram_addr,
++`else
+     output [23:0] bram_addr,
++`endif
++`ifdef MISTER_DE25
++    output reg [7:0] bram_data,
++`else
+     output [7:0] bram_data,
++`endif
++`ifdef MISTER_DE25
++    output reg bram_wr,
++`else
+     output bram_wr,
++`endif
+ 
+     output board_cfg_t board_cfg
+ );
+@@ -268,7 +280,12 @@ always_ff @(posedge clk) begin
+             if (valid_index && prev_download && ~ioctl_download) begin
+                 if (~wr_detected) begin
+                     ddr.acquire <= 1;
++`ifdef MISTER_DE25
++                    // this framework's hps_io adds one to the address at the end of a download without data
++                    length <= ioctl_addr - 25'd1;
++`else
+                     length <= ioctl_addr;
++`endif
+                     offset <= 0;
+                     state <= DDR_READ;
+                 end

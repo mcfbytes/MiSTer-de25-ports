@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_main_bus.sv b/rtl/toaplanv25/toaplan_main_bus.sv
+index 37cfd632081d541b612b9f988f33d90193d96c6c..129e7158feb929ed2d2e769a6e06478b256d3d6b 100644
+--- a/rtl/toaplanv25/toaplan_main_bus.sv
++++ b/rtl/toaplanv25/toaplan_main_bus.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // One outstanding transfer. Both responders must share the synchronous reset.
+ module toaplan_main_bus #(
+     parameter bit STATE_SERVICE = 1'b0

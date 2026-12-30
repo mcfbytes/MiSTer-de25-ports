@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-MCR3Mono_MiSTer",
+  "commit": "6c82a4bc9a830b05a94a780c0c3091167b98a9b8"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "481fbc5d889c158335cc0ba53d4ff7342402d07c"
+}

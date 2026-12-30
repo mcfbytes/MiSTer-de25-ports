@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_crt_sync.sv b/rtl/toaplanv25/toaplan_crt_sync.sv
+index 30c7f82f0ca1f899f211b9408aaa195bf2efaa0a..a74438e02181bb620793e9a36a18660dc42171c1 100644
+--- a/rtl/toaplanv25/toaplan_crt_sync.sv
++++ b/rtl/toaplanv25/toaplan_crt_sync.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Keep the extra GP clocks in the frame without sending a second sync to the display.
+ module toaplan_crt_sync (
+     input  wire logic       clk, rst, pixel_ce,

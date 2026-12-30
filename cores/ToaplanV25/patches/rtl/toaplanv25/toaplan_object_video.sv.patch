@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_object_video.sv b/rtl/toaplanv25/toaplan_object_video.sv
+index 309b6c1e3fe4fcf37c02f1766eda2d0d87dbef31..cb92c474987307f6ea2b143168f2b0f0ea4819f5 100644
+--- a/rtl/toaplanv25/toaplan_object_video.sv
++++ b/rtl/toaplanv25/toaplan_object_video.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ module toaplan_object_video (
+     input  wire logic        clk, rst, pixel_ce,
+     input  wire logic [1:0]  rom_high_mask,

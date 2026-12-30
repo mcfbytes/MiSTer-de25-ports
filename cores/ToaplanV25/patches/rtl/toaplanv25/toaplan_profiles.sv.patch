@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_profiles.sv b/rtl/toaplanv25/toaplan_profiles.sv
+index 25b595b02f9825b1bff6717a56eced4ed7077903..ed9b318385f5ffe6adb576725906161a84eb421e 100644
+--- a/rtl/toaplanv25/toaplan_profiles.sv
++++ b/rtl/toaplanv25/toaplan_profiles.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ package toaplan_profiles;
+     typedef logic [2:0] board_t;
+     localparam board_t BATSUGUN=3'd0, GRIND_STORMER=3'd1, DOGYUUN=3'd2, FIXEIGHT=3'd3, KNUCKLE_BASH=3'd4;

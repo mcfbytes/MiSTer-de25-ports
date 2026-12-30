@@ -1,0 +1,14 @@
+diff --git a/rtl/gp9001/tv/toaplan_gp_frontend.sv b/rtl/gp9001/tv/toaplan_gp_frontend.sv
+index 3f147e82ca0091677059d05e3e6eb72fe80ea554..3f3fd21ce684a7450af9b3e8e42cc1c625542c90 100644
+--- a/rtl/gp9001/tv/toaplan_gp_frontend.sv
++++ b/rtl/gp9001/tv/toaplan_gp_frontend.sv
+@@ -1,7 +1,9 @@
+ // From TheJesusFish/Arcade-ToaplanV25_MiSTer c31e826 rtl/toaplanv25/toaplan_gp_frontend.sv lines 1-135, TheJesusFish, GPL-3.0-or-later.
+ // Modified: one GP9001 and this core's board decode (P1), sprite-write strobe out (P2), default_nettype (P7);
+ // see patches/toaplan_gp_frontend_p1.patch, _p2.patch and _p7.patch.
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // A load-time board ID stays stable from reset release until the next reset.
+ // This owns GP address routing, not CPU bus timing or video interrupt timing.

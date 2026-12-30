@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SDRAM pins without all three registers in the I/O cell (de25/tools/port-check.py, e): PIN|REASON
+SDRAM_DQ[0]|never read: the low bits of the background picture's red and blue, of which the core shows three
+SDRAM_DQ[1]|never read: the low bits of the background picture's red and blue, of which the core shows three
+SDRAM_DQ[2]|never read: the low bits of the background picture's red and blue, of which the core shows three
+SDRAM_DQ[3]|never read: the low bits of the background picture's red and blue, of which the core shows three
+SDRAM_DQ[4]|never read: the low bits of the background picture's red and blue, of which the core shows three

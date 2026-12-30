@@ -1,0 +1,13 @@
+diff --git a/rtl/gp9001/t2_gp_rwmon.sv b/rtl/gp9001/t2_gp_rwmon.sv
+index 6d5865ef39e8a20c228bc08af7857e061a05360b..ab1952d1bda4fe10b20f28dfd9ac2a7662345b9c 100644
+--- a/rtl/gp9001/t2_gp_rwmon.sv
++++ b/rtl/gp9001/t2_gp_rwmon.sv
+@@ -1,6 +1,8 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+ // Render-window monitor: per-frame late, skipped and done lines and minimum margins of the builders (PHASE2 plan 6.3, 6.3a).
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module t2_gp_rwmon (
+     input  logic        clk,

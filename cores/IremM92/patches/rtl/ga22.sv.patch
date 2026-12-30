@@ -1,0 +1,39 @@
+diff --git a/rtl/ga22.sv b/rtl/ga22.sv
+index 657b6befe6df6f11153dca7ff12972ea1e7589b9..da0fe9d555bbaade366d88b113363f956fcb120c 100644
+--- a/rtl/ga22.sv
++++ b/rtl/ga22.sv
+@@ -57,6 +57,12 @@ reg [9:0] scan_pos = 0;
+ wire [9:0] scan_pos_nl = scan_pos ^ {1'b0, {9{NL}}};
+ wire [11:0] scan_out;
+ 
++`ifdef MISTER_DE25
++// the DE25's SDRAM can answer a few clocks late: draw when the word is there, else as on the DE10
++reg data_rdy, draw_wait = 0;
++wire linebuf_we = (linebuf_write | draw_wait) & data_rdy;
++always_ff @(posedge clk) draw_wait <= (linebuf_write | draw_wait) & ~data_rdy & ~sdr_req & ~reset;
++`endif
+ double_linebuf line_buffer(
+     .clk(clk),
+     .ce_pix(ce_pix),
+@@ -70,7 +76,11 @@ double_linebuf line_buffer(
+     .color(linebuf_color),
+     .prio(linebuf_prio),
+     .pos(linebuf_x),
++`ifdef MISTER_DE25
++    .we(linebuf_we),
++`else
+     .we(linebuf_write),
++`endif
+     
+     .idle()
+ );
+@@ -88,7 +98,9 @@ wire obj_flipx = obj_data[40];
+ wire obj_flipy = obj_data[41];
+ wire [9:0] obj_org_x = obj_data[57:48];
+ 
++`ifndef MISTER_DE25
+ reg data_rdy;
++`endif
+ 
+ always_ff @(posedge clk_ram) begin
+     if (sdr_req)

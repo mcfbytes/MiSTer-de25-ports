@@ -1,0 +1,13 @@
+diff --git a/README.txt b/README.txt
+index 14c1e7483fc62fa2045e6f21dc468e9632fdcfa1..e3c60b4589f60f2756820a9a1cb299221dadb82c 100644
+--- a/README.txt
++++ b/README.txt
+@@ -69,3 +69,8 @@ Quickreference for folders and file placement:
+ /_Arcade/cores/<game rbf>.rbf
+ /_Arcade/mame/<mame rom>.zip
+ /_Arcade/hbmame/<hbmame rom>.zip
++
++DE25-Nano
++---------
++Ported to the Terasic DE25-Nano (`Defender_DE25.qsf`, Quartus Prime Pro): status **built, timing met, and run on a DE25-Nano**.
++See `de25/NOTES.md`.

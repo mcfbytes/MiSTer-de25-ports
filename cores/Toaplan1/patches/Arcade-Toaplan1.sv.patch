@@ -1,0 +1,910 @@
+diff --git a/Arcade-Toaplan1.sv b/Arcade-Toaplan1.sv
+index ef319a86b3807b24905af6623d303ae5e4b57429..46eeba365f059d812927c22ebd4d090a2f5e37cb 100644
+--- a/Arcade-Toaplan1.sv
++++ b/Arcade-Toaplan1.sv
+@@ -16,13 +16,197 @@
+ //
+ //============================================================================
+ 
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ 
+ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
+ 
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++reg service;
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++reg        p1_up;
++reg        p2_up;
++reg coin_a;
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++reg        p1_down;
++reg        p2_down;
++reg coin_b;
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++reg        p1_left;
++reg        p2_left;
++reg start1;
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++reg        p1_right;
++reg        p2_right;
++reg start2;
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++`endif
++
++`ifdef MISTER_DE25
++// Declared ahead of their first use: Quartus Prime Pro takes a later declaration as an undriven bit.
++wire [127:0] status;
++wire ss_busy, ss_save_fail, ss_cancel, ss_rate_bad, ss_apply_fail;
++wire        direct_video;
++wire        ioctl_download;
++wire        ioctl_upload;
++wire        ioctl_wait;
++wire        ioctl_wr;
++wire [15:0] ioctl_index;
++wire [26:0] ioctl_addr;
++wire  [7:0] ioctl_dout;
++wire  [7:0] ioctl_din;
++wire ioctl_rom_download;
++reg   [3:0] pcb;
++wire [21:0] gamma_bus;
++reg [3:0]  p1_buttons;
++reg [3:0]  p2_buttons;
++reg key_start_1p, key_start_2p, key_coin_a, key_coin_b;
++reg key_tilt, key_test, key_reset, key_service, key_pause;
++reg key_p1_up, key_p1_left, key_p1_down, key_p1_right, key_p1_a, key_p1_b, key_p1_c;
++reg key_p2_up, key_p2_left, key_p2_down, key_p2_right, key_p2_a, key_p2_b, key_p2_c;
++wire clk_sys;
++wire reset;
++wire video_rotated;
++wire sys7;
++wire pause_cpu;
++wire [23:0] rgb_pause_out;
++wire        ddr_arb_overflow;
++wire flip;
++wire [23:0] cpu_a /* synthesis keep */;
++wire [15:0] cpu_shared_dout;
++reg sound_latch_set;
++reg [7:0] sound_latch ;
++wire [7:0] opl_dout;
++wire         z80_busrq_n, z80_busak_n, z80_bus_wait;
++wire prog_rom_cs;
++wire ram_cs;
++wire vblank_cs;
++wire int_en_cs;
++wire tile_ofs_cs;
++wire tile_attr_cs;
++wire tile_num_cs;
++wire shared_ram_cs;
++wire frame_done_cs;
++wire tile_palette_cs;
++wire sprite_palette_cs;
++wire sprite_ofs_cs;
++wire sprite_size_cs;
++wire z80_p1_cs;
++wire z80_p2_cs;
++wire z80_dswa_cs;
++wire z80_dswb_cs;
++wire z80_system_cs;
++wire z80_tjump_cs;
++wire z80_sound0_cs;
++wire z80_sound1_cs;
++wire sound_latch_w_cs;
++wire sound_latch_r_cs;
++wire sound_status_cs;
++wire sound_done_cs;
++wire m68_p1_cs;
++wire m68_p2_cs;
++wire m68_dswa_cs;
++wire m68_dswb_cs;
++wire m68_system_cs;
++wire m68_tjump_cs;
++wire rb_w34;
++wire sprite_0_cs;
++wire sprite_1_cs;
++wire sprite_2_cs;
++wire sprite_3_cs;
++wire reset_z80_cs;
++wire sound_rom_1_cs;
++wire sound_ram_1_cs;
++reg int_en;
++reg [15:0] crtc[4];
++wire [15:0] ram_dout;
++wire [15:0] tile_palette_cpu_dout;
++wire [15:0] sprite_palette_cpu_dout;
++reg [15:0] curr_tile_ofs;
++reg [15:0] curr_sprite_ofs;
++reg [15:0] scroll_ofs_x;
++reg [15:0] scroll_ofs_y;
++wire [15:0] cpu_tile_dout_attr;
++wire [15:0] cpu_tile_dout_num;
++wire [15:0] sprite_0_dout;
++wire [15:0] sprite_1_dout;
++wire [15:0] sprite_2_dout;
++wire [15:0] sprite_3_dout;
++wire [15:0] sprite_size_cpu_dout;
++reg  [9:0] y;
++reg  [9:0] tile_fb_addr_w;
++wire [9:0] fb_addr_r;
++reg [9:0] sprite_fb_addr_w;
++reg [31:0] tile_attr;
++reg  [9:0] sprite_x;
++reg [31:0] tile_buf_dout;
++wire [15:0] prog_rom_data;
++wire        prog_rom_data_valid;
++reg         tile_rom_cs;
++reg  [17:0] tile_rom_addr;
++wire [31:0] tile_rom_data;
++wire        tile_rom_data_valid;
++reg  [31:0] tile_data;
++reg        sprite_rom_cs;
++reg [17:0] sprite_rom_addr;
++wire [31:0] sprite_rom_data;
++wire        sprite_rom_data_valid;
++reg  [31:0] sprite_data;
++wire  [7:0] sound_rom_1_data;
++`endif
++
+ ///////// Default values for ports not used in this core /////////
+ 
+ assign ADC_BUS  = 'Z;
+@@ -71,7 +255,11 @@ wire [3:0] vs_offset_osd = status[31:28];   // V-sync Pos Adj; the timing takes
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "Toaplan V1;SS3E000000:400000;", `SYS_LW_CAPS ";",
++`else
+     "Toaplan V1;SS3E000000:400000;",   // save-state slots (TaitoF2 9438df98 Arcade-TaitoF2.sv 200)
++`endif
+     "-;",
+     "P1,Video Settings;",
+     "P1-;",
+@@ -84,8 +272,10 @@ localparam CONF_STR = {
+     "P1-;",
+     "P1OJ,Refresh Rate,Native,NTSC;",
+     "P1-;",
++`ifndef MISTER_DE25
+     "P1OOR,H-sync Pos Adj,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "P1OSV,V-sync Pos Adj,0,1,2,3,4,5,6,7,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+     "P1-;",
+     "P2,Audio Settings;",
+     "P2-;",
+@@ -142,7 +332,9 @@ wire hps_forced_scandoubler;
+ wire forced_scandoubler = hps_forced_scandoubler | status[10];
+ 
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire [10:0] ps2_key;
+ wire [31:0] joy0_full, joy1_full;
+ localparam  BTN_SS = 13;   // SS button, free on every board (D4; TaitoF2 9438df98 Arcade-TaitoF2.sv 251)
+@@ -256,7 +448,9 @@ always @(posedge clk_sys) begin
+     end
+ end
+ wire ss_invalid;          // invalid-slot pulse from t1_ss (step 6)
++`ifndef MISTER_DE25
+ wire ss_busy, ss_save_fail, ss_cancel, ss_rate_bad, ss_apply_fail;   // t1_ss: refusal, outcome messages, reset request
++`endif
+ 
+ // save path (rtl/t1_ss.sv): holds, IRQ-7 injection, served words, RAM port A takeover, DDRAM stream
+ wire         ss_hold68;            // 68000 held: clk10_count at 0 (boards 0-7), fx68_cpu_enable (board 8)
+@@ -337,22 +531,46 @@ end
+ // Hellfire (1P and 2P Set, Older): SW2:7 is the DIP display; Truxton: SW1:3 is Service Mode (MAME 0.288 toaplan1.cpp notes)
+ wire sdbg = status[32] & ~no_sdbg;
+ 
++`ifndef MISTER_DE25
+ wire        direct_video;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_upload;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_wait;     // the SCU loader and the board-8 ROM assembler (below)
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_wr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] ioctl_index;
++`endif
++`ifndef MISTER_DE25
+ wire [26:0] ioctl_addr;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_dout;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_din;      // high-score buffer upload (rtl/hiscore.sv)
++`endif
++`ifdef MISTER_DE25
++assign ioctl_rom_download = ioctl_download && (ioctl_index == 16'd0);
++`else
+ wire        ioctl_rom_download = ioctl_download && (ioctl_index == 16'd0);   // DemonsWorld 98522fd7 Arcade-DemonsWorld.sv 345
++`endif
+ 
+ wire        scu_ioctl_wait;      // the Rally Bike SCU loader (rtl/scu.sv); 0 on other boards
+ wire        rom_download_wait;   // the board-8 ROM download assembler (rtl/mem/rom_controller.v dw_mode)
+ 
++`ifndef MISTER_DE25
+ reg   [3:0] pcb;
++`endif
+ wire [15:0] scroll_y_offset;
+ 
+ localparam pcb_zero_wing     = 0;
+@@ -374,7 +592,9 @@ assign menu_mask = { 10'd0, no_sdbg, ~vert_brd, vert_brd, ~hs_configured, dw8, d
+ // board 8 adds the ROM assembler's back-pressure (DemonsWorld 98522fd7 Arcade-DemonsWorld.sv 339)
+ assign ioctl_wait = scu_ioctl_wait | ( dw8 & rom_download_wait );
+ 
++`ifndef MISTER_DE25
+ wire [21:0] gamma_bus;
++`endif
+ 
+ //<buttons names="Fire,Jump,Start,Coin,Pause" default="A,B,R,L,Start" />
+ // Inputs tied to z80_din
+@@ -414,24 +634,54 @@ always @ ( posedge clk_sys ) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg        p1_right;
++`endif
++`ifndef MISTER_DE25
+ reg        p1_left;
++`endif
++`ifndef MISTER_DE25
+ reg        p1_down;
++`endif
++`ifndef MISTER_DE25
+ reg        p1_up;
++`endif
++`ifndef MISTER_DE25
+ reg [3:0]  p1_buttons;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg        p2_right;
++`endif
++`ifndef MISTER_DE25
+ reg        p2_left;
++`endif
++`ifndef MISTER_DE25
+ reg        p2_down;
++`endif
++`ifndef MISTER_DE25
+ reg        p2_up;
++`endif
++`ifndef MISTER_DE25
+ reg [3:0]  p2_buttons;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg start1;
++`endif
++`ifndef MISTER_DE25
+ reg start2;
++`endif
++`ifndef MISTER_DE25
+ reg coin_a;
++`endif
++`ifndef MISTER_DE25
+ reg coin_b;
++`endif
+ reg b_pause;
++`ifndef MISTER_DE25
+ reg service;
++`endif
+ 
+ // pad buttons as the MRAs order them: Slow Scroll (button 4) after Pause on bit 11, Vimana's Fast Scroll (button 3) on bit 12
+ wire [3:0] pad0_btn = { joy0[11], ( pcb == pcb_vimana ) ? joy0[12] : joy0[6], joy0[5:4] };
+@@ -484,11 +734,19 @@ end
+ 
+ // Keyboard handler
+ 
++`ifndef MISTER_DE25
+ reg key_start_1p, key_start_2p, key_coin_a, key_coin_b;
++`endif
++`ifndef MISTER_DE25
+ reg key_tilt, key_test, key_reset, key_service, key_pause;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg key_p1_up, key_p1_left, key_p1_down, key_p1_right, key_p1_a, key_p1_b, key_p1_c;
++`endif
++`ifndef MISTER_DE25
+ reg key_p2_up, key_p2_left, key_p2_down, key_p2_right, key_p2_a, key_p2_b, key_p2_c;
++`endif
+ 
+ wire pressed = ps2_key[9];
+ 
+@@ -526,9 +784,19 @@ always @(posedge clk_sys) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++// the IOPLL's lock, two flops into the core's clock
++wire pll_lock_raw;
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock_raw};
++wire pll_locked = pll_lock_s[1];
++`else
+ wire pll_locked;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire turbo_68k = status[15];
+ reg  clk_3_5M, clk_7M, clk_10M;
+ 
+@@ -540,10 +808,19 @@ pll pll
+     .rst(0),
+     .outclk_0(clk_sys),
+     .outclk_1(clk_70M),
++`ifdef MISTER_DE25
++    .locked(pll_lock_raw)
++`else
+     .locked(pll_locked)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// clk_70M already has the phase of de25/core_mhz
++de25_sdram_clk sdram_clk_pin(.clk(clk_70M), .SDRAM_CLK(SDRAM_CLK));
++`else
+ assign    SDRAM_CLK = clk_70M;
++`endif
+ 
+ reg [5:0] clk10_count;
+ reg [5:0] clk7_count;
+@@ -599,7 +876,9 @@ wire ce_68k     = clk_10M_nx & ~clk_10M;                      // 0 while a pause
+ wire ce_vid     = ( clk7_count == 0 );                         // D of clk_7M (held only in reset)
+ wire ce_z80     = ( clk_3_5_count == 0 ) & ~clk_3_5M;         // 0 while a pause holds clk_3_5M high
+ 
++`ifndef MISTER_DE25
+ wire reset;
++`endif
+ wire reset_src = RESET | status[0] | (ioctl_download & !ioctl_index) | buttons[1] | key_reset | ( ss_frst != 20'd0 );
+ // boot alignment (Phase 8): reset ends 32 clk after its sources, the SDRAM refresh synced meanwhile
+ reg  [4:0] rst_tail = 5'd0;
+@@ -671,13 +950,19 @@ wire show_horz = vert_brd ? status[3] : orientation;   // picture shown as drawn
+ wire no_rotate = show_horz | direct_video;
+ assign VIDEO_ARX = (!aspect_ratio) ? (no_rotate ? 8'd4 : 8'd3) : (aspect_ratio - 1'd1);   // aspect of the picture sent: DV is never rotated
+ assign VIDEO_ARY = (!aspect_ratio) ? (no_rotate ? 8'd3 : 8'd4) : 12'd0;
++`ifndef MISTER_DE25
+ wire video_rotated;
++`endif
+ 
+ reg [23:0] rgb;
+ 
+ wire hbl;
+ wire vbl;
++`ifdef MISTER_DE25
++assign sys7 = ( pcb == pcb_out_zone ) ? 1'b1 : vbl;
++`else
+ wire       sys7 = ( pcb == pcb_out_zone ) ? 1'b1 : vbl;   // out zone: 12M 2A4 tied to GND, reads 1 (OZ-9)
++`endif
+ 
+ wire [8:0] hc;
+ wire [8:0] vc;
+@@ -781,7 +1066,11 @@ reg     pause_req_q = 1'b0;
+ always @(posedge clk_sys) pause_req_q <= pause_req;
+ // the machine stops once the OPL2 has halted (at its idle point, within one sample) and resumes one clock after it, so the
+ // CPUs, the DSP and the OPL2 each lose the same clocks and a pause leaves their relative timing as it was
++`ifdef MISTER_DE25
++assign pause_cpu = ( pause_req | pause_req_q ) & ss_opl_frozen;
++`else
+ wire    pause_cpu = ( pause_req | pause_req_q ) & ss_opl_frozen;
++`endif
+ wire    hs_pause = 1'b0;   // high scores never pause (rtl/hiscore.sv uses work RAM port B)
+ 
+ // 8 bits per colour, 70MHz sys clk
+@@ -800,7 +1089,9 @@ pause #(8,8,8,70) pause
+     .rgb_out(rgb_pause_out)
+ );
+ 
++`ifndef MISTER_DE25
+ wire [23:0] rgb_pause_out;
++`endif
+ 
+ arcade_video #(320,24) arcade_video
+ (
+@@ -833,7 +1124,9 @@ wire        scu_m_rd, scu_m_we, scu_m_busy, scu_m_dout_ready;
+ wire  [7:0] scu_m_burstcnt, scu_m_be;
+ wire [28:0] scu_m_addr;
+ wire [63:0] scu_m_din;
++`ifndef MISTER_DE25
+ wire        ddr_arb_overflow;   // sticky; OSD info line 15
++`endif
+ 
+ assign DDRAM_CLK = clk_sys;
+ 
+@@ -888,7 +1181,11 @@ wire  [9:0] scu_fb_addr_w;
+ wire [15:0] scu_fb_din;
+ 
+ // flip is done in the rendering so leave screen_rotate flip off
++`ifdef MISTER_DE25
++assign flip = 0;
++`else
+ wire flip = 0;
++`endif
+ 
+ reg tile_flip;
+ reg sprite_flip;
+@@ -942,7 +1239,9 @@ wire cpu_as_n_b = cpu_as_n | ss_as_mask;   // AS as the board sees it: masked th
+ 
+ // CPU busses
+ wire [15:0] cpu_dout;
++`ifndef MISTER_DE25
+ wire [23:0] cpu_a /* synthesis keep */;
++`endif
+ reg  [15:0] cpu_din;
+ 
+ // CPU inputs
+@@ -1220,7 +1519,9 @@ wire        shared_dsp_sprite_word1_w = shared_dsp_sprite_w && (shared_dsp_sprit
+ wire        shared_dsp_sprite_word2_w = shared_dsp_sprite_w && (shared_dsp_sprite_word == 2'd2);
+ wire        shared_dsp_sprite_word3_w = shared_dsp_sprite_w && (shared_dsp_sprite_word == 2'd3);
+ 
++`ifndef MISTER_DE25
+ wire [15:0] cpu_shared_dout;
++`endif
+ wire  [7:0] z80_shared_dout;
+ 
+ wire [15:0] z80_addr;
+@@ -1275,8 +1576,12 @@ always @ (posedge clk_sys) begin
+ end
+ 
+ // vimana, fire shark sound latch: one block, the Z80 done write last as in Vimana 58ece46 (Arcade-Vimana.sv 708-711, 763-766)
++`ifndef MISTER_DE25
+ reg sound_latch_set;
++`endif
++`ifndef MISTER_DE25
+ reg [7:0] sound_latch ;
++`endif
+ 
+ always @ (posedge clk_sys) begin
+     if ( reset == 0 ) begin
+@@ -1293,7 +1598,9 @@ always @ (posedge clk_sys) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ wire [7:0] opl_dout;
++`endif
+ wire opl_irq_n;
+ wire [31:0] opl_ss_q;   // save states: opl2_fpga state port read data (chunk 3)
+ 
+@@ -1328,7 +1635,9 @@ t1_opl t1_opl (
+ wire         z80_rst_n = ~ss_zrst & ( dw8 ? sound_reset_n :   // demon's world: Arcade-DemonsWorld.sv 1062; restore reset
+                   ( pcb == pcb_vimana || pcb == pcb_fireshark ) ? ( reset_n & reset_z80_n ) : reset_n );   // vimana, fire shark: Arcade-Vimana.sv 851
+ wire         z80_m1_n, z80_halt_n;   // save-state park point (Phase 7.1)
++`ifndef MISTER_DE25
+ wire         z80_busrq_n, z80_busak_n, z80_bus_wait;   // out zone, rally bike: 68000 access to Z80 RAM by bus request
++`endif
+ wire [211:0] z80_reg;
+ wire         z80_z180 = ( pcb == pcb_vimana || pcb == pcb_fireshark );   // HD647180X: T80 in HD64180 states (PHASE7_HD64180_TIMING.md)
+ wire         z18_cen, z18_wait_n, z18_mce, ss_zhd_we;   // HD647180X waits and refresh (rtl/hd647180_bus.sv)
+@@ -1385,45 +1694,107 @@ T80pa u_cpu(
+ );
+ 
+ // Chip select mux
++`ifndef MISTER_DE25
+ wire prog_rom_cs;
++`endif
+ wire scroll_ofs_x_cs;
+ wire scroll_ofs_y_cs;
++`ifndef MISTER_DE25
+ wire ram_cs;
++`endif
++`ifndef MISTER_DE25
+ wire vblank_cs;
++`endif
++`ifndef MISTER_DE25
+ wire int_en_cs;
++`endif
+ wire crtc_cs;
++`ifndef MISTER_DE25
+ wire tile_ofs_cs;
++`endif
++`ifndef MISTER_DE25
+ wire tile_attr_cs;
++`endif
++`ifndef MISTER_DE25
+ wire tile_num_cs;
++`endif
+ wire scroll_cs;
++`ifndef MISTER_DE25
+ wire shared_ram_cs;
++`endif
++`ifndef MISTER_DE25
+ wire frame_done_cs; // word
++`endif
++`ifndef MISTER_DE25
+ wire tile_palette_cs;
++`endif
++`ifndef MISTER_DE25
+ wire sprite_palette_cs;
++`endif
++`ifndef MISTER_DE25
+ wire sprite_ofs_cs;
++`endif
+ wire sprite_cs; // *** offset needs to be auto-incremented
++`ifndef MISTER_DE25
+ wire sprite_size_cs; // *** offset needs to be auto-incremented
++`endif
+ 
++`ifndef MISTER_DE25
+ wire z80_p1_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_p2_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_dswa_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_dswb_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_system_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_tjump_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_sound0_cs;
++`endif
++`ifndef MISTER_DE25
+ wire z80_sound1_cs;
++`endif
+ 
+ // Vimana / Fire Shark selects
++`ifndef MISTER_DE25
+ wire sound_latch_w_cs;
++`endif
++`ifndef MISTER_DE25
+ wire sound_latch_r_cs;
++`endif
++`ifndef MISTER_DE25
+ wire sound_status_cs;
++`endif
++`ifndef MISTER_DE25
+ wire sound_done_cs;
++`endif
++`ifndef MISTER_DE25
+ wire m68_p1_cs;
++`endif
++`ifndef MISTER_DE25
+ wire m68_p2_cs;
++`endif
++`ifndef MISTER_DE25
+ wire m68_dswa_cs;
++`endif
++`ifndef MISTER_DE25
+ wire m68_dswb_cs;
++`endif
++`ifndef MISTER_DE25
+ wire m68_system_cs;
++`endif
++`ifndef MISTER_DE25
+ wire m68_tjump_cs;
++`endif
+ 
+ // Demon's World DSP control register, write only (rtl/chip_select.v)
+ wire dsp_ctrl_cs;
+@@ -1445,21 +1816,53 @@ always @(posedge clk_sys) begin
+     if ( !prog_rom_cs ) w34_n <= 2'd0;
+     else if ( clk_10M && w34_n != 2'd3 ) w34_n <= w34_n + 2'd1;
+ end
++`ifdef MISTER_DE25
++assign rb_w34 = ( pcb == pcb_rally_bike ) && prog_rom_cs && cpu_a[18] && w34_n < 2'd3;
++`else
+ wire       rb_w34 = ( pcb == pcb_rally_bike ) && prog_rom_cs && cpu_a[18] && w34_n < 2'd3;   // 3 ticks = one 68000 clock (19 -> 26 clk_sys AS low)
++`endif
+ assign z80_bus_wait = zbr_brd && shared_ram_cs && !ss_serve && !zbak_sr[1];
+ 
++`ifdef MISTER_DE25
++assign sprite_0_cs      = ( curr_sprite_ofs[1:0] == 2'b00 ) & sprite_cs;
++`else
+ wire sprite_0_cs      = ( curr_sprite_ofs[1:0] == 2'b00 ) & sprite_cs;
++`endif
++`ifdef MISTER_DE25
++assign sprite_1_cs      = ( curr_sprite_ofs[1:0] == 2'b01 ) & sprite_cs;
++`else
+ wire sprite_1_cs      = ( curr_sprite_ofs[1:0] == 2'b01 ) & sprite_cs;
++`endif
++`ifdef MISTER_DE25
++assign sprite_2_cs      = ( curr_sprite_ofs[1:0] == 2'b10 ) & sprite_cs;
++`else
+ wire sprite_2_cs      = ( curr_sprite_ofs[1:0] == 2'b10 ) & sprite_cs;
++`endif
++`ifdef MISTER_DE25
++assign sprite_3_cs      = ( curr_sprite_ofs[1:0] == 2'b11 ) & sprite_cs;
++`else
+ wire sprite_3_cs      = ( curr_sprite_ofs[1:0] == 2'b11 ) & sprite_cs;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire reset_z80_cs;
++`endif
++`ifdef MISTER_DE25
++assign sound_rom_1_cs   = ( MREQ_n == 0 && z80_addr <= 16'h7fff );
++`else
+ wire sound_rom_1_cs   = ( MREQ_n == 0 && z80_addr <= 16'h7fff );
++`endif
+ // vimana, fire shark: Z80 RAM 8000-FFFF (Arcade-Vimana.sv 924)
++`ifdef MISTER_DE25
++assign sound_ram_1_cs   = ( pcb == pcb_vimana || pcb == pcb_fireshark ) ? ( MREQ_n == 0 && z80_addr >= 16'h8000 && z80_addr <= 16'hffff ) : ( MREQ_n == 0 && z80_addr >= 16'h8000 && z80_addr <= 16'h87ff );
++`else
+ wire sound_ram_1_cs   = ( pcb == pcb_vimana || pcb == pcb_fireshark ) ? ( MREQ_n == 0 && z80_addr >= 16'h8000 && z80_addr <= 16'hffff ) :
+                                                  ( MREQ_n == 0 && z80_addr >= 16'h8000 && z80_addr <= 16'h87ff );
++`endif
+ 
++`ifndef MISTER_DE25
+ reg int_en;
++`endif
+ reg int_ack;
+ 
+ reg [1:0] vbl_sr;
+@@ -1523,7 +1926,9 @@ reg [15:0] scroll_y_latch [3:0];
+ 
+ reg inc_sprite_ofs;
+ 
++`ifndef MISTER_DE25
+ reg [15:0] crtc[4];
++`endif
+ 
+ // DSP start command: one event per 68000 write transaction (Arcade-DemonsWorld.sv 1168-1179)
+ wire demon_dsp_ctrl_write_active = cpu_bus_write_safe && dsp_ctrl_cs;
+@@ -1829,30 +2234,66 @@ always @(posedge clk_sys) begin
+         idle_show <= 1'b0;
+ end
+ 
++`ifndef MISTER_DE25
+ wire [15:0] ram_dout;
++`endif
++`ifdef MISTER_DE25
++reg [9:0]  tile_palette_addr;
++`else
+ wire [9:0]  tile_palette_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] tile_palette_cpu_dout;
++`endif
+ wire [15:0] tile_palette_dout;
+ 
++`ifdef MISTER_DE25
++reg [9:0]  sprite_palette_addr;
++`else
+ wire [9:0]  sprite_palette_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sprite_palette_cpu_dout;
++`endif
+ wire [15:0] sprite_palette_dout;
+ 
++`ifndef MISTER_DE25
+ reg [15:0] curr_tile_ofs;
++`endif
++`ifndef MISTER_DE25
+ reg [15:0] curr_sprite_ofs;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [15:0] scroll_ofs_x;
++`endif
++`ifndef MISTER_DE25
+ reg [15:0] scroll_ofs_y;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] cpu_tile_dout_attr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] cpu_tile_dout_num;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [15:0] sprite_0_dout;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sprite_1_dout;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sprite_2_dout;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sprite_3_dout;
++`endif
+ wire [15:0] sprite_size_dout;
++`ifndef MISTER_DE25
+ wire [15:0] sprite_size_cpu_dout;
++`endif
+ 
+ wire [31:0] tile_attr_dout;
+ wire [15:0] sprite_attr_0_dout;
+@@ -1945,7 +2386,9 @@ wire [9:0] tile_y_flipped   = ( pcb == pcb_rally_bike ) ? scroll_y_latch[layer[1
+ wire [9:0] curr_x = tile_flip ? tile_x_flipped - x :  tile_x_unflipped + x;
+ wire [9:0] curr_y = tile_flip ? tile_y_flipped - y :  tile_y_unflipped + y;
+ 
++`ifndef MISTER_DE25
+ reg  [9:0] y;
++`endif
+ wire [9:0] y_flipped = ( sprite_flip ? (240 - y ) + scroll_y_offset : y + scroll_y_offset);
+ wire [9:0] spr_px;           // sprite X: the attribute buffer's, or a carried-over list entry's
+ wire [9:0] sprite_buf_x = sprite_flip ? 320 - (sprite_x + spr_px ) : sprite_x + spr_px;    // offset from left of frame
+@@ -1964,12 +2407,22 @@ wire [3:0] sprite_pix;
+ assign sprite_pix = { sprite_data[7-sprite_bit], sprite_data[15-sprite_bit], sprite_data[23-sprite_bit], sprite_data[31-sprite_bit] };
+ 
+ // two lines of buffer alternate
++`ifndef MISTER_DE25
+ reg  [9:0] tile_fb_addr_w;
++`endif
++`ifdef MISTER_DE25
++assign fb_addr_r = {vc[0], 9'b0 } + hc;
++`else
+ wire [9:0] fb_addr_r = {vc[0], 9'b0 } + hc;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [9:0] sprite_fb_addr_w;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [31:0] tile_attr;
++`endif
+ 
+ // two lines worth for 4 layers (~8k)
+ // [15:14] = layer.
+@@ -1979,7 +2432,9 @@ reg [31:0] tile_attr;
+ 
+ reg [3:0] tile_priority_buf   [327:0];
+ 
++`ifndef MISTER_DE25
+ reg  [9:0] sprite_x;         // offset from left side of sprite
++`endif
+ reg  [9:0] sprite_y;
+ 
+ // boards 2 and 8: 14-bit code (spec 3.1; Arcade-DemonsWorld.sv 1530-1531)
+@@ -2683,7 +3138,9 @@ dual_port_ram #(.LEN(4096), .DATA_WIDTH(16)) dsp_rom
+ // tile data buffer
+ 
+ reg tile_buf_w;
++`ifndef MISTER_DE25
+ reg [31:0] tile_buf_dout;
++`endif
+ reg [13:0] tile_buf_addr;
+ reg [13:0] tile_buf_count;
+ reg  [2:0] dw_tile_copy_state;
+@@ -3075,7 +3532,11 @@ wire        sdram_ack;
+ wire        sdram_valid;
+ wire [31:0] sdram_q;
+ 
++`ifdef MISTER_DE25
++sdram sdram   // CLK_FREQ is 70.0 in the file: no real number goes from Verilog to VHDL
++`else
+ sdram #(.CLK_FREQ(70.0)) sdram
++`endif
+ (
+   .reset(~pll_locked),
+   .sync(ss_sdsync | boot_sdsync),   // save states: refresh counter held at the SDRAM sync (Phase 7.1); the reset tail (Phase 8)
+@@ -3109,8 +3570,12 @@ wire [22:0] prog_cache_addr;
+ wire [15:0] prog_cache_data;
+ wire        prog_cache_valid;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] prog_rom_data;
++`endif
++`ifndef MISTER_DE25
+ wire        prog_rom_data_valid;
++`endif
+ 
+ // program cache: Zero Wing's (zw_) on boards 0-7, Demon's World's cache_dw (dw_) on board 8 (PHASE5_FOLDMAP 2.7)
+ wire        zw_cache_rom_cs, dw_cache_rom_cs;
+@@ -3123,26 +3588,48 @@ assign prog_cache_addr     = dw8 ? dw_cache_addr : zw_cache_addr;
+ assign prog_rom_data       = dw8 ? dw_prog_rom_data : zw_prog_rom_data;
+ assign prog_rom_data_valid = dw8 ? dw_prog_rom_data_valid : zw_prog_rom_data_valid;
+ 
++`ifndef MISTER_DE25
+ reg         tile_rom_cs;
++`endif
++`ifndef MISTER_DE25
+ reg  [17:0] tile_rom_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [31:0] tile_rom_data;
++`endif
++`ifndef MISTER_DE25
+ wire        tile_rom_data_valid;
++`endif
+ 
+ wire        tile_cache_cs;
+ wire [17:0] tile_cache_addr;
+ wire [31:0] tile_cache_data;
+ wire        tile_cache_valid;
+ 
++`ifndef MISTER_DE25
+ reg  [31:0] tile_data;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire        sprite_rom_cs;
++`endif
++`ifndef MISTER_DE25
+ wire [17:0] sprite_rom_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [31:0] sprite_rom_data;
++`endif
++`ifndef MISTER_DE25
+ wire        sprite_rom_data_valid;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg  [31:0] sprite_data;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire  [7:0] sound_rom_1_data;
++`endif
+ 
+ // sdram priority based rom controller
+ // is a oe needed?

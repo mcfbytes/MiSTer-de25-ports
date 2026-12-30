@@ -1,0 +1,12 @@
+diff --git a/rtl/toaplanv25/toaplan_score_walk.sv b/rtl/toaplanv25/toaplan_score_walk.sv
+index eab21267d0c97ab10534ec502a84e177b8b82e21..af128804808b675967ffd04df32a510bdbc43d8f 100644
+--- a/rtl/toaplanv25/toaplan_score_walk.sv
++++ b/rtl/toaplanv25/toaplan_score_walk.sv
+@@ -1,5 +1,7 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
++`ifndef MISTER_DE25
+ `default_nettype none
++`endif
+ // Walk only the declared score bytes. Probe every initialization sentinel
+ // before publishing a capture or allowing any restore write.
+ module toaplan_score_walk (

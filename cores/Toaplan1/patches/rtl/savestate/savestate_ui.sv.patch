@@ -1,0 +1,19 @@
+diff --git a/rtl/savestate/savestate_ui.sv b/rtl/savestate/savestate_ui.sv
+index 84d3eaefc81097b07e936701a03ab0949e506a6e..1e97ea20eb8bce09fe9bdd8b2d5e2df073de6d3e 100644
+--- a/rtl/savestate/savestate_ui.sv
++++ b/rtl/savestate/savestate_ui.sv
+@@ -50,9 +50,14 @@ assign selected_slot = ss_base;
+ 
+ wire pressed = ps2_key[9];
+ 
++`ifdef MISTER_DE25
++reg alt = 0;   // at module level: no initial value inside the block
++`endif
+ always @(posedge clk) begin
+     reg old_state;
++`ifndef MISTER_DE25
+     reg alt = 0;
++`endif
+     reg [1:0] old_st;
+     reg sv, ld;   // this clock's save and load requests (keyboard, pad, OSD)
+ 
