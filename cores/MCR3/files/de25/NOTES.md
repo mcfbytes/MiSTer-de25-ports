@@ -1,6 +1,6 @@
 # MCR3 on the DE25-Nano: port notes
 
-**Status, 2026-12-30: built with Quartus Prime Pro 26.3, timing met; not run on a board yet.** Size: 19,211 ALMs, 136 M20K blocks.
+**Status, 2026-12-30: built with Quartus Prime Pro 26.3, timing met, and run on a DE25-Nano.** Size: 19,211 ALMs, 136 M20K blocks. Games that started and showed the right picture: Discs of Tron, Journey, Tapper, Timber. Nothing else was checked on the board.
 Everything below was written before that. Where it says "not built", "not run on a board" or "estimate", it describes that earlier time.
 
 Before the first build: Status: **ported, elaborated and simulated; not built, not run on a board.** No Quartus run of any kind has been made on this branch. Every size figure is an estimate.

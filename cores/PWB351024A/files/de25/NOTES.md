@@ -2,7 +2,7 @@
 
 The core is by **Meathax** (`github.com/meathax/meatsauce`, folder `cores/KonamiPWB351024A`), with parts by the authors named under "Licences". This branch adds the DE25-Nano build; everything new is under `MISTER_DE25`, in `de25/` or in `tb/de25/`, but for one SDRAM fix for both boards.
 
-**Status, 2026-12-30: a build of the source before its last change met timing (Quartus Prime Pro 26.3, 27,122 ALMs, 161 M20K blocks) and ran on a DE25-Nano.** Games that started and showed the right picture: The Main Event, Devastators. Sound is there; coin and start work in Devastators, the coin in The Main Event, on a pad. The last change, the text of `jtframe_sdram64_bank.v`, is not built yet.
+**Status, 2026-12-30: built with Quartus Prime Pro 26.3, timing met, and run on a DE25-Nano.** Size: 27,076 ALMs, 161 M20K blocks. Games that started and showed the right picture: The Main Event, Devastators. Devastators ran to its ranking and its demo, The Main Event to its ratings and its demo fight. Sound, coin and start were checked only with an earlier build, of 2026-12-29: sound was there; on a pad, coin and start worked in Devastators and the coin in The Main Event. Nothing else was checked on the board.
 
 Base: `bdc608e`, upstream's `cores/KonamiPWB351024A` unchanged (`meathax/meatsauce` `00383ea`). Framework: Template_MiSTer `5c409db`, copied unchanged in one commit. Project: `PWB351024A_DE25`; the DE10 project is `PWB351024A.qsf`.
 Marks: READ (in the source), CALCULATED, SIMULATED, EST.

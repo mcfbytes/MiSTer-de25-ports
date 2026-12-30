@@ -2,7 +2,7 @@
 
 The core is by **Meathax** (`github.com/meathax/meatsauce`, folder `cores/SPY`), with parts by the authors named under "Licences". This branch adds the DE25-Nano build; everything new is under `MISTER_DE25`, in `de25/` or in `tb/de25/`, but for one SDRAM fix for both boards.
 
-**Status, 2026-12-30: a build of the source before its last change met timing (Quartus Prime Pro 26.3, 25,864 ALMs, 217 M20K blocks) and ran on a DE25-Nano.** Games that started and showed the right picture: S.P.Y. - Special Project Y. Sound is there; coin and start work on a pad. The last change, the text of `jtframe_sdram64_bank.v`, is not built yet.
+**Status, 2026-12-30: built with Quartus Prime Pro 26.3, timing met, and run on a DE25-Nano.** Size: 25,930 ALMs, 217 M20K blocks. Games that started and showed the right picture: S.P.Y. - Special Project Y. Sound, coin and start were checked only with an earlier build, of 2026-12-29: sound was there, and coin and start worked on a pad. Nothing else was checked on the board.
 
 Base: `3463d09`, upstream's `cores/SPY` unchanged (`meathax/meatsauce` `00383ea`). Framework: Template_MiSTer `5c409db`, copied unchanged in one commit. Project: `SPY_DE25`; the DE10 project is `SPY.qsf`.
 Marks: READ (in the source), CALCULATED, SIMULATED, EST.

@@ -3,7 +3,8 @@
 The core is decoryah's Atomiswave at 9f85fb0. The framework is Template_MiSTer 5c409db, in one commit of its own; the commit after it
 puts upstream's own changes in the DE10's `sys/` files back. The framework's DE25 files are unchanged.
 
-**State: it fits (44,067 of 46,800 ALMs, 342 of 358 M20K) and meets timing with the CPU at 73.6 MHz. No board run was made.** "Checks" has what was run and what was not.
+**Status, 2026-12-30: built with Quartus Prime Pro 26.3, timing met, and run on a DE25-Nano.** Size: 44,067 ALMs, 342 M20K blocks. Games that started and showed the right picture: Metal Slug 6. It showed its title and its demo over HDMI. Maximum Speed reached its wheel setup screen; it was not tried further. Nothing else was checked on the board.
+What is said below about a board that was not used was written before that. "Checks" has what else was run and what was not.
 
 ## Decisions
 

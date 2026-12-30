@@ -1147,5 +1147,32 @@
   "revision": "Raiden_DE25",
   "rbf_sha256": "74a4f5487b39294098acb1398fcc13ebcf21e6921c07dd8e757010c2919e96ed",
   "json_sha256": "2f1b085670f48347854b095f44f1608fd4e1736a6a2247537353fbd3cbbb41ee"
+ },
+ "Atomiswave": {
+  "name": "Sammy Atomiswave",
+  "tag": "de25-atomiswave-20261230",
+  "folder": "_Arcade/cores",
+  "file": "AtomiswaveHDMI_20261230",
+  "revision": "Atomiswave_DE25",
+  "rbf_sha256": "285b1fd9d1e575e99ae731fe76c5eaf5f2934d23baa872d21aa5d8762762a74d",
+  "json_sha256": "88e1c45a731c35be8d6cf19e78dabe2fdb2522208a3523bccc57a8c94502f29e"
+ },
+ "SPY": {
+  "name": "S.P.Y. - Special Project Y",
+  "tag": "de25-spy-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-SPY_20261230",
+  "revision": "SPY_DE25",
+  "rbf_sha256": "38c3eda19b6a61cbe4b6235dfbbc66160fe72f0c0a371096f6efbe7cfbe9bdf4",
+  "json_sha256": "76b0a8ef1a9001d54d5adff7fcf5900ffaba26beb14cc5bd9fe075483d7cf036"
+ },
+ "PWB351024A": {
+  "name": "Konami PWB351024A: The Main Event, Devastators",
+  "tag": "de25-pwb351024a-20261230",
+  "folder": "_Arcade/cores",
+  "file": "Arcade-PWB351024A_20261230",
+  "revision": "PWB351024A_DE25",
+  "rbf_sha256": "98da426d90d9aef6fa5b6ee3683f80ac3674fd891afb4d47bf513f740b6aabe7",
+  "json_sha256": "107c3af8c459ddb165ad66d4b0dcf9524f6b68a6153074c32f0a53963640ccd0"
  }
 }
