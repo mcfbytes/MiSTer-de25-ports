@@ -125,6 +125,8 @@ No copy of the cores, only the difference. `cores/<Core>` holds
 A composed core is built with `de25/tools/build.sh` and Quartus Prime Pro 26.3 (your own licence); `docs/DE25.md` in the composed
 folder describes it. Each release also carries the composed source as an archive.
 
+To add a core or fix one, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licences
 
 Each core keeps the licence of its original project; most are GPL-2.0-or-later or GPL-3.0. The new files are GPL-3.0-or-later
