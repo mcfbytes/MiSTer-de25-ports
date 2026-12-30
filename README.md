@@ -60,6 +60,14 @@ original MiSTer cores do.
 | [NES / Famicom](https://github.com/mcfbytes/NES_MiSTer/releases/tag/de25-nes-20261226) | `_Console` | starts, sound, controls, saves | [NES](https://github.com/MiSTer-devel/NES_MiSTer/tree/ea777285778d91c05ae4001e61acd490985960da) | [notes](cores/NES/files/docs/DE25-NES.md) |
 | [PlayStation](https://github.com/mcfbytes/PSX_MiSTer/releases/tag/de25-psx-20261225) | `_Console` | starts, sound | [PSX](https://github.com/MiSTer-devel/PSX_MiSTer/tree/a6da93c36ea7d2cbfe6cfb51177a4b30098b73a6) | [notes](cores/PSX/files/de25/NOTES.md) |
 
+Two of these need a word more:
+
+- **Nintendo 64:** no cheats on the DE25-Nano. The original core's README lists them, but
+  the memory they change is on another chip here, which Main does not reach. The menu has no cheat entries.
+- **PlayStation:** needs the Main of the DE25 image [`de25-test-20261226`](https://github.com/mcfbytes/Buildroot_MiSTer/releases/tag/de25-test-20261226)
+  or later. Controllers, the menu, the disc and the memory cards use only this framework's fast paths here, so an older or
+  another Main may start the core and leave them dead.
+
 ### Computers
 
 | core | folder on the card | tried on the board | original | port |
