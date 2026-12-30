@@ -1,0 +1,59 @@
+diff --git a/rtl/aica_arm.sv b/rtl/aica_arm.sv
+index 83b0fcccd456f8021582a5da0007b77167a1e6e8..cb422ad48d2bcd00ced850b0b8df1ee62acf46bc 100644
+--- a/rtl/aica_arm.sv
++++ b/rtl/aica_arm.sv
+@@ -15,7 +15,11 @@
+ //
+ // Memory: byte addresses of 24 bits; a read returns the aligned word, and the core picks the byte or rotates an
+ // unaligned word as the ARM7 does; a word store goes to the aligned word, a byte store carries its byte in every lane.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_arm (
+     input  logic        clk,
+     input  logic        rst,
+@@ -33,6 +37,9 @@ module aica_arm (
+     localparam logic [4:0] M_USR = 5'h10, M_FIQ = 5'h11, M_IRQ = 5'h12, M_SVC = 5'h13, M_ABT = 5'h17, M_UND = 5'h1b;
+ 
+     // ------------------------------------------------------------------------------------------------ state
++`ifdef MISTER_DE25
++    (* ramstyle = "MLAB" *)
++`endif
+     logic [31:0] rf [0:31] /*verilator public_flat_rw*/;
+     logic [31:0] pc /*verilator public_flat_rw*/;       // the instruction being executed, or the next to fetch
+     logic        fn, fz, fc, fv, fi, ff /*verilator public_flat_rw*/;
+@@ -230,6 +237,9 @@ module aica_arm (
+     // the ALU: data processing, and a load/store's address (add or subtract the offset)
+     logic [32:0] sum;
+     logic [31:0] res, ax, bx;
++`ifdef MISTER_DE25
++    logic        cin;
++`endif
+     logic        arith, rwrite;
+     always_comb begin
+         arith  = 1'b1;
+@@ -241,12 +251,22 @@ module aica_arm (
+             4'h3, 4'h7:       begin ax = opb; bx = ~opa; end
+             default:          begin ax = opa; bx = opb; end
+         endcase
++`ifdef MISTER_DE25
++        if (cls == C_LS) cin = !ir[23];              // (one adder, its carry in chosen: there were four)
++        else case (i_op)
++            4'h2, 4'h3, 4'ha: cin = 1'b1;
++            4'h5, 4'h6, 4'h7: cin = fc;
++            default:          cin = 1'b0;
++        endcase
++        sum = {1'b0, ax} + {1'b0, bx} + {32'd0, cin};
++`else
+         if (cls == C_LS) sum = {1'b0, ax} + {1'b0, bx} + {32'd0, !ir[23]};
+         else case (i_op)
+             4'h2, 4'h3, 4'ha: sum = {1'b0, ax} + {1'b0, bx} + 33'd1;
+             4'h5, 4'h6, 4'h7: sum = {1'b0, ax} + {1'b0, bx} + {32'd0, fc};
+             default:          sum = {1'b0, ax} + {1'b0, bx};
+         endcase
++`endif
+         case (i_op)
+             4'h0: begin res = opa & opb; arith = 1'b0; end
+             4'h1: begin res = opa ^ opb; arith = 1'b0; end

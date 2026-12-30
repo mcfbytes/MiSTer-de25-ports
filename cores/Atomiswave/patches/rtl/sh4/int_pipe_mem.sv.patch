@@ -1,0 +1,56 @@
+diff --git a/rtl/sh4/int_pipe_mem.sv b/rtl/sh4/int_pipe_mem.sv
+index 76369e4dbb0e896a71502dc02ab59b920e2fb74b..5e4d6d848a069d205b959307e291bd9940a9f37a 100644
+--- a/rtl/sh4/int_pipe_mem.sv
++++ b/rtl/sh4/int_pipe_mem.sv
+@@ -50,10 +50,30 @@ module gpr_2r2w (
+ 
+ //Four SDP banks: bank<lane>_r<port>. no_rw_check: collisions are architected
+ //around (shadow forward upstream), so the colliding q is never consumed.
+-(* ramstyle = "M10K, no_rw_check" *) logic [31:0] bank0_r0 [0:31];
+-(* ramstyle = "M10K, no_rw_check" *) logic [31:0] bank0_r1 [0:31];
+-(* ramstyle = "M10K, no_rw_check" *) logic [31:0] bank1_r0 [0:31];
+-(* ramstyle = "M10K, no_rw_check" *) logic [31:0] bank1_r1 [0:31];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [31:0] bank0_r0 [0:31];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [31:0] bank0_r1 [0:31];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [31:0] bank1_r0 [0:31];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [31:0] bank1_r1 [0:31];
+ 
+ logic   [31:0]  lvt;                    //1 = bank1 (lane 1) wrote this register last
+ logic   [31:0]  q_b0r0, q_b0r1, q_b1r0, q_b1r1;
+@@ -134,6 +154,9 @@ initial for (int i = 0; i < 256; i++) ram[i] = '0;
+ always_ff @(posedge i_CLK) if(i_WE) ram[i_WADDR] <= i_DI;
+ assign o_DO = ram[i_RADDR];
+ `else
++`ifdef MISTER_DE25
++aw_a5_mlab #(.W(W), .AW(8)) u_ram (.clk(i_CLK), .we(i_WE), .wa(i_WADDR), .wd(i_DI), .ra(i_RADDR), .q(o_DO));
++`else
+ altdpram #(
+     .indata_aclr                        ("OFF"),
+     .indata_reg                         ("INCLOCK"),
+@@ -171,5 +194,6 @@ altdpram #(
+     .wraddressstall (1'b0)
+ );
+ `endif
++`endif
+ endmodule
+ /* verilator lint_on DECLFILENAME */

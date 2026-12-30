@@ -128,11 +128,26 @@ ports began; the links in the tables go there. Their source is that repository a
 
 ### Arcade
 
-An arcade core needs its game files (`.mra`) as well. They are in the release, for the folder `_Arcade/_Naomi`; the ROMs are not.
+An arcade core needs its game files (`.mra`) as well. They are in the release, as a zip for the card's top folder; the ROMs are not.
+"Starts" means here that one or more games start and show the right picture; the release says which ones were tried.
+"Build to follow" means that the port's source is here and its release is not yet.
 
 | core | folder on the card | tried on the board | original | port |
 |---|---|---|---|---|
 | [Sega NAOMI](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-naomi-20261230) | `_Arcade/cores` | starts, controls | [Arcade-Naomi](https://github.com/decoryah/Arcade-Naomi_MiSTer/tree/0810391b0b7f863c40198bbc5bf69a8b272d0fae) | [notes](cores/NAOMI/files/de25/NOTES.md) |
+| Raiden (build to follow) | `_Arcade/cores` | not tried yet | [Arcade-Raiden](https://github.com/MiSTer-devel/Arcade-Raiden_MiSTer/tree/4e2952d7d271195219ad44aa174d3f2c9881d9f3) | [notes](cores/Raiden/files/de25/NOTES.md) |
+| Sammy Atomiswave (build to follow) | `_Arcade/cores` | not tried yet | [Arcade-Atomiswave](https://github.com/decoryah/Arcade-Atomiswave_MiSTer/tree/9f85fb038bfd3a707f11132ac2b83646e114e3c2) | [notes](cores/Atomiswave/files/de25/NOTES.md) |
+
+#### Meathax's cores
+
+The originals are by [Meathax](https://github.com/meathax/meatsauce), who has given permission to publish these ports. Please report faults of the
+DE25-Nano's version here, not to Meathax. The game files go into `_Arcade/_Meatcores`, as in Meathax's own list.
+
+| core | folder on the card | tried on the board | original | port |
+|---|---|---|---|---|
+| Konami PWB351024A: The Main Event, Devastators (build to follow) | `_Arcade/cores` | an earlier build: starts, sound, coin and start | [KonamiPWB351024A](https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/KonamiPWB351024A) by Meathax | [notes](cores/PWB351024A/files/de25/NOTES.md) |
+| S.P.Y. - Special Project Y (build to follow) | `_Arcade/cores` | an earlier build: starts, sound, coin and start | [SPY](https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/SPY) by Meathax | [notes](cores/SPY/files/de25/NOTES.md) |
+| Seta 68000 boards (build to follow) | `_Arcade/cores` | not tried yet | [Seta](https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/Seta) by Meathax | [notes](cores/Seta/files/de25/NOTES.md) |
 
 ## What is in this repository
 

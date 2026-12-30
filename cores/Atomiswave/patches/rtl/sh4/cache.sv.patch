@@ -1,0 +1,13 @@
+diff --git a/rtl/sh4/cache.sv b/rtl/sh4/cache.sv
+index 158aff205054ad4db47e190a9c144a1187c55700..ef39048ffc98b0411c820236cac797162dfdbbf3 100644
+--- a/rtl/sh4/cache.sv
++++ b/rtl/sh4/cache.sv
+@@ -1603,4 +1603,8 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
+ end
+ endmodule
+ 
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif

@@ -1,0 +1,39 @@
+diff --git a/rtl/seta_core.sv b/rtl/seta_core.sv
+index 9f27fc1cbf22bac69a0cf98e737064f102c0be63..af62532c15773a389884b34b701171521a7db440 100644
+--- a/rtl/seta_core.sv
++++ b/rtl/seta_core.sv
+@@ -360,8 +360,18 @@ module seta_core (
+ 	logic [15:0] aim_q;
+ 	logic  [8:0] aim_x1, aim_y1, aim_x2, aim_y2;
+ 	wire  [15:0] aim_addr = 16'h6255 + {14'd0, aim_i};    // (0x20c4aa - 0x200000) / 2
++`ifdef MISTER_DE25
++	// a second read port would double the RAM: the four words have a copy of their own
++	wire  [15:0] aim_tap;
++	seta_ram_tap #(.AW(16), .BASE(16'h6255), .LW(2)) u_aim_tap (
++		.clk(clk), .we_lo(m_wel), .we_hi(m_weh), .wa(m_addr[16:1]), .wd(m_wdata), .ra(aim_i), .q(aim_tap));
++`endif
+ 	always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++		aim_q <= aim_tap;
++`else
+ 		aim_q <= wram[aim_addr];
++`endif
+ 		aim_i <= aim_i + 2'd1;
+ 		case (aim_i - 2'd1)                                // aim_q is the previous index
+ 			2'd0: aim_x1 <= aim_q[8:0];
+@@ -429,7 +439,15 @@ module seta_core (
+ 
+ 	// upload through a read-only port; the HPS strobes a byte every few microseconds
+ 	logic [15:0] nv_q;
++`ifdef MISTER_DE25
++	// a copy of the file's 128 words, not a second read port for the whole RAM
++	wire  [15:0] nv_tap;
++	seta_ram_tap #(.AW(15), .BASE(15'h0080), .LW(7)) u_nv_tap (
++		.clk(clk), .we_lo(n2_we && n2_lds), .we_hi(n2_we && n2_uds), .wa(n2_addr), .wd(n2_wdata), .ra(ioctl_addr[7:1]), .q(nv_tap));
++	always_ff @(posedge clk) nv_q <= nv_tap;
++`else
+ 	always_ff @(posedge clk) nv_q <= wram2[nv_addr];
++`endif
+ 	assign ioctl_din = ioctl_addr[0] ? nv_q[7:0] : nv_q[15:8];
+ 
+ 	// Palette SRAM (has_xram). Palette writes also go to seta_palette; reads

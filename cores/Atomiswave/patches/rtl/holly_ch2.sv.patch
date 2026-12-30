@@ -1,0 +1,16 @@
+diff --git a/rtl/holly_ch2.sv b/rtl/holly_ch2.sv
+index ffdaa9def025b65609252cace03f6e08d41becf2..20095b1acaa89fa4f4e679e11159603a02668925 100644
+--- a/rtl/holly_ch2.sv
++++ b/rtl/holly_ch2.sv
+@@ -16,7 +16,11 @@
+ // path, of the destination) into a 32-beat FIFO. The FIFO path reads ahead while the stream drains; the texture path
+ // reads a chunk, then writes it as one burst (twice its beats on the 32-bit path, each beat one longword in its bank's
+ // half), then goes on.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module holly_ch2 #(
+ 	parameter logic [25:0] MAIN_BASE = 26'h300_0000,
+ 	parameter logic [25:0] VRAM_BASE = 26'h320_0000

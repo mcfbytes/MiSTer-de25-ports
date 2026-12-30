@@ -1,0 +1,69 @@
+diff --git a/rtl/aw2d_wcomb.sv b/rtl/aw2d_wcomb.sv
+index 40c5da9c9c5deec45fdfaa88707a7adc52d61fcf..772c3172e49bceb6c273bbe324dc05cc7417c6c7 100644
+--- a/rtl/aw2d_wcomb.sv
++++ b/rtl/aw2d_wcomb.sv
+@@ -12,7 +12,11 @@
+ // first). A block is written from its first word to its last, the words not written with no byte enables. `drain`
+ // sends everything (the picture's end); idle says nothing is left. All the blocks' words in one RAM (two blocks for
+ // the records, sixteen for the entries); one flush stage reads a block out of it as a burst, from a queue of four.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_wcomb #(parameter int AW = 26) (
+ 	input  logic          clk,
+ 	input  logic          rst,
+@@ -61,7 +65,9 @@ module aw2d_wcomb #(parameter int AW = 26) (
+ 	// ---------------------------------------------------------------- entries
+ 	logic [NE-1:0] ev, eq_;                 // holds words; queued or being written
+ 	logic [AW-4:0] etag [0:NE-1];
++`ifndef MISTER_DE25
+ 	logic [7:0]    emask [0:NE-1];
++`endif
+ 	logic [3:0]    ap;                      // the next block to take
+ 	logic [NE-1:0] e_hit_v;
+ 	always_comb for (int k = 0; k < NE; k++) e_hit_v[k] = ev[k] && !eq_[k] && etag[k] == i_addr[AW-1:3];
+@@ -123,6 +129,15 @@ module aw2d_wcomb #(parameter int AW = 26) (
+ 	// drain an entry block that holds words
+ 	logic          r_move, e_move;
+ 	logic [3:0]    e_mk;
++`ifdef MISTER_DE25
++	// the entry blocks' masks in two MLABs, one a reader (128 registers and their selectors): a hit's own word, the
++	// block queued. Read without a clock, as they were
++	wire  [7:0]    em_hit, em_mv;
++	wire  [3:0]    em_wa = e_hit ? e_k : ap;
++	wire  [7:0]    em_wd = (e_hit ? em_hit : 8'd0) | (8'd1 << i_addr[2:0]);
++	aw_a5_mlab #(.W(8), .AW(4)) u_em0 (.clk, .we(take && i_ent), .wa(em_wa), .wd(em_wd), .ra(e_k), .q(em_hit));
++	aw_a5_mlab #(.W(8), .AW(4)) u_em1 (.clk, .we(take && i_ent), .wa(em_wa), .wd(em_wd), .ra(e_mk), .q(em_mv));
++`endif
+ 	always_comb begin
+ 		r_move = rv && q_room &&
+ 		         ((take && !i_ent && !r_same) || (!(take && !i_ent) && (rmask == 8'hFF || drain)));
+@@ -140,7 +155,11 @@ module aw2d_wcomb #(parameter int AW = 26) (
+ 		// clock's end) goes with it; without this its bit was left out and the word never written (2026-12-01: the
+ 		// board's wrong pictures with the first version, tb_wcomb: about 150 entries lost in 350,000)
+ 		pj.mask = r_move ? rmask
++`ifdef MISTER_DE25
++		        : (em_mv | ((take && i_ent && e_hit && e_k == e_mk) ? (8'd1 << i_addr[2:0]) : 8'd0));
++`else
+ 		        : (emask[e_mk] | ((take && i_ent && e_hit && e_k == e_mk) ? (8'd1 << i_addr[2:0]) : 8'd0));
++`endif
+ 	end
+ 	assign idle = !rv && ev == '0 && qn == 3'd0 && !i_valid;
+ 
+@@ -179,9 +198,14 @@ module aw2d_wcomb #(parameter int AW = 26) (
+ 		end
+ 		// an entry word
+ 		if (take && i_ent) begin
++`ifdef MISTER_DE25
++			if (!e_hit) begin                          // (the mask: em_wd)
++				ev[ap] <= 1'b1; etag[ap] <= i_addr[AW-1:3];
++`else
+ 			if (e_hit) emask[e_k] <= emask[e_k] | (8'd1 << i_addr[2:0]);
+ 			else begin
+ 				ev[ap] <= 1'b1; etag[ap] <= i_addr[AW-1:3]; emask[ap] <= 8'd1 << i_addr[2:0];
++`endif
+ 				ap <= ap + 4'd1;
+ 			end
+ 		end

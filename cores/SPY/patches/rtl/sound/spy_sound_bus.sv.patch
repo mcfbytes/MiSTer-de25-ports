@@ -1,0 +1,31 @@
+diff --git a/rtl/sound/spy_sound_bus.sv b/rtl/sound/spy_sound_bus.sv
+index 8a312056ec764666a112dca147185e57aed865bb..4b264927868d7974992c9f5f5f46349f0c17013d 100644
+--- a/rtl/sound/spy_sound_bus.sv
++++ b/rtl/sound/spy_sound_bus.sv
+@@ -22,7 +22,14 @@ module spy_sound_bus(
+     output logic [15:0] debug_addr,
+     output logic [7:0] debug_data
+ );
++`ifdef MISTER_DE25
++    // a block RAM reads with a clock here: the address stands 13 clocks and more before the Z80 takes the byte
++    (* ramstyle = "M20K, no_rw_check" *) logic [7:0] ram[0:2047];
++    logic [7:0] ram_q;
++    always_ff @(posedge clk) ram_q <= ram[cpu_addr[10:0]];
++`else
+     logic [7:0] ram[0:2047];
++`endif
+     logic write_seen, read_seen, main_irq_d, irq_pending;
+     wire read_cycle = !mreq_n && !rd_n;
+     wire write_cycle = !mreq_n && !wr_n;
+@@ -49,7 +56,11 @@ module spy_sound_bus(
+         if (!mreq_n) begin
+             if (!cpu_addr[15]) cpu_din = rom_data;
+             else if (cpu_addr >= 16'h8000 && cpu_addr <= 16'h87ff)
++`ifdef MISTER_DE25
++                cpu_din = ram_q;
++`else
+                 cpu_din = ram[cpu_addr[10:0]];
++`endif
+             else if (pcm0 || pcm1) cpu_din = 0;
+             else if (ym) cpu_din = ym_data;
+             else if (cpu_addr == 16'hd000) cpu_din = main_latch;

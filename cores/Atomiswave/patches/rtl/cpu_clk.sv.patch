@@ -1,0 +1,29 @@
+diff --git a/rtl/cpu_clk.sv b/rtl/cpu_clk.sv
+index 7685851c11d569f84092f884345364f4ebad47ce..e561bc4e2d218a8ec13d6c6cfda2bf95c315b717 100644
+--- a/rtl/cpu_clk.sv
++++ b/rtl/cpu_clk.sv
+@@ -11,7 +11,11 @@
+ // (the machine's reset is kept until it is down). The constraints (Atomiswave.sdc) make the four clocks exclusive and
+ // analyse only 73.64 MHz's paths, as before. `pclk_num`: the timers' Pphi tick is pclk_num / 81 of the CPU's clocks
+ // (5 x the divider: 50 MHz of 810 / divider).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module cpu_clk (
+ 	input  logic       clk_50,
+ 	input  logic [1:0] sel,         // 0 73.64 (the default), 1 90, 2 101.25, 3 115.71 MHz (any clock: two flip-flops)
+@@ -49,8 +53,12 @@ module cpu_clk (
+ 	logic        ena = 1'b0;
+ 	logic [16:0] cnt = '0;
+ 	wire         cm = (cs == 2'd0) ? c0 : (cs == 2'd1) ? c1 : (cs == 2'd2) ? c2 : c3;
++`ifdef MISTER_DE25
++	de25_clkgate u_ena (.inclk(cm), .ena(ena), .outclk(clk_cpu));      // (its enable is latched while the clock is low)
++`else
+ 	cyclonev_clkena #(.clock_type("Auto"), .ena_register_mode("falling edge")) u_ena (.inclk(cm), .ena(ena),
+ 		.outclk(clk_cpu), .enaout());
++`endif
+ 
+ 	assign busy = (st != S_IDLE);
+ 	assign pclk_num = 8'(div_of(cs)) * 8'd5;

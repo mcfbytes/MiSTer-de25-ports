@@ -1,0 +1,38 @@
+diff --git a/rtl/aw2d_rttw.sv b/rtl/aw2d_rttw.sv
+index c456dc87c14ed767971db5dfa95d6d7c9d19fab7..9ac24aca80817d80ffad7bd1f6bfd5ddfd7dcfe6 100644
+--- a/rtl/aw2d_rttw.sv
++++ b/rtl/aw2d_rttw.sv
+@@ -4,7 +4,11 @@
+ // above FB_W_CTRL's threshold), row y at FB_W_SOF1 + y * FB_W_LINESTRIDE beats, the pixels right of FB_X_CLIP's maximum or below
+ // FB_Y_CLIP's left as they were. Four pixels a 64-bit beat (the leftmost low), a tile row (8 beats) one burst; pixels
+ // outside the clip are masked out by the byte enables, a tile row wholly outside is not written.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_rttw #(
+ 	parameter logic [25:0] VRAM_BASE = 26'h322_0000   // DDR3 word address of video memory (64-bit path)
+ ) (
+@@ -33,12 +37,20 @@ module aw2d_rttw #(
+ 	input  logic        mem_busy
+ );
+ 	// beats with their byte enables: 64 deep; a beat's RAM is read a clock ahead, so q always holds the beat at rp
+-	(* ramstyle = "M10K" *) logic [71:0] bm [0:63];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [71:0] bm [0:63];
+ 	logic [6:0]  wp, rp;
+ 	logic [71:0] q;
+ 	logic [47:0] acc;                   // the beat's first three pixels
+ 	logic [5:0]  accbe;
+ 	// tile rows' addresses, 8 deep; written a clock after the row's first pixel (the product from registers)
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [25:0] am [0:7];
+ 	logic [3:0]  awp, arp;
+ 	logic [2:0]  bcnt;                  // beats of the current burst written

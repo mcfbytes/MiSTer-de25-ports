@@ -1,0 +1,83 @@
+diff --git a/rtl/Raiden/Raiden_tile_layer.sv b/rtl/Raiden/Raiden_tile_layer.sv
+index ce3590f88d26767920ecf8eb73d9eee5dd1e47ce..4300460bbd91b53698d8c9c5ef164f919c3b8aff 100644
+--- a/rtl/Raiden/Raiden_tile_layer.sv
++++ b/rtl/Raiden/Raiden_tile_layer.sv
+@@ -83,9 +83,25 @@ module Raiden_tile_layer #(
+ 	// 12 bit/pixel: {color[3:0], 4'd0, pen[3:0]} → ricostruito al read in pen_index
+ 	// Bit10 (extra) per "pen=15 transparent" = bit 7 del campo a 12 bit (impostato da decode)
+ 	// Layout: [11:8]=color, [7]=transp_flag, [6:4]=000, [3:0]=pen
+-	(* ramstyle = "M10K,no_rw_check" *) reg [11:0] linebuf0 [0:511];
+-	(* ramstyle = "M10K,no_rw_check" *) reg [11:0] linebuf1 [0:511];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K,no_rw_check" *)
++`else
++	(* ramstyle = "M10K,no_rw_check" *)
++`endif
++	reg [11:0] linebuf0 [0:511];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K,no_rw_check" *)
++`else
++	(* ramstyle = "M10K,no_rw_check" *)
++`endif
++	reg [11:0] linebuf1 [0:511];
+ 	reg        active_buf;
++`ifdef MISTER_DE25
++	// one write port, or Quartus Prime Pro makes the buffers of registers (de25/NOTES.md)
++	reg        lb_we;
++	reg  [8:0] lb_wa;
++	reg [11:0] lb_wd;
++`endif
+ 
+ 	// Prefetcher state
+ 	reg  [4:0] tile_col_pf;
+@@ -186,6 +202,9 @@ module Raiden_tile_layer #(
+ 
+ 	// ─── Prefetcher main FSM ─────────────────────────────────────────────────
+ 	always @(posedge clk) begin
++`ifdef MISTER_DE25
++		lb_we = 1'b0; lb_wa = clear_idx; lb_wd = LB_EMPTY;
++`endif
+ 		if (reset) begin
+ 			pf_state    <= PF_IDLE;
+ 			tile_col_pf <= 5'd0;
+@@ -210,10 +229,14 @@ module Raiden_tile_layer #(
+ 				// Pre-clear linebuf non-attivo a LB_EMPTY (transp=1).
+ 				// Evita linea persistente da scanline precedente su bordi non coperti.
+ 				PF_CLEAR: begin
++`ifdef MISTER_DE25
++					lb_we = 1'b1;
++`else
+ 					if (active_buf == 1'b0)
+ 						linebuf1[clear_idx] <= LB_EMPTY;
+ 					else
+ 						linebuf0[clear_idx] <= LB_EMPTY;
++`endif
+ 					if (clear_idx == 9'd319) begin
+ 						clear_idx <= 9'd0;
+ 						pf_state  <= PF_VRAM_R;
+@@ -348,10 +371,14 @@ module Raiden_tile_layer #(
+ 						transp = (HAS_TRANSP != 0) && (pen == 4'd15);
+ 						dx = dst_x_signed + (pf_side ? 11'sd8 : 11'sd0) + {8'd0, decode_step[2:0]};
+ 						if (dx >= 0 && dx < 256) begin
++`ifdef MISTER_DE25
++							lb_we = 1'b1; lb_wa = dx[8:0]; lb_wd = {pf_tile_clr, transp, 3'd0, pen};
++`else
+ 							if (active_buf == 1'b0)
+ 								linebuf1[dx[8:0]] <= {pf_tile_clr, transp, 3'd0, pen};
+ 							else
+ 								linebuf0[dx[8:0]] <= {pf_tile_clr, transp, 3'd0, pen};
++`endif
+ 						end
+ 					end
+ 					if (decode_step == 4'd7) begin
+@@ -389,6 +416,10 @@ module Raiden_tile_layer #(
+ 				default: pf_state <= PF_IDLE;
+ 			endcase
+ 		end
++`ifdef MISTER_DE25
++		if (lb_we && !active_buf) linebuf1[lb_wa] <= lb_wd;
++		if (lb_we &&  active_buf) linebuf0[lb_wa] <= lb_wd;
++`endif
+ 	end
+ 
+ 	// ─── Read side (registrata M10K + lookahead 1 = latenza netta 0) ────────

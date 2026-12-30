@@ -1,0 +1,16 @@
+diff --git a/rtl/aw_io.sv b/rtl/aw_io.sv
+index df0d9f73850eb443217014c49831b17c19ad7e69..cbdf50418112b93c1f48788dcc44725bd53c0368 100644
+--- a/rtl/aw_io.sv
++++ b/rtl/aw_io.sv
+@@ -7,7 +7,11 @@
+ //   0x288  0 (written and read by every game; unknown)
+ //   0x28C  the digital outputs (coin counters, lamps): as written; also out on `dout`
+ // Anything else reads 0xFF. Writes answer at once, reads the next clock.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw_io #(
+ 	parameter int CLK_HZ = 81_000_000
+ ) (

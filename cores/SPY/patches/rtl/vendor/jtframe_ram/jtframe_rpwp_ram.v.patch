@@ -1,0 +1,16 @@
+diff --git a/rtl/vendor/jtframe_ram/jtframe_rpwp_ram.v b/rtl/vendor/jtframe_ram/jtframe_rpwp_ram.v
+index 1b0d3504dc5fb1d37674b73621151843384116ba..f2457fb9ea9e3e323a1eba38dbeaceeaf94fc88d 100644
+--- a/rtl/vendor/jtframe_ram/jtframe_rpwp_ram.v
++++ b/rtl/vendor/jtframe_ram/jtframe_rpwp_ram.v
+@@ -21,7 +21,11 @@ module jtframe_rpwp_ram #(parameter DW=8, AW=10, SIMFILE="")(
+     input      we
+ );
+ 
++`ifdef MISTER_DE25
++(* ramstyle = "no_rw_check, M20K" *) reg [DW-1:0] mem[0:(2**AW)-1];
++`else
+ (* ramstyle = "no_rw_check, m9k" *) reg [DW-1:0] mem[0:(2**AW)-1];
++`endif
+ 
+ `ifdef SIMULATION
+ integer f, readcnt;

@@ -1,0 +1,12 @@
+diff --git a/README.md b/README.md
+index 423b62bd50acef2b2ca8ed088bb7592c492daf57..1c8a30b16a45a513e90a4e397d2863f54326f4f3 100644
+--- a/README.md
++++ b/README.md
+@@ -362,3 +362,7 @@ and preservation purposes under **GNU GPL v3 or later**. Original ROM data
+ is not included; users must provide their own legally obtained copies.
+ 
+ Original *Raiden* arcade hardware © Seibu Kaihatsu, 1990.
++
++## DE25-Nano
++
++The project is `Raiden_DE25`: ported; no finished build yet, not run on a board. The sprite ROM is read from the DDR, which answers later on this board; see `de25/NOTES.md`.

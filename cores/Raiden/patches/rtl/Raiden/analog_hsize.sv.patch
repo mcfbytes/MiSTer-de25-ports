@@ -1,0 +1,16 @@
+diff --git a/rtl/Raiden/analog_hsize.sv b/rtl/Raiden/analog_hsize.sv
+index a50315f89c68ca57f919a58ced581119154c0bb5..59d1d1ffb4bab4e81dba0e02a2c63192c1b561d0 100644
+--- a/rtl/Raiden/analog_hsize.sv
++++ b/rtl/Raiden/analog_hsize.sv
+@@ -108,7 +108,11 @@ module analog_hsize
+     //  read/write collisions: write current line into `bank`, read the
+     //  previous line (`~bank`) which is already complete.
+     // ------------------------------------------------------------------
++`ifdef MISTER_DE25
++    (* ramstyle = "no_rw_check, M20K" *) reg [23:0] mem [0:(1<<AW)-1];
++`else
+     (* ramstyle = "no_rw_check, M10K" *) reg [23:0] mem [0:(1<<AW)-1];
++`endif
+     integer ii;
+     initial for (ii = 0; ii < (1<<AW); ii = ii + 1) mem[ii] = 24'd0;
+ 

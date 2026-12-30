@@ -1,0 +1,39 @@
+diff --git a/rtl/Raiden/raiden_sprite_rom_cache.sv b/rtl/Raiden/raiden_sprite_rom_cache.sv
+index 0e92e2f884c79d1353e6229376e0230cb3dc39f7..0e234b23c145e4e631caaf018b625a206b692320 100644
+--- a/rtl/Raiden/raiden_sprite_rom_cache.sv
++++ b/rtl/Raiden/raiden_sprite_rom_cache.sv
+@@ -38,10 +38,30 @@ module raiden_sprite_rom_cache #(
+ // =====================================================================
+ // 2-way set associative cache
+ // =====================================================================
+-(* ramstyle = "M10K" *) reg [63:0] cache_data_w0 [0:1023];   // entry = riga di tile 64 bit
+-(* ramstyle = "M10K" *) reg [63:0] cache_data_w1 [0:1023];
+-(* ramstyle = "M10K" *) reg [10:0] cache_tag_w0  [0:1023];   // [10]=valid, [9:0]=tag
+-(* ramstyle = "M10K" *) reg [10:0] cache_tag_w1  [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *)
++`else
++(* ramstyle = "M10K" *)
++`endif
++reg [63:0] cache_data_w0 [0:1023];   // entry = riga di tile 64 bit
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *)
++`else
++(* ramstyle = "M10K" *)
++`endif
++reg [63:0] cache_data_w1 [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *)
++`else
++(* ramstyle = "M10K" *)
++`endif
++reg [10:0] cache_tag_w0  [0:1023];   // [10]=valid, [9:0]=tag
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *)
++`else
++(* ramstyle = "M10K" *)
++`endif
++reg [10:0] cache_tag_w1  [0:1023];
+ // LRU 1-bit per set: 0=way0 LRU, 1=way1 LRU.
+ reg lru [0:1023];
+ 

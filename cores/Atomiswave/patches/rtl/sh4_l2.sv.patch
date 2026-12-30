@@ -1,0 +1,30 @@
+diff --git a/rtl/sh4_l2.sv b/rtl/sh4_l2.sv
+index 57bc370dca1f2af6df9f4afd6cf76b14cf79cfa3..85f4eabe57b39001871ab36e301d409e67b2f5fa 100644
+--- a/rtl/sh4_l2.sv
++++ b/rtl/sh4_l2.sv
+@@ -37,7 +37,11 @@
+ //
+ // A set's tags are one word: {the way to replace next, way 1's valid and tag, way 0's valid and tag}. A fill or a line
+ // write keeps the word as it will write it back (tw); a token for that set clears it too.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module sh4_l2 #(
+ 	parameter int AL = 8                // lines a miss reads ahead (with its own; 2 to 8), and reads down
+ ) (
+@@ -250,7 +254,12 @@ module sh4_l2 #(
+ 		else if (st == S_LOOK) d_ra = {r_set, r_addr[4:2] + (r_pairs ? {1'b0, h_took, 1'b0} : 3'(h_took))};
+ 		else d_ra = {r_set, r_addr[4:2] + (r_pairs ? {hn[1:0] + 2'(h_took), 1'b0} : hn[2:0] + 3'(h_took))};
+ 	end
+-	(* ramstyle = "M10K, no_rw_check" *) logic [18:0] tags [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [18:0] tags [0:2047];
+ 	always_ff @(posedge clk)
+ 	begin
+ 		if (t_we) tags[t_wa] <= t_wd;

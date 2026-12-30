@@ -1,0 +1,103 @@
+diff --git a/rtl/Raiden/raiden_sprite_mainbus.sv b/rtl/Raiden/raiden_sprite_mainbus.sv
+index 8a98d5e79123e0308603f84e9e1fe5a5fbfbbc2e..22d762981db1ea5d3a4f2e0f8f2ac1a47a150f45 100644
+--- a/rtl/Raiden/raiden_sprite_mainbus.sv
++++ b/rtl/Raiden/raiden_sprite_mainbus.sv
+@@ -36,7 +36,11 @@ module raiden_sprite_mainbus #(parameter SS_IDX = -1)
+ 
+ 	// Renderer porta B (read buffer)
+ 	input  wire [10:0] spr_vram_addr,
++`ifdef MISTER_DE25
++	output wire [63:0] spr_vram_data,   // the four words of entry spr_vram_addr[10:2]
++`else
+ 	output wire [15:0] spr_vram_data,
++`endif
+ 
+ 	// Savestate slave (salvo il CPU bank spr_lo/hi; i buffer si ricostruiscono a vblank)
+ 	ssbus_if.slave     ss_spr
+@@ -50,8 +54,18 @@ wire cpu_we_lo = cpu_wr && cpu_be[0];
+ wire cpu_we_hi = cpu_wr && cpu_be[1];
+ 
+ // ─── Sprite RAM CPU bank ────────────────────────────────────────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] spr_lo [0:2047];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] spr_hi [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] spr_lo [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] spr_hi [0:2047];
+ initial begin integer i; for (i=0; i<2048; i=i+1) begin spr_lo[i]=0; spr_hi[i]=0; end end
+ 
+ reg [15:0] spr_cpu_rdata;
+@@ -80,14 +94,33 @@ end
+ // vblank_rising. Renderer legge Buffer2.
+ 
+ // ─── Sprite RAM Buffer 1 (intermedio, copy on vblank) ───────────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] spr_lo_buf [0:2047];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] spr_hi_buf [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] spr_lo_buf [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] spr_hi_buf [0:2047];
+ initial begin integer i; for (i=0; i<2048; i=i+1) begin spr_lo_buf[i]=0; spr_hi_buf[i]=0; end end
+ 
+ // ─── Sprite RAM Buffer 2 (renderer reads, copy from Buffer1 on vblank) ──
++`ifdef MISTER_DE25
++// one 16-bit lane for each word of an entry: the renderer reads an entry in one clock (de25/NOTES.md)
++(* ramstyle = "M20K,no_rw_check" *) reg [15:0] spr_buf2_0 [0:511];
++(* ramstyle = "M20K,no_rw_check" *) reg [15:0] spr_buf2_1 [0:511];
++(* ramstyle = "M20K,no_rw_check" *) reg [15:0] spr_buf2_2 [0:511];
++(* ramstyle = "M20K,no_rw_check" *) reg [15:0] spr_buf2_3 [0:511];
++initial begin integer i; for (i=0; i<512; i=i+1) begin spr_buf2_0[i]=0; spr_buf2_1[i]=0; spr_buf2_2[i]=0; spr_buf2_3[i]=0; end end
++`else
+ (* ramstyle = "M10K,no_rw_check" *) reg [7:0] spr_lo_buf2 [0:2047];
+ (* ramstyle = "M10K,no_rw_check" *) reg [7:0] spr_hi_buf2 [0:2047];
+ initial begin integer i; for (i=0; i<2048; i=i+1) begin spr_lo_buf2[i]=0; spr_hi_buf2[i]=0; end end
++`endif
+ 
+ // Copy FSM: su rising vblank, copy parallel: spriteram→buf E buf→buf2
+ reg copying;
+@@ -102,16 +135,29 @@ always @(posedge clk) begin
+ 	end else if (copying) begin
+ 		spr_lo_buf[copy_idx[10:0]]  <= spr_lo[copy_idx[10:0]];
+ 		spr_hi_buf[copy_idx[10:0]]  <= spr_hi[copy_idx[10:0]];
++`ifdef MISTER_DE25
++		if (copy_idx[1:0] == 2'd0) spr_buf2_0[copy_idx[10:2]] <= {spr_hi_buf[copy_idx[10:0]], spr_lo_buf[copy_idx[10:0]]};
++		if (copy_idx[1:0] == 2'd1) spr_buf2_1[copy_idx[10:2]] <= {spr_hi_buf[copy_idx[10:0]], spr_lo_buf[copy_idx[10:0]]};
++		if (copy_idx[1:0] == 2'd2) spr_buf2_2[copy_idx[10:2]] <= {spr_hi_buf[copy_idx[10:0]], spr_lo_buf[copy_idx[10:0]]};
++		if (copy_idx[1:0] == 2'd3) spr_buf2_3[copy_idx[10:2]] <= {spr_hi_buf[copy_idx[10:0]], spr_lo_buf[copy_idx[10:0]]};
++`else
+ 		spr_lo_buf2[copy_idx[10:0]] <= spr_lo_buf[copy_idx[10:0]];
+ 		spr_hi_buf2[copy_idx[10:0]] <= spr_hi_buf[copy_idx[10:0]];
++`endif
+ 		if (copy_idx == 12'd2047) copying <= 1'b0;
+ 		copy_idx <= copy_idx + 12'd1;
+ 	end
+ end
+ 
+ // Renderer porta B → legge buf2 (= N-2 lag)
++`ifdef MISTER_DE25
++reg [63:0] spr_vram_rdata;
++always @(posedge clk) spr_vram_rdata <= {spr_buf2_3[spr_vram_addr[10:2]], spr_buf2_2[spr_vram_addr[10:2]],
++	spr_buf2_1[spr_vram_addr[10:2]], spr_buf2_0[spr_vram_addr[10:2]]};
++`else
+ reg [15:0] spr_vram_rdata;
+ always @(posedge clk) spr_vram_rdata <= {spr_hi_buf2[spr_vram_addr], spr_lo_buf2[spr_vram_addr]};
++`endif
+ assign spr_vram_data = spr_vram_rdata;
+ 
+ // ─── DOUT_VALID + DOUT (pattern M72) ────────────────────────────────────

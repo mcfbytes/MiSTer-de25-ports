@@ -1,0 +1,32 @@
+diff --git a/rtl/Raiden/pause_text.sv b/rtl/Raiden/pause_text.sv
+index 271798c73bbfc30022bcf36f51b90cb4ce645a42..b41e14d933f86d76539600a3dd59ee98328213bf 100644
+--- a/rtl/Raiden/pause_text.sv
++++ b/rtl/Raiden/pause_text.sv
+@@ -105,7 +105,12 @@ wire [2:0]                    pix_row = dy_eff[2:0];
+ localparam MSG_DEPTH = W_CHARS * MSG_ROWS;
+ localparam MSG_AW    = $clog2(MSG_DEPTH);
+ 
+-(* ramstyle = "M10K" *) reg [8:0] msg_rom [0:MSG_DEPTH-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *)
++`else
++(* ramstyle = "M10K" *)
++`endif
++reg [8:0] msg_rom [0:MSG_DEPTH-1];
+ initial $readmemh(MSG_FILE, msg_rom);
+ 
+ wire [MSG_AW-1:0] msg_addr = char_row * W_CHARS + char_col;
+@@ -119,7 +124,12 @@ wire [6:0] msg_ascii = msg_q[6:0];
+ // FONT ROM: 1024 byte = 128 char × 8 row
+ // Stessa BRAM per tutte le istanze grazie a init file shared.
+ // =====================================================================
+-(* ramstyle = "M10K" *) reg [7:0] font_rom [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *)
++`else
++(* ramstyle = "M10K" *)
++`endif
++reg [7:0] font_rom [0:1023];
+ initial $readmemh(FONT_FILE, font_rom);
+ 
+ // pix_row deve essere ritardato 1 ciclo per allinearsi con msg_q

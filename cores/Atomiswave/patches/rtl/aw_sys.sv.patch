@@ -1,0 +1,40 @@
+diff --git a/rtl/aw_sys.sv b/rtl/aw_sys.sv
+index 2776778fa4c144758dddceb2c578c4d5bb68e483..3c295b6d0bbb95a8074a127ccbee3217bebd05c6 100644
+--- a/rtl/aw_sys.sv
++++ b/rtl/aw_sys.sv
+@@ -17,7 +17,11 @@
+ //
+ // After `rst` the image's header (HDR_BASE: "AWG1", key, size) is read through the loader's port, then the machine starts.
+ // Port A of the SH-4 (the board's X76F100 serial ID chip in Flycast) reads 1: "an X76F100 is fitted", its data line low.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw_sys
+ 	import aw_pkg::*;
+ #(
+@@ -161,6 +165,11 @@ module aw_sys
+ 	logic [31:0] ret_pc;
+ 	logic        scif_rx_v;             // the touch panel's characters, on the CPU's clock (aw_touch.sv)
+ 	logic [7:0]  scif_rx_d;
++`ifdef MISTER_DE25
++	logic        exc_v;                  // (declared before their first use)
++	logic [31:0] exc_pc, exc_ev, exc_aa;
++	logic [2:0]  fill_ev;
++`endif
+ 	aw_touch u_touch (.clk, .rst(rst_core || !hdr_flags[6]), .pos(tch_pos), .touch(tch_on), .flip, .vblank,
+ 		.clk_cpu, .rx_valid(scif_rx_v), .rx_data(scif_rx_d));
+ 	sh4_cpu #(.RESET_PC(32'hA000_0000), .BIG_ENDIAN(1'b0)) u_cpu (
+@@ -187,9 +196,11 @@ module aw_sys
+ 	logic [31:0] pc_c, pc_s1, pc_s2;     // the CPU's last retired PC (below)
+ 	logic [127:0] pvr_dbg;              // the renderer's state (holly_pvr dbg)
+ 	logic [23:0] snap_dbg;               // the texture copy's state (vram_snap dbg)
++`ifndef MISTER_DE25
+ 	logic        exc_v;                  // an exception taken (a debug build counts them)
+ 	logic [31:0] exc_pc, exc_ev, exc_aa;
+ 	logic [2:0]  fill_ev;                // the CPU's caches: an instruction fill, an operand fill, a write-back
++`endif
+ 	logic        sw_q;
+ 	logic [25:0] sw_w;
+ 	logic        audio_tick;             // the AICA's new sample (an audio build logs it, AW_AUDLOG)

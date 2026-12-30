@@ -1,0 +1,10 @@
+{
+ "upstream": {
+  "url": "https://github.com/meathax/meatsauce",
+  "commit": "00383ea96e0ba72af8039b32b895a952eec2d832",
+  "folder": "cores/Seta"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "7d214ad6a7175f9721c5bae86e96762a711d57ed"
+}

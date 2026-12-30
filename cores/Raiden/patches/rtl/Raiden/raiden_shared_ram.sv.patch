@@ -1,0 +1,70 @@
+diff --git a/rtl/Raiden/raiden_shared_ram.sv b/rtl/Raiden/raiden_shared_ram.sv
+index 1534ae3f5d02a7677cfe650531d5666fa299cb3b..0794d80e47edc13e0a44bb13885ca6a0035e145e 100644
+--- a/rtl/Raiden/raiden_shared_ram.sv
++++ b/rtl/Raiden/raiden_shared_ram.sv
+@@ -43,6 +43,11 @@ module raiden_shared_ram #(parameter SS_IDX = -1)
+ 	ssbus_if.slave     ss_shared
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire ss_wr;
++`endif
++
+ // Conflict scrittura Main/Sub stesso byte: SERIALIZZATA, non persa.
+ // Prima: "Main wins" = write Sub DROPPATA. Con i CE phase-locked la finestra
+ // di write Sub poteva coincidere del tutto con quella Main -> perdita totale
+@@ -106,8 +111,18 @@ end
+ 
+ // ── BRAM "mem_main_*" : vista Main ────────────────────────────────────────
+ // Porta A: write (Main e Sub mux). Porta B: read Main.
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] mem_main_lo [0:2047];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] mem_main_hi [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] mem_main_lo [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] mem_main_hi [0:2047];
+ initial begin
+ 	integer i;
+ 	for (i=0; i<2048; i=i+1) begin mem_main_lo[i]=0; mem_main_hi[i]=0; end
+@@ -119,7 +134,11 @@ end
+ wire        ss_sel = ss_shared.access(SS_IDX);
+ reg  [15:0] ss_shared_rdata;
+ wire [10:0] ss_idx  = ss_shared.addr[10:0];
++`ifdef MISTER_DE25
++assign ss_wr = ss_sel & ss_shared.write;
++`else
+ wire        ss_wr   = ss_sel & ss_shared.write;
++`endif
+ 
+ reg  read_delay_sh;
+ always @(posedge clk) begin
+@@ -151,8 +170,18 @@ always @(posedge clk) begin
+ end
+ 
+ // ── BRAM "mem_sub_*" : vista Sub ──────────────────────────────────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] mem_sub_lo [0:2047];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] mem_sub_hi [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] mem_sub_lo [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] mem_sub_hi [0:2047];
+ initial begin
+ 	integer i;
+ 	for (i=0; i<2048; i=i+1) begin mem_sub_lo[i]=0; mem_sub_hi[i]=0; end

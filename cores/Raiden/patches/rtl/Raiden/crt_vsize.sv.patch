@@ -1,0 +1,16 @@
+diff --git a/rtl/Raiden/crt_vsize.sv b/rtl/Raiden/crt_vsize.sv
+index eb7e7f28db70970ea005a5116b502f020da9b102..bd4e51015cfc67e73c1bf3ece4943bcb7fdc01b7 100644
+--- a/rtl/Raiden/crt_vsize.sv
++++ b/rtl/Raiden/crt_vsize.sv
+@@ -166,7 +166,11 @@ module crt_vsize #(
+     // ==================================================================
+     localparam integer RAW = $clog2(RING_LINES*LINE_PX);
+ 
++`ifdef MISTER_DE25
++    (* ramstyle = "no_rw_check, M20K" *) reg [23:0] ring [0:RING_LINES*LINE_PX-1];   // no M10K on this chip (272006)
++`else
+     (* ramstyle = "no_rw_check, M10K" *) reg [23:0] ring [0:RING_LINES*LINE_PX-1];
++`endif
+ 
+     reg [9:0] meta_px [0:RING_LINES-1];   // active pixel count of each ring line
+     integer mi;

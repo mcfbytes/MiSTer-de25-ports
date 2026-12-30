@@ -1,0 +1,29 @@
+diff --git a/rtl/sound/jtframe_dual_ram.v b/rtl/sound/jtframe_dual_ram.v
+index f2b1ab0d297bdc1bbf9ccbc1fcc95bab411f5537..90218bf61f2cdc91d605934e5c49b819415a62dd 100644
+--- a/rtl/sound/jtframe_dual_ram.v
++++ b/rtl/sound/jtframe_dual_ram.v
+@@ -139,6 +139,16 @@ localparam POCKET=0;
+ 
+             assign { q0, q1 } = { qq0, qq1 };
+ 
++`ifdef MISTER_DE25
++            // the one user (jtframe_fir_mono) has one clock and never writes port 1
++            always @(posedge clk0) begin
++                if(cen0) begin
++                    qq0 <= mem[addr0];
++                    if(we0) mem[addr0] <= data0;
++                end
++                if(cen1) qq1 <= mem[addr1];
++            end
++`else
+             always @(posedge clk0) if(cen0) begin
+                 qq0 <= mem[addr0];
+                 if(we0) mem[addr0] <= data0;
+@@ -148,6 +158,7 @@ localparam POCKET=0;
+                 qq1 <= mem[addr1];
+                 if(we1) mem[addr1] <= data1;
+             end
++`endif
+ 
+             /* verilator lint_off WIDTH */
+             `ifdef SIMULATION

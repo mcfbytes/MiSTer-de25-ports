@@ -1,0 +1,15 @@
+diff --git a/.gitignore b/.gitignore
+index faaf6077d9d3179949707f8925c64ecaac947de6..6cd05677a1c698c52aa77188f1ffb6f71ab930b5 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -60,3 +60,10 @@ fsca.bin
+ # Python
+ __pycache__/
+ *.pyc
++
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/tmp-clearbox/
++/.quartus-run/
++/tb/out/

@@ -1,0 +1,122 @@
+diff --git a/rtl/holly_pvr.sv b/rtl/holly_pvr.sv
+index 3ee724c8cc22f521afe867b8f797d62c1dd9a48f..00b7c8818c7102e28203c3eccf06802f49097a88 100644
+--- a/rtl/holly_pvr.sv
++++ b/rtl/holly_pvr.sv
+@@ -31,7 +31,11 @@
+ //
+ // DDR3 masters: 0 scan-out, 1 frame-buffer writes, 2 texture reads, 3 list writes, 4 list reads, 5 the background read
+ // and the copy's reads, 6 the copy's writes.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module holly_pvr
+ 	import aw_pkg::*;
+ #(
+@@ -149,7 +153,12 @@ module holly_pvr
+ 	logic [23:0] ta_itp;
+ 	wire  [10:0] ri = r_addr[12:2];
+ 
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] store [0:2047];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] store [0:2047];
+ 	logic [31:0] store_q;
+ 	// Room (2026-12-25): nine registers the CPU reads back come from store, as written, once written since the reset
+ 	// (wr_*), else as reset; the flops below keep only the bits the logic uses (synthesis drops the rest). A read and a
+@@ -476,6 +485,9 @@ module holly_pvr
+ 	// primitives' records, about 30,000 (Dolphin Blue's first stage wants 13,700; with 4 MB a buffer, room for 9,000,
+ 	// the last ones drawn, its characters and meters, were left out)
+ 	wire  [23:0] hb = {2'd0, bb, 20'd0};
++`ifdef MISTER_DE25
++	logic        lb_tv, lb_tr;          // (declared before their first use)
++`endif
+ 	aw2d_lb u_lb (
+ 		.clk, .rst, .start(lb_start), .p240(built_p240), .hdr_base(hb), .ent_base(hb + 24'd512),
+ 		.rec_base(hb + 24'd512 + 24'd460800), .rec_end(hb + 24'h100000), .ta_valid(lb_tv), .ta_ready(lb_tr), .ta_data, .finish(lb_finish), .done(lb_done_raw),
+@@ -519,7 +531,9 @@ module holly_pvr
+ 	logic [18:0] occ, left;             // words inside the FIFO; of them the older picture's
+ 	logic [3:0]  li_key;                // the picture ahead: its TA_ISP_BASE region and field height
+ 	logic        li_p240;
++`ifndef MISTER_DE25
+ 	logic        lb_tv, lb_tr;
++`endif
+ 	wire  lb_gate = (ahd && lz) || lb_start;
+ 	assign lb_tv = ta_valid && !lb_gate;
+ 	assign ta_ready = lb_tr && !lb_gate;
+@@ -989,12 +1003,32 @@ module holly_pvr
+ 	// came out in bands of two palettes: Sushi Bar's first logo on the board). So the CPU writes its own copy (pal_live);
+ 	// at STARTRENDER that is copied into pal_pend (1024 clocks), and pal_pend into the tile core's palette when the
+ 	// picture is handed over and no drawing runs (again if a STARTRENDER rewrote pal_pend meanwhile).
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] pal_live [0:1023];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] pal_pend [0:1023];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] pal_live [0:1023];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] pal_pend [0:1023];
+ 	logic [31:0] pl_q, pp_q;
+ 	// The fog's registers likewise (FOG_TABLE, FOG_COL_RAM, FOG_DENSITY: 130 entries), in the palette's first clocks
+-	(* ramstyle = "M10K, no_rw_check" *) logic [23:0] fog_live [0:255];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [23:0] fog_pend [0:255];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [23:0] fog_live [0:255];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [23:0] fog_pend [0:255];
+ 	logic [23:0] fl_q, fp_q;
+ 	logic [10:0] pc_i, pp_i;
+ 	logic [9:0]  pc_a, pp_a;
+@@ -1052,8 +1086,18 @@ module holly_pvr
+ 	// is drawn or with c_start (its swap, a render to texture's rtt_job), and the core uses them two clocks after its
+ 	// start at the earliest (S_IDLE, S_HDR, then the early depth's clear); a buffer being drawn is taken, so none of its
+ 	// words is written meanwhile. The reset's zeros are gone: a buffer is drawn only after its background was read.
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] bg_am [0:3];
+-	(* ramstyle = "M10K, no_rw_check" *) logic [31:0] bg_dm [0:3];
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] bg_am [0:3];
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [31:0] bg_dm [0:3];
+ 	logic [31:0] bg_aq, bg_dq, bg_argb, bg_depth;
+ 	always_ff @(posedge clk)
+ 	begin
+@@ -1294,7 +1338,12 @@ module holly_pvr
+ 
+ 
+ 
+-	(* ramstyle = "M10K, no_rw_check" *) logic [47:0] flb [0:319];   // pixel pairs
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [47:0] flb [0:319];   // pixel pairs
+ 	logic [47:0] flq;
+ 	wire  [1:0]  fdepth = fb_r_ctrl[3:2];
+ 	wire  [9:0]  fxw = fb_r_size[9:0] + 10'd1;                     // longwords a line

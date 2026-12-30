@@ -1,0 +1,96 @@
+diff --git a/rtl/Raiden/Raiden_main_top.sv b/rtl/Raiden/Raiden_main_top.sv
+index bea3e4eb247b255d4a79bcf160eada4d8008031d..9ea9f9870caa9b1023c9138d3f9d14fb1ab17a85 100644
+--- a/rtl/Raiden/Raiden_main_top.sv
++++ b/rtl/Raiden/Raiden_main_top.sv
+@@ -60,7 +60,11 @@ module Raiden_main_top #(parameter SS_IDX_SPR = -1, parameter SS_IDX_CPU = -1) (
+ 	input  wire [10:0] text_vram_addr,
+ 	output wire [15:0] text_vram_data,
+ 	input  wire [10:0] spr_vram_addr,
++`ifdef MISTER_DE25
++	output wire [63:0] spr_vram_data,   // the four words of entry spr_vram_addr[10:2]
++`else
+ 	output wire [15:0] spr_vram_data,
++`endif
+ 	// Shared RAM Main↔Sub bridge — Main side (porte verso top: raiden_shared_ram)
+ 	output wire [11:1] main_shared_addr,
+ 	output wire        main_shared_cs,
+@@ -78,6 +82,11 @@ module Raiden_main_top #(parameter SS_IDX_SPR = -1, parameter SS_IDX_CPU = -1) (
+ 	input  wire        ss_cpu_reload // reset CPU coordinato (post-load)
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire ce, ce_4x;
++`endif
++
+ // ─── V30 CPU bus ────────────────────────────────────────────────────────
+ wire [19:0] cpu_addr;
+ wire        cpu_rd, cpu_wr;
+@@ -243,7 +252,9 @@ end
+ `endif
+ 
+ // ─── CE generator pattern M72 ───────────────────────────────────────────
++`ifndef MISTER_DE25
+ wire ce, ce_4x;
++`endif
+ raiden_ce_gen u_ce (
+ 	.clk           (clk),
+ 	.reset         (reset),
+@@ -281,8 +292,18 @@ cpu_v30_bridge #(.SS_IDX(SS_IDX_CPU)) u_cpu (
+ 
+ // ─── Main RAM 28KB (14K word) — internal ────────────────────────────────
+ // Load .mem zeros file per init garantita (Cyclone V M10K → INIT_FILE).
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] ram_lo [0:14*1024-1];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] ram_hi [0:14*1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] ram_lo [0:14*1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] ram_hi [0:14*1024-1];
+ initial begin
+ 	$readmemh("main_ram_zeros.mem", ram_lo);
+ 	$readmemh("main_ram_zeros.mem", ram_hi);
+@@ -348,12 +369,32 @@ raiden_sprite_mainbus #(.SS_IDX(SS_IDX_SPR)) u_spr_bus (
+ // Buffer txt_lo_buf/txt_hi_buf <- copy parallel da CPU bank su vblank_rising
+ // Renderer legge dal buffer = snapshot stabile frame, no race mid-frame.
+ // Equivale a MAME tilemap render fine-frame.
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] txt_lo [0:1024-1];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] txt_hi [0:1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] txt_lo [0:1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] txt_hi [0:1024-1];
+ initial begin integer i; for (i=0; i<1024; i=i+1) begin txt_lo[i]=0; txt_hi[i]=0; end end
+ 
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] txt_lo_buf [0:1024-1];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] txt_hi_buf [0:1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] txt_lo_buf [0:1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] txt_hi_buf [0:1024-1];
+ initial begin integer i; for (i=0; i<1024; i=i+1) begin txt_lo_buf[i]=0; txt_hi_buf[i]=0; end end
+ 
+ wire [9:0] txt_word_addr = cpu_addr[10:1];

@@ -1,0 +1,28 @@
+diff --git a/rtl/ucore/v30u_biu.sv b/rtl/ucore/v30u_biu.sv
+index 66d4b2986cfe62daa856463853efe9b67376431c..51439bb6130046e0fd43ff9c43f6ba42affccaa1 100644
+--- a/rtl/ucore/v30u_biu.sv
++++ b/rtl/ucore/v30u_biu.sv
+@@ -263,6 +263,11 @@ module v30u_biu (
+     output            ss_bus_quiet
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire qs_e_now;
++`endif
++
+ import v30_ss_pkg::*;
+ 
+ // rows.h encodings -- the comparator stack's own
+@@ -857,7 +862,11 @@ wire pop_now       = q_pop && q_ripe;
+ // clock on the term is vacuous (`c >= e_from` always holds), which is why it
+ // is a term of the flush clock and not a flop.
+ wire e_from_block = q_flush && r_run && r_cur_fetch;
++`ifdef MISTER_DE25
++assign qs_e_now = (r_e_pend || q_flush ||
++`else
+ wire qs_e_now = (r_e_pend || q_flush ||
++`endif
+                 (flush_pre && flush_direct)) &&
+                 !(q_flush && flush_rep &&
+                   (flush_direct ||

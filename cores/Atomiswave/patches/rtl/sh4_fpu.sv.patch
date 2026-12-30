@@ -1,0 +1,16 @@
+diff --git a/rtl/sh4_fpu.sv b/rtl/sh4_fpu.sv
+index e58392f39564260709739e7713174eefeb589c47..2b87248d665ff9792b2700ef6d88916706a3d868 100644
+--- a/rtl/sh4_fpu.sv
++++ b/rtl/sh4_fpu.sv
+@@ -22,7 +22,11 @@
+ // Every result goes through one normaliser and rounder: a sign, an exponent e and a 51-bit magnitude m, worth
+ // m * 2^(e - 176) (so a 24-bit significand 1.f at bits 49..26 means 1.f * 2^(e - 127)), plus a sticky bit for anything
+ // smaller than m's last bit.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ //
+ // SH-4 port (2026-11-23): FSRRA, as Flycast computes it: 1 / sqrt(b), the square root rounded, then the division rounded.
+ // FIPR FVm,FVn (fvn . fvm) and FTRV XMTRX,FVn (xmtrx x fvn; xmtrx the other bank, column-major, XF0-3 the first column)

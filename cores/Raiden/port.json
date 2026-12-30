@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-Raiden_MiSTer",
+  "commit": "4e2952d7d271195219ad44aa174d3f2c9881d9f3"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "833528a9fc4290c5e56af9004eabbbc01c6ff88f"
+}

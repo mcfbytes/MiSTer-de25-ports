@@ -1,0 +1,16 @@
+diff --git a/rtl/aw_nvram.sv b/rtl/aw_nvram.sv
+index 3349eeaa4356e4d0030183cceca73ae5500209cf..f7cd06e892383a9b1aa1b2c40df216f55c84252b 100644
+--- a/rtl/aw_nvram.sv
++++ b/rtl/aw_nvram.sv
+@@ -10,7 +10,11 @@
+ //     byte is there long before Main's next transfer asks for the one after (each comes over SPI, many clocks apart);
+ //     `stall` while the one asked for is not there yet.
+ // own: the master is this module's this clock (aw_sys: the machine held, or running with the header read done).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw_nvram #(parameter logic [25:0] SRAM_BASE = 26'h334_4000) (
+ 	input  logic        clk,
+ 	input  logic        rst,

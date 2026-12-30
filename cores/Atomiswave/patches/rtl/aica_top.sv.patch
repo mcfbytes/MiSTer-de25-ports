@@ -1,0 +1,92 @@
+diff --git a/rtl/aica_top.sv b/rtl/aica_top.sv
+index c7fba27bf7210e28e07eff56b5d6a1db4992d266..212c7d313583945c534fc076ba45fa7990119620 100644
+--- a/rtl/aica_top.sv
++++ b/rtl/aica_top.sv
+@@ -23,7 +23,11 @@
+ // here, the wave cache's reads first on the port. The ARM's instruction fetches go through a 2 KB direct-mapped cache
+ // of 32-byte lines, emptied while ARMRST is set (the SH-4 loads the driver then); an ARM store to a cached line drops
+ // it. Its data reads go through a 64-word cache that any write to sound RAM keeps current (as the wave cache is).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_top
+ 	import aw_pkg::*;
+ #(
+@@ -151,6 +155,9 @@ module aica_top
+ 	// stored: 0x2000-0x2FFF
+ 	logic [15:0] st_q;
+ 	logic [15:0] common0, common8;      // 0x2800, 0x280C
++`ifdef MISTER_DE25
++	logic [1:0]  gph;                   // 0 idle, 1 read stage, 2 answer (declared before its first use)
++`endif
+ 	bram_be #(.W(16), .D(2048)) u_st (.clk, .we(gph == 2'd2 && g_we && g_a >= 15'h2000 && g_a < 15'h3000), .wa(g_a[11:1]),
+ 		.be(g_be), .wd(g_wd), .ra(g_a[11:1]), .rq(st_q));
+ 
+@@ -174,7 +181,13 @@ module aica_top
+ 		.cpu_rdata(d_cpu_rd), .mixs_sel(d_mixs_sel), .mixs_val(d_mixs_rd),
+ 		.ram_req(d_req), .ram_we(d_we), .ram_addr(d_addr), .ram_wdata(d_wdata), .ram_ack(d_ack), .ram_rdata(d_rdata),
+ 		.ef_ra(ef_i[3:0]), .ef_rd);
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [3:0]  ef_sdl [16];           // EFSDL, EFPAN of the 16 outputs (small memories, read by the mixer)
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [4:0]  ef_pan [16];
+ 	always_ff @(posedge clk)
+ 		if (gph == 2'd2 && g_we && g_a >= 15'h2000 && g_a < 15'h2040 && g_be[1]) ef_sdl[g_a[5:2]] <= g_wd[11:8];
+@@ -213,7 +226,9 @@ module aica_top
+ 
+ 	// the requests: the SH-4's (a strobe, kept until served) and the ARM's (held until acked)
+ 	logic        sh_p;                  // an SH-4 access waits
++`ifndef MISTER_DE25
+ 	logic [1:0]  gph;                   // 0 idle, 1 read stage, 2 answer
++`endif
+ 	logic        arm_reg;               // the ARM's access is a register one
+ 	assign arm_reg = a_addr[23];
+ 	logic        a_rack;                // the ARM's register access answered
+@@ -338,7 +353,12 @@ module aica_top
+ 	assign s_vbyte = w_byte;
+ 	assign w_ack = s_vack;
+ 	assign w_data = s_vdata;
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] ic_d [0:255];   // a 64-bit beat an entry
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] ic_d [0:255];   // a 64-bit beat an entry
+ 	(* ramstyle = "MLAB, no_rw_check" *) logic [9:0] ic_tag [0:63];   // address bits 20:11
+ 	logic [63:0] ic_v;
+ 	logic [63:0] ic_q;
+@@ -495,7 +515,12 @@ module aica_top
+ 		if (rst) begin rr_n <= '0; rr_b <= '0; end
+ 	end
+ 
+-	(* ramstyle = "M10K, no_rw_check" *) logic [63:0] ic_d [0:255];   // a 64-bit beat an entry
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [63:0] ic_d [0:255];   // a 64-bit beat an entry
+ 	logic [9:0]  ic_tag [0:63];         // address bits 20:11
+ 	logic [63:0] ic_v;
+ 	logic [63:0] ic_q;
+@@ -508,7 +533,12 @@ module aica_top
+ 	// trip queued behind the renderer's bursts (the owner hears the sound cut out and distort in the 3D games' heavy
+ 	// scenes, where the voices never miss a sample).
+ 	// (64 entries: the driver's busy words are few, and each entry's valid flag costs logic, 256 of them some 500 ALMs)
+-	(* ramstyle = "M10K, no_rw_check" *) logic [75:0] dc_m [0:63];   // {address bits 20:9, the word}
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K, no_rw_check" *)
++`else
++	(* ramstyle = "M10K, no_rw_check" *)
++`endif
++	logic [75:0] dc_m [0:63];   // {address bits 20:9, the word}
+ 	logic [75:0] dc_q;
+ 	logic [63:0] dc_v;
+ 	logic        dc_taint;

@@ -1,0 +1,82 @@
+diff --git a/rtl/Raiden/rom_cache.sv b/rtl/Raiden/rom_cache.sv
+index fc2711953be80052b7a0ec87b2786ba2451f0b2b..0d0481d18f2c4b8f8925b95f89a695233df7d92a 100644
+--- a/rtl/Raiden/rom_cache.sv
++++ b/rtl/Raiden/rom_cache.sv
+@@ -61,8 +61,18 @@ localparam TAG_BITS = 23 - CACHE_BITS;  // word addr is [23:1], index is [CACHE_
+ 
+ // Cache storage. Valid dentro la M10K del tag ({valid,tag}): con 8K entry un
+ // vettore FF sarebbe 8192 registri. Invalidazione = sweep in M10K al reset.
+-(* ramstyle = "M10K,no_rw_check" *) reg [15:0]        cache_data [0:ENTRIES-1];
+-(* ramstyle = "M10K,no_rw_check" *) reg [TAG_BITS:0]  cache_tag  [0:ENTRIES-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [15:0]        cache_data [0:ENTRIES-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [TAG_BITS:0]  cache_tag  [0:ENTRIES-1];
+ 
+ // Address decomposition (word address)
+ wire [22:0]          word_addr = cpu_addr[23:1];
+@@ -97,6 +107,12 @@ wire               hit_now = (state == S_CHECK) && rd_valid && (rd_tag == pendin
+ assign cpu_ready = cpu_ready_r | (FAST_HIT ? hit_now : 1'b0);
+ assign cpu_data  = (FAST_HIT && hit_now) ? rd_data : cpu_data_r;
+ reg [CACHE_BITS-1:0] pending_idx;
++`ifdef MISTER_DE25
++// one write port, or Quartus Prime Pro makes the tags of registers (de25/NOTES.md)
++reg                  tag_we;
++reg [CACHE_BITS-1:0] tag_wa;
++reg [TAG_BITS:0]     tag_wd;
++`endif
+ 
+ // Level-triggered: ogni volta che siamo in IDLE e cpu_req=1 parte un nuovo lookup.
+ // Trigger fetch successive senza richiedere toggle di cpu_req.
+@@ -105,6 +121,9 @@ reg [CACHE_BITS-1:0] pending_idx;
+ always @(posedge clk) begin
+ 	cpu_ready_r <= 1'b0;
+ 	sdram_req  <= 1'b0;
++`ifdef MISTER_DE25
++	tag_we = 1'b0; tag_wa = pending_idx; tag_wd = {1'b1, pending_tag};
++`endif
+ 
+ 	if (reset) begin
+ 		state             <= S_INIT;
+@@ -117,7 +136,11 @@ always @(posedge clk) begin
+ 		case (state)
+ 			S_INIT: begin
+ 				// sweep: invalida tutte le entry (valid=0 nel tag M10K)
++`ifdef MISTER_DE25
++				tag_we = 1'b1; tag_wa = init_cnt; tag_wd = {(TAG_BITS+1){1'b0}};
++`else
+ 				cache_tag[init_cnt] <= {(TAG_BITS+1){1'b0}};
++`endif
+ 				init_cnt <= init_cnt + 1'b1;
+ 				if (init_cnt == {CACHE_BITS{1'b1}}) state <= S_IDLE;
+ 			end
+@@ -153,7 +176,11 @@ always @(posedge clk) begin
+ 				if (sdram_ready) begin
+ 					// Fill cache and return data
+ 					cache_data[pending_idx]  <= sdram_data;
++`ifdef MISTER_DE25
++					tag_we = 1'b1;
++`else
+ 					cache_tag[pending_idx]   <= {1'b1, pending_tag};
++`endif
+ 					cpu_data_r <= sdram_data;
+ 					cpu_ready_r <= 1'b1;
+ 					state     <= S_IDLE;
+@@ -163,6 +190,9 @@ always @(posedge clk) begin
+ 			default: state <= S_IDLE;
+ 		endcase
+ 	end
++`ifdef MISTER_DE25
++	if (tag_we) cache_tag[tag_wa] <= tag_wd;
++`endif
+ end
+ 
+ endmodule

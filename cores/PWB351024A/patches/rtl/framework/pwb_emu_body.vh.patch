@@ -1,0 +1,119 @@
+diff --git a/rtl/framework/pwb_emu_body.vh b/rtl/framework/pwb_emu_body.vh
+index 1c4a60a925e90c9072ca9b31257719fffba743a5..54f287dbef949b2d937e8d34d6a1b6856430bb55 100644
+--- a/rtl/framework/pwb_emu_body.vh
++++ b/rtl/framework/pwb_emu_body.vh
+@@ -1,6 +1,10 @@
+ `include "build_id.v"
+ localparam CONF_STR={
++`ifdef MISTER_DE25
++    "PWB351024A;", `SYS_LW_CAPS ";",
++`else
+     "PWB351024A;;",
++`endif
+     "P1,Video Settings;",
+     "P2,Game Settings;",
+     "-;",
+@@ -13,39 +17,60 @@ localparam CONF_STR={
+     "H0P1O[10:8],Scaling,Normal,V-Integer,HV-Integer,HV-Integer-;",
+     "H4P1O[56],HV Integer rounding,Down,Up;",
+     "H0P1O[14:12],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
++`ifndef MISTER_DE25
+     "P1-;",
+     "P1O[32],CRT Adjust,Off,On;",
+     "H2P1O[37:33],CRT H-Size,0,+1,+2,+3,+4,+5,+6,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "H2P1O[42:38],CRT H-Position,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "H2P1O[47:43],CRT V-Shift,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
++`endif
+     "D1P2O[11],Autosave Hi-Score,On,Off;",
+     "P2O[1],Pause When OSD Open,On,Off;",
+     "-;",
+     "P2R[0],Reset to apply;",
+     "J1,Action,Tag,Start,Coin,Service,Pause,Tag;",
+     "v,1;V,v",`BUILD_DATE};
++`ifdef MISTER_DE25
++// clk_sys, clk_sdram and pll_locked are in PWB351024A.sv; lock and RESET go through two flops
++reg [1:0] pll_lock_s=2'b00;
++always @(posedge clk_sys) pll_lock_s<={pll_lock_s[0],pll_locked&&!RESET};
++wire global_reset_request=!pll_lock_s[1];
++`else
+ wire clk_sys,clk_sdram,pll_locked;
+ pwb_pll u_clock(.refclk(CLK_50M),.reset(1'b0),.clk(clk_sys),.clk_sdram(clk_sdram),.locked(pll_locked));
+ wire global_reset_request=RESET||!pll_locked;
++`endif
+ wire global_reset;
+ pwb_reset_release u_global_reset(.clk(clk_sys),.async_reset(global_reset_request),.reset(global_reset));
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clock(.clk(clk_sdram),.SDRAM_CLK(SDRAM_CLK));
++`else
+ // Forward the related PHY-only quarter-phase output. Actual counter phase and
+ // all-corner pin setup/hold must be verified in the sealed fitted snapshot.
+ altddio_out #(.width(1),.intended_device_family("Cyclone V"),.power_up_high("OFF"))
+ u_sdram_clock(.datain_h(1'b1),.datain_l(1'b0),.outclock(clk_sdram),.dataout(SDRAM_CLK),
+     .aclr(1'b0),.aset(1'b0),.oe(1'b1),.outclocken(1'b1),.sclr(1'b0),.sset(1'b0));
++`endif
+ wire [127:0] status;wire [1:0] buttons;wire [31:0] joystick_0,joystick_1,joystick_2,joystick_3;
+ wire [10:0] ps2_key;wire forced_scandoubler,direct_video;
+ wire [21:0] gamma_bus;wire ioctl_download,ioctl_upload,ioctl_wr,ioctl_wait;
+ wire [7:0] ioctl_index,ioctl_dout,ioctl_din;wire [26:0] ioctl_addr;wire [15:0] ioctl_index_full;
+ assign ioctl_index=ioctl_index_full[7:0];
+ wire hs_configured,hs_upload_req;
++`ifdef MISTER_DE25
++reg [7:0] variant=0;
++wire profile=variant[0];
++`endif
+ wire [15:0] menu_mask={7'd0,!variant[2],!profile,profile,(profile&&!variant[1]),(direct_video || status[10:8]!=3),!direct_video,!status[32],!hs_configured,direct_video};
+ wire [1:0] rotation=direct_video?2'd0:status[50:48]==0?(profile?2'd0:2'd1):status[50:48]==1?2'd0:status[50:48]==2?2'd1:status[50:48]==3?2'd2:2'd3;
+ wire [2:0] image_scale=direct_video?3'd0:status[10:8]==2?3'd4:status[10:8]==3?(status[56]?3'd3:3'd2):status[10:8];
++`ifndef MISTER_DE25
+ reg [7:0] variant=0;
++`endif
+ reg profile_loaded=0;
++`ifndef MISTER_DE25
+ wire profile=variant[0];
++`endif
+ always @(posedge clk_sys) if(global_reset)begin variant<=0;profile_loaded<=0;end
+ else if(ioctl_download&&ioctl_wr&&ioctl_addr==0)begin
+  if(ioctl_index==1)begin variant<=ioctl_dout;profile_loaded<=1;end
+@@ -90,7 +115,12 @@ wire adjusted_ce,adjusted_hs,adjusted_vs,adjusted_hb,adjusted_vb;
+ wire [7:0] adjusted_r,adjusted_g,adjusted_b;
+ wire [4:0] size_code=status[37:33];
+ wire signed [4:0] hsize=size_code<=6?$signed(size_code):size_code<=16?$signed(size_code-5'd17):5'sd0;
++`ifdef MISTER_DE25
++// CRT Adjust is for an analog screen, which this board has not: a value saved on a DE10 must not act
++pwb_geometry u_geometry(.clk(clk_sys),.reset(global_reset),.ce_in(game_reset?startup_ce:ce_pix),.active(1'b0),.hsize(hsize),
++`else
+ pwb_geometry u_geometry(.clk(clk_sys),.reset(global_reset),.ce_in(game_reset?startup_ce:ce_pix),.active(status[32]),.hsize(hsize),
++`endif
+     .hposition($signed(status[42:38])),.vposition($signed(status[47:43])),.red_in(game_reset?8'd0:red),.green_in(game_reset?8'd0:green),.blue_in(game_reset?8'd0:blue),
+     .hs_in(game_reset?startup_hs:hs),.vs_in(game_reset?startup_vs:vs),.hblank_in(game_reset?startup_hb:hblank),.vblank_in(game_reset?startup_vb:vblank),.ce_out(adjusted_ce),.hs_out(adjusted_hs),.vs_out(adjusted_vs),
+     .hblank_out(adjusted_hb),.vblank_out(adjusted_vb),.red_out(adjusted_r),.green_out(adjusted_g),.blue_out(adjusted_b));
+@@ -115,8 +145,12 @@ video_freak u_scale(.CLK_VIDEO(CLK_VIDEO),.CE_PIXEL(CE_PIXEL),.VGA_VS(VGA_VS),.H
+     .VGA_DE_IN(mixed_de),.VGA_DE(VGA_DE),.VIDEO_ARX(native_arx),.VIDEO_ARY(native_ary),
+     .ARX(aspect==0?12'd4:{10'd0,aspect}-12'd1),.ARY(aspect==0?12'd3:12'd0),.CROP_SIZE(12'd0),.CROP_OFF(5'd0),.SCALE(rotate90?3'd0:image_scale));
+ `ifdef MISTER_FB
++`ifdef MISTER_DE25
++wire rotate_fb_en,rotate_overflow;
++`else
+ wire rotate_fb_en,rotate_write,rotate_overflow;
+ wire [28:0] rotate_addr;wire [63:0] rotate_data;wire [7:0] rotate_be;
++`endif
+ video_scale_int u_rotated_scale(.CLK_VIDEO(CLK_VIDEO),.HDMI_WIDTH(HDMI_WIDTH),.HDMI_HEIGHT(HDMI_HEIGHT),
+     .SCALE(rotate90?image_scale:3'd0),.hsize(FB_WIDTH),.vsize(FB_HEIGHT),
+     .arx_i(native_ary!=0?native_ary[11:0]:native_arx[11:0]),.ary_i(native_ary!=0?native_arx[11:0]:12'd0),.arx_o(rotated_arx),.ary_o(rotated_ary));
+@@ -124,10 +158,16 @@ screen_rotate u_rotate(.CLK_VIDEO(CLK_VIDEO),.CE_PIXEL(CE_PIXEL),.VGA_R(VGA_R),.
+     .VGA_HS(VGA_HS),.VGA_VS(VGA_VS),.VGA_DE(VGA_DE),.rotate_ccw(rotation==2),.no_rotate(!rotate90),.flip(rotation==3),.video_rotated(),
+     .FB_EN(rotate_fb_en),.FB_FORMAT(FB_FORMAT),.FB_WIDTH(FB_WIDTH),.FB_HEIGHT(FB_HEIGHT),.FB_BASE(FB_BASE),.FB_STRIDE(FB_STRIDE),
+     .FB_VBL(FB_VBL),.FB_LL(FB_LL),.DDRAM_CLK(DDRAM_CLK),.DDRAM_BUSY(DDRAM_BUSY),.DDRAM_BURSTCNT(DDRAM_BURSTCNT),
++`ifdef MISTER_DE25
++    .DDRAM_ADDR(DDRAM_ADDR),.DDRAM_DIN(DDRAM_DIN),.DDRAM_BE(DDRAM_BE),.DDRAM_WE(DDRAM_WE),.DDRAM_RD(DDRAM_RD));
++// this board's screen_rotate has a queue of 512 of its own and holds a write while BUSY is high
++assign rotate_overflow=1'b0;
++`else
+     .DDRAM_ADDR(rotate_addr),.DDRAM_DIN(rotate_data),.DDRAM_BE(rotate_be),.DDRAM_WE(rotate_write),.DDRAM_RD(DDRAM_RD));
+ pwb_ddr_write_fifo u_rotate_writes(.clk(clk_sys),.reset(game_reset),.in_valid(rotate_write),
+     .in_addr(rotate_addr),.in_data(rotate_data),.in_be(rotate_be),.busy(DDRAM_BUSY),
+     .out_valid(DDRAM_WE),.out_addr(DDRAM_ADDR),.out_data(DDRAM_DIN),.out_be(DDRAM_BE),.overflow(rotate_overflow));
++`endif
+ assign FB_EN=rotate_fb_en&&!rotate_overflow;
+ assign FB_FORCE_BLANK=game_reset||rotate_overflow;
+ `else

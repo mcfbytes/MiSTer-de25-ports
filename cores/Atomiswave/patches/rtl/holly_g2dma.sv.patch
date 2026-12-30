@@ -1,0 +1,26 @@
+diff --git a/rtl/holly_g2dma.sv b/rtl/holly_g2dma.sv
+index 6b9644abe0aa5f30364e58803ed1c5a79928d7b0..77ebfa2b581640a8aeb0deaa4d0b14c95d9b0a4f 100644
+--- a/rtl/holly_g2dma.sv
++++ b/rtl/holly_g2dma.sv
+@@ -8,7 +8,11 @@
+ // stopped for good now and then: a vertical blank taken just after the sound driver started a refill found the
+ // transfer over, and the library's polling path (with interrupts masked) ran the completion callback before the
+ // driver had finished its own bookkeeping for that start, so it never started another refill (2026-12-04).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module holly_g2dma
+ 	import aw_pkg::*;
+ (
+@@ -40,6 +44,9 @@ module holly_g2dma
+ 	logic [28:0] src, dst;
+ 	logic [24:0] left;                  // beats
+ 	logic [4:0]  n, k;                  // the chunk's beats; beats come / gone
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [63:0] buf_m [0:15];
+ 	logic        s_hit, d_hit;
+ 	logic [25:0] s_w, d_w;

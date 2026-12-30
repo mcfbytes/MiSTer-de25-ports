@@ -1,0 +1,16 @@
+diff --git a/rtl/aica_vregs.sv b/rtl/aica_vregs.sv
+index 7fecffe2ad92584206dc20098d34c96ec8d5e9f0..a55e47149436be2f6cf72c8cd356e10b00cb4e82 100644
+--- a/rtl/aica_vregs.sv
++++ b/rtl/aica_vregs.sv
+@@ -5,7 +5,11 @@
+ // sample instead of keeping them; only the LFO has state.
+ //
+ // Combinational, apart from the LFO's next state (lfo_* outputs for the given inputs; the caller stores them).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_vregs (
+     input  logic [15:0] r [0:17],       // the voice's registers +00 .. +44 (16 bits each, 4-byte steps)
+     // the LFO's state, and what happens to it this time: reload (its register was written), step (a sample)

@@ -1,0 +1,87 @@
+diff --git a/rtl/aw2d_core.sv b/rtl/aw2d_core.sv
+index a7b5fc2aac88b5de08a73bcad390c3ae0549296a..206d0b7e8c196eadec53227f9eb24c201d17ac4f 100644
+--- a/rtl/aw2d_core.sv
++++ b/rtl/aw2d_core.sv
+@@ -106,25 +106,48 @@ module aw2d_core #(
+     wire [10:0]  seg_left = (e < n_op) ? n_op - e : n_all - e;      // entries to read before the next jump
+ 
+     // entries of the tile: [31:0] depth, [55:32] record address, [60:56] beats
++`ifdef MISTER_DE25
++    // (bit 56, the beats' lowest, is 0 in every entry, a record having pairs of them: 60 bits are six M20Ks, 61 seven)
++    reg  [59:0]  ent [0:2047];
++    reg  [59:0]  ent_q60;
++    wire [60:0]  ent_q = {ent_q60[59:56], 1'b0, ent_q60[55:0]};
++`else
+     reg  [60:0]  ent [0:2047];
+     reg  [60:0]  ent_q;
++`endif
+     reg  [10:0]  ent_ra;
+     reg  [10:0]  ent_wa;
+     reg          ent_we;
+     reg  [60:0]  ent_wd;
+     always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++        if (ent_we) ent[ent_wa] <= {ent_wd[60:57], ent_wd[55:0]};
++        ent_q60 <= ent[ent_ra];
++`else
+         if (ent_we) ent[ent_wa] <= ent_wd;
+         ent_q <= ent[ent_ra];
++`endif
+     end
+     // a second entry memory for the sort. The two are never written in one clock (the list's load writes ent, a
+     // merge one of them), and the records' fetch never runs beside the sort, so they share the write address and
+     // data, the read address and the output's choice (2026-12-25, room: ent2's own registers and muxes)
++`ifdef MISTER_DE25
++    reg  [59:0]  ent2 [0:2047];
++    reg  [59:0]  ent2_q60;
++    wire [60:0]  ent2_q = {ent2_q60[59:56], 1'b0, ent2_q60[55:0]};
++`else
+     reg  [60:0]  ent2 [0:2047];
+     reg  [60:0]  ent2_q;
++`endif
+     reg          ent2_we;
+     always_ff @(posedge clk) begin
++`ifdef MISTER_DE25
++        if (ent2_we) ent2[ent_wa] <= {ent_wd[60:57], ent_wd[55:0]};
++        ent2_q60 <= ent2[ent_ra];
++`else
+         if (ent2_we) ent2[ent_wa] <= ent_wd;
+         ent2_q <= ent2[ent_ra];
++`endif
+     end
+ 
+     // The translucent entries [n_op, n_all) sorted far to near by their depth, stably: a merge sort, runs of 1, 2, 4
+@@ -179,6 +202,9 @@ module aw2d_core #(
+     reg   [3:0]  rb_ok;                     // the buffer holds a whole record of rb_len beats
+     reg   [4:0]  rb_len [0:3];
+     reg   [3:0]  h_ok, h_vq;                // the buffered record's texture is known; it is VQ
++`ifdef MISTER_DE25
++    (* ramstyle = "MLAB" *)
++`endif
+     reg  [20:0]  h_addr [0:3];
+     reg   [1:0]  ub;                        // the buffer unpacked next
+     reg          su;                        // unpacking
+@@ -456,7 +482,12 @@ module aw2d_core #(
+     // exponent is e - 127 + the density's + L - 19. A pixel of the perspective stages has its own f (QF2 to QF8, beside
+     // the reciprocal's Q2 to Q8); a primitive with one depth has one, from its depth while its record is unpacked (FF1
+     // to FF6). f goes to the texture unit beside the pixel's side band. lbmodel.h's fogValue is the same arithmetic.
+-    (* ramstyle = "M10K, no_rw_check" *) reg [15:0] ftab [0:127];
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K, no_rw_check" *)
++`else
++    (* ramstyle = "M10K, no_rw_check" *)
++`endif
++    reg [15:0] ftab [0:127];
+     reg  [23:0]  fog_col;                   // FOG_COL_RAM
+     reg  [15:0]  fog_den;                   // FOG_DENSITY
+     always_ff @(posedge clk) if (fog_we && fog_waddr[7]) begin
+@@ -551,6 +582,9 @@ module aw2d_core #(
+     // rather than on the texture unit taking the pixel in the same clock, whose answer comes late (its cache test).
+     localparam SBT = SB + 8;                // and the pixel's fog value beside it
+     localparam FBW = 48 + SBT;
++`ifdef MISTER_DE25
++    (* ramstyle = "MLAB" *)
++`endif
+     reg  [FBW-1:0] fbf [0:1];
+     reg   [1:0]  fb_n;
+     reg          fb_rp, fb_wp;

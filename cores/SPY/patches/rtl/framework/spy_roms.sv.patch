@@ -1,0 +1,18 @@
+diff --git a/rtl/framework/spy_roms.sv b/rtl/framework/spy_roms.sv
+index 31e3bdbc2a7e2296513fd870b63396eb7905705c..998d67618029ead88cd4024409ff9dd151b5d55e 100644
+--- a/rtl/framework/spy_roms.sv
++++ b/rtl/framework/spy_roms.sv
+@@ -27,8 +27,13 @@ module spy_roms #(parameter CAPTURE_SHIFTED=0,parameter GFX_RESET_INPUT=0) (
+     // Exact MAME main region; fixed one-clock read fits the 6809 bus window.
+     // READY is stable throughout execution, rather than extending CPU phases
+     // for SDRAM cache misses. FPGA block packing still requires native fitting.
++`ifdef MISTER_DE25
++    (* ramstyle="M20K,no_rw_check" *) reg [7:0] main_rom[0:163839];
++    (* ramstyle="M20K,no_rw_check" *) reg [7:0] sound_rom[0:32767];
++`else
+     (* ramstyle="M10K,no_rw_check" *) reg [7:0] main_rom[0:163839];
+     (* ramstyle="M10K,no_rw_check" *) reg [7:0] sound_rom[0:32767];
++`endif
+     assign main_ok=image_ready;
+     always @(posedge clk) begin
+         main_data<=main_rom[main_addr];

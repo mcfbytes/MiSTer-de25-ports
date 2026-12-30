@@ -1,0 +1,46 @@
+diff --git a/rtl/bram_be.sv b/rtl/bram_be.sv
+index 433656d2d6aa8ef03b1debbf163f06bcd0682b12..89bf6c565ff13be38cc8633aecde4af767b9a1a0 100644
+--- a/rtl/bram_be.sv
++++ b/rtl/bram_be.sv
+@@ -3,7 +3,11 @@
+ // packed array with a loop over many byte enables came out as registers). With RE the read port reads only where re is
+ // set and holds its data (the M10K's read enable); with OREG its output register follows (2026-12-25, room: the AICA's
+ // sequencer copy then needs no register file of its own beside it).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module bram_be #(
+ 	parameter int W = 32,               // a multiple of 16 (of 32 with LANE 32)
+ 	parameter int D = 64,
+@@ -44,6 +48,10 @@ module bram_be #(
+ 			end else begin : g_q
+ 				always_ff @(posedge clk) if (rd) rq[32 * l +: 32] <= m[ra];
+ 			end
++`else
++`ifdef MISTER_DE25
++			aw_a5_sdp #(.AW(AW), .D(D), .BYTES(4), .BSIZE(8), .RE(RE), .OREG(OREG)) u_ram (.clk(clk), .en(1'b1), .we(we), .wa(wa),
++				.be(be[4 * l +: 4]), .wd(wd[32 * l +: 32]), .ra(ra), .re(rd), .q(rq[32 * l +: 32]));
+ `else
+ 			// named outright: inferred, Quartus 17 makes a RAM of every byte, and each takes a block of its own
+ 			altsyncram #(
+@@ -57,11 +65,17 @@ module bram_be #(
+ 				.clock0(clk), .wren_a(we), .address_a(wa), .data_a(wd[32 * l +: 32]), .byteena_a(be[4 * l +: 4]),
+ 				.address_b(ra), .rden_b(rd), .q_b(rq[32 * l +: 32])
+ 			);
++`endif
+ `endif
+ 		end
+ 	end else begin : g_w16
+ 		for (l = 0; l < W / 16; l = l + 1) begin : g_lane
+-			(* ramstyle = "M10K, no_rw_check" *) logic [1:0][7:0] m [0:D-1];
++`ifdef MISTER_DE25
++			(* ramstyle = "M20K, no_rw_check" *)
++`else
++			(* ramstyle = "M10K, no_rw_check" *)
++`endif
++			logic [1:0][7:0] m [0:D-1];
+ 			always_ff @(posedge clk)
+ 			begin
+ 				if (we && be[2 * l]) m[wa][0] <= wd[16 * l +: 8];

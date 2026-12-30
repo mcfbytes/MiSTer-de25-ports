@@ -1,0 +1,30 @@
+diff --git a/rtl/holly_maple.sv b/rtl/holly_maple.sv
+index bde57c3ef31f3e959f70b524d84d4b62e5ed8617..6679cdfeecc98332f72686f5d8c71ab8c5fe7721 100644
+--- a/rtl/holly_maple.sv
++++ b/rtl/holly_maple.sv
+@@ -23,7 +23,11 @@
+ // buttons and eight 0x200-centred axes: X and Y of the motion since the last read (axis[b], {Y, X}; aw_track.sv), the
+ // rest 0x200. mou_take[b] while that word is taken (aw_track.sv empties the motion it holds).
+ // SB_MDST's done (holly_sb md_done, ISTNRM bit 12) when the last transfer is answered. One word at a time over DDR3.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module holly_maple
+ 	import aw_pkg::*;
+ (
+@@ -158,7 +162,12 @@ module holly_maple
+ 	// 256 x 32: address {ismou, isgun, word}, the gun's table where isgun (as the answer below chose it, before the
+ 	// mouse's). It is read every clock at i, which steps only in S_WR, the clock before S_ANS: in S_ANS the word read
+ 	// is the table's word i - 1, the one the answer needs (at i = 0 the header is answered, and i <= n <= 48).
+-	(* ramstyle = "M10K" *) logic [31:0] devtab [0:255];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [31:0] devtab [0:255];
+ 	initial for (int k = 0; k < 256; k++)
+ 		devtab[k] = k[6] ? gun_word(6'(k)) : k[7] ? mou_word(6'(k)) : status_word(6'(k));
+ 	logic [31:0] w;                     // the word being written

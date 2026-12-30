@@ -1,0 +1,63 @@
+diff --git a/rtl/vendor/jtframe_ram/jtframe_dual_ram.v b/rtl/vendor/jtframe_ram/jtframe_dual_ram.v
+index 5d7db450ee96c057b109bbe83905ccb9eb86128e..a3017ae31117a2d6db071a75cb23121feb3235a2 100644
+--- a/rtl/vendor/jtframe_ram/jtframe_dual_ram.v
++++ b/rtl/vendor/jtframe_ram/jtframe_dual_ram.v
+@@ -140,14 +140,20 @@ localparam POCKET=0;
+ //                 .q_b      ( q1      )
+ //             );
+ //         end else begin
++`ifdef MISTER_DE25
++            wire [DW-1:0] qq0, qq1;
++`else
+             reg  [DW-1:0] qq0, qq1;
++`endif
+             reg  [DW-1:0] data0_l, data1_l;
+             reg  [AW-1:0] addr0_l, addr1_l;
+             reg           cen0_l, cen1_l, we0_l, we1_l;
+             wire [DW-1:0] data0_m, data1_m;
+             wire [AW-1:0] addr0_m, addr1_m;
+             wire          cen0_m, cen1_m, we0_m, we1_m;
++`ifndef MISTER_DE25
+             (* ramstyle = "no_rw_check" *) reg [DW-1:0] mem[0:(2**AW)-1];
++`endif
+ 
+             generate
+                 if( LATCH0_IN!=0 ) begin : gen_latch0_input
+@@ -200,6 +206,29 @@ localparam POCKET=0;
+                 end
+             endgenerate
+ 
++`ifdef MISTER_DE25
++            // every instance of this core has one clock on both ports
++            jtframe_de25_dual_ram #(
++                .DW         ( DW        ),
++                .AW         ( AW        ),
++                .SYNFILE    ( SYNFILE   ),
++                .ASCII_BIN  ( ASCII_BIN ),
++                .CLK        ( 0         )
++            ) u_mem(
++                .clk0       ( clk0      ),
++                .cen0       ( cen0_m    ),
++                .data0      ( data0_m   ),
++                .addr0      ( addr0_m   ),
++                .we0        ( we0_m     ),
++                .q0         ( qq0       ),
++                .clk1       ( clk1      ),
++                .cen1       ( cen1_m    ),
++                .data1      ( data1_m   ),
++                .addr1      ( addr1_m   ),
++                .we1        ( we1_m     ),
++                .q1         ( qq1       )
++            );
++`else
+             always @(posedge clk0) if(cen0_m) begin
+                 qq0 <= mem[addr0_m];
+                 if(we0_m) mem[addr0_m] <= data0_m;
+@@ -330,6 +359,7 @@ localparam POCKET=0;
+                         $readmemh(SYNFILE,mem);
+                 end
+             `endif
++`endif
+ //         end
+ // endgenerate
+ 

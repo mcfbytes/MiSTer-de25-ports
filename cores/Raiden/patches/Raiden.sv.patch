@@ -1,0 +1,289 @@
+diff --git a/Raiden.sv b/Raiden.sv
+index 013d089e2471a2285ca56cd427612bc71b94d4e7..b9d07a28b0505de87583f3531b33ca8b7dacc9fa 100644
+--- a/Raiden.sv
++++ b/Raiden.sv
+@@ -6,6 +6,9 @@
+ 
+ module emu
+ (
++`ifdef MISTER_DE25
++	`include "sys/emu_ports.vh"
++`else
+ 	input         CLK_50M,
+ 	input         RESET,
+ 	inout  [48:0] HPS_BUS,
+@@ -113,8 +116,35 @@ module emu
+ 	output  [6:0] USER_OUT,
+ 
+ 	input         OSD_STATUS
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire clk_sys;    // 80 MHz: monolitico
++wire reset;
++wire [15:0] joy0, joy1;
++wire HBlank, VBlank, HSync, VSync, video_de;
++wire [127:0] status;
++wire z80_ss_ready;
++wire [10:0] spr_vram_addr;
++wire [63:0] spr_vram_data;   // a whole sprite entry
++wire main_irq_pending_probe;
++wire ss_mgr_wr, ss_mgr_rd, ss_cpu_reload;   // ss_mgr_pause dichiarato sopra (blocco paused_safe)
++wire [10:0] bg_vram_addr, fg_vram_addr;
++wire [15:0] bg_vram_data, fg_vram_data;
++wire sub_irq_pending_probe;
++wire [19:0] sub_dbg_cpu_addr;
++wire [15:0] sub_dbg_cpu_dout;
++wire  [1:0] sub_dbg_cpu_be;
++wire        sub_dbg_cpu_wr;
++wire        sub_dbg_palette_memrq;
++wire rotate_en;
++localparam SS_NSLAVES     = 15;  // 12=regs Z80 (T80s REG/DIR), 13=shadow YM3812, 14=glue audio (ULTIMO: commit=replay)
++localparam SS_MS_COUNT    = 16;  // memory_stream COUNT (>= SS_NSLAVES, pot. di 2)
++ssbus_if ssb[SS_NSLAVES]();
++`endif
++
+ ///////// Unused ports /////////
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+@@ -214,7 +244,11 @@ wire signed [9:0] osd_bg_yoff  = osd_l0_yoff;
+ wire [21:0] gamma_bus;   // OSD framework <-> gamma_fast (inout, decodifica interna)
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"Raiden;", `SYS_LW_CAPS "SS3E000000:200000;",
++`else
+ 	"Raiden;SS3E000000:200000;",
++`endif
+ 	"-;",
+ 	"O[109:105],Savestate Slot,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32;",
+ 	"R[110],Save state (Alt-F1);",
+@@ -269,9 +303,13 @@ localparam CONF_STR = {
+ 
+ wire forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire [10:0] ps2_key;
++`ifndef MISTER_DE25
+ wire [15:0] joy0, joy1;
++`endif
+ // ioctl_* come uscono da hps_io (RAW dalla MRA, encrypted dove serve)
+ wire        ioctl_download_raw;
+ wire [15:0] ioctl_index_raw;
+@@ -299,6 +337,13 @@ hps_io #(.CONF_STR(CONF_STR), .WIDE(1)) hps_io
+ 	.ioctl_addr(ioctl_addr_raw),
+ 	.ioctl_dout(ioctl_dout_raw),
+ 	.ioctl_wait(ioctl_wait)
++`ifdef MISTER_DE25
++	// nothing is saved: the upload inputs get the DE10's value, 0
++	,.ioctl_upload(),
++	.ioctl_upload_req(1'b0),
++	.ioctl_upload_index(8'd0),
++	.ioctl_din(16'd0)
++`endif
+ );
+ 
+ // === Savestate UI: trigger save/load da tasti (Alt+F1-F4 / F1-F4), gamepad, OSD ===
+@@ -404,14 +449,32 @@ always @(posedge clk_sys)
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;    // 80 MHz: monolitico
++`endif
++`ifdef MISTER_DE25
++// the IOPLL's lock, two flops into the core's clock
++wire pll_lock_raw;
++reg [1:0] pll_lock_s = 2'b00;
++always @(posedge clk_sys) pll_lock_s <= {pll_lock_s[0], pll_lock_raw};
++wire pll_locked = pll_lock_s[1];
++`else
+ wire pll_locked;
++`endif
++`ifdef MISTER_DE25
++wire clk_sdram;
++`endif
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+ 	.rst(0),
+ 	.outclk_0(clk_sys),
++`ifdef MISTER_DE25
++	.outclk_1(clk_sdram),
++	.locked(pll_lock_raw)
++`else
+ 	.locked(pll_locked)
++`endif
+ );
+ 
+ // Game reset: include ioctl_download + reset_hold 22-bit (~43 ms @96 MHz).
+@@ -424,7 +487,11 @@ always @(posedge clk_sys) begin
+ 	if (reset_cause)                  reset_hold_cnt <= 22'h3FFFFF;
+ 	else if (reset_hold_cnt != 22'd0) reset_hold_cnt <= reset_hold_cnt - 22'd1;
+ end
++`ifdef MISTER_DE25
++assign reset = (reset_hold_cnt != 22'd0);
++`else
+ wire reset = (reset_hold_cnt != 22'd0);
++`endif
+ `ifdef V30_SIM_PROBES
+ // spia sim: quale sorgente tiene il reset (RESET, OSD, ~pll_locked, download)
+ integer dbg_rst_c = 0;
+@@ -476,6 +543,9 @@ sdram sdram_ctrl
+ 	.SDRAM_nCAS(SDRAM_nCAS),
+ 	.SDRAM_CLK(SDRAM_CLK),
+ 	.SDRAM_CKE(SDRAM_CKE),
++`ifdef MISTER_DE25
++	.clk_sdram(clk_sdram),
++`endif
+ 
+ 	.init(~pll_locked),
+ 	.clk(clk_sys),
+@@ -817,8 +887,13 @@ localparam [31:0] FLT_RATE_HZ = 32'd7056000;   // Sampling Frequency del file
+ localparam [31:0] CLK_RATE_HZ = 32'd80000000;  // clk_sys
+ 
+ reg flt_ce;
++`ifdef MISTER_DE25
++reg [31:0] flt_cnt = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [31:0] flt_cnt = 0;
++`endif
+ 	flt_ce  = 0;
+ 	flt_cnt = flt_cnt + {FLT_RATE_HZ[30:0], 1'b0};
+ 	if (flt_cnt >= CLK_RATE_HZ) begin
+@@ -830,8 +905,13 @@ end
+ // sample_ce = frequenza di uscita del filtro (48 kHz), stesso metodo
+ localparam [31:0] SND_RATE_HZ = 32'd48000;
+ reg snd_ce;
++`ifdef MISTER_DE25
++reg [31:0] snd_cnt = 0;
++`endif
+ always @(posedge clk_sys) begin
++`ifndef MISTER_DE25
+ 	reg [31:0] snd_cnt = 0;
++`endif
+ 	snd_ce  = 0;
+ 	snd_cnt = snd_cnt + SND_RATE_HZ;
+ 	if (snd_cnt >= CLK_RATE_HZ) begin
+@@ -923,7 +1003,9 @@ raiden_osd_iso u_osd_iso (
+ // continua a girare finché non raggiunge CPUSTAGE_IDLE (cpu_idle=1), POI si
+ // congela (park). La cattura SS parte solo quando ENTRAMBE sono a confine.
+ wire main_cpu_idle, sub_cpu_idle;
++`ifndef MISTER_DE25
+ wire z80_ss_ready;
++`endif
+ wire main_cpu_pause = pause_iso & main_cpu_idle;   // gira finché non è idle, poi park
+ wire sub_cpu_pause  = pause_iso & sub_cpu_idle;
+ wire cpus_ss_ready  = main_cpu_idle & sub_cpu_idle & z80_ss_ready; // TUTTE le CPU a confine = cattura sicura
+@@ -1018,18 +1100,30 @@ Raiden_sub_top #(.SS_IDX_BG(4), .SS_IDX_FG(5), .SS_IDX_PAL(6), .SS_IDX_CPU(9), .
+ );
+ 
+ // Wires per palette overlay tap
++`ifndef MISTER_DE25
+ wire [19:0] sub_dbg_cpu_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] sub_dbg_cpu_dout;
++`endif
++`ifndef MISTER_DE25
+ wire  [1:0] sub_dbg_cpu_be;
++`endif
++`ifndef MISTER_DE25
+ wire        sub_dbg_cpu_wr;
++`endif
++`ifndef MISTER_DE25
+ wire        sub_dbg_palette_memrq;
++`endif
+ 
+ ///////////////////////   VIDEO   ///////////////////////////////
+ 
+ // Raiden timing single-screen 320x224 @ 59.4 Hz (original) / 60.1 Hz.
+ // Pixel clock 5 MHz = clk_sys/16, HTotal=320 (linea 64 us = 15.625 kHz). VTotal=262 (59.63 Hz, Raiden PCB 1:1) o 260 (60Hz).
+ wire ce_pix;
++`ifndef MISTER_DE25
+ wire HBlank, VBlank, HSync, VSync, video_de;
++`endif
+ wire [9:0] timing_hpos;
+ wire [9:0] timing_vpos;
+ 
+@@ -1129,8 +1223,12 @@ Raiden_text_renderer u_text (
+ // Raiden plain: NO MG layer (MAME raiden.cpp:493-495 sub_map ha solo bgram+fgram+palette).
+ wire        bg_opaque, fg_opaque;
+ wire [10:0] bg_pen, fg_pen;
++`ifndef MISTER_DE25
+ wire [10:0] bg_vram_addr, fg_vram_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] bg_vram_data, fg_vram_data;
++`endif
+ 
+ // new_line pulse: hpos passa da H_TOTAL-1 a 0
+ reg [9:0] hpos_prev;
+@@ -1252,17 +1350,23 @@ ddr_if ddr_ss();      // savestate client (memory_stream) → gate → pin
+ localparam SS_IDX_WORKRAM = 0;   // main work RAM (ram_lo/hi) — contiene lo score
+ // slave: 0=workram,1=txt,2=scroll; 3=shared; 4=bg,5=fg,6=pal; 7=sprite;
+ // 8=V30 main regs; 9=V30 sub regs; 10=z80_ram; 11=Sub work RAM.
++`ifndef MISTER_DE25
+ localparam SS_NSLAVES     = 15;  // 12=regs Z80 (T80s REG/DIR), 13=shadow YM3812, 14=glue audio (ULTIMO: commit=replay)
+ localparam SS_MS_COUNT    = 16;  // memory_stream COUNT (>= SS_NSLAVES, pot. di 2)
++`endif
+ 
+ // ss_busy dichiarato sopra (vicino a paused_safe che lo usa)
+ ssbus_if ssbus();
++`ifndef MISTER_DE25
+ ssbus_if ssb[SS_NSLAVES]();
++`endif
+ 
+ // raiden_ss_manager: coordinatore frame-aligned. ss_save/ss_load NON triggano
+ // il DMA direttamente (partirebbe a metà frame). Il manager mette in pausa PRIMA,
+ // aspetta paused_safe stabile (confine frame), POI pulsa read/write_start.
++`ifndef MISTER_DE25
+ wire ss_mgr_wr, ss_mgr_rd, ss_cpu_reload;   // ss_mgr_pause dichiarato sopra (blocco paused_safe)
++`endif
+ raiden_ss_manager u_ss_mgr (
+ 	.clk           (clk_sys),
+ 	.reset         (reset),
+@@ -1383,8 +1487,12 @@ raiden_sprite_ddr_client u_ddram (
+ wire        spr_opaque;
+ wire [10:0] spr_pen;
+ wire  [1:0] spr_pri;
++`ifndef MISTER_DE25
+ wire [10:0] spr_vram_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] spr_vram_data;
++`endif
+ 
+ // Sprite ROM cache (DDR3 backend)
+ wire [23:0] spr_cache_addr;
+@@ -1454,8 +1562,12 @@ tile_rom_arbiter u_arb (
+ //   rosso   = solo Main IRQ
+ //   verde   = solo Sub IRQ
+ //   giallo  = entrambi
++`ifndef MISTER_DE25
+ wire main_irq_pending_probe;
++`endif
++`ifndef MISTER_DE25
+ wire sub_irq_pending_probe;
++`endif
+ reg  sub_irq_prev, main_irq_prev;
+ reg  sub_irq_seen, main_irq_seen;
+ always @(posedge clk_sys) begin
+@@ -1827,7 +1939,11 @@ assign LED_USER = ioctl_download;
+ // screen_rotate snoopa VGA_* a CLK_VIDEO; FIFO 1024 entry assorbe i write;
+ // ddr_mux arbitra tra sprite (a) e rotate (b).
+ wire [1:0] rotate_sel = status[2:1];
++`ifdef MISTER_DE25
++assign rotate_en = (rotate_sel != 2'd0);
++`else
+ wire rotate_en  = (rotate_sel != 2'd0);
++`endif
+ wire rotate_ccw = (rotate_sel == 2'd1);
+ wire flip_180   = status[3];
+ wire video_rotated;

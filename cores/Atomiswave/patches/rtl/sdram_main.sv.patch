@@ -1,0 +1,16 @@
+diff --git a/rtl/sdram_main.sv b/rtl/sdram_main.sv
+index 5cf46fabb0c6bd56c113fbd2cbe803b315314406..fa7fac82834f6083edda01f7f51999cfabd83773 100644
+--- a/rtl/sdram_main.sv
++++ b/rtl/sdram_main.sv
+@@ -16,7 +16,11 @@
+ // The chip's clock is this clock inverted (the top level's altddio_out): commands and write data have half a clock to
+ // set up. A read's halfwords are taken RDCAP clock edges after its READ command was (3 at 81 MHz: CAS latency 2, half a
+ // clock, and the board's and pins' delays).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module sdram_main #(
+ 	parameter int NP        = 5,        // ports, 0 the first served
+ 	parameter int RDCAP     = 3,

@@ -1,0 +1,31 @@
+diff --git a/rtl/sound/pwb_sound_bus.sv b/rtl/sound/pwb_sound_bus.sv
+index 8735150ac873049441f1e747acbfc008761ba5ad..f785aec8d2c5ac0dcf3077a76fd539c3b41c2f3c 100644
+--- a/rtl/sound/pwb_sound_bus.sv
++++ b/rtl/sound/pwb_sound_bus.sv
+@@ -17,7 +17,14 @@ module pwb_sound_bus(
+  wire mem_wr=!mreq_n&&!wr_n;
+  logic prev_wr,prev_rd,prev_irq;
+  logic [1:0] nmi_count;
++`ifdef MISTER_DE25
++ // a block RAM reads with a clock here: the address stands 13 clocks and more before the Z80 takes the byte
++ (* ramstyle="M20K,no_rw_check" *) logic [7:0] ram[0:1023];
++ logic [7:0] ram_q;
++ always_ff @(posedge clk) ram_q<=ram[cpu_addr[9:0]];
++`else
+  logic [7:0] ram[0:1023];
++`endif
+  assign debug_wr=mem_wr&&!prev_wr&&!pause;
+  assign debug_rd=mem_rd&&!prev_rd&&!pause;
+  assign rom_req=mem_rd&&!cpu_addr[15];
+@@ -30,7 +37,11 @@ module pwb_sound_bus(
+  always_comb begin
+    cpu_din=8'hff;
+    if(rom_req) cpu_din=rom_data;
++`ifdef MISTER_DE25
++   else if(cpu_addr>=16'h8000&&cpu_addr<=16'h83ff) cpu_din=ram_q;
++`else
+    else if(cpu_addr>=16'h8000&&cpu_addr<=16'h83ff) cpu_din=ram[cpu_addr[9:0]];
++`endif
+    else if(cpu_addr==16'ha000) cpu_din=main_latch;
+    else if(pcm_cs) cpu_din=0;
+    else if(ym_cs) cpu_din=ym_data;

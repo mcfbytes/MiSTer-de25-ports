@@ -1,0 +1,146 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index c8a0469806d6a14df0d68897434744cf9c023b62..e65eca1051b661cf6c9c422f9725ccb5f7543196 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -32,6 +32,9 @@ module sdram
+ 	output reg        SDRAM_nRAS, // row address select
+ 	output reg        SDRAM_nCAS, // columns address select
+ 	output            SDRAM_CLK,
++`ifdef MISTER_DE25
++	input             clk_sdram,   // PLL output with the pin clock's phase (de25/core_mhz)
++`endif
+ 	output            SDRAM_CKE,
+ 	output            ready,      // high when init complete (MODE_NORMAL)
+ 
+@@ -111,7 +114,19 @@ reg  [3:0] ram_req = 0;
+ reg  [1:0] next_port = 0;  // round-robin: 0-3
+ wire [3:0] wr = {wrl3|wrh3,wrl2|wrh2,wrl1|wrh1,wrl0|wrh0};
+ 
++`ifdef MISTER_DE25
++// Pads loaded every clock (I/O cell); the word shows on the DE10's clock and is then held
++reg [15:0] dq_in, dout_hold;
++reg        fresh = 0;
++always @(posedge clk) begin
++	dq_in <= SDRAM_DQ;
++	fresh <= state == STATE_READY && ram_req != 0;
++	if(fresh) dout_hold <= dq_in;
++end
++wire [15:0] dout = fresh ? dq_in : dout_hold;
++`else
+ reg [15:0] dout;
++`endif
+ 
+ 
+ assign dout0 = dout;
+@@ -121,9 +136,15 @@ assign dout3 = dout;
+ 
+ 
+ // access manager
++`ifdef MISTER_DE25
++reg [9:0] rfs_cnt = 0;
++reg       rfs = 0, rfs2 = 0;
++`endif
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg [9:0] rfs_cnt;
+ 	reg rfs, rfs2;
++`endif
+ 	
+ 	rfs_cnt <= rfs_cnt + 1'd1;
+ 	// Refresh: 8192 righe entro 64ms @80MHz(12.5ns) -> serve <=625 cicli/refresh.
+@@ -273,7 +294,9 @@ always @(posedge clk) begin
+ 	end
+ 
+ 	if(state == STATE_READY && ram_req) begin
++`ifndef MISTER_DE25
+ 		dout <= SDRAM_DQ;
++`endif
+ 		active <= 0;
+ 		ram_req <= 0;
+ 		if (ram_req[0]) ack0 <= req0;
+@@ -290,8 +313,13 @@ end
+ 
+ 
+ // initialization
++`ifdef MISTER_DE25
++reg init_old = 0;
++`endif
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg init_old=0;
++`endif
+ 	init_old <= init;
+ 
+ 	if(init_old & ~init) reset <= 13'd4800; // ~100us at 48MHz (4800 * 8 clk = 38400 cycles)
+@@ -323,26 +351,53 @@ reg        sdram_dq_oe;
+ assign SDRAM_DQ = sdram_dq_oe ? sdram_dq_out : 16'hZZZZ;
+ 
+ 
++`ifdef MISTER_DE25
++localparam [3:0] STATE_PRE = STATE_CONT + 4'd2;   // no auto precharge: tRAS 42 ns, 4 clocks after ACTIVE
++reg  dq_keep = 0;   // the word stays one clock after its WRITE: the pad lets go before the clock pin moves
++wire init_ref = mode == MODE_RESET && state == STATE_START && reset >= 5 && reset <= 12;
++`endif
++
+ always @(posedge clk) begin
+ 	if(state == STATE_START) SDRAM_BA <= (mode == MODE_NORMAL) ? ba : 2'b00;
+ 
++`ifdef MISTER_DE25
++	sdram_dq_oe <= dq_keep;
++	dq_keep <= active && we && mode == MODE_NORMAL && state == STATE_CONT;
++	sdram_dq_out <= data;
++`else
+ 	sdram_dq_oe <= 1'b0;
++`endif
+ 	casex({active,we,mode,state})
+ 		{2'bXX, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= active ? CMD_ACTIVE : CMD_AUTO_REFRESH;
+-		{2'b11, MODE_NORMAL, STATE_CONT }: begin {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE; sdram_dq_out <= data; sdram_dq_oe <= 1'b1; end
++		{2'b11, MODE_NORMAL, STATE_CONT }: begin {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
++`ifndef MISTER_DE25
++			sdram_dq_out <= data;
++`endif
++			sdram_dq_oe <= 1'b1; end
+ 		{2'b10, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_READ;
+ 
+ 		// init
+ 		{2'bXX,    MODE_LDM, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_LOAD_MODE;
+ 		{2'bXX,    MODE_PRE, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_PRECHARGE;
+ 
++`ifdef MISTER_DE25
++		{2'b1X, MODE_NORMAL, STATE_PRE  }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_PRECHARGE;
++`endif
++
+ 		                          default: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_NOP;
+ 	endcase
++`ifdef MISTER_DE25
++	if(init_ref) {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_AUTO_REFRESH;
++`endif
+ 
+ 	if(mode == MODE_NORMAL) begin
+ 		casex(state)
+ 			STATE_START: SDRAM_A <= a[13:1];
++`ifdef MISTER_DE25
++			STATE_CONT:  SDRAM_A <= {dqm, 2'b00, a[22:14]};
++`else
+ 			STATE_CONT:  SDRAM_A <= {dqm, 2'b10, a[22:14]};
++`endif
+ 		endcase
+ 	end
+ 	else if(mode == MODE_LDM && state == STATE_START) SDRAM_A <= MODE;
+@@ -350,6 +405,9 @@ always @(posedge clk) begin
+ 	else SDRAM_A <= 0;
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk sdramclk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ `ifdef SIMULATION
+ assign SDRAM_CLK = ~clk;
+ `else
+@@ -378,5 +436,6 @@ sdramclk_ddr
+ 	.sset(1'b0)
+ );
+ `endif
++`endif
+ 
+ endmodule

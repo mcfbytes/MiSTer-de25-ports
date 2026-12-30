@@ -1,0 +1,19 @@
+diff --git a/rtl/cpu/spy_main.sv b/rtl/cpu/spy_main.sv
+index 0b6299451b3bc717d59e0199859bc50385e35338..a91fe91dc03c44b44d9921d399062edbcefeefc4 100644
+--- a/rtl/cpu/spy_main.sv
++++ b/rtl/cpu/spy_main.sv
+@@ -54,9 +54,14 @@ module spy_main #(parameter integer CPU_DIVIDER=16) (
+         .sound_latch(sound_latch), .sound_irq(sound_irq), .watchdog_reset(watchdog_reset),
+         .rmrd(rmrd), .pmc_bk(pmc_bk), .pmc_start(pmc_start), .video_enable(video_enable),
+         .coin_counter(coin_counter), .rom_bank(), .control_state(control_state));
++`ifdef MISTER_DE25
++    wire [7:0] work_state;
++`endif
+     assign state_grant = pause;
+     assign state_dout = state_bank ? pmc_ram_cpu : work_state;
++`ifndef MISTER_DE25
+     wire [7:0] work_state;
++`endif
+     jtframe_dual_ram #(.AW(13)) u_work (
+         .clk0(clk), .data0(cpu_dout), .addr0(work_addr), .we0(work_we), .q0(work_dout),
+         .clk1(clk), .data1(state_din), .addr1(state_addr),

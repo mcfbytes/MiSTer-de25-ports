@@ -1,0 +1,16 @@
+diff --git a/rtl/bg_bias.sv b/rtl/bg_bias.sv
+index 7a119123ec59790023408f0638aa947f484b5733..d05a1867185df2fe417642995a0dbb99a7bce514 100644
+--- a/rtl/bg_bias.sv
++++ b/rtl/bg_bias.sv
+@@ -3,7 +3,11 @@
+ // normalized by (at most 30); for a positive normal D larger than 1e-6 an exact subtraction, +infinity stays, anything
+ // else (zero, negative, smaller, denormal, NaN) gives 1e-11. (A sky drawn at exactly the background's depth is hidden
+ // without the bias: Samurai Shodown VI.)
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module bg_bias (
+ 	input  logic        clk,
+ 	input  logic        go,

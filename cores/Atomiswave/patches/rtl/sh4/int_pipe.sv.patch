@@ -1,0 +1,183 @@
+diff --git a/rtl/sh4/int_pipe.sv b/rtl/sh4/int_pipe.sv
+index 6e2377c1d21f0b9d5223a9d4aece1d0481a2a268..f55e68f7d2fe29354c216f8e5e19c8b9466121b6 100644
+--- a/rtl/sh4/int_pipe.sv
++++ b/rtl/sh4/int_pipe.sv
+@@ -421,6 +421,10 @@ assign  o_FETCH_PC = fetch_pc_eff;
+ //hz-vs-dec compare cone fed the cen_n read-address captures (gpr_read_ctx / RAM
+ //address input regs) - the decode->ctx half-cycle limiter. Now those captures see a
+ //registered 2-bit select over the 1-LUT bank-qualified ids.
++`ifdef MISTER_DE25
++logic   [4:0]   dec_n_id, dec_m_id, dec_r0_id; //(declared before their first use)
++logic   [4:0]   dec_bank_id;
++`endif
+ assign  reads_inactive_bank = ifid.pd.rib;
+ assign  gpr_read_address_a = dec_n_id;
+ //Dual issue: a fold's source rides port 0 when the first needs no n-field line, else port 1 (see "DUAL ISSUE, FOLD").
+@@ -684,8 +688,10 @@ endfunction
+ */
+ 
+ logic   [3:0]   dec_n, dec_m;                  //encoded Rn and Rm fields
++`ifndef MISTER_DE25
+ logic   [4:0]   dec_n_id, dec_m_id, dec_r0_id; //physical GPR identities
+ logic   [4:0]   dec_bank_id;                   //inactive R0_BANK-R7_BANK identity
++`endif
+ 
+ //Hazard-path source identities rebuilt from the PREDECODED selectors (ifid.pd) and the
+ //current-bank dec_*_id. This 4:1 qualify (one LUT level) replaces the ~3-level decode on
+@@ -2482,6 +2488,12 @@ logic   [32:0]  alu_wide;             //extra bit captures addition carry
+ logic   [31:0]  div_result;            //DIV1 shifted add/subtract result
+ logic   [32:0]  div_wide;              //carry or no-borrow from DIV1 carry chain
+ logic   [32:0]  div_wide_t0, div_wide_t1; //duplicated DIV1 sums; area for late T mux
++`ifdef MISTER_DE25
++logic   [1:0]   ar_op;                //the one adder's operands: a+b, a-b, 0-a, a-1
++logic           ar_cin;
++logic   [31:0]  ar_x, ar_y;
++logic   [33:0]  ar_sum;
++`endif
+ logic   [32:0]  addc_wide_t0, addc_wide_t1; //duplicated ADDC sums; area for late T mux
+ logic   [32:0]  subc_wide_t0, subc_wide_t1; //duplicated SUBC sums; area for late T mux
+ logic   [32:0]  negc_wide_t0, negc_wide_t1; //duplicated NEGC sums; area for late T mux
+@@ -2616,9 +2628,13 @@ always_comb begin
+     div_add     = ex_q ^ ex_m;
+     //(one chain each: subtract as add of ~ex_b with carry-in, the inversion in the adder's
+     //own LUT; was an add and a subtract chain and a mux behind them: 2026-12-25, room)
++`ifdef MISTER_DE25
++    div_wide    = div_add_c({1'b0, ex_a[30:0], ex_t}, ex_b, div_add);   //(T is the shifted value's low bit)
++`else
+     div_wide_t0 = div_add_c({1'b0, ex_a[30:0], 1'b0}, ex_b, div_add);
+     div_wide_t1 = div_add_c({1'b0, ex_a[30:0], 1'b1}, ex_b, div_add);
+     div_wide    = ex_t ? div_wide_t1 : div_wide_t0;
++`endif
+     div_event   = div_add ? div_wide[32] : !div_wide[32];
+     div_mq_we   = 2'b00;
+     div_mq_data = {ex_m, ex_q};
+@@ -2661,6 +2677,41 @@ always_comb begin
+     //ADDC/SUBC/NEGC fold SR.T into the carry; ADDV/SUBV detect signed overflow.
+     //ADD/ADDV, SUB/SUBV and NEG take the T=0 sums of ADDC, SUBC and NEGC (the same values:
+     //a+b, a+~b+1, ~a+1; 2026-12-25, room: were chains of their own)
++`ifdef MISTER_DE25
++    //(the DE25: that one chain, each operand and the carry in chosen before it, de25/NOTES.md, "Logic")
++    case(idex.alu_op)
++        ALU_SUB, ALU_SUBV:  begin ar_op = 2'd1; ar_cin = 1'b1; end
++        ALU_SUBC:           begin ar_op = 2'd1; ar_cin = !ex_t; end
++        ALU_NEG:            begin ar_op = 2'd2; ar_cin = 1'b1; end
++        ALU_NEGC:           begin ar_op = 2'd2; ar_cin = !ex_t; end
++        ALU_DT:             begin ar_op = 2'd3; ar_cin = 1'b0; end
++        ALU_ADDC:           begin ar_op = 2'd0; ar_cin = ex_t; end
++        default:            begin ar_op = 2'd0; ar_cin = 1'b0; end
++    endcase
++    ar_x = (ar_op == 2'd2) ? 32'd0 : ex_a;
++    case(ar_op)
++        2'd0:    ar_y = ex_b;
++        2'd1:    ar_y = ~ex_b;
++        2'd2:    ar_y = ~ex_a;
++        default: ar_y = 32'hffffffff;
++    endcase
++    ar_sum        = {1'b0, ar_x, 1'b1} + {1'b0, ar_y, ar_cin};
++    alu_wide      = ar_sum[33:1];
++    arith_result  = idex.alu_op == ALU_DIV1 ? div_result : alu_wide[31:0];
++    arith_t_we    = 1'b1;
++    arith_t_value = 1'b0;
++    case(idex.alu_op)
++        ALU_ADDC: arith_t_value = alu_wide[32];
++        ALU_ADDV: arith_t_value = (~(ex_a[31] ^ ex_b[31])) & (ex_a[31] ^ alu_wide[31]);
++        ALU_SUBC: arith_t_value = !alu_wide[32];
++        ALU_SUBV: arith_t_value = (ex_a[31] ^ ex_b[31]) & (ex_a[31] ^ alu_wide[31]);
++        ALU_NEGC: arith_t_value = ex_a != 32'd0 || ex_t;
++        ALU_DT:   arith_t_value = ex_a == 32'd1;
++        default:  arith_t_we    = 1'b0;
++    endcase
++end
++
++`else
+     addc_wide_t0  = {1'b0, ex_a} + {1'b0, ex_b};
+     addc_wide_t1  = add_c1({1'b0, ex_a}, {1'b0, ex_b});
+     subc_wide_t0  = add_c1({1'b0, ex_a}, {1'b0, ~ex_b});
+@@ -2714,6 +2765,7 @@ always_comb begin
+     endcase
+ end
+ 
++`endif
+ always_comb begin
+     //LOGIC unit: each bitwise op is one 6-LUT deep with no carry chain.
+     case(idex.alu_op)
+@@ -2852,7 +2904,13 @@ wire            cmp_mag = idex.alu_op == ALU_CMP_HS || idex.alu_op == ALU_CMP_HI
+                           idex.alu_op == ALU_CMP_GE || idex.alu_op == ALU_CMP_GT;
+ wire            cmp_gt  = idex.alu_op == ALU_CMP_HI || idex.alu_op == ALU_CMP_GT;
+ wire            cmp_sgn = idex.alu_op == ALU_CMP_GE || idex.alu_op == ALU_CMP_GT;
++`ifdef MISTER_DE25
++//one subtraction, its operands exchanged for HI and GT: the carry out of x + ~y + 1 is x >= y
++wire    [33:0]  cmp_one = {1'b0, cmp_gt ? ex_b : ex_a, 1'b1} + {1'b0, cmp_gt ? ~ex_a : ~ex_b, 1'b1};
++(* keep *) wire t_mag   = (cmp_gt ^ cmp_one[33]) ^ (cmp_sgn && (ex_a[31] ^ ex_b[31]));
++`else
+ (* keep *) wire t_mag   = (cmp_gt ? cmp_ba[32] : !cmp_ab[32]) ^ (cmp_sgn && (ex_a[31] ^ ex_b[31]));
++`endif
+ logic           ceu_rest, t_ex_rest_c;
+ always_comb begin
+     case(idex.alu_op)
+@@ -3930,9 +3988,20 @@ bp_mlab #(.W(31)) u_bt_tgt  (.i_CLK(i_CLK), .i_WE(bt_twe), .i_WADDR(bt_wa), .i_D
+ logic   [31:0]  arch_next_pc;   //next PC to execute, as of the last commit
+ //SH-4 port: with predicted branches a second taken branch can resolve before the first one's packet commits,
+ //so the targets wait in order (at most three: EX, MA and WB each hold one packet that will read its own).
++`ifdef MISTER_DE25
++logic   [31:0]  rdir_o;         //the word of the four that rdir_r names (an MLAB)
++`else
+ logic   [31:0]  rdir_q [0:3];
++`endif
+ logic   [1:0]   rdir_w, rdir_r;
+ wire            rdir_use = mawb.nd_taken || (mawb.delay_slot && mawb.pair_taken);
++`ifdef MISTER_DE25
++aw_a5_mlab #(.W(32), .AW(2)) u_rdir (.clk(i_CLK), .we(i_RST_n && cen && branch_redirect), .wa(rdir_w), .wd(branch_target), .ra(rdir_r), .q(rdir_o));
++//synthesis translate_off
++always_ff @(posedge i_CLK) if(i_RST_n && cen && branch_redirect && commit_fire && rdir_use && rdir_r == rdir_w)
++    $fatal(1, "int_pipe: a redirect target read in the clock it is written");
++//synthesis translate_on
++`endif
+ 
+ wire            commit_fire = wb_valid && !i_REDIRECT_VALID && !mawb.fault;
+ always_ff @(posedge i_CLK or negedge i_RST_n) begin
+@@ -3942,9 +4011,17 @@ always_ff @(posedge i_CLK or negedge i_RST_n) begin
+         rdir_r        <= 2'd0;
+     end
+     else begin if(cen) begin
++`ifdef MISTER_DE25
++        if(branch_redirect) rdir_w <= rdir_w + 2'd1;
++`else
+         if(branch_redirect) begin rdir_q[rdir_w] <= branch_target; rdir_w <= rdir_w + 2'd1; end
++`endif
+         if(commit_fire) begin
++`ifdef MISTER_DE25
++            arch_next_pc <= rdir_use ? rdir_o : mawb.pc + (mawb.fold ? 32'd4 : 32'd2);
++`else
+             arch_next_pc <= rdir_use ? rdir_q[rdir_r] : mawb.pc + (mawb.fold ? 32'd4 : 32'd2);
++`endif
+             if(rdir_use && !mawb.fpu_first) rdir_r <= rdir_r + 2'd1;   //a pair's two halves read the same one
+         end
+         if(i_REDIRECT_VALID || wb_fault_kill) begin rdir_w <= 2'd0; rdir_r <= 2'd0; end
+@@ -5598,10 +5675,17 @@ assign  multiplicand_long   = $signed({i_SIGNED & i_A[31], i_A});
+ assign  multiplier_long     = $signed({i_SIGNED & i_B[31], i_B});
+ assign  product_long_wide   = multiplicand_long * multiplier_long;
+ assign  product_long_input  = product_long_wide[63:0];
++`ifdef MISTER_DE25
++//(one 17x17 signed product, its low 32 bits either of the two)
++assign  product_word_u      = 32'($signed({i_SIGNED & i_A[15], i_A[15:0]}) * $signed({i_SIGNED & i_B[15], i_B[15:0]}));
++assign  product_word_s      = $signed(product_word_u);
++assign  product_word_extended = $signed({{32{i_SIGNED & product_word_u[31]}}, product_word_u});
++`else
+ assign  product_word_u      = i_A[15:0] * i_B[15:0];
+ assign  product_word_s      = $signed(i_A[15:0]) * $signed(i_B[15:0]);
+ assign  product_word_extended = i_SIGNED ? {{32{product_word_s[31]}}, product_word_s}
+                                          : {32'd0, product_word_u};
++`endif
+ 
+ always_ff @(posedge i_CLK or negedge i_RST_n) begin
+     if(!i_RST_n) begin
+@@ -5673,4 +5757,8 @@ end
+ endmodule
+ /* verilator lint_on DECLFILENAME */
+ 
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif

@@ -1,0 +1,53 @@
+diff --git a/rtl/cpu/fx68k/fx68k.sv b/rtl/cpu/fx68k/fx68k.sv
+index 08bdc57314ec7d16a6634a1bf26fc60ee41565c3..e54ff43db2520a91602e444e8938dfd057813dbd 100644
+--- a/rtl/cpu/fx68k/fx68k.sv
++++ b/rtl/cpu/fx68k/fx68k.sv
+@@ -45,7 +45,11 @@ localparam NANO_DOB_ALU = 2'b11;
+ 
+ 
+ // Clocks, phases and resets
++`ifdef MISTER_DE25
++typedef struct packed {   // its fields are driven by different blocks
++`else
+ typedef struct {
++`endif
+ 	logic clk;
+ 	logic extReset;			// External sync reset on emulated system
+ 	logic pwrUp;			// Asserted together with reset on emulated system coldstart
+@@ -53,7 +57,11 @@ typedef struct {
+ } s_clks;
+ 
+ // IRD decoded signals
++`ifdef MISTER_DE25
++typedef struct packed {   // its fields are driven by different blocks
++`else
+ typedef struct {
++`endif
+ 	logic isPcRel;
+ 	logic isTas;
+ 	logic implicitSp;
+@@ -70,7 +78,11 @@ typedef struct {
+ } s_irdecod;
+ 
+ // Nano code decoded signals
++`ifdef MISTER_DE25
++typedef struct packed {   // its fields are driven by different blocks
++`else
+ typedef struct {
++`endif
+ 	logic permStart;
+ 	logic waitBusFinish;
+ 	logic isWrite;
+@@ -304,7 +316,12 @@ module fx68k(
+ 	wire [15:0] psw = { pswT, 1'b0, pswS, 2'b00, pswI, ccr};
+ 
+ 	reg [15:0] ftu;
++`ifdef MISTER_DE25
++	logic [15:0] Irc;   // driven only by a port (Error 13458)
++	reg [15:0] Ir, Ird;
++`else
+ 	reg [15:0] Irc, Ir, Ird;
++`endif
+ 	
+ 	wire [15:0] alue;
+ 	wire [15:0] Abl;

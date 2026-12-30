@@ -1,0 +1,30 @@
+diff --git a/rtl/aica_vdp.sv b/rtl/aica_vdp.sv
+index 8c576356d060d68f91f6985a6d932f93db25a2e4..585c80519d861167ccb5ffb46765039ba4ca4345 100644
+--- a/rtl/aica_vdp.sv
++++ b/rtl/aica_vdp.sv
+@@ -5,7 +5,11 @@
+ // samples, state and settings; done after about 20 clocks with its outputs and new state.
+ //
+ // One shared multiplier (a 34 x 21 signed product) serves the interpolation, the filter and the outputs in turn.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_vdp (
+     input  logic               clk,
+     input  logic               rst,
+@@ -109,7 +113,12 @@ module aica_vdp (
+         o   = voff ? 32'sd0 : $signed({24'd0, alfo}) + lv;
+         ofs = (o > 32'sd255) ? 9'd255 : 9'(o);
+     end
+-    (* ramstyle = "M10K" *) logic [15:0] tl_rom [0:255];
++`ifdef MISTER_DE25
++    (* ramstyle = "M20K" *)
++`else
++    (* ramstyle = "M10K" *)
++`endif
++    logic [15:0] tl_rom [0:255];
+     initial for (int k = 0; k < 256; k++) tl_rom[k] = tl_lut(8'(k));
+     logic [15:0]        tl_q;
+     always_ff @(posedge clk) tl_q <= tl_rom[idx(ofs, (st == V_O0) ? att_l : (st == V_O1) ? att_r : att_d)];

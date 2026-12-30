@@ -1,0 +1,30 @@
+diff --git a/rtl/aw2d_sys.sv b/rtl/aw2d_sys.sv
+index 2e1cfa75073be1fd46a6ecadc4db3169693a3fa7..932bf20315c159a263dedc3ca5640cd02d07b776 100644
+--- a/rtl/aw2d_sys.sv
++++ b/rtl/aw2d_sys.sv
+@@ -24,7 +24,11 @@
+ // over both fields and does not flicker at 30 Hz. The scan-out applies it (aw2d_scanout.sv): each line shown is blended
+ // from three rows of the frame buffer. The rows above and below belong to the other field, drawn during the field
+ // before: for a still frame that is the board's picture exactly.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_sys (
+ 	input  logic        clk,
+ 	input  logic        rst,                // the arbiter and the scan-out (the PLL)
+@@ -98,7 +102,12 @@ module aw2d_sys (
+ 		.lw_valid, .lw_addr, .lw_data, .lw_ready, .lw_ent(), .dropped(lb_dropped)
+ 	);
+ 	// the stream: bursts of 64 beats into a FIFO of 128 beats, two words a beat (the low one first)
+-	(* ramstyle = "M10K" *) logic [63:0] sf [0:127];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K" *)
++`else
++	(* ramstyle = "M10K" *)
++`endif
++	logic [63:0] sf [0:127];
+ 	logic [7:0]  sf_wp, sf_wpd, sf_rp;  // sf_wpd: beats written a clock ago (the head's read sees them)
+ 	logic [7:0]  sf_ask;                // beats asked for and not yet arrived
+ 	logic [20:0] s_beats;               // beats of the stream asked for

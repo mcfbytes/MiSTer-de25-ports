@@ -1,0 +1,84 @@
+diff --git a/rtl/framework/spy_hiscore.v b/rtl/framework/spy_hiscore.v
+index 358122789f9dcbe687e2dcedb57ece868c5e7da5..e70270b59045ff978ec0b21e485106e1f8d11b84 100644
+--- a/rtl/framework/spy_hiscore.v
++++ b/rtl/framework/spy_hiscore.v
+@@ -193,6 +193,9 @@ assign downloading_dump = ioctl_download && (ioctl_index==HS_DUMPINDEX);
+ assign uploading_dump = ioctl_upload && (ioctl_index==HS_DUMPINDEX);
+ assign ram_intent_read = reading_scores | checking_scores;
+ assign ram_intent_write = writing_scores;
++`ifdef MISTER_DE25
++reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ assign ram_address = ram_addr[HS_ADDRESSWIDTH-1:0];
+ 
+ reg	[(SM_STATEWIDTH-1):0]		state = SM_INIT_RESTORE;			// Current state machine index
+@@ -213,7 +216,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -257,6 +262,9 @@ address_table(
+ 	.we_a(address_we & ioctl_wr),
+ 	.d_a(address_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(24'd0),
++`endif
+ 	.q_b(addr_base)
+ );
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+@@ -267,6 +275,9 @@ length_table(
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.q_b(length)
+ );
+ // - Start data table
+@@ -277,6 +288,9 @@ startdata_table(
+ 	.we_a(startdata_we & ioctl_wr), 
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.q_b(start_val)
+ );
+ // - End data table
+@@ -287,11 +301,18 @@ enddata_table(
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.q_b(end_val)
+ );
+ 
+ // RAM chunk used to store valid hiscore data 
+-dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8))
++dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8)
++`ifdef MISTER_DE25
++	,.DE25_TDP(1)
++`endif
++)
+ hiscore_data (
+ 	.clk(clk),
+ 	.addr_a(ioctl_addr[(HS_SCOREWIDTH-1):0]),
+@@ -308,6 +329,9 @@ hiscore_buffer (
+ 	.clk(clk),
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write),
++`ifdef MISTER_DE25
++	.addr_b(8'd0), .we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.d_a(data_from_ram),
+ 	.q_a(hiscore_buffer_out)
+ );

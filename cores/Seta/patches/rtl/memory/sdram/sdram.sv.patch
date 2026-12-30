@@ -1,0 +1,119 @@
+diff --git a/rtl/memory/sdram/sdram.sv b/rtl/memory/sdram/sdram.sv
+index c75fca43cdaf29cab21f3bae137cf796d3a84e4b..935b4b79bbe4c9f0b2ded6c23ad4e85670f9eb55 100644
+--- a/rtl/memory/sdram/sdram.sv
++++ b/rtl/memory/sdram/sdram.sv
+@@ -76,7 +76,13 @@ module sdram
+ 
+ assign SDRAM_nCS = 0;
+ assign SDRAM_CKE = 1;
++`ifdef MISTER_DE25
++// the mask pins' own registers: a pad's register serves one pin. High for a write's masked bytes alone
++(* preserve, dont_merge *) reg [1:0] dqm_pin = 2'b00;
++assign {SDRAM_DQMH,SDRAM_DQML} = dqm_pin;
++`else
+ assign {SDRAM_DQMH,SDRAM_DQML} = SDRAM_A[12:11];
++`endif
+ 
+ localparam RASCAS_DELAY   = 3'd2; // tRCD=20ns -> 2 cycles@85MHz
+ localparam BURST_LENGTH   = 3'd2; // 0=1, 1=2, 2=4, 3=8, 7=full page -- 4, for one 64-bit granule
+@@ -105,6 +111,11 @@ localparam STATE_READ1  = STATE_READ0+4'd1;
+ localparam STATE_READ2  = STATE_READ0+4'd2;
+ localparam STATE_READ3  = STATE_READ0+4'd3;
+ localparam STATE_LAST   = STATE_READ3;         // last state in cycle
++`ifdef MISTER_DE25
++localparam STATE_WRITE  = STATE_CONT+4'd1;     // a clock after upstream's: the auto precharge may not start before tRAS
++localparam [14:0] UP_CLOCKS = 15'd20000;       // 208 us without a command after power-up
++reg [14:0] up_cnt = 15'd0;
++`endif
+ 
+ reg  [3:0] state = 4'd0;   // upstream relies on Quartus's zero-power-up default for
+                             // FPGA registers (real hardware); explicit here since plain
+@@ -156,7 +167,11 @@ localparam MODE_RESET  = 2'b01;
+ localparam MODE_LDM    = 2'b10;
+ localparam MODE_PRE    = 2'b11;
+ 
++`ifdef MISTER_DE25
++reg [1:0] mode = MODE_RESET;    // no refresh to a chip that has not started
++`else
+ reg [1:0] mode;
++`endif
+ reg [4:0] reset=5'h1f;
+ 
+ // access manager
+@@ -271,7 +286,15 @@ end
+ always @(posedge clk) begin
+ 	init_old <= init;
+ 
++`ifdef MISTER_DE25
++	if(init_old & ~init) begin reset <= 5'h1f; up_cnt <= 15'd0; end
++	else if(up_cnt != UP_CLOCKS) begin
++		up_cnt <= up_cnt + 15'd1;
++		if(state == STATE_LAST) mode <= MODE_RESET;
++	end
++`else
+ 	if(init_old & ~init) reset <= 5'h1f;
++`endif
+ 	else if(state == STATE_LAST) begin
+ 		if(reset != 0) begin
+ 			reset <= reset - 5'd1;
+@@ -293,26 +316,47 @@ localparam CMD_AUTO_REFRESH    = 3'b001;
+ localparam CMD_LOAD_MODE       = 3'b000;
+ 
+ // SDRAM state machines
++`ifdef MISTER_DE25
++// the pads' own registers, loaded on every clock: an I/O cell has one clock enable for all (14996)
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg         dq_oe = 1'b0;
++(* altera_attribute = "-name AUTO_CLOCK_ENABLE_RECOGNITION OFF" *) reg  [15:0] dq_out;
++always @(posedge clk) begin
++	dq_oe   <= active && we && mode == MODE_NORMAL && state == STATE_WRITE;
++	dq_out  <= data;
++	dqm_pin <= (active && we && mode == MODE_NORMAL && state == STATE_WRITE) ? dqm : 2'b00;
++end
++`else
+ reg         dq_oe;
+ reg  [15:0] dq_out;
++`endif
+ assign SDRAM_DQ = dq_oe ? dq_out : 16'bz;
+ 
+ always @(posedge clk) begin
+ 	if(state == STATE_START) SDRAM_BA <= (mode == MODE_NORMAL) ? ba : 2'b00;
+ 
++`ifndef MISTER_DE25
+ 	dq_oe <= 1'b0;
++`endif
+ 	casex({active,we,mode,state})
+ 		{2'bXX, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= active ? CMD_ACTIVE : CMD_AUTO_REFRESH;
++`ifdef MISTER_DE25
++		{2'b11, MODE_NORMAL, STATE_WRITE}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
++`else
+ 		{2'b11, MODE_NORMAL, STATE_CONT }: begin
+ 			{SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE;
+ 			dq_oe  <= 1'b1;
+ 			dq_out <= data;
+ 		end
++`endif
+ 		{2'b10, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_READ;
+ 
+ 		// init
+ 		{2'bXX,    MODE_LDM, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_LOAD_MODE;
+ 		{2'bXX,    MODE_PRE, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_PRECHARGE;
++`ifdef MISTER_DE25
++		// ten refreshes between the precharge and the mode register; upstream sends none
++		{2'bXX,  MODE_RESET, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= (reset >= 3 && reset <= 12) ? CMD_AUTO_REFRESH : CMD_NOP;
++`endif
+ 
+ 		                          default: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_NOP;
+ 	endcase
+@@ -337,7 +381,12 @@ always @(posedge clk) begin
+ 			// on both modules. This is the 128 MB module's layout: 2 x 64 MB, the
+ 			// second chip selected by byte address bit 26, which this core does
+ 			// not use (FG-3 needs 56.5 MB).
++`ifdef MISTER_DE25
++			STATE_CONT:  if(!we) SDRAM_A <= {dqm, 1'b1, a25, a[9:1]};
++			STATE_WRITE: if(we)  SDRAM_A <= {dqm, 1'b1, a25, a[9:1]};
++`else
+ 			STATE_CONT:  SDRAM_A <= {dqm, 1'b1, a25, a[9:1]};
++`endif
+ 		endcase
+ 	end
+ 	else if(mode == MODE_LDM && state == STATE_START) SDRAM_A <= MODE;

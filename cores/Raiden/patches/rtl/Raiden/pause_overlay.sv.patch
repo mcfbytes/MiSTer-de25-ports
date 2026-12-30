@@ -1,0 +1,16 @@
+diff --git a/rtl/Raiden/pause_overlay.sv b/rtl/Raiden/pause_overlay.sv
+index c2cf519905a0c556d68aeb72eb1876b7008170f3..285042af710c61f4acceb0df1ae8e9d91bfcc7b0 100644
+--- a/rtl/Raiden/pause_overlay.sv
++++ b/rtl/Raiden/pause_overlay.sv
+@@ -129,7 +129,11 @@ wire [11:0] logo_addr = {1'b0, dy, 5'd0} + {2'b0, dy, 4'd0} + {6'd0, dx};
+ // =====================================================================
+ // Logo BRAM 2304x2 init da logo/logo.mem
+ // =====================================================================
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *) reg [1:0] logo_rom [0:2303] ;
++`else
+ reg [1:0] logo_rom [0:2303] /* synthesis ramstyle = "M10K" */;
++`endif
+ initial $readmemb("logo/logo.mem", logo_rom);
+ reg [1:0] logo_pix;
+ reg       in_logo_now;

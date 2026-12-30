@@ -1,0 +1,16 @@
+diff --git a/rtl/common/savestate.sv b/rtl/common/savestate.sv
+index 19bd490f57fea1c9c06cd2c708378cc372f5b03f..0aedaa6e3710f2f2aedc5c67444679540ab6f3ab 100644
+--- a/rtl/common/savestate.sv
++++ b/rtl/common/savestate.sv
+@@ -294,7 +294,11 @@ reg [(N_WORDS * 16) - 1:0] storage1;
+ assign bits_out = storage[N_BITS-1:0];
+ 
+ always @(posedge clk) begin
++`ifdef MISTER_DE25
++    storage1 <= bits_in;   // the bits above N_BITS are 0 by name, as at power-up
++`else
+     storage1[N_BITS-1:0] <= bits_in;
++`endif
+     bits_wr <= 0;
+     ssbus.setup(SS_IDX, N_WORDS + 1, 1);
+ 

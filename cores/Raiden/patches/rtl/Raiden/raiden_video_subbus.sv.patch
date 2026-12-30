@@ -1,0 +1,67 @@
+diff --git a/rtl/Raiden/raiden_video_subbus.sv b/rtl/Raiden/raiden_video_subbus.sv
+index 3a4809becda917cede48c8b039d23815f061136f..424e77efb6c3048d12b483479538736bb6631110 100644
+--- a/rtl/Raiden/raiden_video_subbus.sv
++++ b/rtl/Raiden/raiden_video_subbus.sv
+@@ -67,8 +67,18 @@ wire cpu_we_hi = cpu_wr && cpu_be[1];
+ 
+ // ─── BG RAM 2KB (1K word) ────────────────────────────────────────────────
+ // Split lo/hi byte BRAM per byte-enable. Porta A = CPU R/W, Porta B = renderer R.
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] bg_lo [0:1023];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] bg_hi [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] bg_lo [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] bg_hi [0:1023];
+ initial begin integer i; for (i=0; i<1024; i=i+1) begin bg_lo[i]=0; bg_hi[i]=0; end end
+ 
+ reg [15:0] bg_cpu_rdata;
+@@ -96,8 +106,18 @@ always @(posedge clk) bg_vram_rdata <= {bg_hi[bg_vram_addr[9:0]], bg_lo[bg_vram_
+ assign bg_vram_data = bg_vram_rdata;
+ 
+ // ─── FG RAM 2KB (1K word) — stessa struttura BG ─────────────────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] fg_lo [0:1023];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] fg_hi [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] fg_lo [0:1023];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] fg_hi [0:1023];
+ initial begin integer i; for (i=0; i<1024; i=i+1) begin fg_lo[i]=0; fg_hi[i]=0; end end
+ 
+ reg [15:0] fg_cpu_rdata;
+@@ -124,8 +144,18 @@ always @(posedge clk) fg_vram_rdata <= {fg_hi[fg_vram_addr[9:0]], fg_lo[fg_vram_
+ assign fg_vram_data = fg_vram_rdata;
+ 
+ // ─── Palette RAM 4KB (2K word, xBGR_444) ────────────────────────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] pal_lo [0:2047];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] pal_hi [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] pal_lo [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] pal_hi [0:2047];
+ initial begin integer i; for (i=0; i<2048; i=i+1) begin pal_lo[i]=0; pal_hi[i]=0; end end
+ 
+ reg [15:0] pal_cpu_rdata;

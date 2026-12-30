@@ -1,0 +1,14 @@
+diff --git a/SPY.sv b/SPY.sv
+index b1d45b693f07e44dfd496979519358b301c7850c..f160f905d5d3cd6f8ffd642b37e1947cf51a8f55 100644
+--- a/SPY.sv
++++ b/SPY.sv
+@@ -3,5 +3,9 @@
+ module emu (
+     `include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++    wire clk_sys,clk_sdram,pll_locked;
++    pll pll(.refclk(CLK_50M),.rst(1'b0),.outclk_0(clk_sys),.outclk_1(clk_sdram),.locked(pll_locked));
++`endif
+     `include "rtl/framework/spy_emu_body.vh"
+ endmodule

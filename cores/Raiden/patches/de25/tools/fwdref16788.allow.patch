@@ -1,0 +1,11 @@
+diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
+index c1e197314d295c6b12899c709d5da36a31201acf..a95688620faa25b97f67eceb62ae9d24687ef1ae 100644
+--- a/de25/tools/fwdref16788.allow
++++ b/de25/tools/fwdref16788.allow
+@@ -8,3 +8,6 @@
+ audio_out.sv de25_flt.cnt[0]
+ # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
+ ascal.vhd o_ler0.r[7]
++# Raiden.sv: both rates and CLK_RATE_HZ are multiples of 256 (filter) and 128 (sound): these low bits are always 0
++Raiden.sv flt_cnt[7]
++Raiden.sv snd_cnt[6]

@@ -1,0 +1,76 @@
+diff --git a/rtl/sh4/sh4_fpr.sv b/rtl/sh4/sh4_fpr.sv
+index 100af20b77a62d6d3fafe1024b75b2cab6687c70..7882889ca7d9ba84492dc6e32b196a79e28591ae 100644
+--- a/rtl/sh4/sh4_fpr.sv
++++ b/rtl/sh4/sh4_fpr.sv
+@@ -54,6 +54,53 @@ module sh4_fpr (
+ 
+ // the copies of each half: 0 st, 1 a, 2 b, 3 c (even only), 4 the move, 5 6 fvn, 7 8 fvm, 9-12 xrow
+ localparam int NC = 13;
++`ifdef MISTER_DE25
++// (each a named MLAB, whose write to a read in the next clock is timed: de25/rtl/aw_a5_ram.sv)
++wire            xb = !v_bank;
++wire    [3:0]   era [0:NC-1], ora [0:NC-1];
++wire    [31:0]  evq [0:NC-1], odq [0:NC-1];
++assign era[0] = {st_r[4], st_r[3:1]};
++assign era[1] = {a_r[4], a_r[3:1]};
++assign era[2] = {b_r[4], b_r[3:1]};
++assign era[3] = {c_bank, 3'd0};
++assign era[4] = mv_ea;
++assign era[5] = {v_bank, vn, 1'b0};
++assign era[6] = {v_bank, vn, 1'b1};
++assign era[7] = {v_bank, vm, 1'b0};
++assign era[8] = {v_bank, vm, 1'b1};
++assign ora[0] = era[0];
++assign ora[1] = era[1];
++assign ora[2] = era[2];
++assign ora[3] = 4'd0;
++assign ora[4] = mv_oa;
++assign ora[5] = era[5];
++assign ora[6] = era[6];
++assign ora[7] = era[7];
++assign ora[8] = era[8];
++genvar gc;
++generate for(gc = 0; gc < NC; gc = gc + 1) begin : g_copy
++    if(gc >= 9) begin : g_x
++        assign era[gc] = {xb, 2'(gc - 9), xr[1]};
++        assign ora[gc] = {xb, 2'(gc - 9), xr[1]};
++    end
++    aw_a5_mlab #(.W(32), .AW(4)) u_ev (.clk(clk), .we(e_we), .wa(e_wa), .wd(e_wd), .ra(era[gc]), .q(evq[gc]));
++    if(gc == 3) begin : g_none
++        assign odq[gc] = 32'd0;
++    end
++    else begin : g_od
++        aw_a5_mlab #(.W(32), .AW(4)) u_od (.clk(clk), .we(o_we), .wa(o_wa), .wd(o_wd), .ra(ora[gc]), .q(odq[gc]));
++    end
++end endgenerate
++assign st   = st_r[0] ? odq[0] : evq[0];
++assign a    = a_r[0]  ? odq[1] : evq[1];
++assign b    = b_r[0]  ? odq[2] : evq[2];
++assign c    = evq[3];
++assign mv_e = evq[4];
++assign mv_o = odq[4];
++assign fvn  = {odq[6], evq[6], odq[5], evq[5]};
++assign fvm  = {odq[8], evq[8], odq[7], evq[7]};
++assign xrow = xr[0] ? {odq[12], odq[11], odq[10], odq[9]} : {evq[12], evq[11], evq[10], evq[9]};
++`else
+ // (each a RAM of its own; public for the trace bench, which puts the trace's value in every copy)
+ (* ramstyle = "MLAB, no_rw_check" *) logic [31:0] ev0 [0:15] /*verilator public_flat_rw*/;
+ (* ramstyle = "MLAB, no_rw_check" *) logic [31:0] ev1 [0:15] /*verilator public_flat_rw*/;
+@@ -106,12 +153,17 @@ wire            xb = !v_bank;
+ assign xrow = xr[0] ? {od12[{xb, 2'd3, xr[1]}], od11[{xb, 2'd2, xr[1]}], od10[{xb, 2'd1, xr[1]}], od9[{xb, 2'd0, xr[1]}]}
+                     : {ev12[{xb, 2'd3, xr[1]}], ev11[{xb, 2'd2, xr[1]}], ev10[{xb, 2'd1, xr[1]}], ev9[{xb, 2'd0, xr[1]}]};
+ 
++`endif
+ // every register as copy 0 holds it, for the trace bench (int_pipe.sv's o_FPR). Simulation only: in synthesis its 32
+ // reads, though nothing takes them, kept copy 0 from being a RAM (1,024 flip-flops)
+ `ifdef VERILATOR
+ genvar g;
+ generate for(g = 0; g < 32; g = g + 1) begin : g_dbg
++`ifdef MISTER_DE25
++    assign dbg[32 * g +: 32] = 32'd0;
++`else
+     assign dbg[32 * g +: 32] = ((g % 2) != 0) ? od0[4'((g / 16) * 8 + (g % 16) / 2)] : ev0[4'((g / 16) * 8 + (g % 16) / 2)];
++`endif
+ end endgenerate
+ `else
+ assign dbg = '0;

@@ -1,0 +1,30 @@
+diff --git a/rtl/vendor/jtframe_ram/jtframe_ram.v b/rtl/vendor/jtframe_ram/jtframe_ram.v
+index 9a5364d76877d043a4311433fc1ed306d63ce828..bdba0ebab9b96477e8bfd75fccfc07959ef33cf9 100644
+--- a/rtl/vendor/jtframe_ram/jtframe_ram.v
++++ b/rtl/vendor/jtframe_ram/jtframe_ram.v
+@@ -158,9 +158,25 @@ initial if(SYNFILE!=0 )$readmemh(SYNFILE,mem);
+ initial if(SYNBINFILE!=0 )$readmemb(SYNBINFILE,mem);
+ `endif
+ 
++`ifdef MISTER_DE25
++// new data while writing, see "RAMs" in de25/NOTES.md: Quartus Prime Pro makes registers of the other form
++reg  [AW-1:0] ahold;
++wire [AW-1:0] ard = (CEN_RD==0 || cen_m) ? addr_m : ahold;
++
++always @(posedge clk) begin
++    ahold <= ard;
++    if( cen_m && we_m ) begin
++        mem[ard] <= data_m;
++        q_m      <= data_m;
++    end else begin
++        q_m      <= mem[ard];
++    end
++end
++`else
+ always @(posedge clk) begin
+     if( !CEN_RD || cen_m ) q_m <= mem[addr_m];
+     if( cen_m && we_m) mem[addr_m] <= data_m;
+ end
++`endif
+ 
+ endmodule

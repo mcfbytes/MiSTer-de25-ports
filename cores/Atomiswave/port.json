@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/decoryah/Arcade-Atomiswave_MiSTer",
+  "commit": "9f85fb038bfd3a707f11132ac2b83646e114e3c2"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "212e90b267da42fe94eb9cd6fdd90226cba60d79"
+}

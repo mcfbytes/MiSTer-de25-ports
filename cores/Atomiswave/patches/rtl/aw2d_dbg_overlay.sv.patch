@@ -1,0 +1,15 @@
+diff --git a/rtl/aw2d_dbg_overlay.sv b/rtl/aw2d_dbg_overlay.sv
+index 2d41cc3b8287b78285ccdf67a5a449b41fcd0181..a52902ab31f9438d3074e7f420e3e8c17354db96 100644
+--- a/rtl/aw2d_dbg_overlay.sv
++++ b/rtl/aw2d_dbg_overlay.sv
+@@ -1,6 +1,10 @@
+ // Diagnostic overlay (gaelco3d-mister's g3d_dbg_overlay.sv, the same owner; after gaiapolis-mister's rtl/dbg_overlay.sv): the bottom 8 * ROWS visible lines show ROWS rows of 32 squares
+ // (16 x 7 pixels), a set bit green, a clear one dark grey, so a hang can be read off the screen. Bit 31 of each row is leftmost.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_dbg_overlay #(parameter int ROWS = 5) (
+ 	input  logic        clk,
+ 	input  logic        ce_pix,

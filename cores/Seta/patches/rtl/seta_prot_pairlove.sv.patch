@@ -1,0 +1,48 @@
+diff --git a/rtl/seta_prot_pairlove.sv b/rtl/seta_prot_pairlove.sv
+index c1058b4822a6aca462395bb479d7d4db277e04f8..aeb20f8738ac000da3ebdb446b0be984c98a3ca3 100644
+--- a/rtl/seta_prot_pairlove.sv
++++ b/rtl/seta_prot_pairlove.sv
+@@ -18,8 +18,16 @@ module seta_prot_pairlove (
+ 	output logic [15:0] rdata
+ );
+ 
++`ifdef MISTER_DE25
++	// one write and one read port each: a write lands with s1, a clock after upstream's, once the old word is read
++	(* ramstyle = "M20K" *) logic [15:0] cur [0:511];
++	(* ramstyle = "M20K" *) logic [15:0] old [0:511];
++	logic        s1_uds, s1_lds;
++	logic [15:0] s1_wdata;
++`else
+ 	logic [15:0] cur [0:511];
+ 	logic [15:0] old [0:511];
++`endif
+ 
+ 	logic        i_req, i_we, i_uds, i_lds;
+ 	logic  [8:0] i_addr;
+@@ -39,16 +47,26 @@ module seta_prot_pairlove (
+ 		s1_we   <= i_we;
+ 		s1_addr <= i_addr;
+ 
++`ifdef MISTER_DE25
++		s1_uds <= i_uds; s1_lds <= i_lds; s1_wdata <= i_wdata;
++		if (s1_req && s1_we) old[s1_addr] <= cur_q;
++`else
+ 		if (i_req && i_we) begin
+ 			old[i_addr] <= cur[i_addr];
+ 			if (i_lds) cur[i_addr][7:0]  <= i_wdata[7:0];
+ 			if (i_uds) cur[i_addr][15:8] <= i_wdata[15:8];
+ 		end
++`endif
+ 		cur_q <= cur[i_addr];
+ 		old_q <= old[i_addr];
+ 
+ 		// revert after a read only
++`ifdef MISTER_DE25
++		if (s1_req) cur[s1_addr] <= !s1_we ? old_q
++		                 : {s1_uds ? s1_wdata[15:8] : cur_q[15:8], s1_lds ? s1_wdata[7:0] : cur_q[7:0]};
++`else
+ 		if (s1_req && !s1_we) cur[s1_addr] <= old_q;
++`endif
+ 	end
+ 
+ 	assign rdata = cur_q;

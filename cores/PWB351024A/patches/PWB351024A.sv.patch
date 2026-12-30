@@ -1,0 +1,14 @@
+diff --git a/PWB351024A.sv b/PWB351024A.sv
+index d858a2632db947ac3de06abb165bb4c8f9015f3f..c0471e26b6eefc0e72259c6fce8a6fce3a5c94f5 100644
+--- a/PWB351024A.sv
++++ b/PWB351024A.sv
+@@ -2,5 +2,9 @@
+ module emu (
+ `include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++    wire clk_sys,clk_sdram,pll_locked;
++    pll pll(.refclk(CLK_50M),.rst(1'b0),.outclk_0(clk_sys),.outclk_1(clk_sdram),.locked(pll_locked));
++`endif
+ `include "rtl/framework/pwb_emu_body.vh"
+ endmodule

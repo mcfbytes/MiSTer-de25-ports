@@ -1,0 +1,26 @@
+diff --git a/rtl/aw2d_ddrarb.sv b/rtl/aw2d_ddrarb.sv
+index 31f2bf407e8b1fd7487f048ed67eb91edeb797d3..e2817dbb498296031f49d1c73836529e06720492 100644
+--- a/rtl/aw2d_ddrarb.sv
++++ b/rtl/aw2d_ddrarb.sv
+@@ -12,7 +12,11 @@
+ // busy goes only to the two registers' enables, not through the choice of master into the masters (-0.66 ns, 20261031b).
+ // The write data and byte enables follow the write's master alone (not the read-or-write choice), and the read data come
+ // a clock after the port gives them (straight into the masters' RAMs they missed 96 MHz).
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aw2d_ddrarb #(
+ 	parameter int N = 5,
+ 	parameter int AW = 25,                   // master address width (64-bit words)
+@@ -54,6 +58,9 @@ module aw2d_ddrarb #(
+ 	// outstanding reads
+ 	(* ramstyle = "logic" *) logic [N-1:0] of_own [0:7];   // one-hot, in registers: the returning beat's owner a bit
+ 	logic       of_ne;                  // reads outstanding (a register)
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [7:0] of_n   [0:7];
+ 	logic [3:0] of_wp, of_rp;
+ 	logic [7:0] rcnt;                       // beats of the head entry received

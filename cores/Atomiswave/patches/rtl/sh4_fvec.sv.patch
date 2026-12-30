@@ -1,0 +1,218 @@
+diff --git a/rtl/sh4_fvec.sv b/rtl/sh4_fvec.sv
+index 0b08031a7a5ddb5c7c6aa37ed2cbb6f0a0087e2a..3b795463fe197540efb49b7cdd60946d9ca7f5a5 100644
+--- a/rtl/sh4_fvec.sv
++++ b/rtl/sh4_fvec.sv
+@@ -18,13 +18,29 @@
+ //     normal range is a zero of its sign; above it infinity (rz: the largest finite number).
+ // FPSCR's cause and flag fields are not written (as before: the games never read them).
+ //
++// sh4_fpu_approx.h, whose rules these are: Copyright 2026 Stefanos Kornilios Mitsis Poiitidis, MIT licence:
++//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
++//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
++//   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
++//   to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above
++//   copyright notice and this permission notice shall be included in all copies or substantial portions of the
++//   Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
++//   LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++//   SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++//   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++//   DEALINGS IN THE SOFTWARE.
++//
+ // A row (one inner product) enters a clock; FIPR is one row, FTRV four (row r = XF[r + 4j] * FV[j], j = 0..3, XF in
+ // column-major order). The pipeline: S1 the operands taken apart, the Booth rows' lost bits added in pairs; S2 the DSP
+ // products, the largest exponent; S3 E summed; S4 the 28-bit products; S5 aligned; S6 added; S7 magnitude and leading
+ // one; S8 shifted to 24 bits with the rounding's facts; S9 rounded and the specials chosen. S5 and S6 are one stage
+ // since 2026-12-09 (from the 12-06 speed set: the products and their alignment in one clock). done comes with the last
+ // row's result: FIPR 9 clocks after start, FTRV 12.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module sh4_fvec (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -59,20 +75,36 @@ module sh4_fvec (
+ 	// ---------------------------------------------------------------- the stages' registers
+ 	logic        v   [1:NS];
+ 	logic        rzs [1:NS];
++`ifdef MISTER_DE25
++	logic        s6_sgq [0:3];          // (these three declared before their first use)
++	logic        iftrv_o;
++	logic [1:0]  orow;
++`endif
+ 	// S1: the operands
+ 	logic [31:0] s1_a [0:3], s1_b [0:3];          // a: mul, b: rec
+ 	// S2
+ 	logic [23:0] s2_fa [0:3], s2_fb [0:3];
++`ifdef MISTER_DE25
++	// What the cut loses and the ones of the negative rows, E + N, is P modulo 2^16, so 16 columns need not be added:
++	// the sum T of the eight rows' columns 12 to 15 alone gives the rest of it (de25/NOTES.md, "FIPR and FTRV")
++	logic [6:0]  s2_t [0:3];
++	logic signed [2:0] s2_c [0:3];       // the corrections, in 2^16: +1 (majority), -1 (parity), -1 (row 8 negative)
++`else
+ 	logic [16:0] s2_e01 [0:3], s2_e23 [0:3], s2_e45 [0:3], s2_e67 [0:3];
+ 	logic [16:0] s2_neg [0:3];           // a one for each negative row, at its column
+ 	logic        s2_cp [0:3], s2_cm [0:3];        // the corrections: +2^16 (majority), -2^16 (parity)
++`endif
+ 	logic        s2_val [0:3], s2_sg [0:3];
+ 	logic        s2_nan, s2_sign0;
+ 	logic [2:0]  s2_pinf, s2_ninf;
+ 	// S3
+ 	logic [47:0] s3_P [0:3];
++`ifdef MISTER_DE25
++	logic signed [9:0] s3_g [0:3];       // (2^19 + the corrections) / 2^12 - T
++`else
+ 	logic [18:0] s3_ea [0:3];
+ 	logic [19:0] s3_g [0:3];             // 2^19 + 1 + the corrections - E's last two parts (S4 below)
++`endif
+ 	logic [8:0]  s3_pe [0:3], s3_emax;
+ 	logic        s3_val [0:3], s3_sg [0:3];
+ 	// S4
+@@ -112,8 +144,13 @@ module sh4_fvec (
+ 	logic [23:0] l_fa [0:3], l_fb [0:3];
+ 	logic [8:0]  l_pe [0:3];
+ 	logic        l_val [0:3], l_nan [0:3], l_inf [0:3], l_neg [0:3];
++`ifdef MISTER_DE25
++	logic [6:0]  l_t [0:3];
++	logic signed [2:0] l_c [0:3];
++`else
+ 	logic [16:0] l_e01 [0:3], l_e23 [0:3], l_e45 [0:3], l_e67 [0:3], l_ng [0:3];
+ 	logic        l_cp [0:3], l_cm [0:3];
++`endif
+ 	always_comb
+ 		for (int j = 0; j < 4; j++) begin
+ 			logic [7:0]  ea, eb;
+@@ -121,7 +158,12 @@ module sh4_fvec (
+ 			logic [18:0] bits;
+ 			logic [24:0] mag;
+ 			logic [24:0] R [0:8];
++`ifdef MISTER_DE25
++			logic [3:0]  t [0:7];
++			logic        n8;
++`else
+ 			logic [15:0] t [0:7];
++`endif
+ 			logic [1:0]  m15;
+ 			logic        p16;
+ 			ea = s1_a[j][30:23]; eb = s1_b[j][30:23];
+@@ -137,26 +179,43 @@ module sh4_fvec (
+ 			l_fb[j]  = {1'b1, s1_b[j][22:0]};
+ 			// the nine Booth digits of rec's low 18 bits (bit -1 = 0); row k = d * mul, a negative one as ~(|d| * mul)
+ 			bits = {l_fb[j][17:0], 1'b0};
++`ifdef MISTER_DE25
++			n8 = 1'b0;
++`else
+ 			l_ng[j] = 17'd0;
++`endif
+ 			for (int k = 0; k < 9; k++) begin
+ 				logic b0, b1, b2, dn;
+ 				b0 = bits[2 * k]; b1 = bits[2 * k + 1]; b2 = bits[2 * k + 2];
+ 				dn = b2 && !(b0 && b1);                                  // d < 0
+ 				mag = (b0 ^ b1) ? {1'b0, l_fa[j]} : (b0 && b1 && !b2) || (!b0 && !b1 && b2) ? {l_fa[j], 1'b0} : 25'd0;
+ 				R[k] = dn ? ~mag : mag;
++`ifdef MISTER_DE25
++				if (k == 8) n8 = dn;
++`else
+ 				if (dn) l_ng[j] = l_ng[j] | (17'd1 << (2 * k));
++`endif
+ 			end
+ 			// what the cut loses: each row's bits below column 16 (row 8 has none)
++`ifdef MISTER_DE25
++			for (int k = 0; k < 8; k++) t[k] = 4'(16'(R[k] << (2 * k)) >> 12);
++			l_t[j] = ((7'(t[0]) + 7'(t[1])) + (7'(t[2]) + 7'(t[3]))) + ((7'(t[4]) + 7'(t[5])) + (7'(t[6]) + 7'(t[7])));
++`else
+ 			for (int k = 0; k < 8; k++) t[k] = 16'(R[k] << (2 * k));
+ 			l_e01[j] = {1'b0, t[0]} + {1'b0, t[1]};
+ 			l_e23[j] = {1'b0, t[2]} + {1'b0, t[3]};
+ 			l_e45[j] = {1'b0, t[4]} + {1'b0, t[5]};
+ 			l_e67[j] = {1'b0, t[6]} + {1'b0, t[7]};
++`endif
+ 			// rows 0-2: their column-15 bits' majority; rows 6-8: their column-16 bits' parity
+ 			m15 = 2'(R[0][15]) + 2'(R[1][13]) + 2'(R[2][11]);
+ 			p16 = R[6][4] ^ R[7][2] ^ R[8][0];
++`ifdef MISTER_DE25
++			l_c[j] = $signed({2'd0, m15 >= 2'd2}) - $signed({2'd0, p16}) - $signed({2'd0, n8});
++`else
+ 			l_cp[j] = m15 >= 2'd2;
+ 			l_cm[j] = p16;
++`endif
+ 		end
+ 
+ 	// ---------------------------------------------------------------- S2.. : the rest
+@@ -216,8 +275,12 @@ module sh4_fvec (
+ 		// S2
+ 		for (int j = 0; j < 4; j++) begin
+ 			s2_fa[j] <= l_fa[j]; s2_fb[j] <= l_fb[j];
++`ifdef MISTER_DE25
++			s2_t[j] <= l_t[j]; s2_c[j] <= l_c[j];
++`else
+ 			s2_e01[j] <= l_e01[j]; s2_e23[j] <= l_e23[j]; s2_e45[j] <= l_e45[j]; s2_e67[j] <= l_e67[j];
+ 			s2_neg[j] <= l_ng[j]; s2_cp[j] <= l_cp[j]; s2_cm[j] <= l_cm[j];
++`endif
+ 			s2_val[j] <= l_val[j]; s2_sg[j] <= l_neg[j];
+ 			s2_pem[j] <= l_val[j] ? l_pe[j] : 9'd0;
+ 		end
+@@ -238,11 +301,17 @@ module sh4_fvec (
+ 		// 2^16 (cp - cm); there were e67 + neg, cp and cm. And an exponent of its own no more for a product that does not
+ 		// count: its S4 values are zero, so its shift is never used, and s2_pem's 0 does for it)
+ 		for (int j = 0; j < 4; j++) begin
++`ifdef MISTER_DE25
++			s3_g[j]  <= 10'sd128 + $signed({{3{s2_c[j][2]}}, s2_c[j], 4'd0}) - $signed({3'd0, s2_t[j]});
++`else
+ 			logic [19:0] k;
+ 			k = (s2_cp[j] == s2_cm[j]) ? 20'h8_0003 : s2_cp[j] ? 20'h9_0003 : 20'h7_0003;
++`endif
+ 			s3_P[j]  <= s2_fb[j] * s2_fa[j];
++`ifndef MISTER_DE25
+ 			s3_ea[j] <= {2'd0, s2_e01[j]} + {2'd0, s2_e23[j]} + {2'd0, s2_e45[j]};
+ 			s3_g[j]  <= k + ~{3'd0, s2_e67[j]} + ~{3'd0, s2_neg[j]};
++`endif
+ 			s3_pe[j] <= s2_pem[j]; s3_val[j] <= s2_val[j]; s3_sg[j] <= s2_sg[j];
+ 		end
+ 		s3_emax <= emax2;
+@@ -252,10 +321,19 @@ module sh4_fvec (
+ 		// (2026-12-25, room: as P's low bits + g + ~ea, 22 bits, which is that sum + 2^22: three numbers, one adder; there
+ 		// were six terms)
+ 		for (int j = 0; j < 4; j++) begin
++`ifdef MISTER_DE25
++			logic signed [9:0] lo;
++			lo = $signed({2'd0, s3_P[j][19:12]}) + s3_g[j];
++`else
+ 			logic [21:0] lo;
+ 			lo = {2'd0, s3_P[j][19:0]} + {2'd0, s3_g[j]} + ~{3'd0, s3_ea[j]};
++`endif
+ 			s4_hi[j] <= s3_val[j] ? s3_P[j][47:20] : 28'd0;
++`ifdef MISTER_DE25
++			s4_c[j]  <= s3_val[j] ? lo[9:8] : 2'sd0;
++`else
+ 			s4_c[j]  <= s3_val[j] ? lo[21:20] : 2'sd0;
++`endif
+ 			s4_d[j]  <= s3_emax - s3_pe[j];
+ 		end
+ 		ex_max[4] <= s3_emax;
+@@ -291,18 +369,24 @@ module sh4_fvec (
+ 	end
+ 
+ 	// the signs, a stage on (2026-12-25, room: s4_d's copy and sg5 went, never read)
++`ifndef MISTER_DE25
+ 	logic        s6_sgq [0:3];
++`endif
+ 	logic        sg4 [0:3];
+ 	always_ff @(posedge clk)
+ 		for (int j = 0; j < 4; j++) begin
+ 			sg4[j] <= s3_sg[j]; s6_sgq[j] <= sg4[j];
+ 		end
+ 	// FTRV's rows land in res4; the operation's kind, held for its rows
++`ifndef MISTER_DE25
+ 	logic        iftrv_o;
++`endif
+ 	always_ff @(posedge clk) if (start) iftrv_o <= ftrv;
+ 	// the row leaving S9 (2026-12-25, room: the rows of the one operation in the unit leave in order, a clock apart, from
+ 	// the first; there were its row number and a last-row bit in every stage, 24 registers)
++`ifndef MISTER_DE25
+ 	logic [1:0]  orow;
++`endif
+ 	always_ff @(posedge clk) if (start) orow <= 2'd0; else if (v[NS]) orow <= orow + 2'd1;
+ `ifdef VERILATOR
+ 	// orow's premise: an operation starts with no row of another in the unit (sh4_fpu.sv starts one from S_IDLE only)

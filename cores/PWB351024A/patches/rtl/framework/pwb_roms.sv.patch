@@ -1,0 +1,18 @@
+diff --git a/rtl/framework/pwb_roms.sv b/rtl/framework/pwb_roms.sv
+index b2b11b51508b2f5d39f8b63a921f54ca2f44f097..21794f3917bb2b6e59293295b11eeb99541ded62 100644
+--- a/rtl/framework/pwb_roms.sv
++++ b/rtl/framework/pwb_roms.sv
+@@ -29,8 +29,13 @@ module pwb_roms #(parameter CAPTURE_SHIFTED=0,parameter GFX_RESET_INPUT=1) (
+     // Exact MAME main region; fixed one-clock read fits the 6809 bus window.
+     // READY is stable throughout execution, rather than extending CPU phases
+     // for SDRAM cache misses. FPGA block packing still requires native fitting.
++`ifdef MISTER_DE25
++    (* ramstyle="M20K,no_rw_check" *) reg [7:0] main_rom[0:65535];
++    (* ramstyle="M20K,no_rw_check" *) reg [7:0] sound_rom[0:32767];
++`else
+     (* ramstyle="M10K,no_rw_check" *) reg [7:0] main_rom[0:65535];
+     (* ramstyle="M10K,no_rw_check" *) reg [7:0] sound_rom[0:32767];
++`endif
+     assign main_ok=image_ready;
+     always @(posedge clk) begin
+         main_data<=main_rom[main_addr];

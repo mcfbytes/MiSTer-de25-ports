@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+QUARTUS_VERSION = "26.3"
+PROJECT_REVISION = "Atomiswave_DE25"

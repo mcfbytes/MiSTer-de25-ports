@@ -1,0 +1,16 @@
+diff --git a/rtl/common/memory_stream.sv b/rtl/common/memory_stream.sv
+index 6e3e01c22f8703363401157758a0aa257079be52..7dd11f7274eaf8cc6779d5ec8dad3a01a54319d2 100644
+--- a/rtl/common/memory_stream.sv
++++ b/rtl/common/memory_stream.sv
+@@ -37,7 +37,11 @@ module memory_stream #(parameter COUNT = 16)
+ 
+     output reg          query_req,
+     output reg [31:0]   chunk_address,
++`ifdef MISTER_DE25
++    output reg  [7:0]   chunk_select,
++`else
+     output      [7:0]   chunk_select,
++`endif
+ 
+     output              busy,
+     // [FIX slot vuoto] 1 = l'ultimo LOAD ha trovato un header sotto-slot NON

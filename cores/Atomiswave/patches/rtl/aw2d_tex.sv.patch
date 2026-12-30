@@ -1,0 +1,104 @@
+diff --git a/rtl/aw2d_tex.sv b/rtl/aw2d_tex.sv
+index f9fdd763f814a3e90ae2941c723237fd4d3b6735..d6c1b6300806e3f183bf3fef13f9bbe01ff8fb71 100644
+--- a/rtl/aw2d_tex.sv
++++ b/rtl/aw2d_tex.sv
+@@ -222,6 +222,9 @@ module aw2d_tex #(
+ 
+     // what was asked for, oldest first, {codebook, word address}: [rq_rp, rq_tp) is requested from the memory,
+     // [rq_tp, rq_wp) not yet
++`ifdef MISTER_DE25
++    (* ramstyle = "MLAB" *)
++`endif
+     reg  [20:0] rq [0:7];
+     reg   [3:0] rq_wp, rq_tp, rq_rp;
+     reg   [7:0] beat;
+@@ -335,13 +338,30 @@ module aw2d_tex #(
+     reg    [17:0] last_line;
+     wire    [9:0] ftq [0:3];
+     wire    [3:0] f_have, f_dup;
++`ifdef MISTER_DE25
++    wire [9:0] ftr [0:3], btr [0:3];    // the tags' reads
++    wire [9:0] pra [0:3];               // the palette's
++    wire [31:0] ptr [0:3];
++    // synthesis translate_off
++    always_ff @(posedge clk) if (pal_we && busy) $fatal(1, "aw2d_tex: the palette written with a pixel inside");
++    // synthesis translate_on
++`endif
+     generate for (gj = 0; gj < 4; gj = gj + 1) begin : g_ftag
++`ifdef MISTER_DE25
++        wire [9:0] q;                   // two reads a quad-port block
++        if (gj % 2 == 0) begin : g_two
++            aw_a5_1w2r #(.W(10), .AW(10)) u_m (.clk(clk), .we(tw), .wa(tw_addr), .wd(tw_data), .re(i_ready),
++                .ra0(a0[gj][14:5]), .ra1(a0[gj + 1][14:5]), .q0(ftr[gj]), .q1(ftr[gj + 1]));
++        end
++        assign q = ftr[gj];
++`else
+         reg [9:0] mem [0:1023];
+         reg [9:0] q;
+         always_ff @(posedge clk) begin
+             if (tw) mem[tw_addr] <= tw_data;
+             if (i_ready) q <= mem[a0[gj][14:5]];
+         end
++`endif
+         assign ftq[gj] = q;
+         assign f_have[gj] = (ftq[gj][7:0] == f_a[gj][22:15] && (ftq[gj][9] || ftq[gj][8])) ||
+                             (last_v && last_line == f_a[gj][22:5]);
+@@ -392,7 +412,12 @@ module aw2d_tex #(
+     // the side band from B2 to B7 in block RAM, not in registers (2026-12-17, room: about 490 registers): a ring of
+     // eight written with q1's side band at every step (as sb2 was) and read five steps behind it, so that sb8 takes
+     // what sb7 would have held
+-    (* ramstyle = "M10K, no_rw_check" *) reg [SBW-1:0] sbm [0:7];
++`ifdef MISTER_DE25
++    (* ramstyle = "MLAB, no_rw_check" *)
++`else
++    (* ramstyle = "M10K, no_rw_check" *)
++`endif
++    reg [SBW-1:0] sbm [0:7];
+     reg  [SBW-1:0] sbq, sb8;
+     reg      [2:0] sb_wp = 3'd0;
+     always_ff @(posedge clk) if (!rst && ben) begin
+@@ -457,12 +482,21 @@ module aw2d_tex #(
+         assign lq[16 * gj +: 16] = q;
+     end endgenerate
+     generate for (gj = 0; gj < 4; gj = gj + 1) begin : g_btag
++`ifdef MISTER_DE25
++        wire [9:0] q;
++        if (gj % 2 == 0) begin : g_two
++            aw_a5_1w2r #(.W(10), .AW(10)) u_m (.clk(clk), .we(tw), .wa(tw_addr), .wd(tw_data), .re(1'b1),
++                .ra0(as_[gj][14:5]), .ra1(as_[gj + 1][14:5]), .q0(btr[gj]), .q1(btr[gj + 1]));
++        end
++        assign q = btr[gj];
++`else
+         reg [9:0] mem [0:1023];
+         reg [9:0] q;
+         always_ff @(posedge clk) begin
+             if (tw) mem[tw_addr] <= tw_data;
+             q <= mem[as_[gj][14:5]];
+         end
++`endif
+         assign ta[gj]    = q;
+         assign a_hit[gj] = q[9] && q[7:0] == a2[gj][22:15];
+         assign a_pnd[gj] = q[8] && q[7:0] == a2[gj][22:15];
+@@ -519,12 +553,22 @@ module aw2d_tex #(
+         assign t4d[gj] = c_vq ? cq[{quad4[2 * gj +: 2], 4'd0} +: 16] : d4[gj];
+         wire  [3:0] t4n = nib4[gj] ? t4d[gj][7:4] : t4d[gj][3:0];
+         wire  [9:0] ra  = pal4 ? {c_palsel, t4n} : {c_palsel[5:4], t4d[gj][7:0]};
++`ifdef MISTER_DE25
++        wire [31:0] q;                  // two reads a true dual-port block: the palette is written between pictures
++        assign pra[gj] = ra;
++        if (gj % 2 == 0) begin : g_two
++            aw_a5_tdp2r #(.W(32), .AW(10)) u_m (.clk(clk), .we(pal_we), .wa(pal_waddr), .wd(pal_wdata), .re(ben),
++                .ra0(pra[gj]), .ra1(pra[gj + 1]), .q0(ptr[gj]), .q1(ptr[gj + 1]));
++        end
++        assign q = ptr[gj];
++`else
+         reg  [31:0] mem [0:1023];
+         reg  [31:0] q;
+         always_ff @(posedge clk) begin
+             if (pal_we) mem[pal_waddr] <= pal_wdata;
+             if (ben) q <= mem[ra];
+         end
++`endif
+         assign pq_x[gj] = pal_ctrl == 2'd3 ? q : expand(q[15:0], pal_ctrl);
+     end endgenerate
+ 

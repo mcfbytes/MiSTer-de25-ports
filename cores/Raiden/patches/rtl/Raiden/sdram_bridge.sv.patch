@@ -1,0 +1,31 @@
+diff --git a/rtl/Raiden/sdram_bridge.sv b/rtl/Raiden/sdram_bridge.sv
+index 0090b053ff10ebc0e0b808fb239bcee424d0cd0e..297b6e6126728c3caedbb770d2a50adf2b49db30 100644
+--- a/rtl/Raiden/sdram_bridge.sv
++++ b/rtl/Raiden/sdram_bridge.sv
+@@ -322,7 +322,15 @@ assign tile_data = {tile_hi_word, sdram_dout0};
+ 
+ // --- Port 0 mux: download OR tile ---
+ // Uses registered download_active to avoid phantom toggle on ioctl_download edge.
++`ifdef MISTER_DE25
++reg [23:0] gfx_base;   // temporaries of the block below, given a value on every path: no latch
++reg [23:0] gfx_addr;
++`endif
+ always @(*) begin
++`ifdef MISTER_DE25
++	gfx_base = 24'd0;
++	gfx_addr = 24'd0;
++`endif
+ 	if (download_active) begin
+ 		sdram_addr0 = {dl_bank_idx, dl_addr_save[22:1]};  // bank in [24:23]
+ 		sdram_din0  = {dl_hi_byte, dl_lo_byte};
+@@ -332,8 +340,10 @@ always @(*) begin
+ 	end else begin
+ 		// GFX read: word address con region base secondo gfx_kind, forced bank 0
+ 		begin
++`ifndef MISTER_DE25
+ 			reg [23:0] gfx_base;
+ 			reg [23:0] gfx_addr;
++`endif
+ 			case (gfx_kind)
+ 				3'd0: gfx_base = BG_BASE;
+ 				3'd1: gfx_base = MG_BASE;

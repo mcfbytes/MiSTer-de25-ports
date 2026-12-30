@@ -1,0 +1,22 @@
+diff --git a/rtl/video/x1_012.sv b/rtl/video/x1_012.sv
+index 3da13ed97d79f473b21467f7b2cefb186108b659..fbfc7ad910d04b561ba76d18e4ca90bc44c0b607 100644
+--- a/rtl/video/x1_012.sv
++++ b/rtl/video/x1_012.sv
+@@ -152,7 +152,17 @@ module x1_012 #(
+ 		if (vq_pop_d && vq_q[30]) vram[vq_addr][15:8] <= vq_q[15:8];
+ 		vram_rdata <= vram[v_addr];
+ 	end
++`ifdef MISTER_DE25
++	// the second reader has a copy of its own: one write and one read port each
++	(* ramstyle = "M20K" *) logic [15:0] vram_b [0:8191];
++	always_ff @(posedge clk) begin
++		if (vq_pop_d && vq_q[29]) vram_b[vq_addr][7:0]  <= vq_q[7:0];
++		if (vq_pop_d && vq_q[30]) vram_b[vq_addr][15:8] <= vq_q[15:8];
++		eng_vq <= vram_b[eng_vaddr];
++	end
++`else
+ 	always_ff @(posedge clk) eng_vq <= vram[eng_vaddr];
++`endif
+ 
+ 	// vctrl[0] scroll X, [1] scroll Y, [2] bank and colour mode
+ 	logic [15:0] vctrl [0:2];

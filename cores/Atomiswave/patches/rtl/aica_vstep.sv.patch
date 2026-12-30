@@ -1,0 +1,28 @@
+diff --git a/rtl/aica_vstep.sv b/rtl/aica_vstep.sv
+index 119bedc36462af7ddaf015d8f0cdf627942b08a8..0d69e455f08f602ff7f070376aafae2e21c288e3 100644
+--- a/rtl/aica_vstep.sv
++++ b/rtl/aica_vstep.sv
+@@ -6,7 +6,11 @@
+ //
+ // A step without a fetch takes a clock; a fetch waits for the memory (rd_req held until rd_ack). The ten games
+ // step at most a few samples per output sample, so a voice takes a few clocks plus its fetches.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_vstep (
+     input  logic               clk,
+     input  logic               rst,
+@@ -150,7 +154,11 @@ module aica_vstep (
+             end else begin
+                 logic [28:0] sf;
+                 sf = {19'd0, frac} + (inc >> 10);
++`ifdef MISTER_DE25
++                n <= sf[20:10]; n_frac <= sf[9:0];
++`else
+                 n = sf[20:10]; n_frac <= sf[9:0];
++`endif
+                 st <= (sf[20:10] == 11'd0) ? T_DONE : T_STEP;
+             end
+             T_STEP: begin          // one whole sample on: the loop and end rules

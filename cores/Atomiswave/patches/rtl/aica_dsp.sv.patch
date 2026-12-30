@@ -1,0 +1,55 @@
+diff --git a/rtl/aica_dsp.sv b/rtl/aica_dsp.sv
+index 17e77f7d79f0b291e7f36681fe8fe7974d3c8cc6..55e95613bf5e37e37ba4758bbc406aadd604d991 100644
+--- a/rtl/aica_dsp.sv
++++ b/rtl/aica_dsp.sv
+@@ -26,7 +26,11 @@
+ //   t3  TEMP / MEMS / FRC / ADRS / EFREG writes; an odd step copies the read latch
+ // The CPUs reach the buffers (0x3000-0x45BF) only while the DSP is idle (cpu_en: aica_top holds their accesses
+ // until then), so a buffer's read port is the DSP's whenever it runs, waiting included.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module aica_dsp (
+ 	input  logic        clk,
+ 	input  logic        rst,
+@@ -86,6 +90,9 @@ module aica_dsp (
+ 	logic [4:0]  ms_ra, ms_wa; logic [23:0] ms_q, ms_wd; logic ms_we; logic [1:0] ms_lane;
+ 	logic        mpro_we, coef_we, madrs_we;
+ 	logic [12:0] coef_m [0:127];
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [15:0] madrs_m [0:63];
+ 	wire  [6:0]  mpro_row = cpu_off[10:4] ^ 7'h40;          // (offset - 0x3400) >> 4
+ 	// MPRO cleared after a reset, a row a clock, the DSP not started meanwhile (2026-12-23): its block RAMs kept the
+@@ -105,8 +112,18 @@ module aica_dsp (
+ 	logic [31:0] tp_q32, ms_q32;
+ 	bram_be #(.W(32), .D(128), .LANE(32)) u_temp (.clk, .we(tp_we), .wa(tp_wa), .be({1'b0, {2{tp_lane[1]}}, tp_lane[0]}),
+ 		.wd({8'd0, tp_wd}), .ra(tp_ra), .rq(tp_q32));
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *) logic [7:0]  ms_lo [0:31];      // (32 words: an MLAB a lane, not a block)
++	(* ramstyle = "MLAB" *) logic [15:0] ms_hi [0:31];
++	always_ff @(posedge clk) begin
++		if (ms_we && ms_lane[0]) ms_lo[ms_wa] <= ms_wd[7:0];
++		if (ms_we && ms_lane[1]) ms_hi[ms_wa] <= ms_wd[23:8];
++		ms_q32 <= {8'd0, ms_hi[ms_ra], ms_lo[ms_ra]};
++	end
++`else
+ 	bram_be #(.W(32), .D(32), .LANE(32)) u_mems (.clk, .we(ms_we), .wa(ms_wa), .be({1'b0, {2{ms_lane[1]}}, ms_lane[0]}),
+ 		.wd({8'd0, ms_wd}), .ra(ms_ra), .rq(ms_q32));
++`endif
+ 	assign tp_q = tp_q32[23:0];
+ 	assign ms_q = ms_q32[23:0];
+ 	always_ff @(posedge clk) begin
+@@ -257,6 +274,9 @@ module aica_dsp (
+ 
+ 	// EFREG: two copies of 16 words in small memories (the CPUs' read port, the mixer's), cleared after a reset. A
+ 	// step writes one at its t3 (EWT), the CPUs while the DSP is idle.
++`ifdef MISTER_DE25
++	(* ramstyle = "MLAB" *)
++`endif
+ 	logic [15:0] ef_c [16], ef_m [16], ef_cq;
+ 	logic [4:0]  ef_clr;                // clearing: the word (16: done)
+ 	logic        ef_we;

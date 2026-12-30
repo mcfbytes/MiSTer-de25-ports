@@ -1,0 +1,171 @@
+diff --git a/rtl/Raiden/Raiden_sprite_renderer.sv b/rtl/Raiden/Raiden_sprite_renderer.sv
+index d11c3599d9be569ee226ee678e6237121277a49b..1ac7167ea2fe0be80a3adae7c2e47d4e51fd5167 100644
+--- a/rtl/Raiden/Raiden_sprite_renderer.sv
++++ b/rtl/Raiden/Raiden_sprite_renderer.sv
+@@ -64,7 +64,11 @@ module Raiden_sprite_renderer (
+ 
+ 	// Sprite RAM read port (dual-port lato B)
+ 	output reg  [10:0] spr_addr,    // 2048 word total (512 entry × 4 word)
++`ifdef MISTER_DE25
++	input  wire [63:0] spr_data,    // the four words of entry spr_addr[10:2]
++`else
+ 	input  wire [15:0] spr_data,
++`endif
+ 
+ 	// SDRAM tile fetch via arbiter (client r3, kind=3, no cache)
+ 	output reg         rom_req,
+@@ -82,9 +86,25 @@ module Raiden_sprite_renderer (
+ 	// Layout 10-bit: [9:6]=color (4-bit MAME Raiden), [5:4]=pri_code, [3:0]=pen
+ 	// Valid pixel = pen != 0xF (15 = trasparente in MAME)
+ 	localparam [9:0] LB_EMPTY = 10'h00F;     // color=0, pri=0, pen=15 (trasparente)
+-	(* ramstyle = "M10K,no_rw_check" *) reg [9:0] linebuf0 [0:511];
+-	(* ramstyle = "M10K,no_rw_check" *) reg [9:0] linebuf1 [0:511];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K,no_rw_check" *)
++`else
++	(* ramstyle = "M10K,no_rw_check" *)
++`endif
++	reg [9:0] linebuf0 [0:511];
++`ifdef MISTER_DE25
++	(* ramstyle = "M20K,no_rw_check" *)
++`else
++	(* ramstyle = "M10K,no_rw_check" *)
++`endif
++	reg [9:0] linebuf1 [0:511];
+ 	reg        active_buf;
++`ifdef MISTER_DE25
++	// one write port, or Quartus Prime Pro makes the buffers of registers (de25/NOTES.md)
++	reg        lb_we;
++	reg  [8:0] lb_wa;
++	reg [9:0] lb_wd;
++`endif
+ 
+ 	// ─── Sprite scan FSM ─────────────────────────────────────────────────────
+ 	// Stati: IDLE → CLEAR (azzera buffer non-attivo a pen=15) → RW0..3 (legge
+@@ -176,6 +196,9 @@ module Raiden_sprite_renderer (
+ 	wire gated_new_line = new_line & (vpos_visible | vpos_row0_vbl);
+ 
+ 	always @(posedge clk) begin
++`ifdef MISTER_DE25
++		lb_we = 1'b0; lb_wa = clear_idx; lb_wd = LB_EMPTY;
++`endif
+ 		if (reset) begin
+ 			sc_state    <= SC_IDLE;
+ 			entry_idx   <= 9'd0;
+@@ -207,17 +230,25 @@ module Raiden_sprite_renderer (
+ 				// clear_idx=319, addr w0 è già in volo BRAM (1 ciclo latency) →
+ 				// transizione diretta a SC_RW1 (sp_w0 valido), senza SC_RW0 wait.
+ 				SC_CLEAR: begin
++`ifdef MISTER_DE25
++					lb_we = 1'b1;
++`else
+ 					if (active_buf == 1'b0)
+ 						linebuf1[clear_idx] <= LB_EMPTY;
+ 					else
+ 						linebuf0[clear_idx] <= LB_EMPTY;
++`endif
+ 					if (clear_idx == 9'd318) begin
+ 						spr_addr  <= {entry_idx, 2'd0};   // pre-emit w0 1 ciclo prima
+ 						clear_idx <= clear_idx + 9'd1;
+ 					end else if (clear_idx == 9'd319) begin
+ 						clear_idx <= 9'd0;
++`ifdef MISTER_DE25
++						sc_state  <= SC_RW3;              // the whole entry is there on the next clock
++`else
+ 						spr_addr  <= {entry_idx, 2'd1};   // emit w1 → dato w1 in RW2
+ 						sc_state  <= SC_RW1;              // skip SC_RW0
++`endif
+ 					end else begin
+ 						clear_idx <= clear_idx + 9'd1;
+ 					end
+@@ -225,6 +256,7 @@ module Raiden_sprite_renderer (
+ 
+ 				// SC_RW0 ELIMINATA (OPT-D): integrata in pre-fetch da SC_CLEAR/NEXT_E.
+ 
++`ifndef MISTER_DE25
+ 				SC_RW1: begin
+ 					sp_w0    <= spr_data;            // w0 valido (addr emesso 1 ciclo fa)
+ 					spr_addr <= {entry_idx, 2'd2};
+@@ -235,8 +267,17 @@ module Raiden_sprite_renderer (
+ 					spr_addr <= {entry_idx, 2'd3};
+ 					sc_state <= SC_RW3;
+ 				end
++`endif
+ 				SC_RW3: begin
++`ifdef MISTER_DE25
++					// two clocks an entry, not five: makes up for this board's slower DDR (de25/NOTES.md)
++					sp_w0    <= spr_data[15:0];
++					sp_w1    <= spr_data[31:16];
++					sp_w2    <= spr_data[47:32];
++					spr_addr <= {entry_idx - 9'd1, 2'd0};
++`else
+ 					sp_w2    <= spr_data;
++`endif
+ 					sc_state <= SC_CHECK;
+ 				end
+ 
+@@ -256,8 +297,12 @@ module Raiden_sprite_renderer (
+ 							sc_state <= SC_DONE;
+ 						end else begin
+ 							entry_idx <= entry_idx - 9'd1;
++`ifdef MISTER_DE25
++							sc_state  <= SC_RW3;
++`else
+ 							spr_addr  <= {entry_idx - 9'd1, 2'd0};   // pre-emit w0 next
+ 							sc_state  <= SC_NEXT_E_FAST;             // 1 ciclo wait latency
++`endif
+ 						end
+ 					end
+ 				end
+@@ -265,10 +310,12 @@ module Raiden_sprite_renderer (
+ 				// SC_NEXT_E_FAST (OPT-B helper): 1 ciclo wait per latency BRAM addr w0,
+ 				// poi emit w1 e transition SC_RW1. Risparmio vs SC_NEXT_E + SC_RW0
+ 				// = 1 ciclo per ogni entry scartata.
++`ifndef MISTER_DE25
+ 				SC_NEXT_E_FAST: begin
+ 					spr_addr <= {entry_idx, 2'd1};   // emit w1 (entry_idx già decrementato)
+ 					sc_state <= SC_RW1;
+ 				end
++`endif
+ 
+ 				SC_ROM_REQ: begin
+ 					// Layout riordinato: riga di tile a tile*128 + eff_row*8 (64 bit =
+@@ -357,10 +404,14 @@ module Raiden_sprite_renderer (
+ 						dx = sp_x + ({6'd0, tile_x_pf, 4'd0}) + {6'd0, eff_col};
+ 
+ 						if (pen != 4'd15 && dx >= 0 && dx < 256) begin
++`ifdef MISTER_DE25
++							lb_we = 1'b1; lb_wa = dx[8:0]; lb_wd = {sp_color, sp_pri, pen};
++`else
+ 							if (active_buf == 1'b0)
+ 								linebuf1[dx[8:0]] <= {sp_color, sp_pri, pen};
+ 							else
+ 								linebuf0[dx[8:0]] <= {sp_color, sp_pri, pen};
++`endif
+ 						end
+ 					end
+ 					if (decode_step == 4'd7) sc_state <= SC_NEXT_TX;
+@@ -391,8 +442,12 @@ module Raiden_sprite_renderer (
+ 						sc_state <= SC_DONE;
+ 					end else begin
+ 						entry_idx <= entry_idx - 9'd1;
++`ifdef MISTER_DE25
++						sc_state  <= SC_RW3;           // spr_addr has named this entry since SC_RW3
++`else
+ 						spr_addr  <= {entry_idx - 9'd1, 2'd0};
+ 						sc_state  <= SC_NEXT_E_FAST;   // OPT-D: skip SC_RW0
++`endif
+ 					end
+ 				end
+ 
+@@ -415,6 +470,10 @@ module Raiden_sprite_renderer (
+ 			// — lascio come TODO, sprite "ghost" possibili nelle linee dove
+ 			// nessun sprite scrive)
+ 		end
++`ifdef MISTER_DE25
++		if (lb_we && !active_buf) linebuf1[lb_wa] <= lb_wd;
++		if (lb_we &&  active_buf) linebuf0[lb_wa] <= lb_wd;
++`endif
+ 	end
+ 
+ 	// ─── Read side (registrata M10K + lookahead 1 = latenza netta 0) ─────────

@@ -1,0 +1,47 @@
+diff --git a/rtl/Raiden/Raiden_sub_top.sv b/rtl/Raiden/Raiden_sub_top.sv
+index c9fa1955b290477c9e36c7d3e771afc4154bd9a6..2982d8fade720d65965c2c88643d3c22deb1681c 100644
+--- a/rtl/Raiden/Raiden_sub_top.sv
++++ b/rtl/Raiden/Raiden_sub_top.sv
+@@ -60,6 +60,11 @@ module Raiden_sub_top #(
+ 	ssbus_if.slave     ss_subram   // Sub work RAM 8KB — porta B dual-port
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire ce, ce_4x;
++`endif
++
+ // ─── V30 CPU bus ────────────────────────────────────────────────────────
+ wire [19:0] cpu_addr;
+ wire        cpu_rd, cpu_wr;
+@@ -186,7 +191,9 @@ end
+ wire sub_stall_eff = sub_rq_active | (rom_settle != 2'd0);
+ 
+ // ─── CE generator pattern M72 ───────────────────────────────────────────
++`ifndef MISTER_DE25
+ wire ce, ce_4x;
++`endif
+ raiden_ce_gen #(.PHASE_INIT(4'd4)) u_ce (   // sfasato di 4 clk vs Main: mai richieste SDRAM simultanee
+ 	.clk           (clk),
+ 	.reset         (reset),
+@@ -223,8 +230,18 @@ cpu_v30_bridge #(.SS_IDX(SS_IDX_CPU)) u_cpu (
+ );
+ 
+ // ─── Sub RAM 8KB (4K word) ──────────────────────────────────────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] ram_lo [0:4*1024-1];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] ram_hi [0:4*1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] ram_lo [0:4*1024-1];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] ram_hi [0:4*1024-1];
+ initial begin
+ 	integer i;
+ 	for (i = 0; i < 4*1024; i = i + 1) begin ram_lo[i]=0; ram_hi[i]=0; end

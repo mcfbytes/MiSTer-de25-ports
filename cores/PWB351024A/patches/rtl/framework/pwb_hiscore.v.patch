@@ -1,0 +1,64 @@
+diff --git a/rtl/framework/pwb_hiscore.v b/rtl/framework/pwb_hiscore.v
+index 1c31e39f86f75f404967ad366fa074eee8e05fe5..31404f5baca8aec14585f3fbf79b31d4c3fcb88b 100644
+--- a/rtl/framework/pwb_hiscore.v
++++ b/rtl/framework/pwb_hiscore.v
+@@ -259,6 +259,9 @@ address_table(
+ 	.we_a(address_we & ioctl_wr),
+ 	.d_a(address_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(24'd0),
++`endif
+ 	.q_b(addr_base)
+ );
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+@@ -269,6 +272,9 @@ length_table(
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.q_b(length)
+ );
+ // - Start data table
+@@ -279,6 +285,9 @@ startdata_table(
+ 	.we_a(startdata_we & ioctl_wr), 
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.q_b(start_val)
+ );
+ // - End data table
+@@ -289,11 +298,18 @@ enddata_table(
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.q_b(end_val)
+ );
+ 
+ // RAM chunk used to store valid hiscore data 
+-dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8))
++dpram_hs #(.aWidth(HS_SCOREWIDTH),.dWidth(8)
++`ifdef MISTER_DE25
++	,.DE25_TDP(1)
++`endif
++)
+ hiscore_data (
+ 	.clk(clk),
+ 	.addr_a(ioctl_addr[(HS_SCOREWIDTH-1):0]),
+@@ -310,6 +326,9 @@ hiscore_buffer (
+ 	.clk(clk),
+ 	.addr_a(buffer_addr),
+ 	.we_a(buffer_write),
++`ifdef MISTER_DE25
++	.addr_b(8'd0), .we_b(1'b0), .d_b(8'd0),
++`endif
+ 	.d_a(data_from_ram),
+ 	.q_a(hiscore_buffer_out)
+ );

@@ -1,0 +1,16 @@
+diff --git a/rtl/video/spy_sprite_scan.sv b/rtl/video/spy_sprite_scan.sv
+index a7ae48303ad5958dd9372b8441247cdff1586a10..28c0b36d6fb0774aae7f9dd0b94ebf820d5d3298 100644
+--- a/rtl/video/spy_sprite_scan.sv
++++ b/rtl/video/spy_sprite_scan.sv
+@@ -149,7 +149,11 @@ function automatic [1:0] vheight_group(input [2:0] object_size);
+     endcase
+ endfunction
+ wire [14:0] vzoom_addr={vheight_group(size),vzoom,ydiff_b[6:0]};
++`ifdef MISTER_DE25
++(* ramstyle = "M20K" *) reg [15:0] vzoom_lut[0:32767];
++`else
+ (* ramstyle = "M10K" *) reg [15:0] vzoom_lut[0:32767];
++`endif
+ reg [15:0] vzoom_lut_q;
+ wire [7:0] vzoom_pick=vflip ? vzoom_lut_q[15:8] : vzoom_lut_q[7:0];
+ initial $readmemh("rtl/video/spy_vzoom_lut.hex",vzoom_lut);

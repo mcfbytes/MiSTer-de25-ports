@@ -1,0 +1,65 @@
+diff --git a/rtl/sh4/cache_mem.sv b/rtl/sh4/cache_mem.sv
+index 3633377549eb236b5d3e9e44d30138fc52d7f625..0c43512fe1effe3d2f434736812fc9c635cf2b62 100644
+--- a/rtl/sh4/cache_mem.sv
++++ b/rtl/sh4/cache_mem.sv
+@@ -77,6 +77,10 @@ end
+ //Direct altsyncram: the ONLY way to pin mixed-port RDW = OLD_DATA (inference
+ //classes this template dual-clock, warning 276027, and fits DONT_CARE).
+ //Masked (un-strobed) lanes read old data on a collision - the consumed case.
++`ifdef MISTER_DE25
++aw_a5_sdp #(.AW(10), .BYTES(4), .BSIZE(8)) u_ram (.clk(i_CLK), .en(i_EN), .we(i_WE), .wa(i_WADDR), .be(i_BWE), .wd(i_DI),
++    .ra(i_RADDR), .re(1'b1), .q(rd_q));
++`else
+ altsyncram #(
+     .operation_mode                     ("DUAL_PORT"),
+     .width_a                            (32),
+@@ -104,6 +108,7 @@ altsyncram #(
+     .q_b        (rd_q)
+ );
+ `endif
++`endif
+ 
+ always_ff @(posedge i_CLK) if(i_EN) begin
+     byp_q <= {4{i_WE && (i_WADDR == i_RADDR)}} & i_BWE;   //same-edge RDW, per strobed lane
+@@ -162,7 +167,12 @@ module cache_tag_ram_wt (
+     output  wire    [18:0]  o_DO
+ );
+ 
+-(* ramstyle = "M10K, no_rw_check" *) logic [18:0] ram [0:255];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [18:0] ram [0:255];
+ 
+ logic   [18:0]  rd_q;
+ logic           byp_q;
+@@ -203,7 +213,12 @@ module cache_vu_ram_wt (
+     output  wire    [1:0]   o_DO
+ );
+ 
+-(* ramstyle = "M10K, no_rw_check" *) logic [1:0] ram [0:511];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [1:0] ram [0:511];
+ 
+ logic   [1:0]   rd_q;
+ logic           byp_q;
+@@ -242,7 +257,12 @@ module cache_lru_ram_wt (
+     output  wire    [5:0]   o_DO
+ );
+ 
+-(* ramstyle = "M10K, no_rw_check" *) logic [5:0] ram [0:511];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K, no_rw_check" *)
++`else
++(* ramstyle = "M10K, no_rw_check" *)
++`endif
++logic [5:0] ram [0:511];
+ 
+ logic   [5:0]   rd_q;
+ logic           byp_q;

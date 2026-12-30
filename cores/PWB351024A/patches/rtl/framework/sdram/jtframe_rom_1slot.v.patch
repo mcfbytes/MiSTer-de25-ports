@@ -1,0 +1,16 @@
+diff --git a/rtl/framework/sdram/jtframe_rom_1slot.v b/rtl/framework/sdram/jtframe_rom_1slot.v
+index 551fc06e94063402c7afa65cd76b26122fca18ab..4847f66d65147e2997c1eb2242dc41cc30341b8b 100644
+--- a/rtl/framework/sdram/jtframe_rom_1slot.v
++++ b/rtl/framework/sdram/jtframe_rom_1slot.v
+@@ -57,7 +57,11 @@ jtframe_rom_2slots #(
+     .clk    ( clk       ),
+ 
+     .slot0_addr( slot0_addr ),
++`ifdef MISTER_DE25
++    .slot1_addr( 8'd0       ),
++`else
+     .slot1_addr(            ),
++`endif
+ 
+     //  output data
+     .slot0_dout( slot0_dout ),

@@ -1,0 +1,104 @@
+diff --git a/rtl/Raiden/tile_rom_arbiter.sv b/rtl/Raiden/tile_rom_arbiter.sv
+index 984ae28d579aea42bf4af24e10cda252e9ccad3b..219d3c49467e96697ae24b51edff2b1629e3862d 100644
+--- a/rtl/Raiden/tile_rom_arbiter.sv
++++ b/rtl/Raiden/tile_rom_arbiter.sv
+@@ -74,6 +74,11 @@ module tile_rom_arbiter (
+ 	input  wire        tile_valid
+ );
+ 
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++reg [2:0] active_client;
++`endif
++
+ // =====================================================================
+ // Tile ROM cache — direct-mapped per-layer
+ // =====================================================================
+@@ -86,13 +91,43 @@ module tile_rom_arbiter (
+ // Cache valid: inglobato nel tag come MSB (valid=1 + tag). Reset = scrivo tag=invalid
+ // implicito (al boot M10K X, cache_hit cmp fallirà sempre fino al primo fill).
+ // Eliminato reg [N-1:0] cache_valid_* che esplode in fase di map (MUX N-way).
+-(* ramstyle = "M10K,no_rw_check" *) reg [31:0] cache_data_bg [0:511];
+-(* ramstyle = "M10K,no_rw_check" *) reg [31:0] cache_data_mg [0:255];
+-(* ramstyle = "M10K,no_rw_check" *) reg [31:0] cache_data_fg [0:511];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [31:0] cache_data_bg [0:511];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [31:0] cache_data_mg [0:255];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [31:0] cache_data_fg [0:511];
+ // Tag include valid bit come MSB: {valid, tag[7:0]} BG/FG (512), {valid, tag[8:0]} MG (256)
+-(* ramstyle = "M10K,no_rw_check" *) reg [8:0]  cache_tag_bg  [0:511];
+-(* ramstyle = "M10K,no_rw_check" *) reg [9:0]  cache_tag_mg  [0:255];
+-(* ramstyle = "M10K,no_rw_check" *) reg [8:0]  cache_tag_fg  [0:511];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [8:0]  cache_tag_bg  [0:511];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [9:0]  cache_tag_mg  [0:255];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [8:0]  cache_tag_fg  [0:511];
+ 
+ wire [7:0] cache_idx       = tile_addr[9:2];     // MG (256 entry)
+ wire [8:0] cache_tag_in    = tile_addr[18:10];   // MG tag (9-bit)
+@@ -143,7 +178,9 @@ reg [23:0] r0_addr_lat, r1_addr_lat, r2_addr_lat, r3_addr_lat, r4_addr_lat;
+ reg [2:0] next_prio;
+ 
+ // Active client being served
++`ifndef MISTER_DE25
+ reg [2:0] active_client;
++`endif
+ 
+ // FSM
+ localparam ARB_IDLE       = 2'd0;
+@@ -163,8 +200,16 @@ wire r4_rising = r4_req && !r4_req_prev;
+ reg [2:0] grant_id;
+ reg       grant_found;
+ reg [23:0] grant_addr;
++`ifdef MISTER_DE25
++reg [2:0] check;        // loop temporaries, given a value on every path: no latch
++reg [3:0] check_wide;
++`endif
+ 
+ always @(*) begin
++`ifdef MISTER_DE25
++	check = 3'd0;
++	check_wide = 4'd0;
++`endif
+ 	grant_found = 0;
+ 	grant_id    = 3'd0;
+ 	grant_addr  = r0_addr_lat;
+@@ -178,8 +223,10 @@ always @(*) begin
+ 		// Normal: round-robin across all 5 clients
+ 		begin : grant_search
+ 			integer i;
++`ifndef MISTER_DE25
+ 			reg [2:0] check;
+ 			reg [3:0] check_wide;
++`endif
+ 			for (i = 0; i < 5; i = i + 1) begin
+ 				check_wide = {1'b0, next_prio} + i[3:0];
+ 				check = (check_wide >= 4'd5) ? check_wide[2:0] - 3'd5 : check_wide[2:0];

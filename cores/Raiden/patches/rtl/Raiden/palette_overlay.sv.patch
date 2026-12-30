@@ -1,0 +1,25 @@
+diff --git a/rtl/Raiden/palette_overlay.sv b/rtl/Raiden/palette_overlay.sv
+index 1d4048e9b244b75be563adaf13b24e6298516bbc..c589400239ffdf7211afc69d2955c58c666fbdbb 100644
+--- a/rtl/Raiden/palette_overlay.sv
++++ b/rtl/Raiden/palette_overlay.sv
+@@ -49,8 +49,18 @@ module palette_overlay (
+ );
+ 
+ // ─── Shadow palette: 2048 word, una entry per scrittura CPU ─────────────
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] shadow_lo [0:2047];
+-(* ramstyle = "M10K,no_rw_check" *) reg [7:0] shadow_hi [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] shadow_lo [0:2047];
++`ifdef MISTER_DE25
++(* ramstyle = "M20K,no_rw_check" *)
++`else
++(* ramstyle = "M10K,no_rw_check" *)
++`endif
++reg [7:0] shadow_hi [0:2047];
+ initial begin integer i; for (i=0; i<2048; i=i+1) begin shadow_lo[i]=0; shadow_hi[i]=0; end end
+ 
+ // Decode write enable

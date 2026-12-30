@@ -1,0 +1,16 @@
+diff --git a/rtl/afifo.sv b/rtl/afifo.sv
+index 494041ea3dbcdf12e7cda0240c26afac32f0dd18..ac577588b7b4dacb2bf27e38975097df1c6cb306 100644
+--- a/rtl/afifo.sv
++++ b/rtl/afifo.sv
+@@ -1,7 +1,11 @@
+ // afifo.sv: a dual-clock FIFO (2**AW entries of W bits): binary and Gray pointers, each side seeing the other's Gray
+ // pointer through two flip-flops. Show-ahead: rd is the head while !rempty (read asynchronously from the memory, which
+ // fits an MLAB). Both resets are to be raised together.
++`ifdef MISTER_DE25
++`default_nettype wire
++`else
+ `default_nettype none
++`endif
+ module afifo #(
+ 	parameter int W = 32,
+ 	parameter int AW = 4
