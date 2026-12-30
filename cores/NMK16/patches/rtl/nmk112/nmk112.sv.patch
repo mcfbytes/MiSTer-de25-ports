@@ -1,0 +1,20 @@
+diff --git a/rtl/nmk112/nmk112.sv b/rtl/nmk112/nmk112.sv
+index d0a2a2f234e558e0a83cd486eb683bdbe419c28d..9f03f2db6590325b00f6ff8ac2a91f10d1346fc8 100644
+--- a/rtl/nmk112/nmk112.sv
++++ b/rtl/nmk112/nmk112.sv
+@@ -102,9 +102,15 @@ module nmk112 #(
+ 	input  [15:0] ss_wdata,
+ 	output [15:0] ss_rdata
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++reg [7:0] bank [0:1][0:3];
++`endif
+ 	assign ss_rdata = {bank[ss_sel[1]][{ss_sel[0], 1'b0}], bank[ss_sel[1]][{ss_sel[0], 1'b1}]};
+ 
++`ifndef MISTER_DE25
+ 	reg [7:0] bank [0:1][0:3];
++`endif
+ 
+ 	// nmk112.cpp:93/96 mask every written page index with `data &
+ 	// m_bankmask[chip]` before storing it (m_bankmask is size-1 for a

@@ -1,0 +1,212 @@
+diff --git a/rtl/raphero/raphero_core.sv b/rtl/raphero/raphero_core.sv
+index bde9419c279ef9db2bf174ca7531837180154c5b..6457c8d034d7f80aa6dadd3c9476f7a71e4cca4c 100644
+--- a/rtl/raphero/raphero_core.sv
++++ b/rtl/raphero/raphero_core.sv
+@@ -231,6 +231,26 @@ module raphero_core #(
+ 	input         ss_replay,
+ 	output        ss_replay_done
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire [2:0]  m68k_ipl_park;
++wire cpu_read;
++wire sel_rom;
++wire sel_palette;
++wire sel_scrollram;
++wire sel_scrollramy;
++wire sel_pad0400;
++wire sel_bgvram;
++wire sel_txvram;
++wire sel_mainram;
++wire        rom_ready;
++wire       mainram_ready;
++wire       palette_ready;
++wire        bgvram_ready;
++wire        txvram_ready;
++wire        scroll_ready;
++wire       ym_chip_irq_n;
++`endif
+ 
+ 	wire ss_sel_mainram = (ss_addr[19:15] == 5'd0);
+ 	wire ss_sel_bgvram  = (ss_addr[19:15] == 5'd1);
+@@ -352,7 +372,9 @@ module raphero_core #(
+ 	// savestate park controller (rtl/savestate/ss_m68k_park.sv), overlay at
+ 	// 0x1E8000: unmapped in raphero_map (TX VRAM ends at 0x171FFF, work RAM
+ 	// starts at 0x1F0000).
++`ifndef MISTER_DE25
+ 	wire [2:0]  m68k_ipl_park;
++`endif
+ 	wire        m68k_sel_mon;
+ 	wire [15:0] m68k_mon_data;
+ 	ss_m68k_park #(.MON_BASE(15'h0F40)) m68k_park (
+@@ -412,12 +434,20 @@ module raphero_core #(
+ 
+ 	wire [23:0] byte_addr = {eab, 1'b0};
+ 	wire        cpu_write = ~eRWn & ~ASn;
++`ifdef MISTER_DE25
++	assign cpu_read = eRWn & ~ASn;
++`else
+ 	wire        cpu_read  = eRWn & ~ASn;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Address decode (raphero_map, nmk16.cpp)
+ 	// ------------------------------------------------------------------
++`ifdef MISTER_DE25
++	assign sel_rom = (byte_addr <= 24'h07FFFF);
++`else
+ 	wire sel_rom       = (byte_addr <= 24'h07FFFF);
++`endif
+ 	wire sel_in0       = (byte_addr[23:1] == 23'h080000); // 100000/100001
+ 	wire sel_in1       = (byte_addr[23:1] == 23'h080001); // 100002/100003
+ 	wire sel_dsw1      = (byte_addr[23:1] == 23'h080004); // 100008/100009
+@@ -427,14 +457,42 @@ module raphero_core #(
+ 	// 100016/100017 is nopw() — no sound-CPU reset here.
+ 	wire sel_tilebank  = (byte_addr[23:1] == 23'h08000C); // 100018/100019, LDS = low byte
+ 	wire sel_soundlatch_w = (byte_addr[23:1] == 23'h08000F); // 10001E/10001F, byte reg at odd
++`ifdef MISTER_DE25
++	assign sel_palette = (byte_addr >= 24'h120000) && (byte_addr <= 24'h1207FF);
++`else
+ 	wire sel_palette   = (byte_addr >= 24'h120000) && (byte_addr <= 24'h1207FF);
++`endif
++`ifdef MISTER_DE25
++	assign sel_scrollram = (byte_addr >= 24'h130000) && (byte_addr <= 24'h1301FF);
++`else
+ 	wire sel_scrollram  = (byte_addr >= 24'h130000) && (byte_addr <= 24'h1301FF);
++`endif
++`ifdef MISTER_DE25
++	assign sel_scrollramy = (byte_addr >= 24'h130200) && (byte_addr <= 24'h1303FF);
++`else
+ 	wire sel_scrollramy = (byte_addr >= 24'h130200) && (byte_addr <= 24'h1303FF);
++`endif
++`ifdef MISTER_DE25
++	assign sel_pad0400 = (byte_addr >= 24'h130400) && (byte_addr <= 24'h1307FF);
++`else
+ 	wire sel_pad0400    = (byte_addr >= 24'h130400) && (byte_addr <= 24'h1307FF); // plain RAM
++`endif
++`ifdef MISTER_DE25
++	assign sel_bgvram = (byte_addr >= 24'h140000) && (byte_addr <= 24'h14FFFF);
++`else
+ 	wire sel_bgvram    = (byte_addr >= 24'h140000) && (byte_addr <= 24'h14FFFF);
++`endif
+ 	// TX VRAM 0x170000-0x170FFF mirrored at +0x1000 (byte_addr[12] ignored).
++`ifdef MISTER_DE25
++	assign sel_txvram = (byte_addr >= 24'h170000) && (byte_addr <= 24'h171FFF);
++`else
+ 	wire sel_txvram    = (byte_addr >= 24'h170000) && (byte_addr <= 24'h171FFF);
++`endif
++`ifdef MISTER_DE25
++	assign sel_mainram = (byte_addr >= 24'h1F0000) && (byte_addr <= 24'h1FFFFF);
++`else
+ 	wire sel_mainram   = (byte_addr >= 24'h1F0000) && (byte_addr <= 24'h1FFFFF);
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Absolute byte offsets in the shared SDRAM image — see header.
+@@ -460,7 +518,9 @@ module raphero_core #(
+ 	// in time: the core is in reset for the whole download).
+ 	// ------------------------------------------------------------------
+ 	wire [15:0] rom_dout;
++`ifndef MISTER_DE25
+ 	wire        rom_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_rom_sim
+ 		reg [15:0] rom [0:262143];
+@@ -559,6 +619,10 @@ module raphero_core #(
+ 	// mainram_ready/DTACK, the address swap and the DMA gate are unchanged.
+ 	reg [7:0] mainram_hi [0:32767];
+ 	reg [7:0] mainram_lo [0:32767];
++`ifdef MISTER_DE25
++	reg [7:0] sprram_hi [0:2047];
++	reg [7:0] sprram_lo [0:2047];
++`endif
+ 	wire [14:0] mainram_addr_cpu =
+ 		{byte_addr[15:12], byte_addr[8], byte_addr[10:9], byte_addr[11], byte_addr[7:1]};
+ 	// Hiscore view of the same mapping (see the hs_* ports).
+@@ -567,7 +631,9 @@ module raphero_core #(
+ 	wire [14:0] mainram_addr_use = ss_active ? ss_addr[14:0] : hs_access ? mainram_addr_hs : mainram_addr_cpu;
+ 	wire        ss_mr_w = ss_w & ss_sel_mainram;
+ 	reg [15:0] mainram_dout;
++`ifndef MISTER_DE25
+ 	wire       mainram_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_mainram_cpu_sim
+ 		always @(posedge clk_sys) begin
+@@ -609,6 +675,13 @@ module raphero_core #(
+ 			else       mainram_dout[7:0]  <= mainram_lo[mainram_addr_use];
+ 			mainram_addr_cpu_r <= mainram_addr_use;
+ 		end
++`ifdef MISTER_DE25
++		// what the sprite DMA reads: these 2048 words, so its port needs no second copy of the whole RAM (de25/NOTES.md)
++		always @(posedge clk_sys) begin
++			if (we_hi & (mainram_addr_use[14:11] == 4'h8)) sprram_hi[mainram_addr_use[10:0]] <= din_hi;
++			if (we_lo & (mainram_addr_use[14:11] == 4'h8)) sprram_lo[mainram_addr_use[10:0]] <= din_lo;
++		end
++`endif
+ 		assign mainram_ready = (mainram_addr_cpu_r == mainram_addr_cpu);
+ 	end
+ 	endgenerate
+@@ -633,7 +706,9 @@ module raphero_core #(
+ 	wire [7:0] pal_wd_hi = ss_active ? ss_wdata[15:8] : oEdb[15:8];
+ 	wire [7:0] pal_wd_lo = ss_active ? ss_wdata[7:0]  : oEdb[7:0];
+ 	reg [15:0] palette_dout;
++`ifndef MISTER_DE25
+ 	wire       palette_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_palette_sim
+ 		always @(posedge clk_sys) begin
+@@ -664,7 +739,9 @@ module raphero_core #(
+ 	wire        ss_bg_w = ss_w & ss_sel_bgvram;
+ 	wire [15:0] bgvram_dout;
+ 	reg  [15:0] bgvram_dout_r;
++`ifndef MISTER_DE25
+ 	wire        bgvram_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_bgvram_cpu_sim
+ 		always @(posedge clk_sys) begin
+@@ -705,7 +782,9 @@ module raphero_core #(
+ 	wire        ss_tx_w = ss_w & ss_sel_txvram;
+ 	wire [15:0] txvram_dout;
+ 	reg  [15:0] txvram_dout_r;
++`ifndef MISTER_DE25
+ 	wire        txvram_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_txvram_cpu_sim
+ 		always @(posedge clk_sys) begin
+@@ -791,7 +870,9 @@ module raphero_core #(
+ 	end
+ 
+ 	wire [15:0] scroll_dout;
++`ifndef MISTER_DE25
+ 	wire        scroll_ready;
++`endif
+ 	wire [7:0]  vid_scroll_row_addr;
+ 	wire [15:0] vid_scrollram_row, vid_scrollramy_row;
+ 	generate
+@@ -875,7 +956,11 @@ module raphero_core #(
+ 		always @(posedge clk_sys) begin
+ 			vid_bgvram_dout_r   <= {bgvram_hi[vid_bgvram_addr],   bgvram_lo[vid_bgvram_addr]};
+ 			vid_txvram_dout_r   <= {txvram_hi[vid_txvram_addr],   txvram_lo[vid_txvram_addr]};
++`ifdef MISTER_DE25
++			vid_mainram_dout_r  <= {sprram_hi[vid_mainram_addr[10:0]], sprram_lo[vid_mainram_addr[10:0]]};
++`else
+ 			vid_mainram_dout_r  <= {mainram_hi[vid_mainram_addr], mainram_lo[vid_mainram_addr]};
++`endif
+ 			vid_mainram_addr_r  <= vid_mainram_addr;
+ 		end
+ 		assign vid_bgvram_dout   = vid_bgvram_dout_r;
+@@ -1122,7 +1207,9 @@ module raphero_core #(
+ 	wire ym_addr_sel = (ym_wr_hold != 6'd0) ? ym_addr_latch : snd_addr[0];
+ 
+ 	wire [7:0] ym_chip_dout;
++`ifndef MISTER_DE25
+ 	wire       ym_chip_irq_n;
++`endif
+ 	wire signed [15:0] ym_fm;
+ 	wire        [9:0]  ym_psg;
+ 	// jt03 uses jt49's YM2203 volume table (COMP 5); FM and SSG

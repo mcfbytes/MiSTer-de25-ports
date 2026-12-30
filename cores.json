@@ -1174,5 +1174,41 @@
   "revision": "PWB351024A_DE25",
   "rbf_sha256": "98da426d90d9aef6fa5b6ee3683f80ac3674fd891afb4d47bf513f740b6aabe7",
   "json_sha256": "107c3af8c459ddb165ad66d4b0dcf9524f6b68a6153074c32f0a53963640ccd0"
+ },
+ "NMK16_Afega": {
+  "name": "NMK16 Afega",
+  "tag": "de25-nmk16-20261230",
+  "folder": "_Arcade/cores",
+  "file": "NMK16_AfegaMD_20261230",
+  "revision": "NMK16_DE25",
+  "rbf_sha256": "63aa91efe21a8d20b6852b6cc597ced8562b9ec9b289ffd0a1cb8879994d1eb0",
+  "json_sha256": "933ba842b6b223cf0fb83d8c3b58896bd6470300c5dd8c2300f510310eef652b"
+ },
+ "NMK16_Gunnail": {
+  "name": "NMK16 Gunnail",
+  "tag": "de25-nmk16-20261230",
+  "folder": "_Arcade/cores",
+  "file": "NMK16_GunnailMD_20261230",
+  "revision": "NMK16_Gunnail_DE25",
+  "rbf_sha256": "0e0c4a0bfbe583144a3a7237bdd8cc15fb9f6077ca27ecb8f72d8b9c9fc8b411",
+  "json_sha256": "408812337ef3a98bae409f55e0371604be1c4929f11826e031fc08817766390c"
+ },
+ "NMK16_Macross2": {
+  "name": "NMK16 Macross2",
+  "tag": "de25-nmk16-20261230",
+  "folder": "_Arcade/cores",
+  "file": "NMK16_Macross2MD_20261230",
+  "revision": "NMK16_Macross2_DE25",
+  "rbf_sha256": "1fa795dc10f4ee47b3d699ca3fa1ff6b6c3ed27c09096660f6583f26a3cac435",
+  "json_sha256": "730f3b6be87f233e794966a378af4d4fb9d1a8bb084a9c739348cb3d1fb6afa3"
+ },
+ "NMK16_Raphero": {
+  "name": "NMK16 Raphero",
+  "tag": "de25-nmk16-20261230",
+  "folder": "_Arcade/cores",
+  "file": "NMK16_RapheroMD_20261230",
+  "revision": "NMK16_Raphero_DE25",
+  "rbf_sha256": "5bb3cb1eb8066866897bddd8fe7387dd06576f51bebbbe18418622b5040ed19a",
+  "json_sha256": "f9f3b3d6fb0d42760573e1a9cd9f81072d4434a1cb94a286d5764436001c50a6"
  }
 }

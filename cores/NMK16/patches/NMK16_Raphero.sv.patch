@@ -1,0 +1,173 @@
+diff --git a/NMK16_Raphero.sv b/NMK16_Raphero.sv
+index 342113e706badc943f8d00044d0b444e65209295..e30ae5bad47685fc6569978c8cd14486be733668 100644
+--- a/NMK16_Raphero.sv
++++ b/NMK16_Raphero.sv
+@@ -17,6 +17,22 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire  [6:0] ch_avail;
++wire [127:0] status;
++wire clk_sys;
++wire hs_enable;
++wire        ioctl_upload;
++wire        ioctl_upload_req;
++wire  [7:0] ioctl_din;
++wire        ioctl_rd;
++wire  [1:0] ss_slot;
++wire  [7:0] ss_info;
++wire        ss_info_req, ss_status_update;
++wire        video_rotated;
++wire        rot_we;
++`endif
+ 
+ assign ADC_BUS  = 'Z;
+ assign USER_OUT = '1;
+@@ -45,7 +61,11 @@ assign VIDEO_ARY = (!ar) ? (video_rotated ? 12'd4 : 12'd3) : 12'd0;
+ 
+ `include "build_id.v"
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++	"NMK16_Raphero [MD];", `SYS_LW_CAPS "SS3E000000:40000;",   // savestates: 4 x 256 KB slots at 0x3E000000 (rtl/savestate/)
++`else
+ 	"NMK16_Raphero [MD];SS3E000000:40000;",   // savestates: 4 x 256 KB slots at 0x3E000000 (rtl/savestate/)
++`endif
+ 	"-;",
+ 	// Aspect ratio is the scaler's business; hidden (HB, menumask bit 11)
+ 	// under direct video, where the picture goes out at native timing.
+@@ -167,7 +187,9 @@ wire        forced_scandoubler;
+ wire        direct_video;
+ wire        autofire_unlock; // hidden .mra flag, <switches> byte 2 bit 6 (below) — unhides P1/P2 Autofire
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [127:0] status;
++`endif
+ wire  [10:0] ps2_key;
+ wire [31:0] joystick_0, joystick_1;
+ 
+@@ -223,15 +245,23 @@ wire [24:0] ioctl_addr = ioctl_addr_full[24:0];
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire clk_sys;
++`endif
+ wire pll_locked;
+ wire clk_ram;    // 96MHz SDRAM controller clock — see rtl/pll.v's own outclk_1 comment
++`ifdef MISTER_DE25
++wire clk_sdr;    // the same 96 MHz, 7.3 ns later: the SDRAM's clock pin (de25/NOTES.md, "SDRAM")
++`endif
+ pll pll
+ (
+ 	.refclk(CLK_50M),
+ 	.rst(0),
+ 	.outclk_0(clk_sys),
+ 	.outclk_1(clk_ram),
++`ifdef MISTER_DE25
++	.outclk_2(clk_sdr),
++`endif
+ 	.locked(pll_locked)
+ );
+ 
+@@ -418,6 +448,9 @@ sdram #(.REFRESH_CYCLES(10'd740)) sdram_inst
+ 	.SDRAM_DQ(SDRAM_DQ), .SDRAM_A(SDRAM_A), .SDRAM_DQML(SDRAM_DQML), .SDRAM_DQMH(SDRAM_DQMH),
+ 	.SDRAM_BA(SDRAM_BA), .SDRAM_nCS(SDRAM_nCS), .SDRAM_nWE(SDRAM_nWE), .SDRAM_nRAS(SDRAM_nRAS),
+ 	.SDRAM_nCAS(SDRAM_nCAS), .SDRAM_CLK(SDRAM_CLK), .SDRAM_CKE(SDRAM_CKE), .ready(sdram_ready),
++`ifdef MISTER_DE25
++	.clk_sdram(clk_sdr),
++`endif
+ 	.init(~pll_locked), .clk(clk_ram), .prio_mode(2'd0),
+ 	.addr0(sd0_addr), .wrl0(sd0_wrl), .wrh0(sd0_wrh), .din0(sd0_din), .dout0(sd0_dout), .dout0_pair(sd0_dout_pair), .req0(sd0_req), .ack0(sd0_ack),
+ 	.addr1(sd1_addr), .wrl1(1'b0), .wrh1(1'b0), .din1('0), .dout1(sd1_dout), .dout1_pair(sd1_dout_pair), .req1(sd1_req), .ack1(sd1_ack),
+@@ -472,17 +505,29 @@ wire        hs_write, hs_access, hs_configured;
+ // who switches High Scores on, hits the NMK-24 freeze and switches it off
+ // again stays frozen until the core is reloaded. Gate the output, not just
+ // the module's reset, so turning the option off always releases the CPU.
++`ifdef MISTER_DE25
++assign hs_enable = status[39];
++`else
+ wire        hs_enable = status[39];   // "High Scores" -- OFF by default (NMK-24)
++`endif
+ wire        hs_pause_raw;
+ wire        hs_pause = hs_pause_raw & hs_enable;
+ wire [23:0] hi_addr;
+ wire  [7:0] hi_din;
+ wire        hi_write;
++`ifndef MISTER_DE25
+ wire        ioctl_upload;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_upload_req;
++`endif
+ wire        hs_upload_req_raw;     // hiscore.v's own request, gated below
++`ifndef MISTER_DE25
+ wire  [7:0] ioctl_din;
++`endif
++`ifndef MISTER_DE25
+ wire        ioctl_rd;
++`endif
+ 
+ reg  [7:0]  hs_save_sr  = 8'd0;    // "Save Scores" -> synthetic OSD edge
+ always @(posedge clk_sys) begin
+@@ -553,7 +598,9 @@ hiscore #(
+ wire [23:0] ch_addr;
+ wire  [7:0] ch_din;
+ wire        ch_write, ch_access, ch_pause;
++`ifndef MISTER_DE25
+ wire  [6:0] ch_avail;
++`endif
+ 
+ // No poke walk starts while a savestate runs (NMK-42): the engine masks pause so
+ // the CPUs can reach their park monitors, and the back door takes main RAM's
+@@ -586,9 +633,15 @@ assign hs_access = hs_pause ? 1'b1     : ch_access;
+ // yields to it cycle by cycle, on the video clock. The core's pause is
+ // masked while an operation runs, since the CPUs must execute to park.
+ // ---------------------------------------------------------------------------
++`ifndef MISTER_DE25
+ wire  [1:0] ss_slot;
++`endif
++`ifndef MISTER_DE25
+ wire  [7:0] ss_info;
++`endif
++`ifndef MISTER_DE25
+ wire        ss_info_req, ss_status_update;
++`endif
+ wire        ss_done_ok, ss_done_fail, ss_was_load;
+ wire  [1:0] ss_fail_code, ss_done_slot;
+ wire        ss_freeze, ss_frozen, ss_parked, ss_resume, ss_active, ss_wr, ss_replay, ss_replay_done;
+@@ -684,8 +737,14 @@ wire        rt_ce, rt_hs, rt_vs, rt_vs_al, rt_hb, rt_vb, rt_vb_hs;
+ wire vm_ce_pix, vm_hs, vm_vs, vm_hb, vm_vb;
+ pll_video96 pll_video
+ (
++`ifdef MISTER_DE25
++	.refclk(PLL_REFCLK),   // an HVIO site: no lock on CLK_50M (de25/rtl/pll_video*.sv)
++	.rst(PLL_REFRST),
++	.clk_fab(CLK_50M),
++`else
+ 	.refclk(CLK_50M),
+ 	.rst(0),
++`endif
+ 	.outclk_0(clk_vid),
+ 	.locked(pll_video_locked)
+ );
+@@ -787,14 +846,18 @@ video_mixer #(.LINE_LENGTH(400), .HALF_DEPTH(0), .GAMMA(0)) video_mixer (
+ // screen_rotate's flip input is tied off.
+ // ------------------------------------------------------------------
+ wire  [1:0] orientation = status[9:8];
++`ifndef MISTER_DE25
+ wire        video_rotated;
++`endif
+ wire        no_rotate = (orientation == 2'd0) | direct_video;
+ wire        rotate_ccw = orientation != 2'd2;
+ wire        flip = 1'b0;
+ // The DDRAM port is shared with the savestate engine: screen_rotate's write
+ // wins any cycle it appears on (it has no backpressure of its own), the
+ // engine fills the gaps. Both run on CLK_VIDEO (screen_rotate's DDRAM_CLK).
++`ifndef MISTER_DE25
+ wire        rot_we;
++`endif
+ wire [28:0] rot_addr;
+ wire [63:0] rot_din;
+ wire  [7:0] rot_be;

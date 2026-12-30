@@ -1,0 +1,25 @@
+diff --git a/rtl/m68705/m68705_core.sv b/rtl/m68705/m68705_core.sv
+index e3e7b828becc58504fec212a242c8b0f965b7cf1..9c55312cf4667202fef4e626f4c1f00dc76e1b18 100644
+--- a/rtl/m68705/m68705_core.sv
++++ b/rtl/m68705/m68705_core.sv
+@@ -75,6 +75,10 @@ module m68705_core #(
+ 	output [7:0]  dbg_data,  // sim/debug only: the data being written (dout) alongside dbg_pc
+ 	output [7:0]  dbg_porta  // sim/debug only: the live Port A output latch
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++reg [7:0] porta_latch = 8'h00, porta_ddr = 8'h00;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// jt6805 core
+@@ -206,7 +210,9 @@ module m68705_core #(
+ 	// at boot, so this never shows, but port_r's own formula is
+ 	// mask | (latch & ddr) | (input & ~ddr) for every port).
+ 	// ------------------------------------------------------------------
++`ifndef MISTER_DE25
+ 	reg [7:0] porta_latch = 8'h00, porta_ddr = 8'h00;
++`endif
+ 	reg [7:0] portb_latch = 8'h00, portb_ddr = 8'h00;
+ 	reg [7:0] portc_latch = 8'h00, portc_ddr = 8'h00;
+ 	wire [7:0] porta_rd = (porta_latch & porta_ddr) | (8'hFF & ~porta_ddr);

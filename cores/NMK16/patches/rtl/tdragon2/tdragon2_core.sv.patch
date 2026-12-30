@@ -1,0 +1,227 @@
+diff --git a/rtl/tdragon2/tdragon2_core.sv b/rtl/tdragon2/tdragon2_core.sv
+index e2c9951a627259924b8c4702bbe3bc3cf2ca4846..d19ad17ea2e3c9b5ef8c228ae2cd4fab88118c6b 100644
+--- a/rtl/tdragon2/tdragon2_core.sv
++++ b/rtl/tdragon2/tdragon2_core.sv
+@@ -559,6 +559,25 @@ module tdragon2_core #(
+ 	input         ss_replay,
+ 	output        ss_replay_done
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire cpu_read;
++wire sel_rom;
++wire sel_palette;
++wire sel_bgvram;
++wire sel_txvram;
++wire        rom_ready;
++reg        mainram_ready;
++wire       palette_ready;
++reg         bgvram_ready;
++reg         txvram_ready;
++wire z80_reset_n;
++wire z80_wait_n;
++wire [16:0] z80_bank_phys;
++wire       ym_chip_irq_n;
++reg  irq4_pending = 1'b0;
++wire sel_mainram;
++`endif
+ 
+ 	wire ss_sel_mainram = (ss_addr[19:15] == 5'd0);
+ 	wire ss_sel_bgvram  = (ss_addr[19:15] == 5'd1);
+@@ -798,7 +817,11 @@ module tdragon2_core #(
+ 
+ 	wire [23:0] byte_addr = {eab, 1'b0};
+ 	wire        cpu_write = ~eRWn & ~ASn;
++`ifdef MISTER_DE25
++	assign cpu_read = eRWn & ~ASn;
++`else
+ 	wire        cpu_read  = eRWn & ~ASn;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Address decode (68000 side) — identical addresses to macross2_map's
+@@ -807,7 +830,11 @@ module tdragon2_core #(
+ 	// powerins_map differs (nmk16.cpp:1193): 1 MB ROM, palette 0x120000-
+ 	// 0x120FFF (2048 entries), bgvram 0x140000-0x143FFF, mainram 0x180000-
+ 	// 0x18FFFF, 0x100016 a plain nopw (no Z80 reset), no soundlatch2 read.
++`ifdef MISTER_DE25
++	assign sel_rom = game_powerins ? (byte_addr <= 24'h0FFFFF) : (byte_addr <= 24'h07FFFF);
++`else
+ 	wire sel_rom       = game_powerins ? (byte_addr <= 24'h0FFFFF) : (byte_addr <= 24'h07FFFF);
++`endif
+ 	wire sel_in0       = (byte_addr[23:1] == 23'h080000); // 100000/100001
+ 	wire sel_in1       = (byte_addr[23:1] == 23'h080001); // 100002/100003
+ 	wire sel_dsw1      = (byte_addr[23:1] == 23'h080004); // 100008/100009
+@@ -822,12 +849,29 @@ module tdragon2_core #(
+ 	wire sel_sndreset  = ~game_powerins & (byte_addr[23:1] == 23'h08000B); // 100016/100017 word
+ 	wire sel_tilebank  = (byte_addr[23:1] == 23'h08000C); // 100018/100019, LDS=low byte
+ 	wire sel_soundlatch_w = (byte_addr[23:1] == 23'h08000F); // 10001E/10001F word, byte reg at odd
++`ifdef MISTER_DE25
++	assign sel_palette = (byte_addr >= 24'h120000) && (byte_addr <= (game_powerins ? 24'h120FFF : 24'h1207FF));
++`else
+ 	wire sel_palette   = (byte_addr >= 24'h120000) && (byte_addr <= (game_powerins ? 24'h120FFF : 24'h1207FF));
++`endif
+ 	wire sel_scroll    = (byte_addr >= 24'h130000) && (byte_addr <= 24'h130007);
++`ifdef MISTER_DE25
++	assign sel_bgvram = (byte_addr >= 24'h140000) && (byte_addr <= (game_powerins ? 24'h143FFF : 24'h14FFFF));
++`else
+ 	wire sel_bgvram    = (byte_addr >= 24'h140000) && (byte_addr <= (game_powerins ? 24'h143FFF : 24'h14FFFF));
++`endif
++`ifdef MISTER_DE25
++	assign sel_txvram = (byte_addr >= 24'h170000) && (byte_addr <= 24'h171FFF);
++`else
+ 	wire sel_txvram    = (byte_addr >= 24'h170000) && (byte_addr <= 24'h171FFF);
++`endif
++`ifdef MISTER_DE25
++	assign sel_mainram =  game_powerins ? ((byte_addr >= 24'h180000) && (byte_addr <= 24'h18FFFF))
++	                                   : ((byte_addr >= 24'h1F0000) && (byte_addr <= 24'h1FFFFF));
++`else
+ 	wire sel_mainram   = game_powerins ? ((byte_addr >= 24'h180000) && (byte_addr <= 24'h18FFFF))
+ 	                                   : ((byte_addr >= 24'h1F0000) && (byte_addr <= 24'h1FFFFF));
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// ROM (maincpu) — 0x80000 bytes = 262144 words. HW_ROMS=0: unchanged
+@@ -840,7 +884,9 @@ module tdragon2_core #(
+ 	// address, unlike every other still-0-latency on-chip region.
+ 	// ------------------------------------------------------------------
+ 	wire [15:0] rom_dout;
++`ifndef MISTER_DE25
+ 	wire        rom_ready;
++`endif
+ 	wire [15:0] rom_fetch_csum;
+ 	wire [15:0] rom_fetch_csum_count;
+ 	wire        rom_fetch_csum_done;
+@@ -1443,6 +1489,10 @@ module tdragon2_core #(
+ 	// extra M10K) and txvram (4). raphero_core.sv has the synthesis test.
+ 	reg [7:0] mainram_hi [0:32767];
+ 	reg [7:0] mainram_lo [0:32767];
++`ifdef MISTER_DE25
++	reg [7:0] sprram_hi [0:2047];
++	reg [7:0] sprram_lo [0:2047];
++`endif
+ 	wire [14:0] mainram_addr_cpu = (game_macross2 | game_powerins) ? byte_addr[15:1] :
+ 		{byte_addr[15:12], byte_addr[8], byte_addr[10:9], byte_addr[11], byte_addr[7:1]};
+ 	// Hiscore view of the same mapping (see the hs_* ports).
+@@ -1452,7 +1502,9 @@ module tdragon2_core #(
+ 	wire [14:0] mainram_addr_use = ss_active ? ss_addr[14:0] : hs_access ? mainram_addr_hs : mainram_addr_cpu;
+ 	wire        ss_mr_w = ss_w & ss_sel_mainram;
+ 	reg [15:0] mainram_dout;
++`ifndef MISTER_DE25
+ 	reg        mainram_ready;
++`endif
+ 	// HW_ROMS=1 only: registered (synchronous) CPU-side read, write
+ 	// folded into the same always block as that read (one port, one
+ 	// address), AND — the actually load-bearing fix, isolated by direct
+@@ -1518,6 +1570,13 @@ module tdragon2_core #(
+ 			else       mainram_dout[7:0]  <= mainram_lo[mainram_addr_use];
+ 			mainram_addr_cpu_r <= mainram_addr_use;
+ 		end
++`ifdef MISTER_DE25
++		// what the sprite DMA reads: these 2048 words, so its port needs no second copy of the whole RAM (de25/NOTES.md)
++		always @(posedge clk_sys) begin
++			if (we_hi & (mainram_addr_use[14:11] == 4'h8)) sprram_hi[mainram_addr_use[10:0]] <= din_hi;
++			if (we_lo & (mainram_addr_use[14:11] == 4'h8)) sprram_lo[mainram_addr_use[10:0]] <= din_lo;
++		end
++`endif
+ 		// Combinational on the registered address, not a registered flag:
+ 		// the registered form is stale-high for the first clk_sys after the
+ 		// address changes, which the 12 MHz powerins 68000 (enPhi2 one
+@@ -1546,7 +1605,9 @@ module tdragon2_core #(
+ 	wire [7:0]  pal_wd_hi = ss_active ? ss_wdata[15:8] : oEdb[15:8];
+ 	wire [7:0]  pal_wd_lo = ss_active ? ss_wdata[7:0]  : oEdb[7:0];
+ 	reg [15:0] palette_dout;
++`ifndef MISTER_DE25
+ 	wire       palette_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_palette_sim
+ 		always @(posedge clk_sys) begin
+@@ -1583,7 +1644,9 @@ module tdragon2_core #(
+ 	// port).
+ 	wire [15:0] bgvram_dout;
+ 	reg  [15:0] bgvram_dout_r;
++`ifndef MISTER_DE25
+ 	reg         bgvram_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_bgvram_cpu_sim
+ 		always @(posedge clk_sys) begin
+@@ -1635,7 +1698,9 @@ module tdragon2_core #(
+ 	// comment for the full byte-enable story).
+ 	wire [15:0] txvram_dout;
+ 	reg  [15:0] txvram_dout_r;
++`ifndef MISTER_DE25
+ 	reg         txvram_ready;
++`endif
+ 	generate
+ 	if (!HW_ROMS) begin : g_txvram_cpu_sim
+ 		always @(posedge clk_sys) begin
+@@ -1729,7 +1794,11 @@ module tdragon2_core #(
+ 		always @(posedge clk_sys) begin
+ 			vid_bgvram_dout_r   <= {bgvram_hi[vid_bgvram_addr],   bgvram_lo[vid_bgvram_addr]};
+ 			vid_txvram_dout_r   <= {txvram_hi[vid_txvram_addr],   txvram_lo[vid_txvram_addr]};
++`ifdef MISTER_DE25
++			vid_mainram_dout_r  <= {sprram_hi[vid_mainram_addr[10:0]], sprram_lo[vid_mainram_addr[10:0]]};
++`else
+ 			vid_mainram_dout_r  <= {mainram_hi[vid_mainram_addr], mainram_lo[vid_mainram_addr]};
++`endif
+ 			vid_mainram_addr_r  <= vid_mainram_addr;
+ 			vid_mainram_ready_r <= (vid_mainram_addr_r == vid_mainram_addr);
+ 		end
+@@ -1859,7 +1928,11 @@ module tdragon2_core #(
+ 		else if (z80_iack) irq120_pending <= 1'b0;
+ 	end
+ 	assign z80_int_n = z80_bootleg ? ~irq120_pending : ym_chip_irq_n;
++`ifdef MISTER_DE25
++	assign z80_reset_n = ~reset & (z80_reset_n_reg | game_powerins) & ~game_pi_nosnd;
++`else
+ 	wire z80_reset_n = ~reset & (z80_reset_n_reg | game_powerins) & ~game_pi_nosnd; // powerins: no 68000-driven Z80 reset (0x100016 is a nopw); powerinsa: no Z80
++`endif
+ 
+ 	wire z80_nmi_park, z80_sel_mon;
+ 	wire [7:0] z80_mon_data;
+@@ -1954,7 +2027,11 @@ module tdragon2_core #(
+ 	// HW_ROMS=1 only: hold the Z80 with WAIT asserted while a real ROM
+ 	// fetch is outstanding (audiocpu_ready tied to 1'b1 at HW_ROMS=0, so
+ 	// this reduces to the original always-1 WAIT_n exactly).
++`ifdef MISTER_DE25
++	assign z80_wait_n = ~((sel_z80_rom | sel_z80_bank) & z80_mem_re & ~audiocpu_ready);
++`else
+ 	wire z80_wait_n = ~((sel_z80_rom | sel_z80_bank) & z80_mem_re & ~audiocpu_ready);
++`endif
+ 	// Same guard for the Z80's byte cache: only ROM/bank-window addresses
+ 	// reach it (RAM/latch accesses used to start speculative fetches of
+ 	// bank-window words that could land mid-fetch).
+@@ -2036,7 +2113,11 @@ module tdragon2_core #(
+ 	end
+ 	wire [7:0] z80_ram_q = z80_a[0] ? z80_ram_o[z80_a[12:1]] : z80_ram_e[z80_a[12:1]];
+ 
++`ifdef MISTER_DE25
++	assign z80_bank_phys = {audiobank_reg, 14'd0} + {3'd0, z80_a[13:0]};
++`else
+ 	wire [16:0] z80_bank_phys = {audiobank_reg, 14'd0} + {3'd0, z80_a[13:0]};
++`endif
+ 
+ 	always @(posedge clk_sys) begin
+ 		if (~z80_reset_n) soundlatch2_data <= 8'h00;
+@@ -2076,7 +2157,9 @@ module tdragon2_core #(
+ 	wire ym_addr_sel = (ym_wr_hold != 6'd0) ? ym_addr_latch : sel_io_ym_data;
+ 
+ 	wire [7:0] ym_chip_dout;
++`ifndef MISTER_DE25
+ 	wire       ym_chip_irq_n;
++`endif
+ 	wire signed [15:0] ym_fm;
+ 	wire        [9:0]  ym_psg;
+ 	// jt03 picks jt49's YM2203 volume table (COMP 5) itself since upstream
+@@ -2562,7 +2645,9 @@ module tdragon2_core #(
+ 	// visible ones) IRQ4 (HOLD_LINE: pending until acknowledged) and the
+ 	// two-stage sprite buffer copy the PROM's DMA bit normally triggers.
+ 	wire vbl_start = vt_line_start & (vt_vcount == 10'd240);
++`ifndef MISTER_DE25
+ 	reg  irq4_pending = 1'b0;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		if (reset) irq4_pending <= 1'b0;
+ 		else if (ss_misc_w & (ss_mi == 7'd3)) irq4_pending <= ss_wdata[0];

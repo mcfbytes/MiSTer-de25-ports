@@ -1,0 +1,246 @@
+diff --git a/rtl/macross2/video_macross2.sv b/rtl/macross2/video_macross2.sv
+index 5ac37900bc63c7991ec5fe020dbb6abde4ae4981..dadc279bdf711740a3c9d771a3c4b3118f933e3b 100644
+--- a/rtl/macross2/video_macross2.sv
++++ b/rtl/macross2/video_macross2.sv
+@@ -320,6 +320,27 @@ module video_macross2 #(
+ 	input  [7:0] rd_y,
+ 	output [23:0] rd_rgb
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire [23:0] fgl_byte_addr;
++wire [22:0] spr_byte_addr;
++wire [18:0] bg_use_tag;
++wire [18:0] bg_look_tag;
++wire [21:0] bgl_byte_addr;
++wire [18:0] bgb_use_tag;
++wire [18:0] bgb_look_tag;
++wire [21:0] bgbl_byte_addr;
++wire [18:0] tx_use_tag;
++wire [18:0] tx_look_tag;
++wire [14:0] bg_vram_addr_look;
++wire [3:0] bg_half_col;
++wire [12:0] bgb_vram_addr_look;
++wire [3:0] bgb_half_col;
++wire [3:0] bgb_pix_nib;
++wire [2:0] tx_px;
++wire [2:0] tx_py;
++wire [10:0] tx_vram_addr_look;
++`endif
+ 
+ 	localparam integer SCREEN_W = 384;
+ 	// SCREEN_H is the sprite plane's row count: 224 everywhere except the
+@@ -674,7 +695,9 @@ module video_macross2 #(
+ 	// ------------------------------------------------------------------
+ 	// Sprite tile-fetch address — plain byte read, no descrambling.
+ 	// ------------------------------------------------------------------
++`ifndef MISTER_DE25
+ 	wire [22:0] spr_byte_addr;
++`endif
+ 	wire [7:0] sprites_byte;
+ 
+ 	// ------------------------------------------------------------------
+@@ -742,12 +765,24 @@ module video_macross2 #(
+ 	wire [12:0] bgl_line_x = (bm_x_look + 13'd4096 - VIDEOSHIFT[12:0] + bg_xscroll_eff[12:0]) % 13'd4096;
+ 	wire [7:0]  bgl_col      = bgl_line_x[11:4];
+ 	wire [3:0]  bgl_half_col = bgl_line_x[3:0];
++`ifdef MISTER_DE25
++	assign bg_vram_addr_look = {tilerambank, bg_row[4], bgl_col, bg_row[3:0]};
++`else
+ 	wire [14:0] bg_vram_addr_look = {tilerambank, bg_row[4], bgl_col, bg_row[3:0]};
++`endif
+ 	// Tile-space word-PAIR identity ({line_y, line_x>>3}, 8 pixels) — see
+ 	// tile_prefetch_byte's own header for why the tags are positions,
+ 	// not ROM addresses.
++`ifdef MISTER_DE25
++	assign bg_use_tag = {1'b0, bg_line_y[8:0], bg_line_x[11:3]};
++`else
+ 	wire [18:0] bg_use_tag  = {1'b0, bg_line_y[8:0], bg_line_x[11:3]};
++`endif
++`ifdef MISTER_DE25
++	assign bg_look_tag = {1'b0, bg_line_y[8:0], bgl_line_x[11:3]};
++`else
+ 	wire [18:0] bg_look_tag = {1'b0, bg_line_y[8:0], bgl_line_x[11:3]};
++`endif
+ 
+ 	// common_get_bg_tile_info<0,1>: (code&0xfff)|(m_bgbank<<12) — 14-bit
+ 	// code for macross2's own 16384-tile ROM (bg_bank[1:0], same as
+@@ -766,9 +801,17 @@ module video_macross2 #(
+ 	                      bg_8bpp              ? {1'b0, bg8_code(bgvram_data)} : // get_bg_tile_info_8bit: the whole word
+ 	                      cfg_rt               ? {1'b0, {bg_bank[1:0], bgvram_data[11:0]} & bga_code_mask_i} :
+ 	                      (BG_CODE_BITS == 14) ? {1'b0, bg_bank[1:0], bgvram_data[11:0]} : {2'b0, bg_bank[0], bgvram_data[11:0]};
++`ifdef MISTER_DE25
++	assign bg_half_col = bg_px;
++`else
+ 	wire [3:0]  bg_half_col = bg_px;
++`endif
+ 	assign bg_byte_addr = {bg_code, 7'd0} + (bg_half_col >= 4'd8 ? 22'd64 : 22'd0) + {16'd0, bg_py, 2'd0} + {20'd0, bg_half_col[2:1]};
++`ifdef MISTER_DE25
++	assign bgl_byte_addr = {bg_code, 7'd0} + (bgl_half_col >= 4'd8 ? 22'd64 : 22'd0) + {16'd0, bg_py, 2'd0} + {20'd0, bgl_half_col[2:1]};
++`else
+ 	wire [21:0] bgl_byte_addr = {bg_code, 7'd0} + (bgl_half_col >= 4'd8 ? 22'd64 : 22'd0) + {16'd0, bg_py, 2'd0} + {20'd0, bgl_half_col[2:1]};
++`endif
+ 	// Byte address of the USE pixel, from the VRAM word that travels
+ 	// with the cached byte (bg_vram_use == bgvram_data at HW_ROMS=0) —
+ 	// the NMK214 selects its data bitswap from bits of this address.
+@@ -801,14 +844,38 @@ module video_macross2 #(
+ 	wire [12:0] bgbl_line_x = (bm_x_look + 13'd4096 - VIDEOSHIFT[12:0] + bgb_xscroll[12:0]) % 13'd4096;
+ 	wire [7:0]  bgbl_col      = bgbl_line_x[11:4];
+ 	wire [3:0]  bgbl_half_col = bgbl_line_x[3:0];
++`ifdef MISTER_DE25
++	assign bgb_vram_addr_look = {bgb_row[4], bgbl_col, bgb_row[3:0]};
++`else
+ 	wire [12:0] bgb_vram_addr_look = {bgb_row[4], bgbl_col, bgb_row[3:0]};
++`endif
++`ifdef MISTER_DE25
++	assign bgb_use_tag = {1'b0, bgb_line_y[8:0], bgb_line_x[11:3]};
++`else
+ 	wire [18:0] bgb_use_tag  = {1'b0, bgb_line_y[8:0], bgb_line_x[11:3]};
++`endif
++`ifdef MISTER_DE25
++	assign bgb_look_tag = {1'b0, bgb_line_y[8:0], bgbl_line_x[11:3]};
++`else
+ 	wire [18:0] bgb_look_tag = {1'b0, bgb_line_y[8:0], bgbl_line_x[11:3]};
++`endif
+ 	wire [14:0] bgb_code = bg_8bpp ? {1'b0, bg8_code(bgvram_b_data)} : {1'b0, {bg_bank[1:0], bgvram_b_data[11:0]} & bgb_code_mask_i};
++`ifdef MISTER_DE25
++	assign bgb_half_col = bgb_px;
++`else
+ 	wire [3:0]  bgb_half_col = bgb_px;
++`endif
+ 	wire [21:0] bgb_byte_addr  = {bgb_code, 7'd0} + (bgb_half_col  >= 4'd8 ? 22'd64 : 22'd0) + {16'd0, bgb_py, 2'd0} + {20'd0, bgb_half_col[2:1]};
++`ifdef MISTER_DE25
++	assign bgbl_byte_addr = {bgb_code, 7'd0} + (bgbl_half_col >= 4'd8 ? 22'd64 : 22'd0) + {16'd0, bgb_py, 2'd0} + {20'd0, bgbl_half_col[2:1]};
++`else
+ 	wire [21:0] bgbl_byte_addr = {bgb_code, 7'd0} + (bgbl_half_col >= 4'd8 ? 22'd64 : 22'd0) + {16'd0, bgb_py, 2'd0} + {20'd0, bgbl_half_col[2:1]};
++`endif
++`ifdef MISTER_DE25
++	assign bgb_pix_nib = bg_tile_pixel_nib(bgbtile_rom_byte, bgb_half_col & 4'h7);
++`else
+ 	wire [3:0]  bgb_pix_nib = bg_tile_pixel_nib(bgbtile_rom_byte, bgb_half_col & 4'h7);
++`endif
+ 	wire        bgb_opaque  = (BG2_LAYER != 0) && bg2_en && !bg_8bpp && (bgb_pix_nib != 4'hF); // bg_8bpp: layer B is layer A's high nibble, not a layer
+ 	wire [10:0] bgb_pal_addr = bgb_pal_base_i + {3'd0, bgb_vram_use[15:12], bgb_pix_nib};
+ 
+@@ -832,9 +899,17 @@ module video_macross2 #(
+ 	wire [8:0] tx_line_x = lowres ? {1'b0, tx_sum[7:0]} : tx_sum[8:0]; // mod 512 (logical width), truncation is the modulo
+ 	wire [7:0] tx_line_y = bm_y[7:0] + tx_yscroll;   // 256 logical height; tx_yscroll only in tx_bg_mode (bjtwin), else 0 — bitmap y directly
+ 	wire [5:0] tx_col = tx_line_x[8:3]; // 6 bits — 64 columns
++`ifdef MISTER_DE25
++	assign tx_px = tx_line_x[2:0];
++`else
+ 	wire [2:0] tx_px  = tx_line_x[2:0];
++`endif
+ 	wire [4:0] tx_row = tx_line_y[7:3];
++`ifdef MISTER_DE25
++	assign tx_py = tx_line_y[2:0];
++`else
+ 	wire [2:0] tx_py  = tx_line_y[2:0];
++`endif
+ 
+ 	// TILEMAP_SCAN_COLS, 64x32: tile_index = col*32 + row (11 bits, 0-2047)
+ 	wire [10:0] tx_vram_addr_use = {tx_col, 5'd0} + {6'd0, tx_row};
+@@ -845,11 +920,28 @@ module video_macross2 #(
+ 	wire [8:0]  txl_line_x = lowres ? {1'b0, txl_sum[7:0]} : txl_sum[8:0];
+ 	wire [5:0]  txl_col    = txl_line_x[8:3];
+ 	wire [2:0]  txl_px     = txl_line_x[2:0];
++`ifdef MISTER_DE25
++	assign tx_vram_addr_look = {txl_col, 5'd0} + {6'd0, tx_row};
++`else
+ 	wire [10:0] tx_vram_addr_look = {txl_col, 5'd0} + {6'd0, tx_row};
++`endif
++`ifdef MISTER_DE25
++	assign tx_use_tag = {5'd0, tx_line_y, tx_line_x[8:3]};
++`else
+ 	wire [18:0] tx_use_tag  = {5'd0, tx_line_y, tx_line_x[8:3]};
++`endif
++`ifdef MISTER_DE25
++	assign tx_look_tag = {5'd0, tx_line_y, txl_line_x[8:3]};
++`else
+ 	wire [18:0] tx_look_tag = {5'd0, tx_line_y, txl_line_x[8:3]};
++`endif
++`ifdef MISTER_DE25
++	assign fgl_byte_addr = tx_bg_mode ? (txvram_data[11] ? tx_bank_off + tx_rel_addr(txvram_data, tx_py, txl_px[2:1]) : tx_rel_addr(txvram_data, tx_py, txl_px[2:1]))
++	                                       : {7'd0, txvram_data[11:0], 5'd0} + {12'd0, tx_py, 2'd0} + {15'd0, txl_px[2:1]};
++`else
+ 	wire [23:0] fgl_byte_addr = tx_bg_mode ? (txvram_data[11] ? tx_bank_off + tx_rel_addr(txvram_data, tx_py, txl_px[2:1]) : tx_rel_addr(txvram_data, tx_py, txl_px[2:1]))
+ 	                                       : {7'd0, txvram_data[11:0], 5'd0} + {12'd0, tx_py, 2'd0} + {15'd0, txl_px[2:1]};
++`endif
+ 	// Use pixel's address within the bgtile region (the NMK214's key) and
+ 	// its bank, from the VRAM word travelling with the cached byte.
+ 	wire [23:0] tx_use_rel  = tx_rel_addr(tx_vram_use, tx_py, tx_px[2:1]);
+@@ -1310,14 +1402,18 @@ module video_macross2 #(
+ 		end else begin
+ 			case (state)
+ 				S_RESET_CLR0: begin
++`ifndef MISTER_DE25
+ 					sprite_plane[clr_idx] <= PLANE_EMPTY;
++`endif
+ 					if (clr_idx == SCREEN_W*SCREEN_H-1) begin
+ 						clr_idx <= 17'd0;
+ 						state <= S_RESET_CLR1;
+ 					end else clr_idx <= clr_idx + 17'd1;
+ 				end
+ 				S_RESET_CLR1: begin
++`ifndef MISTER_DE25
+ 					sprite_plane[clr_idx + PLANE_PX] <= PLANE_EMPTY;
++`endif
+ 					if (clr_idx == SCREEN_W*SCREEN_H-1) state <= S_IDLE;
+ 					else clr_idx <= clr_idx + 17'd1;
+ 				end
+@@ -1335,7 +1431,9 @@ module video_macross2 #(
+ 				end
+ 
+ 				S_CLEAR: begin
++`ifndef MISTER_DE25
+ 					sprite_plane[clr_idx + (draw_buf ? PLANE_PX : 0)] <= PLANE_EMPTY;
++`endif
+ 					if (clr_idx == SCREEN_W*SCREEN_H-1) begin
+ 						s_slot <= 0;
+ 						clk_budget <= 0;
+@@ -1465,7 +1563,9 @@ module video_macross2 #(
+ 							sy = (s_pixel_y_base + s_py) & spr_wrap_mask; // top/left edge shows its visible part
+ 							plot_addr = sy * SCREEN_W + sx;
+ 							if (s_pix_nib != 15 && !spr_off && sx < screen_w_vis && sy < int'(screen_h_vis)) begin
++`ifndef MISTER_DE25
+ 								sprite_plane[plot_addr + (draw_buf ? PLANE_PX : 0)] <= {s_colour[5:0], s_pix_nib[3:0]}; // see PLANE_EMPTY
++`endif
+ 							end
+ 							advance = 1'b1;
+ 						end
+@@ -1515,6 +1615,35 @@ module video_macross2 #(
+ 		end
+ 	end
+ 
++`ifdef MISTER_DE25
++	// The planes' one write port. The state machine above writes them at four places, of which Quartus Prime Pro makes registers, not RAM
++	// (de25/NOTES.md). Same words, same clocks: tb/de25/nmk16_plane.sh.
++	reg         sp_we;
++	reg  [17:0] sp_wa;
++	reg   [9:0] sp_wd;
++	wire        sp_far = !(((s_pixel_x_base < screen_w_vis) || (s_pixel_x_base > spr_wrap - 16)) &&
++	                       ((s_pixel_y_base < int'(screen_h_vis)) || (s_pixel_y_base > spr_wrap - 16)));
++	wire [31:0] sp_x = (s_pixel_x_base + s_px) & spr_wrap_mask;
++	wire [31:0] sp_y = (s_pixel_y_base + s_py) & spr_wrap_mask;
++	wire  [3:0] sp_nib = tile_nibble(gfx_xform(sprites_byte, gfx_swap34, spr_bitrev), s_px_src[0] ^ tile_lsb);
++	wire [17:0] sp_base = draw_buf ? 18'(PLANE_PX) : 18'd0;
++	always @* begin
++		sp_we = 1'b0; sp_wa = {1'b0, clr_idx}; sp_wd = PLANE_EMPTY;
++		case (state)
++			S_RESET_CLR0: sp_we = !reset;
++			S_RESET_CLR1: begin sp_we = !reset; sp_wa = {1'b0, clr_idx} + 18'(PLANE_PX); end
++			S_CLEAR:      begin sp_we = !reset; sp_wa = {1'b0, clr_idx} + sp_base; end
++			S_SPR_CHECK: begin
++				sp_we = !reset && !sp_far && sprites_ready && sp_nib != 4'hF && !spr_off && sp_x < screen_w_vis && sp_y < 32'(screen_h_vis);
++				sp_wa = {1'b0, 17'(sp_y * SCREEN_W + sp_x)} + sp_base;
++				sp_wd = {s_colour[5:0], sp_nib};
++			end
++			default: ;
++		endcase
++	end
++	always @(posedge clk_sys) if (sp_we) sprite_plane[sp_wa] <= sp_wd;
++`endif
++
+ `ifdef VERILATOR
+ 	// Sprite-latency tags (docs/known-issues.md NMK-1): number every DMA
+ 	// trigger, carry that number with its snapshot through the draw pass

@@ -1,0 +1,27 @@
+diff --git a/rtl/tlcs90/nmk004_core.sv b/rtl/tlcs90/nmk004_core.sv
+index 816c6f1b8bb71287df759820df17c900546353f3..b231b6e36c89bf9aec7b268774c5701e0106747d 100644
+--- a/rtl/tlcs90/nmk004_core.sv
++++ b/rtl/tlcs90/nmk004_core.sv
+@@ -128,6 +128,10 @@ module nmk004_core #(
+ 	input  [15:0] ss_wdata,
+ 	output [15:0] ss_rdata
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire [7:0] int_ra;
++`endif
+ 
+ 	wire ss_wr_f = ss_wr & ss_frozen;
+ 	wire ss_ext  = (ss_addr[11:10] == 2'b00);
+@@ -272,7 +276,11 @@ module nmk004_core #(
+ 	wire        int_we = ss_frozen ? ((ss_wr_f & ss_int) | (ss_wr_d & ss_int_d)) : (cpu_mem_wr && sel_int_ram && cen_eff);
+ 	wire [7:0]  int_wa = ss_frozen ? (ss_wr_d ? {ss_addr_d[6:0], 1'b1} : {ss_addr[6:0], 1'b0}) : cpu_addr[7:0];
+ 	wire [7:0]  int_wd = ss_frozen ? (ss_wr_d ? ss_wdata_hi_d : ss_wdata[7:0]) : cpu_dout;
++`ifdef MISTER_DE25
++	assign int_ra = ss_frozen ? {ss_addr[6:0], ss_ph} : cpu_addr[7:0];
++`else
+ 	wire [7:0]  int_ra = ss_frozen ? {ss_addr[6:0], ss_ph} : cpu_addr[7:0];
++`endif
+ 	wire [7:0]  int_rd = int_ram[int_ra_q];
+ 	always @(posedge clk) begin
+ 		if (ext_we) ext_ram[ext_wa] <= ext_wd;

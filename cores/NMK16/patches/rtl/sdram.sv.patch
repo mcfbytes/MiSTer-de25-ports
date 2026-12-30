@@ -1,0 +1,115 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index e94504bd4a77bff70048a18bcdf2cabf4a59c8bd..8603966cb58861fd7b1c5ca6a2d0ea1630e019a9 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -207,6 +207,9 @@ localparam STATE_CONT  = STATE_START+RASCAS_DELAY;
+ // per word (see docs/hw-bringup.md). The first READ has no auto-
+ // precharge, the second does. Writes stay single-word.
+ localparam STATE_CONT2 = STATE_CONT+1'd1;
++`ifdef MISTER_DE25
++localparam STATE_PRE   = STATE_START+3'd6;
++`endif
+ localparam STATE_READY = STATE_CONT+CAS_LATENCY+1'd1;
+ localparam STATE_LAST  = STATE_READY;      // last state in cycle
+ 
+@@ -234,6 +237,11 @@ reg  [1:0] dqm;
+ reg        active = 0;
+ reg  [3:0] ram_req = 0;
+ reg  [1:0] next_port = 0;  // round-robin: 0-3
++`ifdef MISTER_DE25
++// the PLL's lock, two flops into this clock; while it is away the chip gets NOP and the 400 us of start-up begin again
++reg  [1:0] init_s = 2'b11;
++always @(posedge clk) init_s <= {init_s[0], init};
++`endif
+ reg  [3:0] idle_wait_cnt = 0; // PRECHARGE_DELAY countdown — see that parameter's own comment
+ 
+ // Clock-domain crossing. This controller may run on a faster clock than
+@@ -473,10 +481,18 @@ end
+ 
+ // initialization
+ always @(posedge clk) begin
++`ifndef MISTER_DE25
+ 	reg init_old=0;
++`endif
++`ifndef MISTER_DE25
+ 	init_old <= init;
++`endif
+ 
++`ifdef MISTER_DE25
++	if(init_s[1]) begin reset <= 13'd4800; mode <= MODE_RESET; end
++`else
+ 	if(init_old & ~init) reset <= 13'd4800; // ~100us at 48MHz (4800 * 8 clk = 38400 cycles)
++`endif
+ 	else if(state == STATE_LAST) begin
+ 		if(reset != 0) begin
+ 			reset <= reset - 13'd1;
+@@ -501,16 +517,35 @@ localparam CMD_LOAD_MODE       = 3'b000;
+ 
+ // SDRAM state machines
+ reg [15:0] sdram_dq_out;
++`ifdef MISTER_DE25
++reg        sdram_dq_oe = 0, dq_keep = 0;
++`else
+ reg        sdram_dq_oe;
++`endif
+ assign SDRAM_DQ = sdram_dq_oe ? sdram_dq_out : 16'hZZZZ;
+ 
+ always @(posedge clk) begin
+ 	if(state == STATE_START) SDRAM_BA <= (mode == MODE_NORMAL) ? ba : 2'b00;
+ 
++`ifdef MISTER_DE25
++	sdram_dq_out <= data;   // the word stays one clock longer than its WRITE: the pad lets go before the clock pin moves
++	dq_keep <= 1'b0;
++`endif
++`ifdef MISTER_DE25
++	sdram_dq_oe <= dq_keep;
++`else
+ 	sdram_dq_oe <= 1'b0;
++`endif
+ 	casex({active,we,mode,state})
+ 		{2'bXX, MODE_NORMAL, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= active ? CMD_ACTIVE : CMD_AUTO_REFRESH;
++`ifdef MISTER_DE25
++		{2'b11, MODE_NORMAL, STATE_CONT }: begin {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE; sdram_dq_oe <= 1'b1; dq_keep <= 1'b1; end
++		// the row closes 6 clocks after ACTIVE, 62 ns: with auto precharge it would be 41.7 (this chip's tRAS is 42)
++		{2'b1X, MODE_NORMAL, STATE_PRE  }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_PRECHARGE;
++		{2'bXX,  MODE_RESET, STATE_START}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= (reset >= 13'd5 && reset <= 13'd12) ? CMD_AUTO_REFRESH : CMD_NOP;
++`else
+ 		{2'b11, MODE_NORMAL, STATE_CONT }: begin {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_WRITE; sdram_dq_out <= data; sdram_dq_oe <= 1'b1; end
++`endif
+ 		{2'b10, MODE_NORMAL, STATE_CONT }: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_READ;
+ 		{2'b10, MODE_NORMAL, STATE_CONT2}: {SDRAM_nRAS, SDRAM_nCAS, SDRAM_nWE} <= CMD_READ; // odd word of the pair, with auto-precharge
+ 
+@@ -532,8 +567,16 @@ always @(posedge clk) begin
+ 		// command, on for its second and for single writes.
+ 		casex(state)
+ 			STATE_START: SDRAM_A <= a[22:10];
++`ifdef MISTER_DE25
++			STATE_CONT:  SDRAM_A <= we ? {dqm, 2'b00, a[9:1]} : {dqm, 2'b00, a[9:2], 1'b0};
++`else
+ 			STATE_CONT:  SDRAM_A <= we ? {dqm, 2'b10, a[9:1]} : {dqm, 2'b00, a[9:2], 1'b0};
++`endif
++`ifdef MISTER_DE25
++			STATE_CONT2: if (!we) SDRAM_A <= {dqm, 2'b00, a[9:2], 1'b1};
++`else
+ 			STATE_CONT2: if (!we) SDRAM_A <= {dqm, 2'b10, a[9:2], 1'b1};
++`endif
+ 		endcase
+ 	end
+ 	else if(mode == MODE_LDM && state == STATE_START) SDRAM_A <= MODE;
+@@ -541,6 +584,9 @@ always @(posedge clk) begin
+ 	else SDRAM_A <= 0;
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clk(.clk(clk_sdram), .SDRAM_CLK(SDRAM_CLK));
++`else
+ `ifdef SIMULATION
+ assign SDRAM_CLK = ~clk;
+ `else
+@@ -577,5 +623,6 @@ sdramclk_ddr
+ 	.sset(1'b0)
+ );
+ `endif
++`endif
+ 
+ endmodule

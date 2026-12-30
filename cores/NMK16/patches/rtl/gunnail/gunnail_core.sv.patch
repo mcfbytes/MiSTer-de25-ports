@@ -1,0 +1,414 @@
+diff --git a/rtl/gunnail/gunnail_core.sv b/rtl/gunnail/gunnail_core.sv
+index 8052b850696342980fb69bd8c3517e8b5f13997c..1f35357cc300ddc1969deb2dc67400557ce24d95 100644
+--- a/rtl/gunnail/gunnail_core.sv
++++ b/rtl/gunnail/gunnail_core.sv
+@@ -365,6 +365,48 @@ module gunnail_core #(
+ 	input         ss_replay,
+ 	output        ss_replay_done
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++wire [15:0] prot_rom_word;
++wire [15:0] pl_word;
++wire        pl_word_valid;
++wire g_ssmissin;
++wire cpu_read;
++wire sel_rom;
++wire sel_palette;
++wire sel_bgvram;
++wire sel_bgvram2;
++wire sel_txvram;
++wire sel_mainram;
++wire sel_manybloc_scr;
++wire        rom_ready;
++wire mainram_ready;
++wire        palette_ready;
++wire        bgvram_ready;
++wire        bgvram2_ready;
++wire        txvram_ready;
++wire        manybloc_scr_ready;
++wire [7:0]  prot_rom_din;
++reg pl_run = 1'b0, pl_done = 1'b0, pl_req = 1'b0, pl_gap = 1'b0;
++reg [12:0] pl_idx;
++wire prot_loading;
++wire [15:0] z80_a;
++wire [7:0]  z80_do;
++wire z80_reset_n;
++wire z80_mem_we;
++wire z80_io_we;
++wire sel_z80_latch;
++wire sel_z80_oki0;
++wire sel_z80_oki1;
++wire sel_z80_okibank0;
++wire sel_z80_okibank1;
++wire sel_z80_okibank_mem;
++wire sel_io_ym;
++wire sel_io_latch;
++wire signed [15:0] opl_snd;
++reg fh_oki2_bank = 1'b0;
++wire signed [15:0] ym51_l, ym51_r;
++`endif
+ 
+ 	// savestate region decode (see the port comment)
+ 	wire ss_sel_mainram = (ss_addr[19:15] == 5'd0);
+@@ -524,7 +566,11 @@ module gunnail_core #(
+ 	wire g_strahljbl = (game_sel == G_STRAHLJBL);
+ 	wire g_gunnailb = (game_sel == G_GUNNAILB);
+ 	wire g_tomagic  = (game_sel == G_TOMAGIC);
++`ifdef MISTER_DE25
++	assign g_ssmissin = (game_sel == G_SSMISSIN);
++`else
+ 	wire g_ssmissin = (game_sel == G_SSMISSIN);
++`endif
+ 	wire g_twinactn_a = (game_sel == G_TWINACTN_A);         // twinactn/dolmenk: the IN1 boot-test override
+ 	wire g_twinactn = (game_sel == G_TWINACTN) | g_twinactn_a;
+ 	wire g_manybloc = (game_sel == G_MANYBLOC);
+@@ -859,7 +905,11 @@ module gunnail_core #(
+ 
+ 	wire [23:0] byte_addr = {eab, 1'b0};
+ 	wire        cpu_write = ~eRWn & ~ASn;
++`ifdef MISTER_DE25
++	assign cpu_read = eRWn & ~ASn;
++`else
+ 	wire        cpu_read  = eRWn & ~ASn;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Address decode — one function for the 68000 and the protection
+@@ -1026,7 +1076,11 @@ module gunnail_core #(
+ 	endfunction
+ 
+ 	wire [S_N-1:0] sel = decode(byte_addr, map_id, rom_max);
++`ifdef MISTER_DE25
++	assign sel_rom = sel[S_ROM];
++`else
+ 	wire sel_rom        = sel[S_ROM];
++`endif
+ 	wire sel_in0        = sel[S_IN0];
+ 	wire sel_in1        = sel[S_IN1];
+ 	wire sel_dsw1       = sel[S_DSW1];
+@@ -1036,23 +1090,47 @@ module gunnail_core #(
+ 	wire sel_nmi        = sel[S_NMI];
+ 	wire sel_tilebank   = sel[S_TILEBANK];
+ 	wire sel_nmk004_w   = sel[S_NMK004_W];
++`ifdef MISTER_DE25
++	assign sel_palette = sel[S_PALETTE];
++`else
+ 	wire sel_palette    = sel[S_PALETTE];
++`endif
+ 	wire sel_scrolla    = sel[S_SCROLLA];
+ 	wire sel_aunk       = sel[S_AUNK];
+ 	wire sel_ascroll    = sel[S_ASCROLL];
+ 	wire sel_scrollb    = sel[S_SCROLLB];
+ 	wire sel_scrollram  = sel[S_SCROLLRAM];
+ 	wire sel_scrollramy = sel[S_SCROLLRAMY];
++`ifdef MISTER_DE25
++	assign sel_bgvram = sel[S_BGVRAM];
++`else
+ 	wire sel_bgvram     = sel[S_BGVRAM];
++`endif
++`ifdef MISTER_DE25
++	assign sel_bgvram2 = sel[S_BGVRAM2];
++`else
+ 	wire sel_bgvram2    = sel[S_BGVRAM2];
++`endif
++`ifdef MISTER_DE25
++	assign sel_txvram = sel[S_TXVRAM];
++`else
+ 	wire sel_txvram     = sel[S_TXVRAM];
++`endif
++`ifdef MISTER_DE25
++	assign sel_mainram = sel[S_MAINRAM];
++`else
+ 	wire sel_mainram    = sel[S_MAINRAM];
++`endif
+ 	wire sel_bg0bank    = sel[S_BG0BANK];
+ 	wire sel_oki0       = sel[S_OKI0];
+ 	wire sel_oki1       = sel[S_OKI1];
+ 	wire sel_nmk112     = sel[S_NMK112];
+ 	wire sel_in2        = sel[S_IN2];
++`ifdef MISTER_DE25
++	assign sel_manybloc_scr = sel[S_MANYBLOC_SCR];
++`else
+ 	wire sel_manybloc_scr = sel[S_MANYBLOC_SCR];
++`endif
+ 	wire sel_mcu_ctrl     = sel[S_MCU_CTRL];
+ 	wire sel_mcu_dataw    = sel[S_MCU_DATAW];
+ 
+@@ -1258,7 +1336,9 @@ module gunnail_core #(
+ 	// sees ROM addresses (see raphero_core.sv's rom_addr_held).
+ 	// ------------------------------------------------------------------
+ 	wire [15:0] rom_dout;
++`ifndef MISTER_DE25
+ 	wire        rom_ready;
++`endif
+ 	wire        ioctl_rom_wr = ioctl_download && (ioctl_index == 16'd0);
+ 	// Afega's decryptcode(): the program ROM is stored with address bits
+ 	// 17..13 permuted — MAME un-permutes the image once at init, this core
+@@ -1373,7 +1453,9 @@ module gunnail_core #(
+ 	reg  prot_wr_done;
+ 	wire prot_reg_w = prot_wr & (HW_ROMS ? ~prot_wr_done : prot_cen); // an MCU register/scroll write this clock (once per bus cycle)
+ 	wire mainram_prot_grant, palette_prot_grant, bgvram_prot_grant, txvram_prot_grant; // 1 = the MCU owns that RAM's CPU-side port this clock
++`ifndef MISTER_DE25
+ 	wire [15:0] prot_rom_word;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Main work RAM (32768 x 16, plain — no address swap on these boards)
+@@ -1392,6 +1474,10 @@ module gunnail_core #(
+ 	// both), so UDS/LDS are ignored there.
+ 	reg [7:0] mainram_hi [0:32767];
+ 	reg [7:0] mainram_lo [0:32767];
++`ifdef MISTER_DE25
++	reg [7:0] sprram_hi [0:2047];
++	reg [7:0] sprram_lo [0:2047];
++`endif
+ 	// tharrier's MCU-read simulation returns mainram word 0x9064 (see the
+ 	// MCU block): during that I/O read the RAM port is free, so point it there.
+ 	wire [14:0] mainram_addr_cpu = (g_tharrier & sel_in1) ? 15'h4832 : byte_addr[15:1];
+@@ -1427,7 +1513,11 @@ module gunnail_core #(
+ 	// or every reference sim would read a stale word.
+ 	wire        mainram_lat_en  = (HW_ROMS != 0) && mainram_ready_lat;
+ 	wire [15:0] mainram_dout_cpu = mainram_lat_en ? mainram_dout_lat : mainram_dout;
++`ifdef MISTER_DE25
++	assign mainram_ready = mainram_ready_raw | mainram_lat_en;
++`else
+ 	wire        mainram_ready    = mainram_ready_raw | mainram_lat_en;
++`endif
+ 	wire        prot_mainram_ready;
+ 	wire [15:0] prot_mainram_dout;
+ 	generate
+@@ -1526,6 +1616,13 @@ module gunnail_core #(
+ 				hs_pend_data <= hs_din;
+ 			end else if (hs_w) hs_pend <= 1'b0;    // retired this cycle
+ 		end
++`ifdef MISTER_DE25
++		// what the sprite DMA reads: these 2048 words, so its port needs no second copy of the whole RAM (de25/NOTES.md)
++		always @(posedge clk_sys) begin
++			if (we_hi & (port_addr[14:11] == cfg_sprdma_word[14:11])) sprram_hi[port_addr[10:0]] <= wd_hi;
++			if (we_lo & (port_addr[14:11] == cfg_sprdma_word[14:11])) sprram_lo[port_addr[10:0]] <= wd_lo;
++		end
++`endif
+ 		// Hiscore's own read data, captured only on cycles the port actually
+ 		// served it -- so it can never be handed another master's word, which
+ 		// is what the old code did (hs_dout came straight off the shared port
+@@ -1573,7 +1670,9 @@ module gunnail_core #(
+ 	wire [9:0] palette_addr = byte_addr[10:1];
+ 	wire       ss_pal_w = ss_w & ss_sel_palette;
+ 	reg  [15:0] palette_dout;
++`ifndef MISTER_DE25
+ 	wire        palette_ready;
++`endif
+ 	wire        prot_palette_ready;
+ 	wire [15:0] prot_palette_dout;
+ 	generate
+@@ -1658,7 +1757,9 @@ module gunnail_core #(
+ 	wire [12:0] bgvram_addr = byte_addr[13:1];
+ 	wire        ss_bg_w = ss_w & ss_sel_bgvram;
+ 	reg  [15:0] bgvram_dout;
++`ifndef MISTER_DE25
+ 	wire        bgvram_ready;
++`endif
+ 	wire        prot_bgvram_ready;
+ 	wire [15:0] prot_bgvram_dout;
+ 	generate
+@@ -1718,7 +1819,9 @@ module gunnail_core #(
+ 	wire [12:0] bgvram2_addr_cpu = byte_addr[13:1];
+ 	wire        ss_bg2_w = ss_w & ss_sel_bgvram2;
+ 	reg  [15:0] bgvram2_dout;
++`ifndef MISTER_DE25
+ 	wire        bgvram2_ready;
++`endif
+ 	wire        dma_active;   // the tilemap DMA owns the CPU-side port
+ 	wire        dma_we;
+ 	wire [12:0] dma_addr;
+@@ -1778,7 +1881,9 @@ module gunnail_core #(
+ 	wire [10:0] txvram_addr = g_ssmissin ? {1'b0, byte_addr[10:1]} : byte_addr[11:1];
+ 	wire        ss_tx_w = ss_w & ss_sel_txvram;
+ 	reg  [15:0] txvram_dout;
++`ifndef MISTER_DE25
+ 	wire        txvram_ready;
++`endif
+ 	wire        prot_txvram_ready;
+ 	wire [15:0] prot_txvram_dout;
+ 	generate
+@@ -1912,7 +2017,9 @@ module gunnail_core #(
+ 	// ------------------------------------------------------------------
+ 	wire [10:0] mbs_addr = byte_addr[11:1];
+ 	wire [15:0] manybloc_scr_dout;
++`ifndef MISTER_DE25
+ 	wire        manybloc_scr_ready;
++`endif
+ 	reg  [15:0] manybloc_scrollx = 16'h0000, manybloc_scrolly = 16'h0000;
+ 	generate
+ 	if (INCLUDE_NMK) begin : g_manybloc_scr
+@@ -2137,7 +2244,11 @@ module gunnail_core #(
+ 			vid_arr1_dout_r    <= {bgvram_hi[vid_arr1_addr],   bgvram_lo[vid_arr1_addr]};
+ 			vid_arr2_dout_r    <= {bgvram2_hi[vid_arr2_addr],  bgvram2_lo[vid_arr2_addr]};
+ 			vid_txvram_dout_r  <= {txvram_hi[vid_txvram_addr],  txvram_lo[vid_txvram_addr]};
++`ifdef MISTER_DE25
++			vid_mainram_dout_r <= {sprram_hi[vid_mainram_addr[10:0]], sprram_lo[vid_mainram_addr[10:0]]};
++`else
+ 			vid_mainram_dout_r <= {mainram_hi[vid_mainram_addr], mainram_lo[vid_mainram_addr]};
++`endif
+ 			vid_mainram_addr_r <= vid_mainram_addr;
+ 		end
+ 		assign vid_arr1_dout     = vid_arr1_dout_r;
+@@ -2332,6 +2443,9 @@ module gunnail_core #(
+ 			.ss_addr({1'b0, ss_addr[10:0]}), .ss_wr(ss_w & ss_sel_nmk004), .ss_wdata(ss_wdata), .ss_rdata(ss_nmk004_rdata)
+ 		);
+ 	end else begin : g_nmk004_off
++`ifdef MISTER_DE25
++		assign nmk004_rom_stall      = 1'b0;   // open on the DE10
++`endif
+ 		assign nmk004_ss_frozen      = 1'b1;
+ 		assign ss_nmk004_rdata       = 16'h0000;
+ 		assign nmk004_rom_addr       = 16'd0;
+@@ -2378,7 +2492,9 @@ module gunnail_core #(
+ 	wire        p1_req  [0:7];
+ 	wire [15:0] p1_dout [0:7];
+ 	wire [31:0] p1_dout_pair [0:7];
++`ifndef MISTER_DE25
+ 	wire [7:0]  prot_rom_din;
++`endif
+ 	wire        prot_rom_ready;
+ 	generate
+ 	if (!HW_ROMS) begin : g_p1_sim
+@@ -2786,12 +2902,24 @@ module gunnail_core #(
+ 	// 68000 and the MCU held in reset until it is in; the NMK004 boots
+ 	// meanwhile and just waits for its first command, as it does in MAME
+ 	// when the 68000 is slower to start.
++`ifndef MISTER_DE25
+ 	reg        pl_run = 1'b0, pl_done = 1'b0, pl_req = 1'b0, pl_gap = 1'b0;
++`endif
++`ifndef MISTER_DE25
+ 	reg [12:0] pl_idx;
++`endif
+ 	reg        pl_lo_written;
++`ifndef MISTER_DE25
+ 	wire [15:0] pl_word;
++`endif
++`ifndef MISTER_DE25
+ 	wire        pl_word_valid;
++`endif
++`ifdef MISTER_DE25
++	assign prot_loading = HW_ROMS && (has_prot | g_tharrierb) && !pl_done;
++`else
+ 	wire        prot_loading = HW_ROMS && (has_prot | g_tharrierb) && !pl_done; // tharrierb loads the MC68705R3 image through the same machine
++`endif
+ 	wire        pl_last = (pl_idx == PROT_ROM_BYTES_M1[13:1]);
+ 	always @(posedge clk_sys) begin
+ 		if (reset) begin
+@@ -3099,14 +3227,30 @@ module gunnail_core #(
+ 		if (z80_acc + z80_inc >= 17'd100000) begin z80_acc <= z80_acc + z80_inc - 17'd100000; z80_cen <= 1'b1; end
+ 		else begin z80_acc <= z80_acc + z80_inc; z80_cen <= 1'b0; end
+ 	end
++`ifndef MISTER_DE25
+ 	wire [15:0] z80_a;
++`endif
++`ifndef MISTER_DE25
+ 	wire [7:0]  z80_do;
++`endif
+ 	reg  [7:0]  z80_di;
+ 	wire        z80_mreq_n, z80_iorq_n, z80_rd_n, z80_wr_n, z80_m1_n;
++`ifdef MISTER_DE25
++	assign z80_reset_n = ~reset & g_z80snd;
++`else
+ 	wire        z80_reset_n = ~reset & g_z80snd;
++`endif
++`ifdef MISTER_DE25
++	assign z80_mem_we = ~z80_mreq_n & ~z80_wr_n;
++`else
+ 	wire        z80_mem_we = ~z80_mreq_n & ~z80_wr_n;
++`endif
+ 	wire        z80_mem_re = ~z80_mreq_n & ~z80_rd_n;
++`ifdef MISTER_DE25
++	assign z80_io_we = ~z80_iorq_n & ~z80_wr_n;
++`else
+ 	wire        z80_io_we  = ~z80_iorq_n & ~z80_wr_n;
++`endif
+ 	wire        z80_io_re  = ~z80_iorq_n & ~z80_rd_n;
+ 	// Five memory maps: tharrier_sound_map (mustangb3 too), afega_sound_map
+ 	// (ROM 0-EFFF, RAM F000-F7FF, latch F800, YM2151 F808/9, OKI F80A),
+@@ -3124,19 +3268,51 @@ module gunnail_core #(
+ 	                               g_m2snd ? ((z80_a >= 16'hC000) && (z80_a < 16'hE000)) :
+ 	                               g_afega ? (g_fh_snd ? (z80_a >= 16'hF000) : ((z80_a >= 16'hF000) && (z80_a < 16'hF800)))
+ 	                                       : ((z80_a >= 16'hC000) && (z80_a < 16'hC800));
++`ifdef MISTER_DE25
++	assign sel_z80_latch = g_comad ? (z80_a == 16'hA000) : g_afega ? (z80_a == (g_fh_snd ? 16'hFFF0 : 16'hF800)) : ~g_seibu & ~g_m2snd & (z80_a == 16'hF000);
++`else
+ 	wire        sel_z80_latch    = g_comad ? (z80_a == 16'hA000) : g_afega ? (z80_a == (g_fh_snd ? 16'hFFF0 : 16'hF800)) : ~g_seibu & ~g_m2snd & (z80_a == 16'hF000);
++`endif
++`ifdef MISTER_DE25
++	assign sel_z80_oki0 = g_comad ? (z80_a == 16'h9800) : g_seibu ? (z80_a == 16'h6000) : g_m2snd ? 1'b0 : g_afega ? (z80_a == (g_fh_snd ? 16'hFFFA : 16'hF80A)) : (z80_a == 16'hF400);
++`else
+ 	wire        sel_z80_oki0     = g_comad ? (z80_a == 16'h9800) : g_seibu ? (z80_a == 16'h6000) : g_m2snd ? 1'b0 : g_afega ? (z80_a == (g_fh_snd ? 16'hFFFA : 16'hF80A)) : (z80_a == 16'hF400);
++`endif
++`ifdef MISTER_DE25
++	assign sel_z80_oki1 = g_afega ? (g_fh_snd && (z80_a == 16'hFFF8)) : ~g_seibu & ~g_m2snd & (z80_a == 16'hF500);
++`else
+ 	wire        sel_z80_oki1     = g_afega ? (g_fh_snd && (z80_a == 16'hFFF8)) : ~g_seibu & ~g_m2snd & (z80_a == 16'hF500);
++`endif
++`ifdef MISTER_DE25
++	assign sel_z80_okibank0 = ~g_afega & ~g_seibu & ~g_m2snd & ~g_comad & (z80_a == 16'hF600);
++`else
+ 	wire        sel_z80_okibank0 = ~g_afega & ~g_seibu & ~g_m2snd & ~g_comad & (z80_a == 16'hF600);
++`endif
++`ifdef MISTER_DE25
++	assign sel_z80_okibank1 = ~g_afega & ~g_seibu & ~g_m2snd & ~g_comad & (z80_a == 16'hF700);
++`else
+ 	wire        sel_z80_okibank1 = ~g_afega & ~g_seibu & ~g_m2snd & ~g_comad & (z80_a == 16'hF700);
++`endif
++`ifdef MISTER_DE25
++	assign sel_z80_okibank_mem = g_comad & (z80_a == 16'h9000);
++`else
+ 	wire        sel_z80_okibank_mem = g_comad & (z80_a == 16'h9000);              // ssmissin_okibank_w: a memory write (not an I/O port), data&3
++`endif
+ 	wire        sel_z80_ym51     = g_afega & ~g_fh_snd & (z80_a[15:1] == 15'h7C04);   // F808 (address) / F809 (data)
+ 	wire        sel_z80_fhbank   = g_fh_snd & (z80_a == 16'hFFF2);                     // spec2k_oki1_banking_w
+ 	wire        sel_z80_seibu    = g_seibu & (z80_a[15:5] == 11'h200);                 // 4000-401F
++`ifdef MISTER_DE25
++	assign sel_io_ym = g_m2snd ? (g_gunnailb & (z80_a[7:1] == 7'd1)) : ~g_seibu & (z80_a[7:1] == 7'd0);
++`else
+ 	wire        sel_io_ym        = g_m2snd ? (g_gunnailb & (z80_a[7:1] == 7'd1)) : ~g_seibu & (z80_a[7:1] == 7'd0); // the jt03: tharrier ports 0/1, gunnailb 2/3
++`endif
+ 	wire        sel_io_opl       = g_tomagic & (z80_a[7:1] == 7'd1);                   // tomagic: YM3812 on ports 2/3
+ 	wire        sel_io_bank      = g_m2snd & (z80_a[7:0] == 8'h00);                    // macross2_audiobank_w
++`ifdef MISTER_DE25
++	assign sel_io_latch = g_m2snd & (z80_a[7:0] == 8'h06);
++`else
+ 	wire        sel_io_latch     = g_m2snd & (z80_a[7:0] == 8'h06);                    // soundlatch (r) / soundlatch2 (w)
++`endif
+ 	// Program ROM byte address within the audiocpu region
+ 	wire        seibu_bank_sel;
+ 	reg  [2:0]  m2_bank = 3'd0;
+@@ -3325,7 +3501,9 @@ module gunnail_core #(
+ 	wire opl_we   = rep_on ? rep_opl_we : g_seibu ? seibu_ym_we : (z80_io_we & sel_io_opl);
+ 	wire opl_a0   = rep_on ? rep_a0     : g_seibu ? seibu_ym_a0 : z80_a[0];
+ 	wire [7:0] opl_din = rep_on ? rep_data : z80_do;
++`ifndef MISTER_DE25
+ 	wire signed [15:0] opl_snd;
++`endif
+ 	// YM3812: Family E / tomagic only (see INCLUDE_NMK).
+ 	generate
+ 	if (INCLUDE_NMK) begin : g_opl2
+@@ -3341,7 +3519,9 @@ module gunnail_core #(
+ 	end
+ 	endgenerate
+ 	// spec2k_oki1_banking_w: 0xFE = bank 0, 0xFF = bank 1 of the 0x80000 oki2 ROM
++`ifndef MISTER_DE25
+ 	reg fh_oki2_bank = 1'b0;
++`endif
+ 	always @(posedge clk_sys) begin
+ 		if (~z80_reset_n) fh_oki2_bank <= 1'b0;
+ 		else if (ss_misc_w & (ss_mi == 7'd21)) fh_oki2_bank <= ss_wdata[5];
+@@ -3368,7 +3548,9 @@ module gunnail_core #(
+ 		if (ym51_we_raw & ~ym51_we_d) begin ym51_din_r <= rep_on ? rep_data : z80_do; ym51_a0_r <= rep_on ? rep_a0 : z80_a[0]; end
+ 	end
+ 	wire [7:0] ym51_dout;
++`ifndef MISTER_DE25
+ 	wire signed [15:0] ym51_l, ym51_r;
++`endif
+ 	// YM2151: Afega boards only (see INCLUDE_AFEGA). irq_n idles HIGH —
+ 	// z80_int_n above is active low and ORs ~ym51_irq_n in, so a stuck-low
+ 	// stub would wedge the Z80 of every game on the other rbf.

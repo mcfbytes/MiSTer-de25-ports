@@ -1,0 +1,17 @@
+diff --git a/README.md b/README.md
+index 8e25d30b6a08470c1e5042d532e45a97a99f2aef..9b336bff142a26969a350ff90a29081e0f98c2de 100644
+--- a/README.md
++++ b/README.md
+@@ -261,6 +261,12 @@ and the comparison tools.
+ | `.non-working/` | Gitignored: `.mra` files for sets that cannot work (see Status) |
+ | `docs/` | Plan, game inventory, verification and bring-up notes |
+ 
++## DE25-Nano
++
++Built, timing met (`NMK16_DE25`, `NMK16_Gunnail_DE25`, `NMK16_Macross2_DE25`, `NMK16_Raphero_DE25`): games of all four start on a DE25-Nano
++with the right picture; sound and controls are not checked. See
++`de25/NOTES.md`.
++
+ ## Third-party projects and attribution
+ 
+ This core would not exist without the following projects. Each is

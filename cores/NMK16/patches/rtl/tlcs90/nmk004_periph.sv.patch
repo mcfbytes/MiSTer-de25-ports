@@ -1,0 +1,25 @@
+diff --git a/rtl/tlcs90/nmk004_periph.sv b/rtl/tlcs90/nmk004_periph.sv
+index 5b8f339410d72d11cc164d0c07899c8742e914c8..d796cf8f5f29e9abbc4cfe5bdaea6cab8b9ce0e2 100644
+--- a/rtl/tlcs90/nmk004_periph.sv
++++ b/rtl/tlcs90/nmk004_periph.sv
+@@ -155,6 +155,10 @@ module nmk004_periph (
+ 	input [15:0] ss_wdata,
+ 	output reg [15:0] ss_rdata
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++reg [7:0] bx_r, by_r;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Ports — plain latches, see header.
+@@ -165,7 +169,9 @@ module nmk004_periph (
+ 	assign p4_latch = p4;
+ 	assign bx = bx_r[3:0];
+ 	assign by = by_r[3:0];
++`ifndef MISTER_DE25
+ 	reg [7:0] bx_r, by_r;
++`endif
+ 
+ 	// ------------------------------------------------------------------
+ 	// Timers 0-3: base tick every 8 clk cycles (matches the reference's

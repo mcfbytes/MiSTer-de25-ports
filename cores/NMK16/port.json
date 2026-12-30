@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-NMK16_MiSTer",
+  "commit": "568ebe7d74a12b5f3aa95664c6d2edc9d95d2d16"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "057c994fd8ed697b650417a0456b3c102e375f0d"
+}

@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Not a project: the macros and SDC files of NMK16_Afega.qsf, for de25/tools/port-check.py, which cannot follow that project's file list.
+set_global_assignment -name VERILOG_MACRO "MISTER_FB=1"
+set_global_assignment -name SDC_FILE NMK16_Afega.sdc

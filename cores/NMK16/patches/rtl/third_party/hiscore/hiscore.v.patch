@@ -1,0 +1,65 @@
+diff --git a/rtl/third_party/hiscore/hiscore.v b/rtl/third_party/hiscore/hiscore.v
+index 5ee5362bc3d52e32b7ffbca20676f8761c8abef1..c8b44090ef56bceac9611bbda58f90ff6a0ea8b4 100644
+--- a/rtl/third_party/hiscore/hiscore.v
++++ b/rtl/third_party/hiscore/hiscore.v
+@@ -74,6 +74,10 @@ module hiscore
+ 	output	reg							pause_cpu,			// Pause core CPU to prepare for/relax after RAM access
+ 	output									configured			// Hiscore module has valid configuration (active high)
+ );
++`ifdef MISTER_DE25
++// declared before the first use: Quartus Prime Pro makes an undriven net of it otherwise
++reg	[24:0]							ram_addr;
++`endif
+ 
+ // Parameters read from config header
+ reg [31:0]	START_WAIT			=32'd0;		// Delay before beginning check process
+@@ -220,7 +224,9 @@ reg	[7:0]								last_data_from_hps2;		// Last cycle +1 HPS IO data out
+ reg	[7:0]								last_data_from_hps3;		// Last cycle +2 HPS IO data out
+ reg										last_OSD_STATUS;			// Last cycle OSD status
+ 
++`ifndef MISTER_DE25
+ reg	[24:0]							ram_addr;					// Target RAM address for hiscore read/write
++`endif
+ reg	[24:0]							base_io_addr;
+ wire	[23:0]							addr_base /* synthesis keep */;
+ wire	[(CFG_LENGTHWIDTH*8)-1:0]	length;
+@@ -264,6 +270,9 @@ address_table(
+ 	.we_a(address_we & ioctl_wr),
+ 	.d_a(address_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(addr_base)
+ );
+ // Length table - variable width depending on CFG_LENGTHWIDTH
+@@ -274,6 +283,9 @@ length_table(
+ 	.we_a(length_we & ioctl_wr),
+ 	.d_a(length_data_in),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(length)
+ );
+ // - Start data table
+@@ -284,6 +296,9 @@ startdata_table(
+ 	.we_a(startdata_we & ioctl_wr), 
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(start_val)
+ );
+ // - End data table
+@@ -294,6 +309,9 @@ enddata_table(
+ 	.we_a(enddata_we & ioctl_wr),
+ 	.d_a(data_from_hps),
+ 	.addr_b(counter),
++`ifdef MISTER_DE25
++	.we_b(1'b0), .d_b('0),
++`endif
+ 	.q_b(end_val)
+ );
+ 
