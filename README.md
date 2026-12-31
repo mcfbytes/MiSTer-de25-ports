@@ -250,6 +250,8 @@ Each core keeps the licence of its original project; most are GPL-2.0-or-later o
 unless they say otherwise ([COPYING.GPL3](COPYING.GPL3)). Some original files allow **non-commercial use only**, among them files in
 Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / Genesis, Master System, MSX, NES / Famicom, Commodore PET 2001, TRS-80 Model I, Sinclair ZX80/ZX81, Nintendo Donkey Kong hardware: do not sell these cores or devices with them.
 
+In Commodore VIC-20 the original's files by MikeJ and Wolfgang Scherr forbid commercial use and say that the code must be run on Replay hardware only; the original project ships the same files.
+
 Files by Dar say "Educational use only" and do not allow a synthesized file to be passed on together with ROMs. They are in Namco Galaga, Williams Defender
 and Robotron, and Midway MCR1, MCR2, MCR3, MCR3 Mono and MCR3 Scroll. Our releases hold no ROMs: do not put these cores and ROMs into one package.
 

@@ -31,6 +31,15 @@ every RAM expansion, CRT and CTx cartridges, loadable ROMs, joysticks, paddles, 
 | Tape image in DDR | another DDR client, which loses no request while the port is busy |
 | Bytes sent during a change of TV mode | wait |
 
+## Licences of the original's files
+
+- `m6561.vhd`, `vic20.vhd`, `vic20_clocks.vhd` (MikeJ and Wolfgang Scherr): "any commercial use is forbidden as well" and "This code must be run on
+  Replay hardware only."
+- `ram_conf_*.vhd` (Wolfgang Scherr): "This code is only allowed to be used on: - Replay hardware (from fpgaarcade.com)", and a synthesized
+  form must come with the source code.
+
+The copies of these files in `de25/rtl` stand under the same terms. The original project ships the same files.
+
 ## Clocks
 
 | Clock | DE10 (from its K word) | Here | Difference | 50 MHz x M / (N x C) |
