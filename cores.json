@@ -442,12 +442,12 @@
  },
  "PCXT": {
   "name": "IBM PC/XT",
-  "tag": "de25-pcxt-20261225",
+  "tag": "de25-pcxt-20261231",
   "folder": "_Computer",
-  "file": "PCXT_20261225",
+  "file": "PCXT_20261231",
   "revision": "PCXT_DE25",
-  "rbf_sha256": "e6f950c6fcc235c627619b3877564b15125671d9dee8c2f0ec18464c397d25f3",
-  "json_sha256": "7f2d14806ad62e3584573bafa51226319fa1dfd74feea9c9eda43ea5fdc76a4e"
+  "rbf_sha256": "0bcc2cd584976fc38ba433526b9c32627a28bc320b9bfd3bcc7fe9f53dfd20a8",
+  "json_sha256": "1dfa1ef7416eac4ec8e9e149a0d782b5d083373e37f4633f69f8b7907aa5353b"
  },
  "PCXT-EGA": {
   "name": "IBM PC/XT with EGA",
