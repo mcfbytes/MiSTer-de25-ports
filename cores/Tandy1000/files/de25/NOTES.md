@@ -1,11 +1,11 @@
 # Tandy1000 on the DE25-Nano: port notes
 
-Status: ported, elaborated and simulated, **built (23b8252: 21,595 ALMs, setup slack +0.151 ns), no result on a board yet**. The whole core runs a test program in simulation with the DE10's bus cycles, wait states, picture and
-sound ("Checks"). The framework is the Template's `de25-framework` branch at
-dddef12, in one commit of its own. The base is upstream's f160597 ("Release 20261203"), DE10 revision `Tandy1000`.
+Status: ported, elaborated and simulated, **built (`.rbf` with SHA-256 a1586e2d…: 21,830 ALMs, timing met), DOS and the disks tried on a board**. The whole core runs a test program in simulation with the DE10's bus cycles, wait states, picture and
+sound ("Checks"). This branch, `de25-disk-pilot`, sends the disks' data
+over ring 1 of the OCRAM mailbox: **tried on a board over both paths** (results in [DISK-LANE.md](DISK-LANE.md)). The framework is the Template's `de25-framework` branch at
+6ac7cdb, in commits of its own, and one addition the Template does not have yet: `MISTER_OCRAM_IDE` (`sys/ocram_cfg.vh`, `sys/hps_io.sv`, two documents, two lists of the benches). The base is upstream's f160597 ("Release 20261203"), DE10 revision `Tandy1000`.
 
-**For the owner to decide:** the PCXT core also has a Tandy 1000 machine. Its memory controller and top level are other code, so this port is not replaced by
-it, but a separate Tandy 1000 image may not be wanted.
+The PCXT core also has a Tandy 1000 machine. Its memory controller and top level are other code, so this port is not replaced by it.
 
 ## The DE10-Nano text
 
@@ -143,8 +143,9 @@ A register name that matches nothing gives a critical warning from `Tandy1000_DE
 | `MISTER_DE25`, `MISTER_DE25_VIDEO`, `MISTER_DE25_SI5332` | the board, its HDMI path and the picture's clock trim. The trim does not reach a core clock |
 | `MISTER_LW`, `MISTER_LW_PAD` | status, pads and sticks over the bridge |
 | `MISTER_OCRAM`, `MISTER_OCRAM_OSD` | OSD text through the mailbox |
+| `MISTER_OCRAM_FIO`, `_FIO_GAP=4`, `_UIO`, `_FIO_SELS=13`, `_IDE` | ring 1 for what goes to the IDE and floppy controllers, and for menu and picture messages. Mask 13 has no file select, so BIOS files stay on the link |
 
-Not set: `MISTER_LW_KBM` (refuses a core with `PS2DIV`), `MISTER_LW_EVT` and `MISTER_LW_OSD` (not served on this board), the mailbox's file, sector and UIO tiers, `MISTER_DE25_DDRAM2` (no use), and
+Not set: `MISTER_LW_KBM` (refuses a core with `PS2DIV`), `MISTER_LW_EVT` and `MISTER_LW_OSD` (not served on this board), the mailbox's sector tier, `MISTER_OCRAM_LANE` (reads by capture: a second step), `MISTER_DE25_DDRAM2` (no use), and
 `MISTER_DE25_UART` is set: the serial lane ("COM2").
 
 ## Host links
@@ -155,7 +156,8 @@ Not set: `MISTER_LW_KBM` (refuses a core with `PS2DIV`), `MISTER_LW_EVT` and `MI
 | Pads, sticks | lightweight bridge |
 | Keyboard, mouse | serial link: the core takes PS/2 bytes (`PS2DIV`, `PS2WE`) |
 | BIOS files, 64 KB each at most | serial link |
-| Floppy, hard disks, clock chip (0x61 to 0x63 on `EXT_BUS`) | serial link. Reading the floppy FIFO with 0x62 removes the data, so 0x62 must stay there; 0x61 could move to a faster lane later |
+| Floppy and hard disks, towards the core (0x61) | OCRAM ring 1 with a Main that knows C_CAPS bit 14, else the serial link |
+| Reads from them and the poll (0x62, 0x63), clock chip | serial link. Reading the floppy FIFO with 0x62 removes the data, so 0x62 must stay there |
 
 The guest waits for its disks by polling, so the link's speed changes loading time only. No `sd_*` slot, no save state and no ADC input is used by this core.
 
@@ -187,12 +189,14 @@ from the microcode ROM to its registers.
 
 ## Checks
 
-All simulations ran on the owner's Azure machines, from a copy of the tree without BIOS and disk images and with random bytes in place of the two character ROMs. "PASSED" is the script's own last line.
+All simulations ran on rented machines, from a copy of the tree without BIOS and disk images and with random bytes in place of the two character ROMs. "PASSED" is the script's own last line.
 
 | Check | Result |
 |---|---|
 | `tb/de25/tandy_elab.sh` | PASSED: `de25_top` with the qsf's 19 macros in Verilator, `emu` in slang and yosys; 188 allowed hits (64 are one loop variable, most others open framework inputs), each with its reason in `tandy_elab.allow`, 0 others; 6 planted faults caught by their message |
 | `tb/de25/tandy_machine.sh` | PASSED: 200 ms at each of six settings, 82 to 162 sums a setting equal, up to 499,414 bus cycles, no memory error counted by the program; 7 planted faults caught. Also 1.5 s of machine time (all but the 7.16 MHz setting): PASSED, 762 to 1356 sums equal |
+| `tb/de25/tandy_disk.sh` | PASSED, 2026-12-30: the whole core with its IDE and floppy blocks, a guest of our own that copies and compares, a host that follows Main's text. Link, an older Main's session and the ring give the guest the same words, interrupts, requests and images (27 operations, two CPU speeds, three paces of the RAM); a record cut at 11 places, then a new start on the link; writes answered after 300 ms; the machine's reset in a record at 6 places, the drive's reset in a read; a file between two acts and in a pause; a core without bit 14; 8 planted faults caught; the four guards of `MISTER_OCRAM_IDE`. With the three rules of [DISK-LANE.md](DISK-LANE.md) in `ide.v`: every arm passed, `gap` (the old answer between a second command's registers and the command) among them |
+| `tb/de25/ide_late.sh` | PASSED, 38,190 cases: `ide.v` clock by clock: commands, register writes and resets of a program that does not wait, over the host's poll and answer, and 1500 random programs; every sector of the disk compared; the DE10's text and eight planted faults fail |
 | `tb/de25/tandy_equiv.sh` | PASSED: 11 changed parts proven equal to the DE10's by yosys (CPU, 8237, 8259, floppy, IDE, clock chip, mouse, character generator, colour converter, `hps_ext`, five clock enables); 1 planted fault found |
 | `tb/de25/tandy_sdram.sh` | PASSED: 7,087,873 clocks, both texts equal, 41,646 reads checked, 0 errors of the strict chip model, longest refresh gap 8.2 us, 4 planted faults. Eight more seeds of 14 million clocks each: OK. Phases: see "SDRAM controller" |
 | `tb/de25/tandy_vram.sh` | PASSED: 3,000,000 clocks, 3 planted faults |
@@ -228,7 +232,9 @@ In the first synthesis report read warnings 16754, 16788 and 16746 one by one (e
 3. **The second PLL's site** has no fit behind it with a core like this.
 4. **The I/O cells of the SDRAM pins**: nothing in the framework checks them. At 50 MHz a register in the fabric should still do; read the `SDRAM_*` rows of the fit report.
 5. One pixel of doubt at the border ("Clocks"): the DE10's own result is a race.
-6. The guest's reset and the video page register are used in the video domain without synchronisers, as upstream.
+6. **The disks' lane** has met one test Main on one board (DISK-LANE.md, "Measured"). The bench's host gives sectors without Main's 1 ms rounds, so its times are too good.
+7. The menu and picture messages ride ring 1 now too, also with an older Main.
+8. The guest's reset and the video page register are used in the video domain without synchronisers, as upstream.
 
 ## Framework requests
 

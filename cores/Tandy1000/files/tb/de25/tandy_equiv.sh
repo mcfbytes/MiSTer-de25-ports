@@ -61,8 +61,14 @@ check cga_pixel cga_pixel "$O/cga_pixel.sv $X/cga_attrib.v" "$X/cga_pixel.sv $X/
 check video_monochrome_converter video_monochrome_converter "$X/video_monochrome_converter.sv"
 check MSMouseWrapper MSMouseWrapper rtl/common/MSMouseWrapper.v
 check floppy floppy "rtl/common/floppy.v rtl/common/simple_fifo.v"
-check ide ide "de25/rtl/ram_a5.sv de25/rtl/dpram_a5.sv rtl/common/ide.v"
-check hps_ext hps_ext rtl/hps_ext.v
+# without the guard against an older request's task file, which only MISTER_DE25 has (tandy_disk.sh race)
+sed -e 's/^wire mgmt_write = mgmt_write_i & ~(newer && mgmt_address < 6);$/wire mgmt_poll = 0;/' -e '/^\tinput  *mgmt_poll,/d' -e 's/mgmt_write_i/mgmt_write/' \
+	rtl/common/ide.v > "$O/ide.v"
+[ "$(diff rtl/common/ide.v "$O/ide.v" | grep -c '^<')" = 3 ] || { echo "FAIL ide: the guard's text"; f=1; }
+check ide ide "de25/rtl/ram_a5.sv de25/rtl/dpram_a5.sv rtl/common/ide.v" "de25/rtl/ram_a5.sv de25/rtl/dpram_a5.sv $O/ide.v"
+sed -e '/^\toutput  *ext_poll,$/d' -e 's/^assign ext_poll/wire ext_poll/' rtl/hps_ext.v > "$O/hps_ext.v"
+[ "$(diff rtl/hps_ext.v "$O/hps_ext.v" | grep -c '^<')" = 2 ] || { echo "FAIL hps_ext: the poll's text"; f=1; }
+check hps_ext hps_ext rtl/hps_ext.v "$O/hps_ext.v"
 check i8088 i8088 "rtl/8088/i8088.v rtl/8088/biu_max.v rtl/8088/mcl86_eu_core.v rtl/8088/eu_rom.v"
 # The five clock enables: upstream declares the sum with its value inside always, which IEEE 1800 (6.21) sets once; the port has
 # it at module scope. The blocks must be the same text otherwise; rtc is then proven with the sums at module scope in both.

@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index b6f5ad7d6a36eaa5b9c1594efeb596f309c5789a..e9f761be54ee8f9bd5cac3d367de36183fa4e299 100644
+index b6f5ad7d6a36eaa5b9c1594efeb596f309c5789a..391c4b9739f94c76215c1c18d7825ef266a96024 100644
 --- a/README.md
 +++ b/README.md
 @@ -104,6 +104,16 @@ The floppy disk image size must be compatible with the BIOS, for example:
@@ -8,7 +8,7 @@ index b6f5ad7d6a36eaa5b9c1594efeb596f309c5789a..e9f761be54ee8f9bd5cac3d367de3618
  
 +## DE25-Nano
 +
-+Status: **ported and simulated, built, no result on a board yet.** The project is `Tandy1000_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3). The DE10-Nano text of the core is unchanged, but `sys/` is newer, so build DE10-Nano images from upstream's tree.
++Status: **ported, simulated, built, DOS and the disks tried on a board.** The project is `Tandy1000_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3). The DE10-Nano text of the core is unchanged, but `sys/` is newer, so build DE10-Nano images from upstream's tree.
 +
 +- The default profile of `config.tcl`: Tandy and CGA video, Tandy sound, AdLib, C/MS, EMS and the A000 UMB, at the same clock rates.
 +- COM2 to Linux: in the build, not tried on a board; it needs the kernel's part, which is not merged.

@@ -1,0 +1,12 @@
+diff --git a/tb/de25/parity.allow b/tb/de25/parity.allow
+index d0a7d9289f3ab27f647faa79488f26de44d135ea..fe7f3879ca08ac2109d0bb937ed8be3cce1a951c 100644
+--- a/tb/de25/parity.allow
++++ b/tb/de25/parity.allow
+@@ -23,6 +23,7 @@
+ 0x40|2|word|{scan_en, FB_EN, FB_FMT}: the scan-out block's enable in LFB_EN's place, matching the DE25's fb_crc
+ # macros one top tests and the other does not
+ -|MISTER_OCRAM_DISK|macro|DE25 only: the disk lane, every sd_* slot over ring 4 and the EVT ring (docs/DE25-DISK.md)
++-|MISTER_OCRAM_IDE|macro|DE25 only: C_CAPS bit 14, a PC core's disk bus over ring 1 (docs/OCRAM_MAILBOX.md)
+ -|MISTER_DEBUG_NOHDMI|macro|no analog output on the DE25; leaving out MISTER_DE25_VIDEO is the nearest (not equal) shape
+ -|MISTER_DISABLE_YC|macro|no YC output on the DE25 (0x41 above)
+ -|MISTER_DISABLE_ALSA|macro|no ALSA path on the DE25 (docs/DE25.md), so nothing to disable

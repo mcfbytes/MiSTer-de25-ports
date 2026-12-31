@@ -28,7 +28,7 @@ set_global_assignment -name SOURCE_TCL_SCRIPT_FILE de25/de25_pins.tcl
 set_global_assignment -name VERILOG_MACRO "MISTER_DE25=1"
 set_global_assignment -name VERILOG_MACRO "MISTER_LW=1"
 # LW pads. No MISTER_LW_KBM (refused with this core's PS2DIV) and no MISTER_LW_EVT or MISTER_LW_OSD (the host serves
-# neither here): keyboard, mouse, status, the disks, BIOS files and the clock chip stay on the SPI link.
+# neither here): keyboard, mouse, BIOS files, the clock chip and all reads from the disk controllers stay on the SPI link.
 set_global_assignment -name VERILOG_MACRO "MISTER_LW_PAD=1"
 # Video, audio and DDR (ascal, the scan-out block, de25_hdmi_out, audio_out, ddr_axi4, the PLLs); the OCRAM mailbox needs it.
 set_global_assignment -name VERILOG_MACRO "MISTER_DE25_VIDEO=1"
@@ -37,6 +37,13 @@ set_global_assignment -name VERILOG_MACRO "MISTER_DE25_SI5332=1"
 # The OCRAM mailbox: the OSD rows on the OSD ring
 set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM=1"
 set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_OSD=1"
+# Ring 1 carries what the host sends to the IDE and floppy controllers, and the menu's and picture's messages (selects 0, 2, 3).
+# Files stay on the link (no select 1). GAP 4: ide.v and floppy.v take a word every six clocks (de25/NOTES.md, "The disks' lane").
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_FIO=1"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_FIO_GAP=4"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_UIO=1"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_FIO_SELS=13"
+set_global_assignment -name VERILOG_MACRO "MISTER_OCRAM_IDE=1"
 # What is not set, and why: de25/NOTES.md, "Macros".
 # Fit levers, off for fit 1 (de25/NOTES.md, "Size"):
 # 1 set_global_assignment -name VERILOG_MACRO "MISTER_DISABLE_ADAPTIVE=1"  (also _DOWNSCALE, _VGA_SCALER)

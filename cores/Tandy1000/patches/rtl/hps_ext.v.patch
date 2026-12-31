@@ -1,8 +1,17 @@
 diff --git a/rtl/hps_ext.v b/rtl/hps_ext.v
-index 0282c62abec2f278a13273043789c0aaf3a6f656..b96284540d19fbd1cde0a76e9810e5e6319d3c79 100644
+index 0282c62abec2f278a13273043789c0aaf3a6f656..55d06df2d7e97983c8b3c48d92c4151f40633e6e 100644
 --- a/rtl/hps_ext.v
 +++ b/rtl/hps_ext.v
-@@ -34,8 +34,16 @@ module hps_ext
+@@ -28,14 +28,25 @@ module hps_ext
+ 	output reg [15:0] ext_addr,
+ 	output reg        ext_rd,
+ 	output reg        ext_wr,
++`ifdef MISTER_DE25
++	output            ext_poll,
++`endif
+ 
+ 	output reg        ext_midi,
+ 	input       [7:0] ext_req,
  	input       [1:0] ext_hotswap
  );
  
@@ -19,7 +28,7 @@ index 0282c62abec2f278a13273043789c0aaf3a6f656..b96284540d19fbd1cde0a76e9810e5e6
  assign EXT_BUS[32] = dout_en;
  wire io_strobe = EXT_BUS[33];
  wire io_enable = |EXT_BUS[35:34];
-@@ -43,8 +51,12 @@ wire io_enable = |EXT_BUS[35:34];
+@@ -43,10 +54,19 @@ wire io_enable = |EXT_BUS[35:34];
  localparam EXT_CMD_MIN = 'h61;
  localparam EXT_CMD_MAX = 'h63;
  
@@ -31,4 +40,11 @@ index 0282c62abec2f278a13273043789c0aaf3a6f656..b96284540d19fbd1cde0a76e9810e5e6
 +`endif
  reg  [2:0] byte_cnt;
  
++`ifdef MISTER_DE25
++// The clock in which command 0x63 takes ext_req into its reply.
++assign ext_poll = io_enable && io_strobe && byte_cnt == 0 && io_din == 'h63;
++
++`endif
  always@(posedge clk_sys) begin
+ 	reg [15:0] cmd;
+ 

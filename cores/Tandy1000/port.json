@@ -3,9 +3,11 @@
   "url": "https://github.com/MiSTer-devel/Tandy1000_MiSTer",
   "commit": "f160597ba465a2c35c0e1115a2e21bb41401be90"
  },
- "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
- "removed": [],
- "tree": "831e2d8b8299ba062ac446ed714aadae7ac7c59a",
+ "framework": "6ac7cdb409b6c6ecf3aac1cc8c0b7e826c7447a3",
+ "removed": [
+  "de25/rtl/tpl_disk_user.sv"
+ ],
+ "tree": "f1b3119f7e3de4b8b9d824b98cf8207621bb3590",
  "derived": {
   "rtl/common/msg_DE25.bin": {
    "from": "rtl/common/msg.bin",

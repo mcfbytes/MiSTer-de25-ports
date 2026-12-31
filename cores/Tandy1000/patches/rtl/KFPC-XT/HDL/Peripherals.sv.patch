@@ -1,8 +1,18 @@
 diff --git a/rtl/KFPC-XT/HDL/Peripherals.sv b/rtl/KFPC-XT/HDL/Peripherals.sv
-index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7ce8ddab8 100644
+index b568a925171844564df2a95acc5e7749978b2078..304de33f207c47110571e14d020b3a46489b606b 100644
 --- a/rtl/KFPC-XT/HDL/Peripherals.sv
 +++ b/rtl/KFPC-XT/HDL/Peripherals.sv
-@@ -191,6 +191,10 @@ module PERIPHERALS #(
+@@ -143,6 +143,9 @@ module PERIPHERALS #(
+         // FDD
+         input   logic   [15:0]  mgmt_address,
+         input   logic           mgmt_read,
++`ifdef MISTER_DE25
++        input   logic           mgmt_poll,
++`endif
+         output  logic   [15:0]  mgmt_readdata,
+         input   logic           mgmt_write,
+         input   logic   [15:0]  mgmt_writedata,
+@@ -191,6 +194,10 @@ module PERIPHERALS #(
      //
      logic   [7:0]   chip_select_n;
  
@@ -13,7 +23,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      always_comb
      begin
          if (iorq & ~address_enable_n & ~address[9] & ~address[8] & (tandy_io_en ? ~address[4] : 1'b1))
-@@ -222,7 +226,11 @@ module PERIPHERALS #(
+@@ -222,7 +229,11 @@ module PERIPHERALS #(
          end
      end
  
@@ -25,7 +35,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
  
      assign  dma_chip_select_n       = chip_select_n[0]; // 0x00 .. 0x1F
      wire    interrupt_chip_select_n = chip_select_n[1]; // 0x20 .. 0x3F
-@@ -237,6 +245,10 @@ module PERIPHERALS #(
+@@ -237,6 +248,10 @@ module PERIPHERALS #(
      wire    opl_388_chip_select     = `ENABLE_OPL2 ? (iorq && ~address_enable_n && ~opl2_io[1] && address[15:1] == (16'h0388 >> 1)) : 1'b0; // 0x388 .. 0x389 (Adlib)
      wire    opl_228_chip_select     = `ENABLE_OPL2 ? (iorq && ~address_enable_n && (opl2_io == 2'b01) && address[15:1] == (16'h0228 >> 1)) : 1'b0; // 0x228 .. 0x229 (Sound Blaster FM)
      wire    cms_220_chip_select     = `ENABLE_CMS ? (iorq && ~address_enable_n && address[15:4] == (16'h0220 >> 4)) : 1'b0; // 0x220 .. 0x22F (C/MS Audio)
@@ -36,7 +46,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      wire    video_mem_select        = `ENABLE_TANDY_VIDEO ? (tandy_video_en && ~iorq && ~address_enable_n & (address[19:17] == nmi_mask_register_data[3:1])) : 1'b0; // 128KB
      wire    cga_mem_select          = `ENABLE_CGA ? (~iorq && ~address_enable_n && enable_cga & (address[19:15] == 5'b10111)) : 1'b0; // B8000 - BFFFF (16 KB / 32 KB)
      wire    hgc_mem_select          = `ENABLE_HGC ? (~iorq && ~address_enable_n && hgc_enable & (address[19:15] == {5'b1011, hgc_grph_page})) : 1'b0; // B0000 - BFFFF (32KB / 64 KB)
-@@ -266,6 +278,11 @@ module PERIPHERALS #(
+@@ -266,6 +281,11 @@ module PERIPHERALS #(
      // I/O Ports
      //
      // Address
@@ -48,7 +58,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      always_comb begin
          if (`ENABLE_TANDY_VIDEO && cga_mem_select && ~memory_write_n && tandy_video_en)
              latch_address   = {nmi_mask_register_data[3:1], tandy_page_data[3] ? {tandy_page_data[5:3], video_ram_address[13:0]} : {tandy_page_data[5:4], video_ram_address[14:0]}};
-@@ -300,10 +317,20 @@ module PERIPHERALS #(
+@@ -300,10 +320,20 @@ module PERIPHERALS #(
  
      always_ff @(posedge clock, posedge reset)
      begin
@@ -69,7 +79,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
          end
          else if (ems_write_enable)
          begin
-@@ -585,6 +612,17 @@ module PERIPHERALS #(
+@@ -585,6 +615,17 @@ module PERIPHERALS #(
      assign jtopl2_snd_e = `ENABLE_OPL2 ? jtopl2_snd_e_int : 16'd0;
  
      reg clk_en_opl2;
@@ -87,7 +97,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      always @(posedge clock) begin
          reg [27:0] sum = 0;
  
-@@ -595,6 +633,7 @@ module PERIPHERALS #(
+@@ -595,6 +636,7 @@ module PERIPHERALS #(
              clk_en_opl2 <= 1;
          end
      end
@@ -95,7 +105,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
  
      jtopl2 jtopl2_inst
      (
-@@ -633,6 +672,17 @@ module PERIPHERALS #(
+@@ -633,6 +675,17 @@ module PERIPHERALS #(
  //------------------------------------------------------------------------------
  
  reg ce_1us;
@@ -113,7 +123,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
  always @(posedge clock) begin
  	reg [27:0] sum = 0;
  
-@@ -643,6 +693,7 @@ always @(posedge clock) begin
+@@ -643,6 +696,7 @@ always @(posedge clock) begin
  		ce_1us <= 1;
  	end
  end	 
@@ -121,7 +131,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
  	 
  //------------------------------------------------------------------------------ c/ms
  
-@@ -658,6 +709,22 @@ end
+@@ -658,6 +712,22 @@ end
              cms_det <= 8'h00;
  
      reg ce_saa;
@@ -144,7 +154,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      always @(posedge clock) begin
  	    reg [27:0] sum = 0;
  
-@@ -673,6 +740,7 @@ end
+@@ -673,6 +743,7 @@ end
          else
              ce_saa <= 1'b0;
      end
@@ -152,7 +162,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
  
      wire [7:0] saa1_l,saa1_r;
      saa1099 ssa1
-@@ -792,8 +860,10 @@ end
+@@ -792,8 +863,10 @@ end
      reg [7:0] lpt_reg = 8'hFF;
  	 reg [7:0] lpt_ctrl = 8'h00;
  	 reg [7:0] lpt_enable_irq = 8'h00;
@@ -163,7 +173,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      always_ff @(posedge clock, posedge reset)
      begin
          if (reset)        
-@@ -913,7 +983,9 @@ end
+@@ -913,7 +986,9 @@ end
      end
  
  
@@ -173,7 +183,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      logic  [7:0]   video_ram_data;
      logic          video_memory_write_n;
      logic          hgc_mem_select_1;
-@@ -921,8 +993,14 @@ end
+@@ -921,8 +996,14 @@ end
      logic          video_mem_select_1;
      logic  [14:0]  video_io_address;
      logic  [7:0]   video_io_data;
@@ -188,7 +198,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      logic          video_address_enable_n;
      logic  [14:0]  hgc_io_address_1;
      logic  [14:0]  hgc_io_address_2;
-@@ -1125,6 +1203,16 @@ end
+@@ -1125,6 +1206,16 @@ end
      wire       hsync_cga_sd;
      wire [3:0] video_cga_raw;
      wire [3:0] video_cga_sd;
@@ -205,7 +215,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      reg   [5:0]   R_HGC;
      reg   [5:0]   G_HGC;
      reg   [5:0]   B_HGC;
-@@ -1133,6 +1221,7 @@ end
+@@ -1133,6 +1224,7 @@ end
      reg           HBLANK_HGC;
      reg           VBLANK_HGC;
      reg           de_o_hgc;
@@ -213,7 +223,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      wire          video_hgc;
  
      wire swap_video_sel = `ENABLE_HGC ? (`ENABLE_CGA ? (swap_video & ~tandy_video_en) : ~tandy_video_en) : 1'b0;
-@@ -1174,6 +1263,11 @@ end
+@@ -1174,6 +1266,11 @@ end
          .hgc_rgb(hgc_rgb)
      );
  
@@ -225,7 +235,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      hgc hgc1
      (
          .clk                        (clk_vga_hgc),
-@@ -1235,8 +1329,10 @@ end
+@@ -1235,8 +1332,10 @@ end
      wire        VGA_VBlank_border_raw;
      wire        std_hsyncwidth_raw;
      wire        tandy_color_16_raw;
@@ -236,25 +246,13 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
  
      // Sets up the card to generate a video signal
      // that will work with a standard VGA monitor
-@@ -1375,6 +1471,9 @@ end
+@@ -1375,6 +1474,29 @@ end
      wire hgc_vram_ena = `ENABLE_HGC ? hgc_mem_select_1 : 1'b0;
      wire hgc_vram_enb = `ENABLE_HGC ? HGC_VRAM_ENABLE : 1'b0;
  
 +`ifdef MISTER_DE25
 +    // Hercules memory only in a build with that card
 +    generate if (`ENABLE_HGC) begin : g_hgc_vram
-     vram #(.AW(16)) hgc_vram
-     (
-         .clka                       (clock),
-@@ -1390,6 +1489,27 @@ end
-         .dinb                       (8'h0),
-         .doutb                      (HGC_VRAM_DOUT)
-     );
-+    end else begin : g_no_hgc_vram
-+        assign hgc_vram_cpu_dout = 8'h00;
-+        assign HGC_VRAM_DOUT     = 8'h00;
-+    end endgenerate
-+`else
 +    vram #(.AW(16)) hgc_vram
 +    (
 +        .clka                       (clock),
@@ -270,11 +268,36 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
 +        .dinb                       (8'h0),
 +        .doutb                      (HGC_VRAM_DOUT)
 +    );
++    end else begin : g_no_hgc_vram
++        assign hgc_vram_cpu_dout = 8'h00;
++        assign HGC_VRAM_DOUT     = 8'h00;
++    end endgenerate
++`else
+     vram #(.AW(16)) hgc_vram
+     (
+         .clka                       (clock),
+@@ -1390,6 +1512,7 @@ end
+         .dinb                       (8'h0),
+         .doutb                      (HGC_VRAM_DOUT)
+     );
 +`endif
  
  
      //
-@@ -1504,6 +1624,13 @@ end
+@@ -1489,7 +1612,12 @@ end
+         .mgmt_address               (mgmt_address[3:0]),
+         .mgmt_writedata             (mgmt_writedata),
+         .mgmt_readdata              (mgmt_ide0_readdata),
++`ifdef MISTER_DE25
++        .mgmt_poll                  (mgmt_poll),
++        .mgmt_write_i               (mgmt_write & mgmt_ide0_cs),
++`else
+         .mgmt_write                 (mgmt_write & mgmt_ide0_cs),
++`endif
+         .mgmt_read                  (mgmt_read & mgmt_ide0_cs),
+ 
+         .primary_only               (use_mmc == 2'b10),
+@@ -1504,6 +1632,13 @@ end
      logic [15:0]    mmcide_readdata;
      wire    enable_mmc_n    = ~((use_mmc == 2'b01) | (use_mmc == 2'b10));
  
@@ -288,7 +311,7 @@ index b568a925171844564df2a95acc5e7749978b2078..7cdc19a7452b02b3643d2b25d1e9e4f7
      KFMMC_DRIVE_IDE #(
          .init_spi_clock_cycle               (8'd150),
          .normal_spi_clock_cycle             (8'd002)
-@@ -1528,6 +1655,7 @@ end
+@@ -1528,6 +1663,7 @@ end
          .spi_miso           (spi_miso)
  
      );
