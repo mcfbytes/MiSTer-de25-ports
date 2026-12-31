@@ -1,8 +1,8 @@
 diff --git a/rtl/cd_top.vhd b/rtl/cd_top.vhd
-index 6f74f3539844bde6a60dfe882f9d4bcfe94efdd9..b063461eac1effee54bf9d8d4b8f37e9a29243be 100644
+index 32fc1f9678277a379c04e46892cb1a465e17ce82..6337ad9f2ca7446c5a193f7bd553cf21b8bb21cd 100644
 --- a/rtl/cd_top.vhd
 +++ b/rtl/cd_top.vhd
-@@ -2441,7 +2441,7 @@ begin
+@@ -2461,7 +2461,7 @@ begin
     ss_out(19)              <= header;
     ss_out(20)              <= subheader;
     ss_out(6)(19 downto 0)  <= std_logic_vector(to_unsigned(lastReadSector, 20));

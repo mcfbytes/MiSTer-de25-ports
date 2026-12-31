@@ -1,8 +1,8 @@
 diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
-index c1e197314d295c6b12899c709d5da36a31201acf..a122289448f0bb19e4f78d6d2727da7ccf4afa05 100644
+index c1e197314d295c6b12899c709d5da36a31201acf..ce31db9e5ce8d3217a4db44629870e2a6fd5ac2e 100644
 --- a/de25/tools/fwdref16788.allow
 +++ b/de25/tools/fwdref16788.allow
-@@ -8,3 +8,17 @@
+@@ -8,3 +8,19 @@
  audio_out.sv de25_flt.cnt[0]
  # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
  ascal.vhd o_ler0.r[7]
@@ -20,3 +20,5 @@ index c1e197314d295c6b12899c709d5da36a31201acf..a122289448f0bb19e4f78d6d2727da7c
 +mdec.vhd ss_out[1][28]
 +spu.vhd ss_out[0][31]
 +cpu.vhd ss_out[17][31]
++# ascal.vhd: i_ldrmd feeds only the bilinear downscaler, which MISTER_DOWNSCALE_NN and MISTER_DISABLE_DOWNSCALE take out
++ascal.vhd i_ldrmd.r[7]

@@ -1,8 +1,8 @@
 diff --git a/de25/files_de25.qip b/de25/files_de25.qip
-index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..3ba5f2b34abe1cc57256d6d7b33ddf464d1991ca 100644
+index 0faec2de1cf851cb8378867bc4df9676455a1037..3ba5f2b34abe1cc57256d6d7b33ddf464d1991ca 100644
 --- a/de25/files_de25.qip
 +++ b/de25/files_de25.qip
-@@ -1,8 +1,81 @@
+@@ -1,10 +1,81 @@
  # SPDX-License-Identifier: GPL-3.0-or-later
 -# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
 -# (a module of the same name and ports, so Template.sv is used unchanged).
@@ -87,6 +87,8 @@ index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..3ba5f2b34abe1cc57256d6d7b33ddf46
 +set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/savestate_ui.sv ]
 +set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) ../rtl/hps_ext.v ]
  set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
+-# built only with the disk lane (MISTER_OCRAM_DISK)
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/tpl_disk_user.sv ]
 +set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll2.sv ]
 +set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../PSX.sv ]
 +set_global_assignment -name SDC_FILE [file join $::quartus(qip_path) ../PSX_DE25.sdc ]

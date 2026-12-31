@@ -716,12 +716,12 @@
  "PSX": {
   "name": "PlayStation",
   "repo": "mcfbytes/PSX_MiSTer",
-  "tag": "de25-psx-20261225",
+  "tag": "de25-psx-20261230",
   "folder": "_Console",
-  "file": "PSX_20261225",
+  "file": "PSX_20261230",
   "revision": "PSX_DE25",
-  "rbf_sha256": "f550d622d56d4c344e84dcea166a2a260b37856e570a26029a26e7a5b27020fa",
-  "json_sha256": "e884c0e55d5cf470b73ea665f580ee91243ecc2db9ef752e2013dc8c35a64e36"
+  "rbf_sha256": "2fc579f6628f4c755229c7582fa4562b7f1c53d608c36396fcfbf6fda66fdd78",
+  "json_sha256": "7ef1c43fa0157d3a513e158f7ac06dad2adaa010b432b17e89b92875eecec357"
  },
  "Minimig-AGA": {
   "name": "Amiga (Minimig-AGA)",

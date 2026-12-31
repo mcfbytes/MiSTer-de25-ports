@@ -1,9 +1,11 @@
 {
  "upstream": {
   "url": "https://github.com/MiSTer-devel/PSX_MiSTer",
-  "commit": "a6da93c36ea7d2cbfe6cfb51177a4b30098b73a6"
+  "commit": "63e2dd67b9524312af0c26c0ea8280f1ec010e96"
  },
- "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
- "removed": [],
- "tree": "71e1961470d72e3e73aba97fa8bd6d749a78d9e8"
+ "framework": "8322bc46f4d7199d0f5bed56eecf169d6e992452",
+ "removed": [
+  "de25/rtl/tpl_disk_user.sv"
+ ],
+ "tree": "bc8ea08237137eaa51301fac438ef2d1fb7776a3"
 }
