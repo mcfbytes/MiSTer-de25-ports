@@ -41,6 +41,13 @@ The column "speed vs. DE10" compares the clock that sets each core's speed and f
 and each board's crystal has its own tolerance, usually far larger. For a core with several modes the column has the
 largest difference: on the NES and the PlayStation, for example, it applies to PAL only, and NTSC is within 0.2 ppm. Figures and modes: [de25-clocks.md](de25-clocks.md).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/clocks-dark.svg">
+  <img src="img/clocks-light.svg" width="820" alt="Cores by clock difference from the DE10-Nano: same clock 92, under 1 ppm 21, 1 to 10 ppm 9, 10 to 20 ppm 4, 20 to 40 ppm 6, over 40 ppm 2">
+</picture>
+
+The picture counts the released cores in the tables below. `img/clocks.py` draws it again from de25-clocks.md.
+
 ### Consoles and handhelds
 
 | core | folder on the card | tried on the board | original | speed vs. DE10 | port |
