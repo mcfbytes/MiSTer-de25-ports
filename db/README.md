@@ -10,10 +10,10 @@ The reasons and the tests are in Buildroot_MiSTer: `docs/decisions/0040-de25-cor
 
 ## A new version of a core
 
-1. Change the core's entry in `cores.json` (file, tag, the two hashes). A core that is released elsewhere (NES, SNES,
-   N64, PSX, Minimig, MemTest, ZX-Spectrum) has its entry in `channel.json`.
-2. `db/release.py pack <Core> <folder>`: the folder holds the `.rbf`, the `.json` and the source archive. It checks
-   them, adds `<file>.zip` and `SHA256SUMS`, writes the zip's hash into `cores.json` and prints the `gh release
+1. Change the core's entry in `cores.json` (file, tag, the two hashes; `repo` when another repository of ours releases
+   it). Only ZX-Spectrum, a release by its author with other file names, has its entry in `channel.json`.
+2. `db/release.py pack <Core> <folder>`: the folder holds the `.rbf`, the `.json` and the source archive, and for an
+   arcade core `<name>-MRAs_<date>.zip`. It checks them, adds `<file>.zip` and `SHA256SUMS`, writes the zip's hash into `cores.json` and prints the `gh release
    create` command.
 3. Publish the release first, then push to `main`. The run starts only when `cores.json`, `db/` or the workflow
    changes. It fails when a file is not there yet; the old database then stays.
@@ -29,11 +29,11 @@ SHA-256, its manifest and the HPS IO hash of the board's flash image; one wrong 
   that can run these cores.
 - `hps_io_hash`: the hash that every core of this generation carries.
 - `form`: `files` or `zips`, see below.
-- `main`, `games`: see below.
-- `cores`: the cores of other repositories, with `repo`; with `zip` and `member` when the release is one zip.
+- `main`: see below.
+- `cores`: single cores of other repositories, with `repo`; with `zip` and `member` when the release is one zip.
 
 When cores need another flash image or a newer Main than the cards have: copy the last published `db.json` to
-`old/g1.json`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for
+`old/g1.json` and the published games that it names to `old/games/`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for
 `/g2/`. The releases that an old database names must stay.
 
 ## Main
@@ -51,9 +51,14 @@ GitHub stops a schedule after 60 days without activity in the repository; it sen
 
 ## Games
 
-`games` in `channel.json` lists the databases of the arcade authors. For each core here in the folder `_Arcade/cores`,
-`gen-db.py` takes the MRA files that they tag with this core. The core's file name must therefore be the author's,
-apart from the date. No other game is listed, and no ROM.
+The release of an arcade core has a zip `<name>-MRAs_<date>.zip` with its games (MRA files), under the paths that they
+have on the card. `gen-db.py` finds it in the release's `SHA256SUMS`, so `cores.json` does not name it. Several cores
+may share one release and one zip. The run stops when a game wants a core that is not in its release, when an arcade
+core has no game, and when two releases have the same game.
+
+The games are published one by one, as `games/<MD5>.mra` beside the database, and not as zips. Downloader 2.4 notes the
+new content of a file from a zip even when the zip could not be fetched. A core's name has its date in it, so the file
+is missing and comes with the next run; an MRA file keeps its name, and the old content would stay for good.
 
 ## Two files or one zip
 

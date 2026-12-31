@@ -22,7 +22,7 @@ The MiSTer Downloader (`Scripts/update.sh`) keeps these cores up to date when `/
 
 ```ini
 [MiSTer]
-filter = !cores !mister-firmware
+filter = !cores !mister-firmware !unstable !dualsdram !mra
 update_linux = false
 
 [de25_nano_cores]
@@ -31,7 +31,7 @@ filter = all
 ```
 
 Keep the `[MiSTer]` lines: other MiSTer databases hold files for the DE10-Nano, and without these lines they replace the
-DE25-Nano's own. More, and what to do with a card that has no `Scripts` folder:
+DE25-Nano's own. The games of the arcade cores (MRA files) come with the cores. More, and what to do with a card that has no `Scripts` folder:
 [Updates on the DE25-Nano](https://github.com/mcfbytes/Buildroot_MiSTer/blob/master/docs/user/de25-updates.md).
 
 ## Cores

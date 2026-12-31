@@ -26,6 +26,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORES = os.path.join(HERE, '..', 'cores.json')
 PORTS = 'mcfbytes/MiSTer-de25-ports'
+MRAS = re.compile(r'[\w.-]+-MRAs_20[0-9]{6}\.zip', re.A)
 
 
 def die(text):
@@ -134,11 +135,50 @@ def pack(name, folder):
     files = {ext: read(os.path.join(folder, '%s.%s' % (core['file'], ext))) for ext in ('json', 'rbf')}
     write(os.path.join(folder, core['file'] + '.zip'), zipped(name, core, files, hps_io_hash))
     names = ['%s%s' % (core['file'], end) for end in ('.zip', '.rbf', '.json', '-source.tar.xz')]
+    if core['folder'] == '_Arcade/cores':
+        mras = [n for n in os.listdir(folder) if MRAS.fullmatch(n)]
+        if len(mras) != 1:
+            die('%s: %d zips called <name>-MRAs_<date>.zip in %s; one is needed' % (name, len(mras), folder))
+        names += mras
     sums = ''.join('%s  %s\n' % (sha256(read(os.path.join(folder, n))), n) for n in names)
     write(os.path.join(folder, 'SHA256SUMS'), sums.encode())
     save(cores)
     print('gh release create %s -R %s --draft --prerelease %s' % (
-        core['tag'], PORTS, ' '.join(os.path.join(folder, n) for n in names + ['SHA256SUMS'])))
+        core['tag'], core.get('repo', PORTS), ' '.join(os.path.join(folder, n) for n in names + ['SHA256SUMS'])))
+
+
+def releases(repo):
+    """{tag: names of its files}"""
+    found, page = {}, 1
+    while True:
+        part = json.loads(download('https://api.github.com/repos/%s/releases?per_page=100&page=%d' % (repo, page)))
+        found.update({r['tag_name']: {a['name'] for a in r['assets']} for r in part})
+        if len(part) < 100:
+            return found
+        page += 1
+
+
+def read_sums(base, tag, cache):
+    """{file: SHA-256} of a release, kept in cache."""
+    kept = os.path.join(cache, tag + '.SHA256SUMS')
+    text = read(kept) if os.path.isfile(kept) else download(base + 'SHA256SUMS')
+    if not os.path.isfile(kept):
+        with tempfile.NamedTemporaryFile(dir=cache, delete=False) as f:       # several cores may share a release
+            f.write(text)
+        os.replace(f.name, kept)
+    return dict(reversed(line.split()) for line in text.decode().splitlines())
+
+
+def mra_zips(name, core, cache):
+    """{url: sha256} of the zips with an arcade core's MRA files, from its release's SHA256SUMS."""
+    base = base_url(name, core)
+    sums = read_sums(base, core['tag'], cache)
+    if any(sums.get('%s.%s' % (core['file'], ext)) != core[ext + '_sha256'] for ext in ('json', 'rbf')):
+        die("%s: the release's SHA256SUMS disagrees" % name)
+    found = {base + n: h for n, h in sums.items() if MRAS.fullmatch(n)}
+    if not found:
+        die('%s: the release has no <name>-MRAs_<date>.zip' % name)
+    return found
 
 
 def add_zips(out, cache, only):
@@ -146,17 +186,12 @@ def add_zips(out, cache, only):
     todo = {n: c for n, c in cores.items() if (not only or n in only)}
     if set(only) - set(todo):
         die('not in cores.json: ' + ' '.join(set(only) - set(todo)))
-    published, page = {}, 1
-    while True:
-        part = json.loads(download('https://api.github.com/repos/%s/releases?per_page=100&page=%d' % (PORTS, page)))
-        published.update({r['tag_name']: {a['name'] for a in r['assets']} for r in part})
-        if len(part) < 100:
-            break
-        page += 1
+    published = {repo: releases(repo) for repo in {c.get('repo', PORTS) for c in todo.values()}}
 
     def one(item):
         name, core = item
-        url, stem, there = base_url(name, core), core['file'], published.get(core['tag'])
+        repo = core.get('repo', PORTS)
+        url, stem, there = base_url(name, core), core['file'], published[repo].get(core['tag'])
         if there is None:
             die('%s: no release %s' % (name, core['tag']))
         if stem + '.zip' in there:
@@ -171,7 +206,7 @@ def add_zips(out, cache, only):
         path = os.path.join(folder, stem + '.zip')
         write(path, data)
         write(path + '.sha256', ('%s  %s.zip\n' % (sha256(data), stem)).encode())
-        return name, 'gh release upload %s -R %s %s %s' % (core['tag'], PORTS, path, path + '.sha256'), len(data)
+        return name, 'gh release upload %s -R %s %s %s' % (core['tag'], repo, path, path + '.sha256'), len(data)
 
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         done = list(pool.map(one, todo.items()))
