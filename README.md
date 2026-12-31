@@ -238,6 +238,8 @@ HuC6280 processor name no licence of their own. Each release has one zip of game
 started with each. They go into `_Arcade/cores` too. The source is in
 [our fork](https://github.com/mcfbytes/jtcores/tree/de25), not in this repository.
 
+All of them have the DE10-Nano's clock: 53 run from 48 MHz, which any PLL makes exactly, and the PLLs of the other 23 are integer ones on the DE10-Nano too.
+
 | core | folder on the card | tried on the board | original | speed vs. DE10 | port |
 |---|---|---|---|---|---|
 | [jt1942](https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230) | `_Arcade/cores` | starts: 1942 (Revision B) | [1942](https://github.com/jotego/jtcores/tree/8eb37139863520b478a80d3e1f486da5433585c6/cores/1942) by Jotego | same | [fork](https://github.com/mcfbytes/jtcores/tree/de25/cores/1942) |
