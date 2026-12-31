@@ -652,6 +652,13 @@ Ikari III (twin stick)
   original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/IkariIII
   source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ikariiii-20261230
 
+Irem M72
+  file:     _Arcade/cores/IremM72_20261230.rbf
+  author:   Martin Donlon (wickerwaka)
+  licence:  GPL version 2 (LICENSE); many files say "or later" or version 3 or later, and 36 files name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-IremM72_MiSTer/tree/e54dee5387f41d05ef1ed77040105b9c31d54af0
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-iremm72-20261230
+
 Irem M92
   file:     _Arcade/cores/IremM92_20261230.rbf
   author:   Martin Donlon (wickerwaka)
