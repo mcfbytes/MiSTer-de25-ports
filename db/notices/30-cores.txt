@@ -1,0 +1,1486 @@
+Cores
+=====
+
+3DO
+  file:     _Console/3DO_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/3DO_MiSTer/tree/2cf05834f4ad5eb1cea52d7c01157295c383d5ff
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-3do-20261225
+
+Atari 7800
+  file:     _Console/Atari7800_20261225.rbf
+  author:   the authors named in the original project
+  licence:  MIT (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Atari7800_MiSTer/tree/7bd1fde6a0c17afcbff4c6a22536432bd16d7a29
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-atari7800-20261225
+
+Atari Jaguar
+  file:     _Console/Jaguar_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Jaguar_MiSTer/tree/f6c847f02059179bc4feb5aa4fdb25f951d4ca39
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-jaguar-20261228
+
+Atari Lynx
+  file:     _Console/AtariLynx_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/AtariLynx_MiSTer/tree/fa30cfcf67c2464f2ef83a88561a8b42f13f02d2
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-atarilynx-20261228
+
+AY-3-8500 (Pong on a chip)
+  file:     _Console/AY-3-8500_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/AY-3-8500-MiSTer/tree/258823577868d6b039cd2d2f226cc08898ac5f5a
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ay-3-8500-20261225
+
+Bally Astrocade
+  file:     _Console/Astrocade_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Astrocade_MiSTer/tree/5173e5078933769095813ce8edb7fd2f574755cf
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-astrocade-20261228
+
+Bit Corporation Gamate
+  file:     _Console/Gamate_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Gamate_MiSTer/tree/8966eaa296e442b1bf5632a0079141807ad669ae
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gamate-20261228
+
+ColecoVision, SG-1000
+  file:     _Console/ColecoVision_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (COPYING) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/ColecoVision_MiSTer/tree/af4d36f3440a2b77f75944ad931f8f58622d12a6
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-colecovision-20261225
+
+Emerson Arcadia 2001
+  file:     _Console/Arcadia_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Arcadia_MiSTer/tree/b18a02f43b116b21b57f25e0d608e2b321a7f501
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-arcadia-20261228
+
+Entex Adventure Vision
+  file:     _Console/AdventureVision_20261225.rbf
+  author:   the authors named in the original project
+  licence:  see LICENSE in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/AdventureVision_MiSTer/tree/aaae2791a633dc87b86f350f8137c9b81c00d80d
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-adventurevision-20261225
+
+Epoch Super Cassette Vision
+  file:     _Console/SuperCassetteVision_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (COPYING) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SuperCassetteVision_MiSTer/tree/16e5bf752cac87baceeb39bc9cd3264f4f9be93e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-supercassettevision-20261225
+
+Fairchild Channel F
+  file:     _Console/ChannelF_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/ChannelF_MiSTer/tree/173e094ccc1864124e97bccfd54361ac44513dde
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-channelf-20261225
+
+Game & Watch
+  file:     _Console/GameAndWatch_20261225.rbf
+  author:   the authors named in the original project
+  licence:  MIT (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/GameAndWatch_MiSTer/tree/482e2a15e6de62fc5c77d7fd05f5d1069d60b1d0
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gameandwatch-20261225
+
+Game Boy Advance
+  file:     _Console/GBA_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/GBA_MiSTer/tree/93790a023395bbd90e5eaf4dfb2cb5910afd55f5
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gba-20261228
+
+Game Boy, Game Boy Color
+  file:     _Console/Gameboy_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Gameboy_MiSTer/tree/f6796f3a021db61f804c3151678941ce4d74a3b9
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-gameboy-20261225
+
+Intellivision
+  file:     _Console/Intv_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Intv_MiSTer/tree/808bbcb4acf30950b7c33144571be2fc95a3498c
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-intv-20261225
+
+Interton VC 4000
+  file:     _Console/VC4000_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/VC4000_MiSTer/tree/2d12fc027a99b080af09668695fd0e32df7e071e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-vc4000-20261225
+
+Magnavox Odyssey 2 / Videopac
+  file:     _Console/Odyssey2_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Odyssey2_MiSTer/tree/3ea6a6119e7d55e3c485f77e51c7d083ec2e1f7e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-odyssey2-20261225
+
+Master System, Game Gear
+  file:     _Console/SMS_20261228.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SMS_MiSTer/tree/bb77fbd8deca57e384d276e0ddb0454ee0242d32
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-sms-20261228
+
+Mega CD / Sega CD
+  file:     _Console/MegaCD_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/MegaCD_MiSTer/tree/a3a3da81d04b22533def34f26eb9d748be9d2d0c
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-megacd-20261228
+
+Mega Drive / Genesis, Master System
+  file:     _Console/MegaDrive_20261226.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/MegaDrive_MiSTer/tree/c6efd166c6fb960d82eafba8de8451b73ecaab40
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-megadrive-20261226
+
+Neo Geo
+  file:     _Console/NeoGeo_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/NeoGeo_MiSTer/tree/ffaab14cd6cc8683bcf88b710cb7d52934f0ec68
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-neogeo-20261225
+
+Neo Geo Pocket, Neo Geo Pocket Color
+  file:     _Console/NGPC_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE.md) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/NGPC_MiSTer/tree/238299fd4c128406d506daa787e5b6abf92915ad
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ngpc-20261228
+
+NES / Famicom
+  file:     _Console/NES_20261226.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (COPYING) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/NES_MiSTer/tree/ea777285778d91c05ae4001e61acd490985960da
+  source:   https://github.com/mcfbytes/NES_MiSTer/releases/tag/de25-nes-20261226
+
+Nintendo 64
+  file:     _Console/N64_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/N64_MiSTer/tree/5725381706e0710c1eb6d38b46f6675fc05a12ce
+  source:   https://github.com/mcfbytes/N64_MiSTer/releases/tag/de25-n64-20261225
+
+Philips CD-i
+  file:     _Console/CDi_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/CDi_MiSTer/tree/5f4cc9efa64591e2410844391f9fa2ffba645ca5
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-cdi-20261225
+
+PlayStation
+  file:     _Console/PSX_20261230.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PSX_MiSTer/tree/63e2dd67b9524312af0c26c0ea8280f1ec010e96
+  source:   https://github.com/mcfbytes/PSX_MiSTer/releases/tag/de25-psx-20261230
+
+Pokémon Mini
+  file:     _Console/PokemonMini_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PokemonMini_MiSTer/tree/4c0baf3008f33b192a548d20a5d2995384020685
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pokemonmini-20261225
+
+RCA Studio II
+  file:     _Console/Studio-II_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/StudioII_MiSTer/tree/767d914c027ea83201ae9ac7aec03b9aec0fac6c
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-studioii-20261225
+
+Sega Saturn
+  file:     _Console/Saturn_20261230.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Saturn_MiSTer/tree/964714a0655ca10321c735da2dfb7d828d9966e0
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-saturn-20261230
+
+Sega Saturn, SDRAM module
+  file:     _Console/Saturn_DualSDRAM_20261230.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Saturn_MiSTer/tree/964714a065
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-saturn-dual-20261230
+
+Super Game Boy
+  file:     _Console/SGB_20261228.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SGB_MiSTer/tree/128954b1756d47c592e162abf3d9e24c500ed374
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-sgb-20261228
+
+Super Nintendo / Super Famicom
+  file:     _Console/SNES_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SNES_MiSTer/tree/03fd65267b8fade7436e4680778dc0ed846985cc
+  source:   https://github.com/mcfbytes/SNES_MiSTer/releases/tag/de25-snes-20261225
+
+TurboGrafx-16 / PC Engine
+  file:     _Console/TurboGrafx16_20261226.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/TurboGrafx16_MiSTer/tree/604c8c720826a8114d42942a3836eafb3d6675c9
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-turbografx16-20261226
+
+Virtual Boy
+  file:     _Console/VirtualBoy_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/VirtualBoy_MiSTer/tree/d0baa2f59d1ace195796f3b4f9993c6ebb6cdb4e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-virtualboy-20261225
+
+VTech CreatiVision
+  file:     _Console/CreatiVision_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/CreatiVision_MiSTer/tree/6d1b2ff52892873702de39c9ab0d01e8373fdb99
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-creativision-20261225
+
+Watara Supervision
+  file:     _Console/SuperVision_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SuperVision_MiSTer/tree/1f02b7b6250ba5f9571f61552f46b3ec5e692cbf
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-supervision-20261225
+
+WonderSwan, WonderSwan Color
+  file:     _Console/WonderSwan_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/WonderSwan_MiSTer/tree/c964245dcc99e430c38bbdc39de6db840a691f75
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-wonderswan-20261225
+
+Acorn Archimedes
+  file:     _Computer/Archie_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Archie_MiSTer/tree/f12623a9f2dbb080fdf5f0302ad715b375633c92
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-archie-20261225
+
+Acorn Atom
+  file:     _Computer/AcornAtom_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/AcornAtom_MiSTer/tree/83e204883a92d4662e9b86c8c0fae59cadf14813
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-acornatom-20261225
+
+Altair 8800
+  file:     _Computer/Altair8800_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Altair8800_Mister/tree/a142e9f74b73094c13adca8b9b7d476a3f18d449
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-altair8800-20261225
+
+Amiga (Minimig-AGA)
+  file:     _Computer/Minimig_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Minimig-AGA_MiSTer/tree/375e34427c1076298454fb553680e5c1afa62f77
+  source:   https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases/tag/de25-minimig-20261225
+
+Amstrad CPC 6128
+  file:     _Computer/Amstrad_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Amstrad_MiSTer/tree/6c2c39b6607fc870f5b60ca893c40fb9c873c81f
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-amstrad-20261225
+
+Amstrad PCW
+  file:     _Computer/PCW_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/Amstrad-PCW_MiSTer/tree/08fe13ce46042edd062eb550862436cc7641dcee
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-amstrad-pcw-20261225
+
+Apple I
+  file:     _Computer/Apple-I_20261225.rbf
+  author:   the authors named in the original project
+  licence:  Apache-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Apple-I_MiSTer/tree/56159e3bbbb6b450853edf18cdf55ea019daab4a
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-apple-i-20261225
+
+Apple IIe
+  file:     _Computer/Apple-II_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Apple-II_MiSTer/tree/ffc248a0bfa032696de3b4d315e77bc7881b4a42
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-apple-ii-20261225
+
+Apple IIgs
+  file:     _Computer/Apple-IIgs_20261226.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Apple-IIgs_MiSTer/tree/7adecdeaabd8bf00598bd8007f01fa2cc3bfbc63
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-apple-iigs-20261226
+
+Atari ST/STe
+  file:     _Computer/AtariST_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/AtariST_MiSTer/tree/9c66425f55d17262993d668399c63c56efc8f18d
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-atarist-20261225
+
+BK0011M
+  file:     _Computer/BK0011M_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/BK0011M_MiSTer/tree/dbb4ffd35dfc7305e4bdf35b90ec194f8a1e7694
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-bk0011m-20261225
+
+Coleco Adam
+  file:     _Computer/ColecoAdam_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/ColecoAdam_MiSTer/tree/a674b351430840bc16ea51525945ac5dd0eb68d7
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-colecoadam-20261225
+
+Commodore 128
+  file:     _Computer/C128_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/C128_MiSTer/tree/cbc0aa4913f7390aec1a21e9493bd60449896094
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-c128-20261225
+
+Commodore 16 and Plus/4
+  file:     _Computer/C16_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/C16_MiSTer/tree/0f48b996c286347ff4ecf96bcde66348d40f22a3
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-c16-20261225
+
+Commodore 64
+  file:     _Computer/C64_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/C64_MiSTer/tree/ba3d7934d4e1720af0115244e34425f0e2e8f4b5
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-c64-20261225
+
+Commodore PET 2001
+  file:     _Computer/PET2001_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/PET2001_MiSTer/tree/cc95c2975649c2b878c5d46e50c48d01dc7a97f7
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pet2001-20261225
+
+Commodore VIC-20
+  file:     _Computer/VIC20_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/VIC20_MiSTer/tree/4386b362bf2ee31f5de432dc01f3302aa7fd502e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-vic20-20261225
+
+DEC PDP-1
+  file:     _Computer/PDP1_20261225.rbf
+  author:   the authors named in the original project
+  licence:  MIT (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PDP1_MiSTer/tree/b8059feb429dd4a3b87c538e677b8caadef4c99b
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pdp1-20261225
+
+Enterprise 64/128
+  file:     _Computer/Enterprise_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Enterprise_MiSTer/tree/86ed4fd6ac659cad58ce4d1c40042d02db98fa64
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-enterprise-20261225
+
+Fujitsu FM-7
+  file:     _Computer/FM-7_20261225.rbf
+  author:   the authors named in the original project
+  licence:  see LICENSE in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/FM-7_MiSTer/tree/edf37e26673854c47e7ace5ce76052c04d1c1dec
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-fm-7-20261225
+
+IBM PC/XT
+  file:     _Computer/PCXT_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PCXT_MiSTer/tree/bd02ffabf1f45bf4a19efbfd482f86188229c67d
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pcxt-20261225
+
+IBM PC/XT with EGA
+  file:     _Computer/PCXT-EGA_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PCXT-EGA_MiSTer/tree/c6b4dc8107bade3f41d94599720bd82706331c4e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pcxt-ega-20261225
+
+IBM PCjr
+  file:     _Computer/PCjr_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PCjr_MiSTer/tree/0c3e124bd36ae9b013036eadec0bb84bc2f5a377
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pcjr-20261225
+
+Jupiter Ace
+  file:     _Computer/Jupiter_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Jupiter_MiSTer/tree/7873bdae683ae2956da068556ccf7a11c6dfb575
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-jupiter-20261225
+
+Macintosh LC
+  file:     _Computer/MacLC_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/MacLC_MiSTer/tree/0b6db885a8554ba060aeb6a415fd2f8760387682
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-maclc-20261225
+
+Macintosh Plus
+  file:     _Computer/MacPlus_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/MacPlus_MiSTer/tree/abfd64a1029b88f97963000666010ce6b04b186f
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-macplus-20261225
+
+Mattel Aquarius
+  file:     _Computer/Aquarius_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Aquarius_MISTer/tree/78a8a44488a8b9b9e8715d591e57a9355c981361
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-aquarius-20261225
+
+MSX
+  file:     _Computer/MSX_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/MSX_MiSTer/tree/0aac8a51d36db9fb8ea3cf8cafa68131946982bb
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-msx-20261225
+
+NEC PC-8801 mkII SR
+  file:     _Computer/PC88_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/PC88_MiSTer/tree/44d2f531037015aaf1802ac0214e326e57207724
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pc88-20261225
+
+Oric-1, Oric Atmos
+  file:     _Computer/Oric_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Oric_MiSTer/tree/c4cf449821b8a3bf2e3538739248ae29d30b8733
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-oric-20261225
+
+Sharp MZ
+  file:     _Computer/SharpMZ_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SharpMZ_MiSTer/tree/67d5d92fdb9e1ed3b973e94c17d598b6dce7adb7
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-sharpmz-20261225
+
+Sharp X68000
+  file:     _Computer/X68000_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/X68000_MiSTer/tree/4ed1454d6ae6e04249e46a5cfe269399f307c9cc
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-x68000-20261225
+
+Sinclair QL
+  file:     _Computer/QL_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/QL_MiSTer/tree/1844a2a9d9eaaa50c5dd34a3520cb07c5e27dfd6
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ql-20261225
+
+Sinclair ZX80/ZX81
+  file:     _Computer/ZX81_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/ZX81_MiSTer/tree/9b24af6d924f9032ddd4a7dee9cd52ba97d41bd2
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zx81-20261225
+
+Spectravideo SVI-328
+  file:     _Computer/SVI328_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (COPYING) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/SVI328_MiSTer/tree/b61a72fdc0b9b99f26e11f6bfa85fb1b7a5b46e3
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-svi328-20261225
+
+Tandy 1000
+  file:     _Computer/Tandy1000_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/Tandy1000_MiSTer/tree/f160597ba465a2c35c0e1115a2e21bb41401be90
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-tandy1000-20261225
+
+TI-99/4A
+  file:     _Computer/Ti994a_20261225.rbf
+  author:   the authors named in the original project
+  licence:  see LICENSE in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/TI-99_4A_MiSTer/tree/b25e6f40c48671580ca09eb54502f10496136bec
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ti-99-4a-20261225
+
+TRS-80 Color Computer 2, Dragon 32
+  file:     _Computer/CoCo2_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/CoCo2_MiSTer/tree/976a83bb4ff5329a96a31a8d47a277bcd9851c4c
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-coco2-20261225
+
+TRS-80 Color Computer 3
+  file:     _Computer/CoCo3_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/CoCo3_MiSTer/tree/8b8cf72d1fb4de1d05345de8d5b92ec2d500fcd2
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-coco3-20261225
+
+TRS-80 Model I
+  file:     _Computer/TRS-80_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/TRS-80_MiSTer/tree/bec5f720fabb0c930d8173a27779f4582c649b4e
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-trs-80-20261225
+
+VTech Laser 310
+  file:     _Computer/Laser310_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise. Some files allow non-commercial use only.
+  original: https://github.com/MiSTer-devel/Laser310_MiSTer/tree/333acf25f43ddd8d1aa1a7041468032e5813250a
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-laser310-20261225
+
+ZX Evolution TS-Conf
+  file:     _Computer/TSConf_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/TSConf_MiSTer/tree/a625a30910bea31baaa3511d74ceec070547e8eb
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-tsconf-20261225
+
+ZX Spectrum
+  file:     _Computer/ZX-Spectrum_20261216.rbf
+  author:   MikhailZhukov and the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MikhailZhukov/ZX-Spectrum_MISTer/tree/de25-v0.2.0
+  source:   https://github.com/MikhailZhukov/ZX-Spectrum_MISTer/releases/tag/de25-v0.2.0
+
+ZX Spectrum Next
+  file:     _Computer/ZXNext_20261225.rbf
+  author:   the authors named in the original project
+  licence:  GPL-2.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/ZXNext_MISTer/tree/7daebd1983ec4d04f4d22541d2f52d92badbbe5f
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-zxnext-20261225
+
+Memory test
+  file:     _Utility/MemTest_20261225.rbf
+  author:   the authors named in the original project
+  licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/MiSTer-devel/MemTest_MiSTer/tree/86f89561b325d329ab96dfa6097d895e79ded36a
+  source:   https://github.com/mcfbytes/MemTest_MiSTer/releases/tag/de25-memtest-20261225
+
+Air Buster
+  file:     _Arcade/cores/Arcade-AirBuster_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/AirBuster
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-airbuster-20261230
+
+Appoooh, Robo Wres 2001
+  file:     _Arcade/cores/Arcade-Appoooh_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/appoooh
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-appoooh-20261230
+
+Big Fight
+  file:     _Arcade/cores/Arcade-BigFight_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/BigFight
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-bigfight-20261230
+
+Daikaiju no Gyakushu
+  file:     _Arcade/cores/Arcade-Daikaiju_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/Daikaiju
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-daikaiju-20261230
+
+Data East 8-bit boards
+  file:     _Arcade/cores/Arcade-DEC8_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/DEC8
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-dec8-20261230
+
+Dr. Micro
+  file:     _Arcade/cores/Arcade-DrMicro_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/drmicro
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-drmicro-20261230
+
+Escape Kids
+  file:     _Arcade/cores/Arcade-EscapeKids_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/escapekids
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-escapekids-20261230
+
+Heavy Unit
+  file:     _Arcade/cores/Arcade-HeavyUnit_20261230.rbf
+  author:   Meathax
+  licence:  GPL version 2 (LICENSE in the folder; most files say version 3 or later); published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/HeavyUnit
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-heavyunit-20261230
+
+I, Robot
+  file:     _Arcade/cores/Arcade-I-Robot_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/irobot
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-irobot-20261230
+
+Ikari III (twin stick)
+  file:     _Arcade/cores/Arcade-IkariIIITwinStick_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/IkariIII
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-ikariiii-20261230
+
+Irem M92
+  file:     _Arcade/cores/IremM92_20261230.rbf
+  author:   Martin Donlon (wickerwaka)
+  licence:  GPL version 2 (LICENSE); many files say "or later" or version 3 or later. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-IremM92_MiSTer/tree/68a4683e237eafca02e3df56dd84bacc255fba55
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-iremm92-20261230
+
+jt1942 (Jotego)
+  file:     _Arcade/cores/jt1942_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jt1943 (Jotego)
+  file:     _Arcade/cores/jt1943_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jt88game (Jotego)
+  file:     _Arcade/cores/jt88game_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtajax (Jotego)
+  file:     _Arcade/cores/jtajax_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtaliens (Jotego)
+  file:     _Arcade/cores/jtaliens_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtarblst (Jotego)
+  file:     _Arcade/cores/jtarblst_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtbiocom (Jotego)
+  file:     _Arcade/cores/jtbiocom_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtblkout (Jotego)
+  file:     _Arcade/cores/jtblkout_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtbtiger (Jotego)
+  file:     _Arcade/cores/jtbtiger_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtbubl (Jotego)
+  file:     _Arcade/cores/jtbubl_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcal50 (Jotego)
+  file:     _Arcade/cores/jtcal50_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcastle (Jotego)
+  file:     _Arcade/cores/jtcastle_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcircus (Jotego)
+  file:     _Arcade/cores/jtcircus_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcommnd (Jotego)
+  file:     _Arcade/cores/jtcommnd_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcomsc (Jotego)
+  file:     _Arcade/cores/jtcomsc_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcontra (Jotego)
+  file:     _Arcade/cores/jtcontra_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcop (Jotego)
+  file:     _Arcade/cores/jtcop_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later for Jotego's work and our changes. Parts by others keep their own; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-huc6280-20261230
+
+jtcps1 (Jotego)
+  file:     _Arcade/cores/jtcps1_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcps15 (Jotego)
+  file:     _Arcade/cores/jtcps15_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtcps2 (Jotego)
+  file:     _Arcade/cores/jtcps2_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtdd (Jotego)
+  file:     _Arcade/cores/jtdd_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtdd2 (Jotego)
+  file:     _Arcade/cores/jtdd2_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtddrbl (Jotego)
+  file:     _Arcade/cores/jtddrbl_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtexed (Jotego)
+  file:     _Arcade/cores/jtexed_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtflane (Jotego)
+  file:     _Arcade/cores/jtflane_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtflstory (Jotego)
+  file:     _Arcade/cores/jtflstory_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtfround (Jotego)
+  file:     _Arcade/cores/jtfround_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtgae1 (Jotego)
+  file:     _Arcade/cores/jtgae1_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtgaiden (Jotego)
+  file:     _Arcade/cores/jtgaiden_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtgng (Jotego)
+  file:     _Arcade/cores/jtgng_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtgrad3 (Jotego)
+  file:     _Arcade/cores/jtgrad3_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtgunsmk (Jotego)
+  file:     _Arcade/cores/jtgunsmk_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtkarnov (Jotego)
+  file:     _Arcade/cores/jtkarnov_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtkchamp (Jotego)
+  file:     _Arcade/cores/jtkchamp_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtkicker (Jotego)
+  file:     _Arcade/cores/jtkicker_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtkiwi (Jotego)
+  file:     _Arcade/cores/jtkiwi_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtkunio (Jotego)
+  file:     _Arcade/cores/jtkunio_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtlabrun (Jotego)
+  file:     _Arcade/cores/jtlabrun_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtmidres (Jotego)
+  file:     _Arcade/cores/jtmidres_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later for Jotego's work and our changes. Parts by others keep their own; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-huc6280-20261230
+
+jtmikie (Jotego)
+  file:     _Arcade/cores/jtmikie_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtmx5k (Jotego)
+  file:     _Arcade/cores/jtmx5k_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtninja (Jotego)
+  file:     _Arcade/cores/jtninja_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtoutrun (Jotego)
+  file:     _Arcade/cores/jtoutrun_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtpaclan (Jotego)
+  file:     _Arcade/cores/jtpaclan_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtpang (Jotego)
+  file:     _Arcade/cores/jtpang_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtparoda (Jotego)
+  file:     _Arcade/cores/jtparoda_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtpinpon (Jotego)
+  file:     _Arcade/cores/jtpinpon_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtpktgal (Jotego)
+  file:     _Arcade/cores/jtpktgal_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtriders (Jotego)
+  file:     _Arcade/cores/jtriders_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtroadf (Jotego)
+  file:     _Arcade/cores/jtroadf_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtroc (Jotego)
+  file:     _Arcade/cores/jtroc_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtroller (Jotego)
+  file:     _Arcade/cores/jtroller_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtrumble (Jotego)
+  file:     _Arcade/cores/jtrumble_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jts16 (Jotego)
+  file:     _Arcade/cores/jts16_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jts16b (Jotego)
+  file:     _Arcade/cores/jts16b_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jts18 (Jotego)
+  file:     _Arcade/cores/jts18_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtsarms (Jotego)
+  file:     _Arcade/cores/jtsarms_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtsbaskt (Jotego)
+  file:     _Arcade/cores/jtsbaskt_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtsectnz (Jotego)
+  file:     _Arcade/cores/jtsectnz_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtsf (Jotego)
+  file:     _Arcade/cores/jtsf_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtshanon (Jotego)
+  file:     _Arcade/cores/jtshanon_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtshouse (Jotego)
+  file:     _Arcade/cores/jtshouse_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtsimson (Jotego)
+  file:     _Arcade/cores/jtsimson_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtskykid (Jotego)
+  file:     _Arcade/cores/jtskykid_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtslyspy (Jotego)
+  file:     _Arcade/cores/jtslyspy_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later for Jotego's work and our changes. Parts by others keep their own; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-huc6280-20261230
+
+jtthundr (Jotego)
+  file:     _Arcade/cores/jtthundr_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jttmnt (Jotego)
+  file:     _Arcade/cores/jttmnt_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jttoki (Jotego)
+  file:     _Arcade/cores/jttoki_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jttora (Jotego)
+  file:     _Arcade/cores/jttora_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jttrack (Jotego)
+  file:     _Arcade/cores/jttrack_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jttrojan (Jotego)
+  file:     _Arcade/cores/jttrojan_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jttwin16 (Jotego)
+  file:     _Arcade/cores/jttwin16_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtvigil (Jotego)
+  file:     _Arcade/cores/jtvigil_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtwc (Jotego)
+  file:     _Arcade/cores/jtwc_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtwwfss (Jotego)
+  file:     _Arcade/cores/jtwwfss_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+jtyiear (Jotego)
+  file:     _Arcade/cores/jtyiear_20261230.rbf
+  author:   Jose Tejada (Jotego) and the contributors named in the files
+  licence:  GNU GPL version 3 or later. Parts by others keep their own licences; their notices are further down in this file.
+  original: https://github.com/jotego/jtcores/tree/8eb371398
+  source:   https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230
+
+Konami PWB351024A: The Main Event, Devastators
+  file:     _Arcade/cores/Arcade-PWB351024A_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/KonamiPWB351024A
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pwb351024a-20261230
+
+Mad Motor
+  file:     _Arcade/cores/MadMotor_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/MadMotor
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-madmotor-20261230
+
+Mad Planets (twin stick)
+  file:     _Arcade/cores/Arcade-MadPlanetsTwinStick_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/MadPlanets
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-madplanets-20261230
+
+Midway MCR1
+  file:     _Arcade/cores/mcr1_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig and others
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-MCR1_MiSTer/tree/16216779fd849f37b5541339790a7452817a77d0
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-mcr1-20261230
+
+Midway MCR2
+  file:     _Arcade/cores/mcr2_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig and others
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-MCR2_MiSTer/tree/6a8c78f91229339306834d53bebf3434aefedf61
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-mcr2-20261230
+
+Midway MCR3
+  file:     _Arcade/cores/mcr3_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig and others
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-MCR3_MiSTer/tree/1ec8944c939ba5fcb4bcdfc5dd3e051a6273d141
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-mcr3-20261230
+
+Midway MCR3 Mono
+  file:     _Arcade/cores/mcr3mono_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig and others
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-MCR3Mono_MiSTer/tree/6c82a4bc9a830b05a94a780c0c3091167b98a9b8
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-mcr3mono-20261230
+
+Midway MCR3 Scroll
+  file:     _Arcade/cores/mcr3scroll_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig and others
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-MCR3Scroll_MiSTer/tree/725684873349f8586ffcf79e5dfcf81581efa112
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-mcr3scroll-20261230
+
+Namco Galaga
+  file:     _Arcade/cores/galaga_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Galaga_MiSTer/tree/7f89f576c68a7a09dbd2d3377e3350341c890915
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-galaga-20261230
+
+Namco Pac-Man hardware
+  file:     _Arcade/cores/pacman_20261230.rbf
+  author:   MikeJ; MiSTer port by Sorgelig
+  licence:  BSD style in the core's own files, GPL in others. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Pacman_MiSTer/tree/6b5ccb08145eadb31912b43d53a93ed522ab34b2
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-pacman-20261230
+
+NARC
+  file:     _Arcade/cores/Arcade-NARC_20261230.rbf
+  author:   Meathax
+  licence:  GPL version 3 (LICENSE in the folder; most files name no licence); published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/narc
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-narc-20261230
+
+Nintendo Donkey Kong hardware
+  file:     _Arcade/cores/donkeykong_20261230.rbf
+  author:   Katsumi Degawa; MiSTer port by Sorgelig
+  licence:  files by Katsumi Degawa say "freeware for non-commercial use"; other files are GPL, BSD style, MIT or name no licence. Non-commercial use only. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-DonkeyKong_MiSTer/tree/737a576b0b5510a71f0aea68a3d5b5560ed5d468
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-donkeykong-20261230
+
+NMK16 Afega
+  file:     _Arcade/cores/NMK16_AfegaMD_20261230.rbf
+  author:   kuzearcade
+  licence:  GPL version 3 or later (LICENSE); parts by others are GPL, or BSD style (T80). The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-NMK16_MiSTer/tree/568ebe7d74
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-nmk16-20261230
+
+NMK16 Gunnail
+  file:     _Arcade/cores/NMK16_GunnailMD_20261230.rbf
+  author:   kuzearcade
+  licence:  GPL version 3 or later (LICENSE); parts by others are GPL, or BSD style (T80). The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-NMK16_MiSTer/tree/568ebe7d74
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-nmk16-20261230
+
+NMK16 Macross2
+  file:     _Arcade/cores/NMK16_Macross2MD_20261230.rbf
+  author:   kuzearcade
+  licence:  GPL version 3 or later (LICENSE); parts by others are GPL, or BSD style (T80). The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-NMK16_MiSTer/tree/568ebe7d74
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-nmk16-20261230
+
+NMK16 Raphero
+  file:     _Arcade/cores/NMK16_RapheroMD_20261230.rbf
+  author:   kuzearcade
+  licence:  GPL version 3 or later (LICENSE); parts by others are GPL, or BSD style (T80). The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-NMK16_MiSTer/tree/568ebe7d74
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-nmk16-20261230
+
+Psikyo 68EC020 hardware
+  file:     _Arcade/cores/Psikyo_20261230.rbf
+  author:   ppriest
+  licence:  GPL version 3 (LICENSE); part of the files name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Psikyo_MiSTer/tree/e2f717e110f9c113e46d949072c81c4b5e966965
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-psikyo-20261230
+
+Raiden
+  file:     _Arcade/cores/Raiden_20261230.rbf
+  author:   Umberto Parisi (rmonic79)
+  licence:  GPL version 3 (LICENSE). The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Raiden_MiSTer/tree/4e2952d7d271195219ad44aa174d3f2c9881d9f3
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-raiden-20261230
+
+S.P.Y. - Special Project Y
+  file:     _Arcade/cores/Arcade-SPY_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/SPY
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-spy-20261230
+
+Sammy Atomiswave
+  file:     _Arcade/cores/AtomiswaveHDMI_20261230.rbf
+  author:   decoryah
+  licence:  GPL version 3 or later (LICENSE); rtl/sh4 comes from HS3 (BSD-2-Clause, rtl/sh4/LICENSE.HS3); two files follow work by skmp (MIT, the notice is in the files). The source archive has these texts. The new files are GPL-3.0-or-later.
+  original: https://github.com/decoryah/Arcade-Atomiswave_MiSTer/tree/9f85fb038bfd3a707f11132ac2b83646e114e3c2
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-atomiswave-20261230
+
+SAR - Search And Rescue (twin stick)
+  file:     _Arcade/cores/Arcade-SARTwinStick_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/SearchAndRescue
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-searchandrescue-20261230
+
+Sega NAOMI
+  file:     _Arcade/cores/NaomiHDMI_20261230.rbf
+  author:   decoryah
+  licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
+  original: https://github.com/decoryah/Arcade-Naomi_MiSTer/tree/0810391b0b7f863c40198bbc5bf69a8b272d0fae
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-naomi-20261230
+
+Seta DownTown hardware
+  file:     _Arcade/cores/Arcade-DownTownTwinStick_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/SetaDowntown
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-setadowntown-20261230
+
+Sheriff
+  file:     _Arcade/cores/Arcade-Nintendo8080_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/sheriff
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-nintendo8080-20261230
+
+Smash T.V.
+  file:     _Arcade/cores/Arcade-SmashTV_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/smashtv
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-smashtv-20261230
+
+Steel Force, Mortal Race
+  file:     _Arcade/cores/Arcade-SteelForce_20261230.rbf
+  author:   Meathax
+  licence:  GPL version 2 (LICENSE in the folder; the files name version 3 or no licence); published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/SteelForce
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-steelforce-20261230
+
+SunA 8-bit: Hard Head, Hard Head 2, Brick Zone
+  file:     _Arcade/cores/Arcade-Suna8bit_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/Suna8bit
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-suna8bit-20261230
+
+Taito F2
+  file:     _Arcade/cores/TaitoF2_20261230.rbf
+  author:   Martin Donlon (wickerwaka)
+  licence:  GPL version 2 (LICENSE); many files name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-TaitoF2_MiSTer/tree/9438df98f1ea826c5398db43587992def0124603
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-taitof2-20261230
+
+Taito SJ: Front Line, The Tin Star, Wild Western
+  file:     _Arcade/cores/Arcade-FrontLine_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/FrontLine
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-frontline-20261230
+
+Taito Z
+  file:     _Arcade/cores/TaitoZ_20261230.rbf
+  author:   Martin Donlon (wickerwaka)
+  licence:  GPL version 2 (LICENSE); many files name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-TaitoZ_MiSTer/tree/5d4ac336bb570b5238ad3e6c4738b01e16a0dabc
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-taitoz-20261230
+
+The Simpsons
+  file:     _Arcade/cores/Arcade-Simpsons_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/Simpsons
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-simpsons-20261230
+
+ThunderJaws
+  file:     _Arcade/cores/Arcade-ThunderJaws_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/ThunderJaws
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-thunderjaws-20261230
+
+Time Soldiers (twin stick)
+  file:     _Arcade/cores/Arcade-TimeSoldiersTwinStick_20261230.rbf
+  author:   Meathax
+  licence:  GPL version 2 (LICENSE in the folder; most files say version 3 or later); published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/TimeSoldiers
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-timesoldiers-20261230
+
+Toaplan 1
+  file:     _Arcade/cores/Toaplan1_20261230.rbf
+  author:   TheJesusFish, after Erin Olafson's Toaplan 1 cores
+  licence:  GPL version 3 (LICENSE); parts are LGPL, BSD or MIT. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Toaplan1_MiSTer/tree/9f536cebe9ef141638f9ddc9b8d7a82290f586f1
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-toaplan1-20261230
+
+Toaplan 2
+  file:     _Arcade/cores/Toaplan2_20261230.rbf
+  author:   TheJesusFish
+  licence:  GPL version 3 (LICENSE); parts are LGPL or BSD. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Toaplan2_MiSTer/tree/8ac10fad4256e25199c5a850b479ab9d102b3880
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-toaplan2-20261230
+
+Toaplan 2 with V25
+  file:     _Arcade/cores/ToaplanV25_20261230.rbf
+  author:   TheJesusFish; V25 by Martin Donlon (wickerwaka)
+  licence:  the files name the GPL (most version 3 or later) or BSD. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-ToaplanV25_MiSTer/tree/ed81eeb9294de14b54781b52733943c03a3e86dd
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-toaplanv25-20261230
+
+Total Carnage
+  file:     _Arcade/cores/Arcade-TotalCarnage_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/smashtv
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-totalcarnage-20261230
+
+Tumble Pop hardware
+  file:     _Arcade/cores/Arcade-Tumble_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/TUMBLE
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-tumble-20261230
+
+Universal Mr. Do's Castle hardware
+  file:     _Arcade/cores/Arcade-DoCastle_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/mrdo
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-docastle-20261230
+
+Williams Defender hardware
+  file:     _Arcade/cores/defender_20261230.rbf
+  author:   Dar; MiSTer port by Sorgelig
+  licence:  files by Dar say "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Defender_MiSTer/tree/42bfefc8ab777a3ab3de3d48f8688c4564095246
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-defender-20261230
+
+Williams Robotron hardware
+  file:     _Arcade/cores/robotron_20261230.rbf
+  author:   ShareBrained Technology and others; MiSTer port by oldgit (davewoo999) and Sorgelig
+  licence:  the sound board, by Dar, says "Educational use only. Do not redistribute synthetized file with roms"; other files are GPL, BSD style or name no licence. The new files are GPL-3.0-or-later.
+  original: https://github.com/MiSTer-devel/Arcade-Robotron_MiSTer/tree/a83916f9c054ff7c1e9dc9746cc2a1b2bebe69cf
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-robotron-20261230
+
+Xybots
+  file:     _Arcade/cores/Arcade-Xybots_20261230.rbf
+  author:   Meathax
+  licence:  no licence file in the original; published with Meathax's permission. The new files are GPL-3.0-or-later.
+  original: https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/Xybots
+  source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-xybots-20261230

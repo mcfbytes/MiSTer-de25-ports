@@ -1,0 +1,9 @@
+Updates (Scripts/update.sh and Scripts/update_all.sh)
+=====================================================
+
+The launchers of the MiSTer Downloader and of Update All. They are unchanged except for one line that the system adds
+on the first start; it keeps the DE10-Nano's files off this card. They fetch their programs when they are started.
+  author:   José Manuel Barroso Galindo (theypsilon)
+  licence:  GPL-3.0-or-later
+  source:   https://github.com/MiSTer-devel/Downloader_MiSTer
+            https://github.com/theypsilon/Update_All_MiSTer

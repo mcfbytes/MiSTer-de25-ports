@@ -1,0 +1,7 @@
+Menu core (menu.rbf)
+====================
+
+  author:   Alexey Melnikov (Sorgelig) and the MiSTer contributors
+  licence:  GPL-2.0-or-later
+  original: https://github.com/MiSTer-devel/Menu_MiSTer
+  source:   https://github.com/mcfbytes/Menu_MiSTer (the releases de25-menu-*)

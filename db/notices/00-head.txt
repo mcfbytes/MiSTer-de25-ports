@@ -1,0 +1,10 @@
+What this card carries, and whose work it is
+============================================
+
+MiSTer and its cores are the work of many people. This card brings their programs for the DE25-Nano in one
+download. Each part below names its authors, its licence and where its source is. No games, ROMs or BIOS files
+are on the card. Faults of the DE25-Nano's versions are not the original authors' to mend: report them at the
+address under "source".
+
+The Linux system (linux/) is built from https://github.com/mcfbytes/Buildroot_MiSTer; the packages in it keep
+their own licences.

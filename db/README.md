@@ -33,7 +33,7 @@ SHA-256, its manifest and the HPS IO hash of the board's flash image; one wrong 
 - `cores`: single cores of other repositories, with `repo`; with `zip` and `member` when the release is one zip.
 
 When cores need another flash image or a newer Main than the cards have: copy the last published `db.json` to
-`old/g1.json` and the published games that it names to `old/games/`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for
+`old/g1.json` and the published files that it names to `old/games/` and `old/notices/`, raise `generation`, and publish. Cards that ask for `/g1/` keep what they have; new cards ask for
 `/g2/`. The releases that an old database names must stay.
 
 ## Main
@@ -59,6 +59,17 @@ core has no game, and when two releases have the same game.
 The games are published one by one, as `games/<MD5>.mra` beside the database, and not as zips. Downloader 2.4 notes the
 new content of a file from a zip even when the zip could not be fetched. A core's name has its date in it, so the file
 is missing and comes with the next run; an MRA file keeps its name, and the old content would stay for good.
+
+## Notices
+
+The database has the card's `THIRD-PARTY-NOTICES.txt` too: authors, licences and sources of Main, the Menu, the cores and the
+filters. An update that brings a new core so brings its notice, and Jotego's `NOTICES.txt` stays with the cores as their licences ask.
+`notices.py` puts it together as a new card has it: the parts in `notices/`, and the `NOTICES.txt` of every release that has one.
+
+- `notices/` are copies from Buildroot_MiSTer. `db/notices.py <its folder>` fetches them; run it before a new card is published.
+- **A new version of a core** needs nothing here: file name, release and ported commit come from `cores.json` and `port.json`.
+- **A new core** needs its entry in `notices/30-cores.txt`: without one, `gen-db.py` stops. Buildroot's `scripts/gen-de25-cores.py`
+  writes it; then run `db/notices.py`. Do that too when an author or a licence changes.
 
 ## Two files or one zip
 

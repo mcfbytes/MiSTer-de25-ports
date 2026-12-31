@@ -1,0 +1,8 @@
+Main (MiSTer)
+=============
+
+The program that shows the menu and runs the cores.
+  author:   Alexey Melnikov (Sorgelig) and the MiSTer contributors
+  licence:  GPL-3.0
+  original: https://github.com/MiSTer-devel/Main_MiSTer
+  source:   https://github.com/mcfbytes/Tasty_MiSTer

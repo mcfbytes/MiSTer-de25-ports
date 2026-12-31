@@ -1,0 +1,9 @@
+Filters, gamma curves, shadow masks and presets
+===============================================
+
+Filters/, Filters_Audio/, Gamma/, Shadow_Masks/ and Presets/, as MiSTer's updater puts them on a card.
+  author:   the contributors named in the repositories and in the files
+  licence:  the repositories name none
+  source:   https://github.com/MiSTer-devel/Filters_MiSTer
+            https://github.com/MiSTer-devel/ShadowMasks_MiSTer
+            https://github.com/MiSTer-devel/Presets_MiSTer

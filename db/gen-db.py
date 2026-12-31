@@ -21,6 +21,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import main_list  # noqa: E402
+import notices  # noqa: E402
 from release import base_url, check_pair, die, fetch, mra_zips, sha256  # noqa: E402
 
 DB_ID = 'de25_nano_cores'      # the section's name in every user's downloader.ini: never change it
@@ -149,32 +150,37 @@ def main():
         for name, core, jobs in waiting:
             add_core(db, name, core, {what: job.result() for what, job in jobs.items()}, channel['hps_io_hash'])
         add_games(db, zips)
+        text = notices.make(every, cache, pool)
         main_txt = None
         if 'main' in channel:
             main_txt, newest = main_list.make(channel['main'])
             main_list.check_newest(newest, cache)
+    note = {notices.NAME: {'hash': md5(text), 'size': len(text), 'url': '%snotices/%s.txt' % (PAGES, md5(text)),
+                           'tmp': notices.NAME + IN_PROGRESS, 'tags': ['notices']}}
     # The .json files first: they are fetched in this order, and a .rbf without its .json does not run.
-    out = {'v': 1, 'db_id': DB_ID, 'timestamp': a.timestamp, 'files': {**db['json'], **db['rbf'], **db['mra']}, 'folders': db['folders']}
+    out = {'v': 1, 'db_id': DB_ID, 'timestamp': a.timestamp, 'files': {**db['json'], **db['rbf'], **db['mra'], **note}, 'folders': db['folders']}
     if db['archives']:
         out['archives'] = db['archives']
     # The last databases of older generations stay at their addresses, for the cards that need them.
-    old, games = os.path.join(HERE, 'old'), os.path.join(a.site, 'games')
-    os.makedirs(games, exist_ok=True)
-    for name, data in db['games'].items():
-        with open(os.path.join(games, name + '.mra'), 'wb') as f:
+    old, files = os.path.join(HERE, 'old'), {'games/%s.mra' % name: data for name, data in db['games'].items()}
+    files['notices/%s.txt' % md5(text)] = text
+    for name, data in files.items():
+        os.makedirs(os.path.dirname(os.path.join(a.site, name)), exist_ok=True)
+        with open(os.path.join(a.site, name), 'wb') as f:
             f.write(data)
-    if os.path.isdir(os.path.join(old, 'games')):
-        shutil.copytree(os.path.join(old, 'games'), games, dirs_exist_ok=True)
-    for name in sorted(set(os.listdir(old)) - {'games'}) if os.path.isdir(old) else []:
+    for part in ('games', 'notices'):
+        if os.path.isdir(os.path.join(old, part)):
+            shutil.copytree(os.path.join(old, part), os.path.join(a.site, part), dirs_exist_ok=True)
+    for name in sorted(set(os.listdir(old)) - {'games', 'notices'}) if os.path.isdir(old) else []:
         g = re.fullmatch(r'g([0-9]+)\.(json|txt)', name)
         if not g or int(g[1]) >= generation:
             die('db/old/%s: not an older generation' % name)
         if g[2] == 'json':
             with open(os.path.join(old, name)) as f:
-                lost = [p for p, e in json.load(f)['files'].items() if e['url'].startswith(PAGES + 'games/')
-                        and not os.path.isfile(os.path.join(games, e['url'].rsplit('/', 1)[1]))]
+                lost = [p for p, e in json.load(f)['files'].items() if e['url'].startswith(PAGES)
+                        and not os.path.isfile(os.path.join(a.site, e['url'][len(PAGES):]))]
             if lost:
-                die('db/old/%s: %d games are not in db/old/games, the first is %s' % (name, len(lost), lost[0]))
+                die('db/old/%s: %d files are not in db/old, the first is %s' % (name, len(lost), lost[0]))
         os.makedirs(os.path.join(a.site, 'g' + g[1]), exist_ok=True)
         shutil.copyfile(os.path.join(old, name), os.path.join(a.site, 'g' + g[1], 'db.json' if g[2] == 'json' else 'main.txt'))
     where = os.path.join(a.site, 'g%d' % generation)
