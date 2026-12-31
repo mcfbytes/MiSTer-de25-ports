@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The Saturn core on the DE25-Nano
 
-Upstream `964714a`, framework Template_MiSTer ce70f9a with its branch `de25-dual-sdram` b7d9da7. **State of 2026-12-30: `Saturn_DE25` meets
+Upstream `964714a`, framework Template_MiSTer ce70f9a with the module's clock, pins and timing of e3e053a (now in `de25-framework`). **State of 2026-12-30: `Saturn_DE25` meets
 timing (seed 3, +0.028 ns) and runs on a board: BIOS, CD player, a set of Virtua Fighter 2; sound, speed and saves not checked. `Saturn_DS_DE25`
 meets timing (seed 1, 42,669 ALMs, 307 M20K; setup 0.32 ns at the module's data pins) and runs there too ("On the board"). Older remarks below are from before that.** Marks used here:
 [S] simulated by a bench of this repository, [C] calculated, [E] estimated, [M] measured elsewhere and quoted.
@@ -585,7 +585,7 @@ Before the build, from the repository's root (Icarus Verilog, GHDL, slang, Veril
 1. Four core rates as a supported set (tables, sites, selectors with an off state), or a core PLL that can be rewritten.
 2. A DDR-cell form of `de25_sdram_clk`, or a third output at X121_Y31, so every rate has the same SDRAM phase
    (NTSC 352 has the inverted clock today).
-3. `MISTER_DUAL_SDRAM` on the GPIO module: done (Template branch `de25-dual-sdram`).
+3. `MISTER_DUAL_SDRAM` on the GPIO module: done, a flag of the common framework (Template's docs/DE25.md, "How to turn it on").
 4. `lint-a5.sh`'s rule (U) should accept a third rate without `de25_clkmux4`.
 
 ## Upstream findings (not sent)
