@@ -1,0 +1,39 @@
+diff --git a/rtl/savestates.sv b/rtl/savestates.sv
+index d6a0369c22a3e9a8b39e5f473773b75371654d14..476b3323f2ae49d9ab81587f47976ad7a8b30527 100644
+--- a/rtl/savestates.sv
++++ b/rtl/savestates.sv
+@@ -115,15 +115,24 @@ module auto_save_adaptor #(parameter N_BITS=16, SS_IDX=-1)(
+ 
+     input [N_BITS-1:0] bits_in,
+     output [N_BITS-1:0] bits_out,
++`ifdef MISTER_DE25
++    output logic bits_wr
++`else
+     output bits_wr
++`endif
+ );
++`ifdef MISTER_DE25
++localparam N_WORDS = (N_BITS + 15) / 16;
++`endif
+ 
+ reg [(N_WORDS * 16) - 1:0] storage;
+ reg [(N_WORDS * 16) - 1:0] storage1;
+ 
+ assign bits_out = storage[N_BITS-1:0];
+ 
++`ifndef MISTER_DE25
+ localparam N_WORDS = (N_BITS + 15) / 16;
++`endif
+ 
+ always @(posedge clk) begin
+     storage1[N_BITS-1:0] <= bits_in;
+@@ -265,6 +274,9 @@ end
+ endmodule
+ 
+ 
++`ifdef MISTER_DE25
++import m72_pkg::*;   // SS_DDR_BASE: Quartus Prime Pro carries no import from an earlier file
++`endif
+ module save_state_data(
+     input clk,
+     input reset,

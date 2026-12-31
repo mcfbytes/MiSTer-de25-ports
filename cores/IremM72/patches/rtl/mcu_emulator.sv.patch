@@ -1,0 +1,20 @@
+diff --git a/rtl/mcu_emulator.sv b/rtl/mcu_emulator.sv
+index 4ab386cd4a7da2fd9d417909d0734bd9e80a07b9..4ce5bf15be60723c052d1eacd5a79b99ebce7e4f 100644
+--- a/rtl/mcu_emulator.sv
++++ b/rtl/mcu_emulator.sv
+@@ -58,10 +58,15 @@ module mcu_emulator #(
+     input bram_offsets_cs,
+     input bram_protect_cs
+ );
++`ifdef MISTER_DE25
++reg [5:0] sample_offsets_count = 0;
++`endif
+ 
+ assign active = sample_offsets_count != 0;
+ 
++`ifndef MISTER_DE25
+ reg [5:0] sample_offsets_count = 0;
++`endif
+ reg [23:0] sample_offsets[64];
+ reg sample_playing = 0;
+ reg [9:0] sample_counter = 0;

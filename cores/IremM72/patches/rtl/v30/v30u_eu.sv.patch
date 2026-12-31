@@ -1,0 +1,113 @@
+diff --git a/rtl/v30/v30u_eu.sv b/rtl/v30/v30u_eu.sv
+index 52cb4013e6c79ad67775109165f01a9eadd99a7e..3ecc30ca29ad319ed504815a918aafa799aa417d 100644
+--- a/rtl/v30/v30u_eu.sv
++++ b/rtl/v30/v30u_eu.sv
+@@ -164,6 +164,15 @@ module v30u_eu (
+     input             ss_we,
+     output reg [15:0] ss_rdata
+ );
++`ifdef MISTER_DE25
++wire [15:0] sig_flags;
++wire sig_commits;
++wire bnd_fire;
++wire tailw_go;
++wire row_pre_wait;
++wire row_wr_opr;
++reg        rep_chained;  // ...and the value `rep_chain` had at THIS boundary
++`endif
+ 
+ import v30_ss_pkg::*;
+ 
+@@ -1459,11 +1468,19 @@ end
+ wire [15:0] sigma = al_eaconst ? al_eaval
+                   : is_iter ? (al_spent ? tmpb : it_val)
+                             : ev_val;
++`ifndef MISTER_DE25
+ wire [15:0] sig_flags = is_iter ? it_flags : ev_flags;
++`else
++assign sig_flags = is_iter ? it_flags : ev_flags;
++`endif
+ wire [15:0] sig_mask  = al_eaconst ? 16'd0
+                       : is_iter ? (al_spent ? 16'd0 : it_fmask)
+                                 : ev_mask;
++`ifndef MISTER_DE25
+ wire        sig_commits = al_eaconst ? 1'b1 : (is_iter ? 1'b1 : ev_commits);
++`else
++assign sig_commits = al_eaconst ? 1'b1 : (is_iter ? 1'b1 : ev_commits);
++`endif
+ // ...AND SIGMA CARRIES THE WIDTH THE ALU WORKED AT, so a `SIGMA -> tmp`
+ // transfer PROPAGATES the tag instead of losing it.  It is the ALU's OWN
+ // width and NOT a property of what `sigma` happens to mux -- an `ea_const`
+@@ -2170,7 +2187,11 @@ wire brk_seen = psw[FBRK] && brk_p[BRK_FLOOR-1];
+ // handler's first instruction retires.
+ wire brk_take = brk_arm && !irq_shadow;
+ wire bnd_take = irq_take || brk_take;
++`ifndef MISTER_DE25
+ wire bnd_fire = at_bnd && bnd_take;
++`else
++assign bnd_fire = at_bnd && bnd_take;
++`endif
+ // ...and the boundary that fires is the one that CLEARS the arm and suspends
+ // the prefetcher.  `at_bnd` implies `!opc_valid` on all three of its arms,
+ // which is `boundary_no_pop()`'s own early return ("already latched: this IS
+@@ -2194,8 +2215,13 @@ assign eu_bnd_post = irq_take && !ie_p[3] && !irq_nmi_lvl;
+ // to make -- otherwise the EU eats a byte the BIU was never asked for (the
+ // first attempt did exactly that: the three string forms' ARCH fell from
+ // 500 to their cycle counts while nothing timed moved).
++`ifndef MISTER_DE25
+ wire tailw_go = (st == S_TAIL_W) && !opc_valid &&
+                 (opr_fresh || !(nr_wait || !opr_free_now));
++`else
++assign tailw_go = (st == S_TAIL_W) && !opc_valid &&
++                (opr_fresh || !(nr_wait || !opr_free_now));
++`endif
+ 
+ wire q_demand = ((st == S_OPC_POP) && !bnd_fire) ||
+                 (st == S_EXT_POP) || (st == S_MODRM) ||
+@@ -2262,7 +2288,11 @@ wire q_bnd_pop = q_first || (st == S_EXT_POP);
+ // CX==3 (two completed reads in the store because none were ever taken out).
+ wire pend_go = pend_active && opr_fresh;
+ wire row_pre_pair = row_bus && pend_active;
++`ifndef MISTER_DE25
+ wire row_pre_wait = row_pre_pair && !opr_fresh && (nr_wait || !opr_free_now);
++`else
++assign row_pre_wait = row_pre_pair && !opr_fresh && (nr_wait || !opr_free_now);
++`endif
+ 
+ wire row_acts_ok = (st == S_ROW) && !row_blocked && (rowq >= row_qn) &&
+                    !row_pre_wait;
+@@ -2405,8 +2435,13 @@ wire opr_wr_gate = e_have1 &&
+                     ((e_d1 == 5'd18) && (r_kind == OK_MEM)) ||
+                     ((e_d1 == 5'd19) && (m_kind == OK_MEM))) &&
+                    !((e_s1 == 5'd20) && !sig_commits);
++`ifndef MISTER_DE25
+ wire row_wr_opr = (st == S_ROW) && !row_blocked && (rowq >= row_qn) &&
+                   opr_wr_gate;
++`else
++assign row_wr_opr = (st == S_ROW) && !row_blocked && (rowq >= row_qn) &&
++                  opr_wr_gate;
++`endif
+ wire poste_wr_opr = poste && opr_wr_gate;
+ // F20's delivery is a transfer like any other, so the `emit_pending()` that
+ // follows it takes the word it delivers -- the head of the completed-read
+@@ -2977,7 +3012,9 @@ always @* begin
+         // anything else, and it is what `poll_busy()` / the INT sample assume.
+         poll_pipe_r = {3{pin_poll_n}};
+         int_p_r = {4{pin_int}}; nmi_p_r = {5{pin_nmi}}; ie_p_r = 4'd0;
+-        rep_chained = 1'b0;
++`ifndef MISTER_DE25
++        rep_chained = 1'b0;   // never read; the other block drives it
++`endif
+         nmi_latch_r = 1'b0; irq_shadow_r = 1'b0; bnd_armed_r = 1'b0;
+         irq_sel_nmi_r = 1'b0; unhalt_pend_r = 1'b0;
+         irq_fast_inta_r = 1'b0;
+@@ -3293,7 +3330,9 @@ reg        rdh_byte;        // the completing read's tag, off the record's head
+ reg [13:0] pv;
+ reg  [3:0] nloc;
+ reg        carry, taken, bubble, retire_now;
++`ifndef MISTER_DE25
+ reg        rep_chained;  // ...and the value `rep_chain` had at THIS boundary
++`endif
+ reg        ie_now;      // block (g): the IE the gate's pipeline takes
+ reg        brk_now;     // §86: ...and the TF the arm's pipeline takes
+ reg [15:0] ea;

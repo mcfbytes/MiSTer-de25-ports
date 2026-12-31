@@ -1,0 +1,11 @@
+diff --git a/Readme.md b/Readme.md
+index 6a57d53ffbe3ebbc302b8fa5bd3f3b544bfabef9..734e87c4f4f5fe4039efc46782ec6af05620a8c4 100644
+--- a/Readme.md
++++ b/Readme.md
+@@ -43,3 +43,6 @@ Many people, knowingly or not, contributed to this work.
+ - @gyurco for fixes, optimizations and Hammerin' Harry support.
+ - The MiSTer FPGA discord server for the helpful advice and support
+ 
++## DE25-Nano
++
++Built, timing met (`IremM72_DE25`); six games run on a DE25-Nano with the right picture. See `de25/NOTES.md`.

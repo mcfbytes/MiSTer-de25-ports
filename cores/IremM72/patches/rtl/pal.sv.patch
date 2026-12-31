@@ -1,0 +1,70 @@
+diff --git a/rtl/pal.sv b/rtl/pal.sv
+index d14700d564681c43670c5c06b5c7df3913967119..d6966a5440bd88366f172758591ab215b81297f3 100644
+--- a/rtl/pal.sv
++++ b/rtl/pal.sv
+@@ -36,21 +36,65 @@ module address_translator
+     input logic DBEN,
+     input logic M_IO,
+     output logic ls245_en, // TODO this signal might be better named
++`ifdef MISTER_DE25
++    output logic [24:0] sdr_addr,
++`else
+     output [24:0] sdr_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic writable,
++`else
+     output writable,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic bg_a_memrq, // CHARA
++`else
+     output bg_a_memrq, // CHARA
++`endif
++`ifdef MISTER_DE25
++    output logic bg_b_memrq, // CHARA
++`else
+     output bg_b_memrq, // CHARA
++`endif
++`ifdef MISTER_DE25
++    output logic bg_palette_memrq, // CHARA_P
++`else
+     output bg_palette_memrq, // CHARA_P
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic sprite_memrq, //
++`else
+     output sprite_memrq, //
++`endif
++`ifdef MISTER_DE25
++    output logic sprite_palette_memrq, // OBJ_P
++`else
+     output sprite_palette_memrq, // OBJ_P
++`endif
++`ifdef MISTER_DE25
++    output logic sound_memrq,
++`else
+     output sound_memrq,
++`endif
+     output logic work_ram_memrq, // CPU work RAM (block RAM, not SDRAM)
+ 
++`ifdef MISTER_DE25
++    output logic sprite_dma,
++`else
+     output sprite_dma,
++`endif
++`ifdef MISTER_DE25
++    output logic [1:0] iset,
++`else
+     output [1:0] iset,
++`endif
++`ifdef MISTER_DE25
++    output logic [15:0] iset_data,
++`else
+     output [15:0] iset_data,
++`endif
+ 
+     output snd_latch1_wr,
+     output snd_latch2_wr

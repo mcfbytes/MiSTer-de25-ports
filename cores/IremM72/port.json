@@ -1,0 +1,9 @@
+{
+ "upstream": {
+  "url": "https://github.com/MiSTer-devel/Arcade-IremM72_MiSTer",
+  "commit": "e54dee5387f41d05ef1ed77040105b9c31d54af0"
+ },
+ "framework": "5c409db1d3d28556955bbdb98b176e9fc75c9aa2",
+ "removed": [],
+ "tree": "1ce8e539945018be8dec8dc3651a8d59ede3b562"
+}

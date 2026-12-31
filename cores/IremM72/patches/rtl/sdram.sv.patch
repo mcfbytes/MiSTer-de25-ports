@@ -1,0 +1,222 @@
+diff --git a/rtl/sdram.sv b/rtl/sdram.sv
+index a03efec24222b26cd9049eb2805b3aeae3a649e6..ab697261b547345c27aac158e71f38d1e1fb57d0 100644
+--- a/rtl/sdram.sv
++++ b/rtl/sdram.sv
+@@ -21,11 +21,20 @@
+ module sdram
+ (
+     input             init,        // reset to initialize RAM
++`ifdef MISTER_DE25
++    input             park,        // finish, then only NOP: the clock is about to change
++    output reg        parked,
++`endif
+     input             clk,         // clock 64MHz
+    
+     input             doRefresh,
+ 
++`ifdef MISTER_DE25
++    inout      [15:0] SDRAM_DQ,    // driven by dq_out and dq_oe
++    input             CLK_PIN,     // the SDRAM clock pin's own PLL output
++`else
+     inout  reg [15:0] SDRAM_DQ,    // 16 bit bidirectional data bus
++`endif
+     output reg [12:0] SDRAM_A,     // 13 bit multiplexed address bus
+     output            SDRAM_DQML,  // two byte masks
+     output            SDRAM_DQMH,  // 
+@@ -55,6 +64,11 @@ module sdram
+     input             ch3_rnw,     // 1 - read, 0 - write
+     output reg        ch3_ready
+ );
++`ifdef MISTER_DE25
++reg  [2:0] command = 3'b111;
++reg        chip = 0;
++initial parked = 0;
++`endif
+ 
+ assign SDRAM_nCS  = chip;
+ assign SDRAM_nRAS = command[2];
+@@ -87,8 +101,12 @@ wire [2:0] CMD_AUTO_REFRESH    = 3'b001;
+ wire [2:0] CMD_LOAD_MODE       = 3'b000;
+ 
+ reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
++`ifndef MISTER_DE25
+ reg  [2:0] command;
++`endif
++`ifndef MISTER_DE25
+ reg        chip;
++`endif
+ 
+ localparam STATE_STARTUP = 0;
+ localparam STATE_WAIT    = 1;
+@@ -100,6 +118,17 @@ localparam STATE_IDLE_3  = 7;
+ localparam STATE_IDLE_4  = 8;
+ localparam STATE_IDLE_5  = 9;
+ localparam STATE_RFSH    = 10;
++`ifdef MISTER_DE25
++localparam STATE_IDLE_6  = 11;
++localparam STATE_IDLE_7  = 12;
++localparam STATE_WR      = 3;
++// an idle REFRESH only when one is due, not back to back: a request rarely meets one (de25/NOTES.md)
++localparam refresh_due   = 14'd400;
++reg  [3:0] state = STATE_STARTUP;
++reg [15:0] dq_out;
++reg        dq_oe = 0, dq_keep = 0;
++assign SDRAM_DQ = dq_oe ? dq_out : 16'bZ;
++`endif
+ 
+ 
+ always @(posedge clk) begin
+@@ -109,7 +138,9 @@ always @(posedge clk) begin
+     reg [12:0] cas_addr;
+     reg [15:0] saved_data;
+     reg [15:0] dq_reg;
++`ifndef MISTER_DE25
+     reg  [3:0] state = STATE_STARTUP;
++`endif
+ 
+     reg       ch1_req_1, ch2_req_1, ch3_req_1;
+     reg       ch1_rq, ch2_rq, ch3_rq;
+@@ -162,14 +193,38 @@ always @(posedge clk) begin
+     if(data_ready_delay3[4]) ch3_dout[15:00] <= dq_reg;
+     if(data_ready_delay3[4]) ch3_ready <= 1;
+ 
++`ifdef MISTER_DE25
++    dq_out <= saved_data;
++    dq_oe  <= dq_keep;   // the word stays one clock after its WRITE: the pad lets go before the clock pin moves
++    dq_keep <= 0;
++`else
+     SDRAM_DQ <= 16'bZ;
++`endif
+ 
+     command <= CMD_NOP;
++`ifdef MISTER_DE25
++    parked <= 0;
++`endif
+     case (state)
+         STATE_STARTUP: begin
+             SDRAM_A    <= 0;
+             SDRAM_BA   <= 0;
+ 
++`ifdef MISTER_DE25
++            // each chip: PRECHARGE of all banks, 8 REFRESH, the mode register, one step every 10 clocks
++            if (refresh_count == (startup_refresh_max-256)) chip <= 0;
++            if (refresh_count == (startup_refresh_max-128)) chip <= 1;
++            if (refresh_count == startup_refresh_max-250 || refresh_count == startup_refresh_max-122) begin
++                command     <= CMD_PRECHARGE;
++                SDRAM_A[10] <= 1;
++            end
++            for (int n = 1; n <= 8; n++)
++                if (refresh_count == startup_refresh_max-250+10*n || refresh_count == startup_refresh_max-122+10*n) command <= CMD_AUTO_REFRESH;
++            if (refresh_count == startup_refresh_max-160 || refresh_count == startup_refresh_max-32) begin
++                command     <= CMD_LOAD_MODE;
++                SDRAM_A     <= MODE;
++            end
++`else
+             if (refresh_count == (startup_refresh_max-64)) chip <= 0;
+             if (refresh_count == (startup_refresh_max-32)) chip <= 1;
+ 
+@@ -192,6 +247,7 @@ always @(posedge clk) begin
+                 command     <= CMD_LOAD_MODE;
+                 SDRAM_A     <= MODE;
+             end
++`endif
+ 
+             if (!refresh_count) begin
+                 state   <= STATE_IDLE;
+@@ -199,6 +255,10 @@ always @(posedge clk) begin
+             end
+         end
+ 
++`ifdef MISTER_DE25
++        STATE_IDLE_7: state <= STATE_IDLE_6;
++        STATE_IDLE_6: state <= STATE_IDLE_5;
++`endif
+         STATE_IDLE_5: state <= STATE_IDLE_4;
+         STATE_IDLE_4: state <= STATE_IDLE_3;
+         STATE_IDLE_3: state <= STATE_IDLE_2;
+@@ -206,12 +266,22 @@ always @(posedge clk) begin
+         STATE_IDLE_1: state <= STATE_IDLE;
+ 
+         STATE_RFSH: begin
++`ifdef MISTER_DE25
++            state    <= STATE_IDLE_7;
++            command  <= CMD_AUTO_REFRESH;
++`else
+             state    <= STATE_IDLE_5;
+             command  <= CMD_AUTO_REFRESH;
++`endif
+             chip     <= 1;
+         end
+ 
+         STATE_IDLE: begin
++`ifdef MISTER_DE25
++            if (park) begin
++                parked <= 1;
++            end else
++`endif
+             if (refresh_count > cycles_per_refresh) begin // emergency refresh, mainly for downloading rom/paused core
+                 state         <= STATE_RFSH;
+                 command       <= CMD_AUTO_REFRESH;
+@@ -249,7 +319,11 @@ always @(posedge clk) begin
+                 command    <= CMD_ACTIVE;
+                 state      <= STATE_WAIT;
+             end
++`ifdef MISTER_DE25
++            else if (doRefresh_1 && refresh_count >= refresh_due) begin
++`else
+             else if (doRefresh_1) begin
++`endif
+                 state         <= STATE_RFSH;
+                 command       <= CMD_AUTO_REFRESH;
+                 refresh_count <= 0;
+@@ -257,16 +331,33 @@ always @(posedge clk) begin
+             end
+         end
+ 
++`ifdef MISTER_DE25
++        STATE_WAIT: state <= saved_wr ? STATE_WR : STATE_RW1;
++        STATE_WR: begin
++            state <= STATE_RW1;
++            dq_oe <= 1;     // a clock before its WRITE: the timing report has no setup path for the pads' turn-on
++        end
++`else
+         STATE_WAIT: state <= STATE_RW1;
++`endif
+         STATE_RW1: begin
+             SDRAM_A <= cas_addr;
+             if(saved_wr) begin
+                 command  <= CMD_WRITE;
++`ifdef MISTER_DE25
++                dq_oe    <= 1;
++                dq_keep  <= 1;
++`else
+                 SDRAM_DQ <= saved_data;
++`endif
+                 if(ch == 0) ch1_ready  <= 1;
+                 if(ch == 1) ch2_ready  <= 1;
+                 if(ch == 2) ch3_ready  <= 1;
++`ifdef MISTER_DE25
++                state <= STATE_IDLE_3;
++`else
+                 state <= STATE_IDLE_2;
++`endif
+             end
+             else begin
+                 command <= CMD_READ;
+@@ -285,6 +376,9 @@ always @(posedge clk) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++de25_sdram_clk u_sdram_clk(.clk(CLK_PIN), .SDRAM_CLK(SDRAM_CLK));
++`else
+ altddio_out
+ #(
+     .extend_oe_disable("OFF"),
+@@ -310,4 +404,6 @@ sdramclk_ddr
+     .sset(1'b0)
+ );
+ 
++`endif
++
+ endmodule

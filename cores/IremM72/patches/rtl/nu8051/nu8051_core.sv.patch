@@ -1,0 +1,58 @@
+diff --git a/rtl/nu8051/nu8051_core.sv b/rtl/nu8051/nu8051_core.sv
+index 46e3c3bb6d96d0dc8dce46c945bcaa825c00c58b..7a3546611170d6f681117bef0ca16ca5a705cdb2 100644
+--- a/rtl/nu8051/nu8051_core.sv
++++ b/rtl/nu8051/nu8051_core.sv
+@@ -92,6 +92,14 @@ module nu8051_core #(
+     output logic  [7:0] bkd_rdata
+ `endif
+ );
++`ifdef MISTER_DE25
++    logic  [9:0] ss_addr_q;
++    logic [15:0] ss_wdata_q;
++    logic        ss_we_q;
++    wire iram_ss_sel;
++    logic [15:0] ss_rd_seq, ss_rd_alu, ss_rd_sfr, ss_rd_ports,
++                 ss_rd_timer, ss_rd_uart, ss_rd_irq;
++`endif
+ 
+     import nu8051_ss_pkg::*;
+ 
+@@ -521,9 +529,15 @@ module nu8051_core #(
+ 
+     // ---- single command staging point (§1.2) -------------------------
+     // Every module-facing copy is the STAGED command, never the raw port.
++`ifndef MISTER_DE25
+     logic  [9:0] ss_addr_q;
++`endif
++`ifndef MISTER_DE25
+     logic [15:0] ss_wdata_q;
++`endif
++`ifndef MISTER_DE25
+     logic        ss_we_q;
++`endif
+     logic        ss_sel_iram_q, ss_sel_tag_q;
+     logic  [2:0] ss_sel_mod_q;
+ 
+@@ -537,7 +551,11 @@ module nu8051_core #(
+     wire ss_iram_hit = (ss_addr_q >= SS_IRAM_BASE)
+                     && (ss_addr_q < SS_IRAM_BASE + 10'(SS_IRAM_COUNT));
+     // INV-MUX (§5.4): the SS side never touches the port on a CE-high edge.
++`ifndef MISTER_DE25
+     wire iram_ss_sel = !CE && ss_iram_hit;
++`else
++    assign iram_ss_sel = !CE && ss_iram_hit;
++`endif
+ 
+     always_ff @(posedge CLK) begin
+         ss_addr_q     <= SS_ADDR;
+@@ -549,8 +567,10 @@ module nu8051_core #(
+     end
+ 
+     // ---- registered read mux (§1.2): SS_RDATA valid 2 CLKs after SS_ADDR
++`ifndef MISTER_DE25
+     logic [15:0] ss_rd_seq, ss_rd_alu, ss_rd_sfr, ss_rd_ports,
+                  ss_rd_timer, ss_rd_uart, ss_rd_irq;
++`endif
+     logic [15:0] ss_mod_rdata;
+     always_comb begin
+         case (ss_sel_mod_q)

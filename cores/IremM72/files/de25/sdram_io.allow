@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# <pin>|<reason>: SDRAM pins without an output register in the I/O cell, on purpose (de25/sdram_out.tcl), for port-check.py --post, rule (e).
+# CONDITION: such a pin changes its delay with every fit. So every new fit must meet setup and hold at SDRAM_CLK_55, _57 and _60 in its
+# sta.rpt, both ways, with no SDRAM pin under "Unconstrained"; the board and chip delays are in IremM72_DE25.sdc (de25/NOTES.md, "Phase").
+# The read data is still captured in the I/O cell.
+SDRAM_A[0]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[1]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[2]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[3]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[4]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[5]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[6]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[7]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[8]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[9]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[10]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[11]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_A[12]|address from a fabric register: set_output_delay covers it at the three rates
+SDRAM_BA[0]|bank from a fabric register: set_output_delay covers it at the three rates
+SDRAM_BA[1]|bank from a fabric register: set_output_delay covers it at the three rates
+SDRAM_DQ[0]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[1]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[2]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[3]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[4]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[5]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[6]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[7]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[8]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[9]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[10]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[11]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[12]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[13]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[14]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQ[15]|write data from a fabric register: set_output_delay covers it; the pad turns on a clock before its WRITE, its release is in the hold report
+SDRAM_DQMH|byte mask, the register of SDRAM_A[12:11] in the fabric: set_output_delay covers it at the three rates
+SDRAM_DQML|byte mask, the register of SDRAM_A[12:11] in the fabric: set_output_delay covers it at the three rates
+SDRAM_nCS|command from a fabric register: set_output_delay covers it at the three rates
+SDRAM_nRAS|command from a fabric register: set_output_delay covers it at the three rates
+SDRAM_nCAS|command from a fabric register: set_output_delay covers it at the three rates
+SDRAM_nWE|command from a fabric register: set_output_delay covers it at the three rates
+SDRAM_nCS2|the inverse of SDRAM_nCS, from a fabric register: set_output_delay covers it at the three rates

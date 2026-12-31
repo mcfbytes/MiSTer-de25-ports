@@ -1,0 +1,91 @@
+diff --git a/rtl/board_b_d_layer.sv b/rtl/board_b_d_layer.sv
+index bdb58d8715310d0b76d7dc7f5eca9ca2122811f1..c73d1f87dced7ccad1040a6f5b5f4f32cb40aac8 100644
+--- a/rtl/board_b_d_layer.sv
++++ b/rtl/board_b_d_layer.sv
+@@ -48,8 +48,16 @@ module board_b_d_layer #(
+     output reg CP8,
+ 
+     input [31:0] sdr_data,
++`ifdef MISTER_DE25
++    output logic [20:0] sdr_addr,
++`else
+     output [20:0] sdr_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic sdr_req,
++`else
+     output sdr_req,
++`endif
+     input sdr_rdy,
+ 
+     input enabled,
+@@ -66,12 +74,23 @@ module board_b_d_layer #(
+     ssbus_if.slave ssbus_regs,
+     input ss_restore
+ );
++`ifdef MISTER_DE25
++wire [7:0] dout_00, dout_01, dout_10, dout_11;
++wire [8:0] SV;
++wire [8:0] SH;
++reg [8:0] adj_v;
++reg [8:0] adj_h;
++wire wr_commit;
++wire [7:0] ram_00_dout, ram_01_dout, ram_10_dout, ram_11_dout;
++`endif
+ 
+ localparam SS_IDX_REGS = SS_IDX_RAM0 + 4;
+ 
+ assign DOUT = A[1] ? { dout_11, dout_10 } : { dout_01 , dout_00 };
+ 
++`ifndef MISTER_DE25
+ wire [7:0] dout_00, dout_01, dout_10, dout_11;
++`endif
+ 
+ // Savestate access hijacks the scan-out port (B) of each bank; only active
+ // while the core is savestate-quiesced, so the worst case is a few frames of
+@@ -192,11 +211,23 @@ kna6034201 kna6034201(
+     .bit_4r(BITR[3])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [8:0] SV = VE + adj_v;
++`else
++assign SV = VE + adj_v;
++`endif
++`ifndef MISTER_DE25
+ wire [8:0] SH = ( ( m84 ? HE - 9'd4 : HE ) + adj_h ) ^ { 6'b0, {3{NL}} };
++`else
++assign SH = ( ( m84 ? HE - 9'd4 : HE ) + adj_h ) ^ { 6'b0, {3{NL}} };
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [8:0] adj_v;
++`endif
++`ifndef MISTER_DE25
+ reg [8:0] adj_h;
++`endif
+ 
+ // CPU tile-RAM write arbitration. WR_WAIT arrives from the T1 address latch so
+ // READY is low before the ucore's evaluation point; WR remains the T3/Tw data
+@@ -207,7 +238,11 @@ reg [8:0] adj_h;
+ reg sh3_q;
+ reg wr_serviced;
+ wire wr_window = CE_PIX & sh3_q & ~SH[3];       // SH[3] falling edge
++`ifndef MISTER_DE25
+ wire wr_commit = WR & wr_window & ~wr_serviced;  // exactly one bank write
++`else
++assign wr_commit = WR & wr_window & ~wr_serviced;
++`endif
+ 
+ always @(posedge CLK_32M) begin
+     if (CE_PIX) sh3_q <= SH[3];
+@@ -222,7 +257,9 @@ reg [15:0] COD;
+ 
+ wire [2:0] RV = SV[2:0] ^ {3{VREV}};
+ 
++`ifndef MISTER_DE25
+ wire [7:0] ram_00_dout, ram_01_dout, ram_10_dout, ram_11_dout;
++`endif
+ wire [15:0] attrib_0 = { ram_01_dout, ram_00_dout };
+ wire [15:0] attrib_1 = { ram_11_dout, ram_10_dout };
+ 

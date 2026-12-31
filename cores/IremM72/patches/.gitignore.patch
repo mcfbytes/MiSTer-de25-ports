@@ -1,0 +1,57 @@
+diff --git a/.gitignore b/.gitignore
+index 234aae55504d6110b7686b03ecc17c07eedddbdd..a2cf8ad69f3077a79e88f54fcaed752bd1337154 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -50,4 +50,50 @@ verilator/audio.wav
+ roms/*
+ 
+ reverse_eng/*
+-_hdl_checker/*
+\ No newline at end of file
++_hdl_checker/*
++db
++greybox_tmp
++incremental_db
++output_files
++simulation
++hc_output
++scaler
++hps_isw_handoff
++vip
++*_sim
++.qsys_edit
++PLLJ_PLLSPE_INFO.txt
++*.bak
++*.orig
++*.rej
++*.qdf
++*.rpt
++*.smsg
++*.summary
++*.done
++*.jdi
++*.pin
++*.sof
++*.qws
++*.ppf
++*.ddb
++build_id.v
++c5_pin_model_dump.txt
++*.sopcinfo
++*.csv
++*.f
++*.cmp
++*.sip
++*.spd
++*.bsf
++*~
++*.xml
++*_netlist
++*.cdf
++**/.DS_Store
++# Quartus Prime Pro (the DE25 build, de25/README.md)
++/gen/
++/dni/
++/qdb/
++/tmp-clearbox/
++/.quartus-run/

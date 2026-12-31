@@ -1,0 +1,512 @@
+diff --git a/rtl/jt51_auto_ss.sv b/rtl/jt51_auto_ss.sv
+index cbf2bdbf5dec7cb82fb6dec6ac60f5c9b2b1a6f4..84a4413c86dc399530672001a7d4a8d7e52917c7 100644
+--- a/rtl/jt51_auto_ss.sv
++++ b/rtl/jt51_auto_ss.sv
+@@ -149,17 +149,31 @@ module jt51_timers (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  wire        auto_ss_timer_B_ack;
++  wire [31:0] auto_ss_timer_B_data_out;
++  wire        auto_ss_timer_A_ack;
++  wire [31:0] auto_ss_timer_A_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_timer_A_ack | auto_ss_timer_B_ack;
+ 
+   assign auto_ss_data_out = auto_ss_timer_A_data_out | auto_ss_timer_B_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_timer_B_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_timer_B_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_timer_A_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_timer_A_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -1759,21 +1773,41 @@ module jt51_pg (
+ 
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_pgrstsh_ack;
++  wire  [31:0] auto_ss_u_pgrstsh_data_out;
++  wire         auto_ss_u_phsh_ack;
++  wire  [31:0] auto_ss_u_phsh_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_phsh_ack | auto_ss_u_pgrstsh_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_phsh_data_out | auto_ss_u_pgrstsh_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_pgrstsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_pgrstsh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_phsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_phsh_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -2264,41 +2298,91 @@ module jt51_eg (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_statesh_ack;
++  wire  [31:0] auto_ss_u_statesh_data_out;
++  wire         auto_ss_u_cntsh_ack;
++  wire  [31:0] auto_ss_u_cntsh_data_out;
++  wire         auto_ss_u_konsh_ack;
++  wire  [31:0] auto_ss_u_konsh_data_out;
++  wire         auto_ss_u_keyonvis_ack;
++  wire  [31:0] auto_ss_u_keyonvis_data_out;
++  wire         auto_ss_u_eg2sh_ack;
++  wire  [31:0] auto_ss_u_eg2sh_data_out;
++  wire         auto_ss_u_eg1sh_ack;
++  wire  [31:0] auto_ss_u_eg1sh_data_out;
++  wire         auto_ss_u_egpadding_ack;
++  wire  [31:0] auto_ss_u_egpadding_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_egpadding_ack | auto_ss_u_eg1sh_ack | auto_ss_u_eg2sh_ack | auto_ss_u_keyonvis_ack | auto_ss_u_konsh_ack | auto_ss_u_cntsh_ack | auto_ss_u_statesh_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_egpadding_data_out | auto_ss_u_eg1sh_data_out | auto_ss_u_eg2sh_data_out | auto_ss_u_keyonvis_data_out | auto_ss_u_konsh_data_out | auto_ss_u_cntsh_data_out | auto_ss_u_statesh_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_statesh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_statesh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_cntsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_cntsh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konsh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konsh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_keyonvis_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_keyonvis_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_eg2sh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_eg2sh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_eg1sh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_eg1sh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_egpadding_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_egpadding_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -3061,45 +3145,101 @@ module jt51_op (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_shsignbit_ack;
++  wire  [31:0] auto_ss_shsignbit_data_out;
++  wire         auto_ss_out_padding_ack;
++  wire  [31:0] auto_ss_out_padding_data_out;
++  wire         auto_ss_u_exprom_ack;
++  wire  [31:0] auto_ss_u_exprom_data_out;
++  wire         auto_ss_u_phrom_ack;
++  wire  [31:0] auto_ss_u_phrom_data_out;
++  wire         auto_ss_phasemod_sh_ack;
++  wire  [31:0] auto_ss_phasemod_sh_data_out;
++  wire         auto_ss_prev2_buffer_ack;
++  wire  [31:0] auto_ss_prev2_buffer_data_out;
++  wire         auto_ss_prevprev1_buffer_ack;
++  wire  [31:0] auto_ss_prevprev1_buffer_data_out;
++  wire         auto_ss_prev1_buffer_ack;
++  wire  [31:0] auto_ss_prev1_buffer_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_prev1_buffer_ack | auto_ss_prevprev1_buffer_ack | auto_ss_prev2_buffer_ack | auto_ss_phasemod_sh_ack | auto_ss_u_phrom_ack | auto_ss_u_exprom_ack | auto_ss_out_padding_ack | auto_ss_shsignbit_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_prev1_buffer_data_out | auto_ss_prevprev1_buffer_data_out | auto_ss_prev2_buffer_data_out | auto_ss_phasemod_sh_data_out | auto_ss_u_phrom_data_out | auto_ss_u_exprom_data_out | auto_ss_out_padding_data_out | auto_ss_shsignbit_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_shsignbit_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_shsignbit_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_out_padding_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_out_padding_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_exprom_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_exprom_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_phrom_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_phrom_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_phasemod_sh_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_phasemod_sh_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_prev2_buffer_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_prev2_buffer_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_prevprev1_buffer_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_prevprev1_buffer_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_prev1_buffer_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_prev1_buffer_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -4034,17 +4174,31 @@ module jt51_kon (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_konch_ack;
++  wire  [31:0] auto_ss_u_konch_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_u_konch_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_konch_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_konch_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_konch_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -4208,17 +4362,31 @@ module jt51_csr_op (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  wire        auto_ss_u_reg1op_ack;
++  wire [31:0] auto_ss_u_reg1op_data_out;
++  wire        auto_ss_u_reg0op_ack;
++  wire [31:0] auto_ss_u_reg0op_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_u_reg0op_ack | auto_ss_u_reg1op_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_reg0op_data_out | auto_ss_u_reg1op_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_reg1op_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_reg1op_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_reg0op_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_reg0op_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -4567,25 +4735,51 @@ module jt51_reg (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_csr_ch_ack;
++  wire  [31:0] auto_ss_u_csr_ch_data_out;
++  wire         auto_ss_u_csr_op_ack;
++  wire  [31:0] auto_ss_u_csr_op_data_out;
++  wire         auto_ss_u_kon_ack;
++  wire  [31:0] auto_ss_u_kon_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_local_ack | auto_ss_u_kon_ack | auto_ss_u_csr_op_ack | auto_ss_u_csr_ch_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_kon_data_out | auto_ss_u_csr_op_data_out | auto_ss_u_csr_ch_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_csr_ch_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_csr_ch_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_csr_op_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_csr_op_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_kon_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_kon_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -4910,17 +5104,31 @@ module jt51_mmr (
+     output logic        auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_u_reg_ack;
++  wire  [31:0] auto_ss_u_reg_data_out;
++`endif
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_u_reg_ack;
+ 
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_u_reg_data_out;
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_u_reg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_u_reg_data_out;
++`endif
+ 
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 
+@@ -5324,41 +5532,91 @@ module jt51 (
+     output logic         auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  wire        auto_ss_u_mmr_ack;
++  wire [31:0] auto_ss_u_mmr_data_out;
++  wire        auto_ss_u_acc_ack;
++  wire [31:0] auto_ss_u_acc_data_out;
++  wire        auto_ss_u_noise_ack;
++  wire [31:0] auto_ss_u_noise_data_out;
++  wire        auto_ss_u_op_ack;
++  wire [31:0] auto_ss_u_op_data_out;
++  wire        auto_ss_u_eg_ack;
++  wire [31:0] auto_ss_u_eg_data_out;
++  wire        auto_ss_u_pg_ack;
++  wire [31:0] auto_ss_u_pg_data_out;
++  wire        auto_ss_u_lfo_ack;
++  wire [31:0] auto_ss_u_lfo_data_out;
++  wire        auto_ss_u_timers_ack;
++  wire [31:0] auto_ss_u_timers_data_out;
++`endif
+   assign auto_ss_ack = auto_ss_u_timers_ack | auto_ss_u_lfo_ack | auto_ss_u_pg_ack | auto_ss_u_eg_ack | auto_ss_u_op_ack | auto_ss_u_noise_ack | auto_ss_u_acc_ack | auto_ss_u_mmr_ack;
+ 
+   assign auto_ss_data_out = auto_ss_u_timers_data_out | auto_ss_u_lfo_data_out | auto_ss_u_pg_data_out | auto_ss_u_eg_data_out | auto_ss_u_op_data_out | auto_ss_u_noise_data_out | auto_ss_u_acc_data_out | auto_ss_u_mmr_data_out;
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_mmr_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_mmr_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_acc_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_acc_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_noise_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_noise_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_op_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_op_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_eg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_eg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_pg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_pg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_lfo_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_lfo_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire        auto_ss_u_timers_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire [31:0] auto_ss_u_timers_data_out;
++`endif
+ 
+   wire        device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
+ 

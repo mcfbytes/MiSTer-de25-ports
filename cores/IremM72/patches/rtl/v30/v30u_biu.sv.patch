@@ -1,0 +1,55 @@
+diff --git a/rtl/v30/v30u_biu.sv b/rtl/v30/v30u_biu.sv
+index 66d4b2986cfe62daa856463853efe9b67376431c..e7bd853bc8ce175ff4fbdf0ad242473cdf129657 100644
+--- a/rtl/v30/v30u_biu.sv
++++ b/rtl/v30/v30u_biu.sv
+@@ -262,6 +262,9 @@ module v30u_biu (
+     output reg [15:0] ss_rdata,
+     output            ss_bus_quiet
+ );
++`ifdef MISTER_DE25
++wire qs_e_now;
++`endif
+ 
+ import v30_ss_pkg::*;
+ 
+@@ -857,6 +860,7 @@ wire pop_now       = q_pop && q_ripe;
+ // clock on the term is vacuous (`c >= e_from` always holds), which is why it
+ // is a term of the flush clock and not a flop.
+ wire e_from_block = q_flush && r_run && r_cur_fetch;
++`ifndef MISTER_DE25
+ wire qs_e_now = (r_e_pend || q_flush ||
+                 (flush_pre && flush_direct)) &&
+                 !(q_flush && flush_rep &&
+@@ -881,6 +885,32 @@ wire qs_e_now = (r_e_pend || q_flush ||
+                 (((r_rq_n == 2'd0) && !eu_post) || q_flush ||
+                  (flush_pre && flush_direct) ||
+                  (r_cmt_valid && !r_cmt_fetch) || (r_run && !r_cur_fetch));
++`else
++assign qs_e_now = (r_e_pend || q_flush ||
++                (flush_pre && flush_direct)) &&
++                !(q_flush && flush_rep &&
++                  (flush_direct ||
++                   (flush_pend && !flush_src_live &&
++                    !(r_run && !r_cur_fetch && (r_ts < TS_T3))))) &&
++                !pop_now && !e_from_block &&
++                (r_absorb_ttl == 2'd0) && !qs_port_fetch &&
++                
++                
++                
++                
++                
++                
++                
++                
++                
++                
++                
++                
++                
++                (((r_rq_n == 2'd0) && !eu_post) || q_flush ||
++                 (flush_pre && flush_direct) ||
++                 (r_cmt_valid && !r_cmt_fetch) || (r_run && !r_cur_fetch));
++`endif
+ 
+ assign qs = qs_e_now ? QS_EMPTY
+           : pop_now  ? (q_first ? QS_FIRST : QS_SUBSEQ)

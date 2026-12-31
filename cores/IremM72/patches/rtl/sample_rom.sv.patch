@@ -1,0 +1,36 @@
+diff --git a/rtl/sample_rom.sv b/rtl/sample_rom.sv
+index 6e6712e2f4a8d3b4b0664542f4732dbfa160e1ed..2419da0a02b06b76ad33d5138a25e8a11f29fa09 100644
+--- a/rtl/sample_rom.sv
++++ b/rtl/sample_rom.sv
+@@ -20,6 +20,9 @@ module sample_rom #(
+     // words).  Shared by both the MCU and the M84 Z80 sample paths.
+     ssbus_if.slave ssbus
+ );
++`ifdef MISTER_DE25
++reg [17:0] sample_addr = 0;
++`endif
+ 
+ /// SAMPLE ROM
+ dpramv #(.widthad_a(17)) sample_rom
+@@ -28,7 +31,11 @@ dpramv #(.widthad_a(17)) sample_rom
+     .address_a(sample_addr[16:0]),
+     .q_a(sample_data),
+     .wren_a(1'b0),
++`ifdef MISTER_DE25
++    .data_a(8'd0),
++`else
+     .data_a(),
++`endif
+ 
+     .clock_b(clk_bram),
+     .address_b(bram_addr[16:0]),
+@@ -37,7 +44,9 @@ dpramv #(.widthad_a(17)) sample_rom
+     .q_b()
+ );
+ 
++`ifndef MISTER_DE25
+ reg [17:0] sample_addr = 0;
++`endif
+ 
+ wire ss_wr = ssbus.access(SS_IDX) & ssbus.write;
+ 

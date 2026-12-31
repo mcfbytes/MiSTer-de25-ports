@@ -1,0 +1,355 @@
+diff --git a/rtl/m72.v b/rtl/m72.v
+index 5369408411c4c7110e0dbe0151dc21ee9913c1af..db585a89bd6432a0e96391a2c4b11fe77d2ee91b 100644
+--- a/rtl/m72.v
++++ b/rtl/m72.v
+@@ -73,17 +73,41 @@ module m72 #(
+     output sdr_bg_req,
+     input sdr_bg_rdy,
+ 
++`ifdef MISTER_DE25
++    output logic [24:0] sdr_cpu_addr,
++`else
+     output [24:0] sdr_cpu_addr,
++`endif
+     input [15:0] sdr_cpu_dout,
++`ifdef MISTER_DE25
++    output logic [15:0] sdr_cpu_din,
++`else
+     output [15:0] sdr_cpu_din,
++`endif
++`ifdef MISTER_DE25
++    output logic sdr_cpu_req,
++`else
+     output sdr_cpu_req,
++`endif
+     output sdr_cpu_mem_rq,
+     input sdr_cpu_rdy,
++`ifdef MISTER_DE25
++    output logic [1:0] sdr_cpu_wr_sel,
++`else
+     output [1:0] sdr_cpu_wr_sel,
++`endif
+ 
+     input [16:0] hs_address,
++`ifdef MISTER_DE25
++    output logic [7:0] hs_data_out,
++`else
+     output [7:0] hs_data_out,
++`endif
++`ifdef MISTER_DE25
++    output logic hs_data_ready,
++`else
+     output hs_data_ready,
++`endif
+     input [7:0] hs_data_in,
+     input hs_read_enable,
+     input hs_write_enable,
+@@ -105,17 +129,64 @@ module m72 #(
+     input sprite_freeze,
+ 
+     input video_timing_t video_timing,
++`ifdef MISTER_DE25
++    input  clk_hold,          // the clocks are about to change: with pause_rq, start nothing
++    output reg clk_quiet,     // the machine is paused and nothing of it waits for the SDRAM but the sprites
++
++`endif
+ 
+     // Full V30 register file for the sim CPU window (zeros unless V30_BACKDOOR).
+     output [223:0] dbg_v30_regs,
+     // code_fetch flag latched with the last CPU SDRAM request (sim DebugLink).
+     output reg sdr_cpu_code
+ );
++`ifdef MISTER_DE25
++wire HBLK, VBLK, HS, VS;
++`endif
++`ifdef MISTER_DE25
++reg ce_cpu, ce_mcu;
++wire DBEN;
++wire TNSL;
++reg mem_rq_active = 0;
++wire cpu_new_sdr_req;
++ssbus_if ssb[SSIDX_COUNT]();
++logic ss_pause /* verilator public_flat_rd */;
++wire v30_ss_quiet /* verilator public_flat_rd */;
++wire ls245_en, rom0_ce, rom1_ce, ram_cs2;
++reg [7:0] sys_flags = 0;
++wire int_req, int_ack;
++wire [7:0] int_vector;
++wire [8:0] VE, V;
++wire [9:0] HE, H;
++wire HINT;
++wire [15:0] b_d_dout;
++wire b_d_dout_valid;
++wire [15:0] sound_dout;
++wire sound_dout_valid;
++wire [15:0] ym_audio_raw;
++wire [15:0] obj_pal_dout;
++wire obj_pal_dout_valid;
++wire [15:0] sprite_dout;
++wire sprite_dout_valid;
++wire [7:0] obj_pix;
++wire [15:0] cpu_shared_ram_dout;
++wire [1:0] z80_sample_addr_wr, mcu_sample_addr_wr;
++wire [15:0] z80_sample_addr, mcu_sample_addr;
++wire [7:0] sample_rom_data;
++wire [7:0] z80_sample_out;
++wire z80_sample_inc, mcu_sample_inc;
++`endif
+ 
+ // Divide 32Mhz clock by 4 for pixel clock
+ reg paused /* verilator public_flat_rd */ = 0;
+ reg [8:0] paused_v;
+ reg [9:0] paused_h;
++`ifdef MISTER_DE25
++wire bg_quiet;
++always @(posedge CLK_32M) clk_quiet <= clk_hold & paused & bg_quiet & ~mem_rq_active;
++// lines 056h-071h exist at 50 Hz only: a pause that began there ends at the first line of any other rate
++wire [8:0] resume_v = (video_timing != VIDEO_50HZ && paused_v < 9'h072) ? 9'h072 : paused_v;
++`endif
+ 
+ // The GLOBAL savestate section (see below) covers registers owned by three
+ // different always blocks. Synthesis will not resolve a register driven from
+@@ -150,7 +221,11 @@ always @(posedge CLK_32M) begin
+             paused_h <= H;
+         end
+     end else if (~pause_rq_any & paused) begin
++`ifdef MISTER_DE25
++        paused <= ~(V == resume_v && H == paused_h);
++`else
+         paused <= ~(V == paused_v && H == paused_h);
++`endif
+     end
+ 
+     // GLOBAL savestate restore of the pause resume point.
+@@ -163,7 +238,9 @@ always @(posedge CLK_32M) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ reg ce_cpu, ce_mcu;
++`endif
+ 
+ // CE-freeze stall: withhold the CPU clock train while an SDRAM access is
+ // outstanding. The new-request term covers the 1-clk gap between a request
+@@ -257,9 +334,15 @@ wire IOWR = io_wr; // IO Write
+ wire IORD = io_rd; // IO Read
+ wire MWR = mem_wr; // Mem Write
+ wire MRD = mem_rd; // Mem Read
++`ifndef MISTER_DE25
+ wire DBEN = io_rd | io_wr | mem_rd | mem_wr;
++`else
++assign DBEN = io_rd | io_wr | mem_rd | mem_wr;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire TNSL;
++`endif
+ 
+ wire m84 = board_cfg.m84;
+ 
+@@ -296,13 +379,20 @@ wire bg_ready;
+ wire sprite_wait = sprite_memrq & ~TNSL & (mem_rd | mem_wr_pending);
+ wire v30_ready   = ~sprite_wait & bg_ready;
+ 
++`ifndef MISTER_DE25
+ reg mem_rq_active = 0;
++`endif
+ assign sdr_cpu_mem_rq = mem_rq_active;
+ 
+ // A CPU SDRAM access is being decoded this cycle (mem_rq not yet asserted).
+ // Feeds cpu_stall so the core is frozen across the 1-clk request-detect gap.
++`ifndef MISTER_DE25
+ wire cpu_new_sdr_req = ls245_en &&
+     ((mem_rd & ~cpu_mem_read_lat) || (mem_wr & ~cpu_mem_write_lat));
++`else
++assign cpu_new_sdr_req = ls245_en &&
++    ((mem_rd & ~cpu_mem_read_lat) || (mem_wr & ~cpu_mem_write_lat));
++`endif
+ 
+ reg b_d_dout_valid_lat, obj_pal_dout_valid_lat, sound_dout_valid_lat, sprite_dout_valid_lat;
+ reg work_ram_dout_valid_lat;
+@@ -442,7 +532,9 @@ wire ss_busy;
+ reg [63:0] ss_restored_version /* verilator public_flat */ = 0;
+ 
+ ssbus_if ssbus();
++`ifndef MISTER_DE25
+ ssbus_if ssb[SSIDX_COUNT]();
++`endif
+ 
+ ssbus_mux #(.COUNT(SSIDX_COUNT)) ssmux(
+     .clk(CLK_32M),
+@@ -484,13 +576,17 @@ typedef enum bit [3:0] {
+ ss_state_t ss_state = SST_IDLE;
+ assign ss_state_out = ss_state;
+ 
++`ifndef MISTER_DE25
+ logic ss_pause /* verilator public_flat_rd */;
++`endif
+ logic ss_restore_active;
+ reg ss_restore_done;   // 1-clk pulse late in the drain: adapters reset to idle
+ reg ss_restore_hold;   // restore start -> full unpause: gates layer replay
+ reg [2:0] ss_counter;
+ 
++`ifndef MISTER_DE25
+ wire v30_ss_quiet /* verilator public_flat_rd */;
++`endif
+ wire ss_paused = ss_pause & paused;
+ 
+ always_comb begin
+@@ -609,13 +705,17 @@ always_ff @(posedge CLK_32M) begin
+     end
+ end
+ 
++`ifndef MISTER_DE25
+ wire ls245_en, rom0_ce, rom1_ce, ram_cs2;
++`endif
+ 
+ 
+ wire [15:0] switches = { p2_buttons, p2_joystick, p1_buttons, p1_joystick };
+ wire [15:0] flags = { 8'hff, TNSL, 1'b1, 1'b1 /*TEST*/, 1'b1 /*R*/, coin, start_buttons };
+ 
++`ifndef MISTER_DE25
+ reg [7:0] sys_flags = 0;
++`endif
+ wire COIN0 = sys_flags[0];
+ wire COIN1 = sys_flags[1];
+ wire SOFT_NL = ~sys_flags[2];
+@@ -722,8 +822,12 @@ address_translator address_translator(
+     .snd_latch2_wr(snd_latch2_wr)
+ );
+ 
++`ifndef MISTER_DE25
+ wire int_req, int_ack;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] int_vector;
++`endif
+ 
+ m72_pic #(.SS_IDX(SSIDX_PIC)) m72_pic(
+     .clk(CLK_32M),
+@@ -746,10 +850,18 @@ m72_pic #(.SS_IDX(SSIDX_PIC)) m72_pic(
+     .ssbus(ssb[SSIDX_PIC])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [8:0] VE, V;
++`endif
++`ifndef MISTER_DE25
+ wire [9:0] HE, H;
++`endif
++`ifndef MISTER_DE25
+ wire HBLK, VBLK, HS, VS;
++`endif
++`ifndef MISTER_DE25
+ wire HINT;
++`endif
+ 
+ assign HSync = HS;
+ assign HBlank = HBLK;
+@@ -785,8 +897,12 @@ kna70h015 #(.SS_IDX(SSIDX_CRTC)) kna70h015(
+     .ssbus(ssb[SSIDX_CRTC])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [15:0] b_d_dout;
++`endif
++`ifndef MISTER_DE25
+ wire b_d_dout_valid;
++`endif
+ 
+ wire [4:0] char_r, char_g, char_b;
+ wire P1L;
+@@ -794,6 +910,9 @@ wire P1L;
+ board_b_d board_b_d(
+     .CLK_32M(CLK_32M),
+     .CLK_96M(CLK_96M),
++`ifdef MISTER_DE25
++    .clk_hold(clk_hold), .bg_quiet(bg_quiet),
++`endif
+ 
+     .CE_PIX(ce_pix),
+ 
+@@ -857,15 +976,21 @@ board_b_d board_b_d(
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire [15:0] sound_dout;
++`endif
++`ifndef MISTER_DE25
+ wire sound_dout_valid;
++`endif
+ 
+ wire [7:0] snd_io_addr;
+ wire [7:0] snd_io_data;
+ wire snd_io_req;
+ 
+ wire [15:0] ym_audio = ym_audio_raw; // { ym_audio_raw[15], ym_audio_raw[15], ym_audio_raw[15:2] };
++`ifndef MISTER_DE25
+ wire [15:0] ym_audio_raw;
++`endif
+ 
+ sound sound(
+     .reset(~reset_n),
+@@ -919,8 +1044,12 @@ sound sound(
+ );
+ 
+ // Temp A-C board palette
++`ifndef MISTER_DE25
+ wire [15:0] obj_pal_dout;
++`endif
++`ifndef MISTER_DE25
+ wire obj_pal_dout_valid;
++`endif
+ 
+ 
+ wire [4:0] obj_pal_r, obj_pal_g, obj_pal_b;
+@@ -960,10 +1089,16 @@ assign R = ~CBLK ? ( (P0L & P1L) ? {obj_r[4:0], obj_r[4:2]} : {char_r[4:0], char
+ assign G = ~CBLK ? ( (P0L & P1L) ? {obj_g[4:0], obj_g[4:2]} : {char_g[4:0], char_g[4:2]} ) : 8'h00;
+ assign B = ~CBLK ? ( (P0L & P1L) ? {obj_b[4:0], obj_b[4:2]} : {char_b[4:0], char_b[4:2]} ) : 8'h00;
+ 
++`ifndef MISTER_DE25
+ wire [15:0] sprite_dout;
++`endif
++`ifndef MISTER_DE25
+ wire sprite_dout_valid;
++`endif
+ 
++`ifndef MISTER_DE25
+ wire [7:0] obj_pix;
++`endif
+ 
+ sprite sprite(
+     .CLK_32M(CLK_32M),
+@@ -1000,7 +1135,9 @@ sprite sprite(
+ );
+ 
+ 
++`ifndef MISTER_DE25
+ wire [15:0] cpu_shared_ram_dout;
++`endif
+ wire [11:0] mcu_ram_addr;
+ wire [7:0] mcu_ram_din;
+ wire [7:0] mcu_ram_dout;
+@@ -1339,11 +1476,21 @@ mcu #(.SS_IDX(SSIDX_MCU_CPU), .SS_IDX_EMU(SSIDX_MCU_EMU)) mcu(
+     .ssbus_emu(ssb[SSIDX_MCU_EMU])
+ );
+ 
++`ifndef MISTER_DE25
+ wire [1:0] z80_sample_addr_wr, mcu_sample_addr_wr;
++`endif
++`ifndef MISTER_DE25
+ wire [15:0] z80_sample_addr, mcu_sample_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] sample_rom_data;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] z80_sample_out;
++`endif
++`ifndef MISTER_DE25
+ wire z80_sample_inc, mcu_sample_inc;
++`endif
+ 
+ sample_rom #(.SS_IDX(SSIDX_SAMPLE)) sample_rom(
+     .clk(CLK_32M),

@@ -1,0 +1,82 @@
+diff --git a/rtl/sound.sv b/rtl/sound.sv
+index bfb6001f2828da616ee9de5bcbeff0ce7fd2adc6..7bdfe43dd75c67a0216005ae6ce3fdfe65a8636c 100644
+--- a/rtl/sound.sv
++++ b/rtl/sound.sv
+@@ -74,6 +74,18 @@ module sound (
+     ssbus_if.slave ssbus_jt51,
+     input ss_restore_active
+ );
++`ifdef MISTER_DE25
++wire [15:0] z80_addr;
++wire z80_IORQ_n, z80_RD_n, z80_WR_n, z80_MREQ_n, z80_M1_n;
++wire [15:0] ram_addr;
++wire [7:0] ram_data;
++wire [7:0] z80_dout;
++reg [7:0] snd_latch1;
++reg snd_latch1_ready = 0;
++reg [7:0] snd_latch2;
++reg snd_latch2_ready = 0;
++reg m84_nmi = 0;
++`endif
+ 
+ 
+ wire CE_AUDIO, CE_AUDIO_P1;
+@@ -147,15 +159,33 @@ wire SRESET;
+ wire SWR_N = z80_WR_n;
+ 
+ wire M1_n;
++`ifndef MISTER_DE25
+ wire [15:0] z80_addr;
++`endif
++`ifndef MISTER_DE25
+ wire z80_IORQ_n, z80_RD_n, z80_WR_n, z80_MREQ_n, z80_M1_n;
++`endif
+ 
+ // Port A always serves the even byte for CPU accesses (odd bytes ride the
+ // high lane through port B); the Z80's own byte accesses are unchanged.
++`ifndef MISTER_DE25
+ wire [15:0] ram_addr = BRQ ? {A[15:1], 1'b0} : z80_addr;
++`else
++assign ram_addr = BRQ ? {A[15:1], 1'b0} : z80_addr;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] ram_data = BRQ ? DIN[7:0] : z80_dout;
++`else
++assign ram_data = BRQ ? DIN[7:0] : z80_dout;
++`endif
++`ifdef MISTER_DE25
++logic [7:0] z80_din;
++`else
+ wire [7:0] z80_din;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] z80_dout;
++`endif
+ 
+ 
+ always_comb begin
+@@ -289,14 +319,24 @@ jt51 ym2151(
+     .xright(ym_audio_r)
+ );
+ 
++`ifndef MISTER_DE25
+ reg [7:0] snd_latch1;
++`endif
++`ifndef MISTER_DE25
+ reg snd_latch1_ready = 0;
++`endif
+ 
++`ifndef MISTER_DE25
+ reg [7:0] snd_latch2;
++`endif
++`ifndef MISTER_DE25
+ reg snd_latch2_ready = 0;
++`endif
+ 
+ reg [11:0] nmi_counter = 0;
++`ifndef MISTER_DE25
+ reg m84_nmi = 0;
++`endif
+ reg z80_IORQ_n_old;
+ 
+ always @(posedge CLK_32M) begin

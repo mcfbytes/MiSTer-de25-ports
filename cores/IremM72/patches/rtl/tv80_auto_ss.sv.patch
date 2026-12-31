@@ -1,0 +1,128 @@
+diff --git a/rtl/tv80_auto_ss.sv b/rtl/tv80_auto_ss.sv
+index 0274f8260cb3a25cc8caf8c58bea0264e3a3f0c9..50a4fc36b2332a704e615dfff3c8a714c2eed438 100644
+--- a/rtl/tv80_auto_ss.sv
++++ b/rtl/tv80_auto_ss.sv
+@@ -2691,7 +2691,9 @@ module tv80_reg (  /*AUTOARG*/
+     auto_ss_ack
+ 
+ );
++`ifndef MISTER_DE25
+   wire device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
++`endif
+ 
+   genvar auto_ss_idx;
+ 
+@@ -2703,6 +2705,9 @@ module tv80_reg (  /*AUTOARG*/
+   input [7:0] auto_ss_base_device_idx;
+   output logic [31:0] auto_ss_data_out;
+   output logic auto_ss_ack;
++`ifdef MISTER_DE25
++  wire device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
++`endif
+ 
+ 
+   input [2:0] AddrC;
+@@ -2824,19 +2829,39 @@ module tv80_core (  /*AUTOARG*/
+     auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_i_reg_ack;
++  wire  [31:0] auto_ss_i_reg_data_out;
++`endif
++`ifndef MISTER_DE25
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_i_reg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_i_reg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_i_reg_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_i_reg_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
++`endif
+ 
+   genvar auto_ss_idx;
+ 
+@@ -2848,6 +2873,11 @@ module tv80_core (  /*AUTOARG*/
+   input [7:0] auto_ss_base_device_idx;
+   output logic [31:0] auto_ss_data_out;
+   output logic auto_ss_ack;
++`ifdef MISTER_DE25
++  assign auto_ss_ack      = auto_ss_local_ack | auto_ss_i_reg_ack;
++  assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_i_reg_data_out;
++  wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
++`endif
+ 
+ 
+   // Beginning of automatic inputs (from unused autoinst inputs)
+@@ -4167,19 +4197,39 @@ module tv80s (  /*AUTOARG*/
+     auto_ss_ack
+ 
+ );
++`ifdef MISTER_DE25
++  logic        auto_ss_local_ack;
++  logic [31:0] auto_ss_local_data_out;
++  wire         auto_ss_i_tv80_core_ack;
++  wire  [31:0] auto_ss_i_tv80_core_data_out;
++`endif
++`ifndef MISTER_DE25
+   assign auto_ss_ack      = auto_ss_local_ack | auto_ss_i_tv80_core_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_i_tv80_core_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic        auto_ss_local_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   logic [31:0] auto_ss_local_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         auto_ss_i_tv80_core_ack;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire  [31:0] auto_ss_i_tv80_core_data_out;
++`endif
+ 
++`ifndef MISTER_DE25
+   wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
++`endif
+ 
+   genvar auto_ss_idx;
+ 
+@@ -4191,6 +4241,11 @@ module tv80s (  /*AUTOARG*/
+   input [7:0] auto_ss_base_device_idx;
+   output logic [31:0] auto_ss_data_out;
+   output logic auto_ss_ack;
++`ifdef MISTER_DE25
++  assign auto_ss_ack      = auto_ss_local_ack | auto_ss_i_tv80_core_ack;
++  assign auto_ss_data_out = auto_ss_local_data_out | auto_ss_i_tv80_core_data_out;
++  wire         device_match = (auto_ss_device_idx == auto_ss_base_device_idx);
++`endif
+ 
+ 
+ 

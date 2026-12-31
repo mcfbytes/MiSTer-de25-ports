@@ -1,0 +1,60 @@
+diff --git a/rtl/ram.sv b/rtl/ram.sv
+index 5077e551092333e40956add31660e58fd04379a0..d2c601398182180f06963c13509342950d6fc108 100644
+--- a/rtl/ram.sv
++++ b/rtl/ram.sv
+@@ -181,6 +181,12 @@ module dualport_ram_unreg #(
+     output          [WIDTH-1:0]   q_b
+ );
+ 
++`ifdef MISTER_DE25
++// every instance has both ports on one clock (de25/NOTES.md)
++a5_tdp #(.ABITS(WIDTHAD), .BYTES(1), .BSIZE(WIDTH)) ram (.clock(clock_a),
++    .address_a(address_a), .data_a(data_a), .wren_a(wren_a), .byteena_a(1'b1), .q_a(q_a),
++    .address_b(address_b), .data_b(data_b), .wren_b(wren_b), .byteena_b(1'b1), .q_b(q_b));
++`else
+ `ifdef VERILATOR
+ // Shared ramory
+ reg [WIDTH-1:0] ram[2**WIDTHAD] /* verilator public_flat */;
+@@ -263,6 +269,7 @@ defparam
+     altsyncram_component.wrcontrol_wraddress_reg_b = "CLOCK1";
+ 
+ `endif
++`endif
+ 
+ endmodule
+ 
+@@ -290,6 +297,16 @@ module dualport_ram_be #(
+     output          [BYTES*8-1:0] q_b
+ );
+ 
++`ifdef MISTER_DE25
++// every instance has both ports on one clock (de25/NOTES.md)
++// one RAM a byte: Quartus Prime Pro infers no true dual-port RAM of which both ports write parts of a word (error 276003)
++genvar g;
++generate for (g = 0; g < BYTES; g = g + 1) begin : lane
++a5_tdp #(.ABITS(WIDTHAD), .BYTES(1), .BSIZE(8)) ram (.clock(clock_a),
++    .address_a(address_a), .data_a(data_a[g*8 +: 8]), .wren_a(wren_a & byteena_a[g]), .byteena_a(1'b1), .q_a(q_a[g*8 +: 8]),
++    .address_b(address_b), .data_b(data_b[g*8 +: 8]), .wren_b(wren_b & byteena_b[g]), .byteena_b(1'b1), .q_b(q_b[g*8 +: 8]));
++end endgenerate
++`else
+ `ifdef VERILATOR
+ reg [BYTES*8-1:0] ram[2**WIDTHAD] /* verilator public_flat */;
+ 
+@@ -377,9 +394,11 @@ defparam
+     altsyncram_component.wrcontrol_wraddress_reg_b = "CLOCK1";
+ 
+ `endif
++`endif
+ 
+ endmodule
+ 
++`ifndef MISTER_DE25   // singleport_ram, m68k_ram, m68k_ram_dp: no instance in this core
+ module singleport_ram #(
+     parameter WIDTH = 8,
+     parameter WIDTHAD = 10
+@@ -653,4 +672,4 @@ defparam
+ 
+ `endif
+ endmodule
+-
++`endif

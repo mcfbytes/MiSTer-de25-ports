@@ -1,0 +1,177 @@
+diff --git a/rtl/sprite.sv b/rtl/sprite.sv
+index 23891142d7d500045250057265cefc3320bc3ef4..c06827cb2913d13f5b1b5539c893ab7ed3e41a6d 100644
+--- a/rtl/sprite.sv
++++ b/rtl/sprite.sv
+@@ -46,8 +46,16 @@ module sprite (
+     output [7:0] pix_test,
+ 
+     input [63:0] sdr_data,
++`ifdef MISTER_DE25
++    output logic [24:0] sdr_addr,
++`else
+     output [24:0] sdr_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic sdr_req,
++`else
+     output sdr_req,
++`endif
+     input sdr_rdy,
+ 
+     // savestates: pre-DMA buffer RAMs, post-DMA object table, DMA state
+@@ -56,6 +64,10 @@ module sprite (
+     ssbus_if.slave ssbus_objram,
+     ssbus_if.slave ssbus_regs
+ );
++`ifdef MISTER_DE25
++reg [7:0] dma_l, dma_h;
++wire [9:0] dma_rd_addr;
++`endif
+ 
+ wire [7:0] dout_h, dout_l;
+ 
+@@ -118,9 +130,15 @@ dualport_ram_unreg #(.WIDTHAD(9)) ram_l
+ 
+ reg [63:0] objram[128] /* verilator public_flat */;
+ 
++`ifndef MISTER_DE25
+ reg [7:0] dma_l, dma_h;
++`endif
+ reg [10:0] dma_counter;
++`ifndef MISTER_DE25
+ wire [9:0] dma_rd_addr = dma_counter[10:1];
++`else
++assign dma_rd_addr = dma_counter[10:1];
++`endif
+ 
+ // objram must stay inferrable as block RAM, which means one write port. The
+ // DMA write and the savestate restore write share it (the DMA is idle
+@@ -263,12 +281,26 @@ reg [8:0] rel_y;
+ 
+ wire [8:0] row_y = obj_flipy ? (height_px - rel_y - 9'd1) : rel_y;
+ 
++`ifdef MISTER_DE25
++reg old_v0 = 0;
++reg sdr_wait = 0;
++reg [7:0] obj_ptr = 0;
++reg [3:0] st = 0;
++`endif
+ always_ff @(posedge CLK_96M) begin
++`ifndef MISTER_DE25
+     reg old_v0 = 0;
++`endif
++`ifndef MISTER_DE25
+     reg sdr_wait = 0;
++`endif
+ 
++`ifndef MISTER_DE25
+     reg [7:0] obj_ptr = 0;
++`endif
++`ifndef MISTER_DE25
+     reg [3:0] st = 0;
++`endif
+     reg [3:0] span;
+     reg [15:0] code;
+     reg [8:0] V;
+@@ -281,6 +313,9 @@ always_ff @(posedge CLK_96M) begin
+         // new line, reset
+         obj_ptr <= 0;
+         st <= 0;
++`ifdef MISTER_DE25
++        if (sdr_rdy) sdr_wait <= 0;   // data in this very clock: without this the engine waits for it for ever (de25/NOTES.md)
++`endif
+         V <= NL ? ( VE - 9'd1 ) : ( VE + 9'd1 );
+     end else if (obj_ptr == 10'h80) begin
+         // done, wait
+@@ -371,7 +406,33 @@ reg [7:0] line_pixel;
+ reg [9:0] line_position;
+ reg line_write = 0;
+ 
++`ifdef MISTER_DE25
++// one RAM clock: 96 MHz is 3x 32 MHz, edges aligned; the read data is back in a 32 MHz register
++wire [7:0] scan_0_fast, scan_1_fast;
++reg  [7:0] scan_0, scan_1;
++always @(posedge CLK_32M) begin
++    scan_0 <= scan_0_fast;
++    scan_1 <= scan_1_fast;
++end
++`else
+ wire [7:0] scan_0, scan_1, scan_2;
++`endif
++`ifdef MISTER_DE25
++dpramv #(.widthad_a(10)) buffer_0
++(
++    .clock_a(CLK_96M),
++    .address_a(scan_pos_nl),
++    .q_a(scan_0_fast),
++    .wren_a(!scan_buffer && CE_PIX),
++    .data_a(8'd0),
++
++    .clock_b(CLK_96M),
++    .address_b(line_position),
++    .data_b(line_pixel),
++    .wren_b(scan_buffer && line_write),
++    .q_b()
++);
++`else
+ dpramv #(.widthad_a(10)) buffer_0
+ (
+     .clock_a(CLK_32M),
+@@ -386,7 +447,24 @@ dpramv #(.widthad_a(10)) buffer_0
+     .wren_b(scan_buffer && line_write),
+     .q_b()
+ );
++`endif
++
++`ifdef MISTER_DE25
++dpramv #(.widthad_a(10)) buffer_1
++(
++    .clock_a(CLK_96M),
++    .address_a(scan_pos_nl),
++    .q_a(scan_1_fast),
++    .wren_a(scan_buffer && CE_PIX),
++    .data_a(8'd0),
+ 
++    .clock_b(CLK_96M),
++    .address_b(line_position),
++    .data_b(line_pixel),
++    .wren_b(!scan_buffer && line_write),
++    .q_b()
++);
++`else
+ dpramv #(.widthad_a(10)) buffer_1
+ (
+     .clock_a(CLK_32M),
+@@ -401,12 +479,18 @@ dpramv #(.widthad_a(10)) buffer_1
+     .wren_b(!scan_buffer && line_write),
+     .q_b()
+ );
++`endif
+ 
++`ifdef MISTER_DE25
++reg [4:0] count = 0;
++`endif
+ always_ff @(posedge CLK_96M) begin
+     reg [63:0] data;
+     reg [3:0] color;
+     reg [9:0] position;
++`ifndef MISTER_DE25
+     reg [4:0] count = 0;
++`endif
+ 
+     line_write <= 0;
+ 
+@@ -426,8 +510,13 @@ always_ff @(posedge CLK_96M) begin
+     end
+ end
+ 
++`ifdef MISTER_DE25
++reg old_v0 = 0;
++`endif
+ always_ff @(posedge CLK_32M) begin
++`ifndef MISTER_DE25
+     reg old_v0 = 0;
++`endif
+ 
+     if (old_v0 != V0) begin
+         scan_pos <= 249; // TODO why?

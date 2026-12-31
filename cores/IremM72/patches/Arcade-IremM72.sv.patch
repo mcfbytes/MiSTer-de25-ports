@@ -1,0 +1,312 @@
+diff --git a/Arcade-IremM72.sv b/Arcade-IremM72.sv
+index 711620fae23e6f6b234fbb3140a8e1dc86e7f991..aba27e88ce9d386f6e4fabffacbd24a19afbb54d 100644
+--- a/Arcade-IremM72.sv
++++ b/Arcade-IremM72.sv
+@@ -25,6 +25,23 @@ module emu
+ (
+ 	`include "sys/emu_ports.vh"
+ );
++`ifdef MISTER_DE25
++wire [128:0] status;
++wire clk_sys;
++wire CLK_32M;
++reg pll_init_locked = 0;
++wire ss_load, ss_save;
++wire [1:0] ss_slot;
++wire ss_status_set;
++wire [16:0]	hs_address;
++wire [7:0] 	hs_data_in;
++wire [7:0]	hs_data_out;
++wire hs_write_enable;
++wire hs_read_enable;
++wire hs_pause;
++reg hs_data_ready;
++ddr_if ddr_ss();
++`endif
+ 
+ ///////// Default values for ports not used in this core /////////
+ 
+@@ -45,6 +62,10 @@ assign AUDIO_MIX = 0;
+ assign LED_DISK = 0;
+ assign LED_POWER = 0;
+ assign BUTTONS = 0;
++`ifdef MISTER_DE25
++assign LED_USER = 0;
++assign FB_FORCE_BLANK = 0;
++`endif
+ 
+ //////////////////////////////////////////////////////////////////
+ 
+@@ -66,22 +87,46 @@ wire dbg_sprite_freeze = status[69];
+ wire en_audio_filters = ~status[70];
+ 
+ video_timing_t video_timing;
++`ifdef MISTER_DE25
++wire ioctl_download;
++// the rate that runs, not the one asked for: the sound's divider and the clocks change together (de25/NOTES.md, "Video Timing")
++wire [1:0] rate_now;          // CLK_50M; moves only while rate_hold is high
++reg  [1:0] rate_want = 2'd0;
++reg  [1:0] rate_s0 = 2'd0, rate_s = 2'd0;
++always @(posedge clk_sys) begin
++    {rate_s, rate_s0} <= {rate_s0, rate_now};
++    if (!ioctl_download) rate_want <= status[9] ? (status[8] ? 2'd2 : 2'd1) : 2'd0;
++end
++assign video_timing = rate_s[1] ? VIDEO_60HZ : rate_s[0] ? VIDEO_57HZ : (status[9:8] == 2'd1) ? VIDEO_50HZ : VIDEO_55HZ;
++`else
+ assign video_timing = video_timing_t'(status[9:8]);
++`endif
+ 
+ // If video timing changes, force mode update
+ reg [1:0] video_status;
+ reg new_vmode = 0;
+ always @(posedge clk_sys) begin
++`ifdef MISTER_DE25
++    if (video_status != video_timing) begin
++        video_status <= video_timing;
++        new_vmode <= ~new_vmode;
++    end
++`else
+     if (video_status != status[9:8]) begin
+         video_status <= status[9:8];
+         new_vmode <= ~new_vmode;
+     end
++`endif
+ end
+ 
+ `include "build_id.v"
+ localparam [63:0] SS_VERSION = 64'(`BUILD_DATE);
+ localparam CONF_STR = {
++`ifdef MISTER_DE25
++    "M72;", `SYS_LW_CAPS "SS3E000000:400000;",
++`else
+     "M72;SS3E000000:400000;",
++`endif
+     "-;",
+     "P1,Video Settings;",
+     "P1O[2:1],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+@@ -94,12 +139,16 @@ localparam CONF_STR = {
+     "d1P1O[11],240p Crop,Off,On;",
+     "d2P1O[16:12],Crop Offset,0,1,2,3,4,5,6,7,8,-8,-7,-6,-5,-4,-3,-2,-1;",
+     "P1-;",
++`ifndef MISTER_DE25
+     "P1O[20:17],Analog Video H-Pos,0,-1,-2,-3,-4,-5,-6,-7,8,7,6,5,4,3,2,1;",
+     "P1O[24:21],Analog Video V-Pos,0,-1,-2,-3,-4,-5,-6,-7,8,7,6,5,4,3,2,1;",
++`endif
+     "-;",
+     "O[7],OSD Pause,Off,On;",
+     "O[25],Autosave Hiscores,Off,On;",
++`ifndef MISTER_DE25
+     "O[26],DB15 SNAC,Off,On;",
++`endif
+     "-;",
+     "O[42:41],Savestate Slot,1,2,3,4;",
+     "O[40],Autoincrement Slot,Off,On;",
+@@ -139,13 +188,17 @@ localparam CONF_STR = {
+ 
+ wire        forced_scandoubler;
+ wire  [1:0] buttons;
++`ifndef MISTER_DE25
+ wire [128:0] status;
++`endif
+ wire [10:0] ps2_key;
+ 
+ wire        info_req;
+ wire  [7:0] info_index;
+ 
++`ifndef MISTER_DE25
+ wire        ioctl_download;
++`endif
+ wire        ioctl_upload;
+ wire        ioctl_upload_req;
+ wire  [7:0] ioctl_index;
+@@ -173,7 +226,11 @@ wire        crop_240p = allow_crop_240p & status[11];
+ wire [4:0]  crop_offset = status[16:12] < 9 ? {status[16:12]} : ( status[16:12] + 5'd15 );
+ 
+ 
++`ifndef MISTER_DE25
+ wire clk_sys = CLK_32M;
++`else
++assign clk_sys = CLK_32M;
++`endif
+ 
+ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ (
+@@ -212,20 +269,46 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
+ 
+ ///////////////////////   CLOCKS   ///////////////////////////////
+ 
++`ifndef MISTER_DE25
+ wire CLK_32M;
++`endif
+ wire CLK_96M;
+ wire pll_locked;
++`ifdef MISTER_DE25
++wire CLK_SDRAM, rate_hold, sdr_parked, clk_quiet;
++`endif
+ pll pll
+ (
+     .refclk(CLK_50M),
++`ifndef MISTER_DE25
+     .rst(0),
++`endif
+     .outclk_0(CLK_96M),
+     .outclk_1(CLK_32M),
++`ifdef MISTER_DE25
++    .refclk_u(PLL_REFCLK), .rst_u(PLL_REFRST),
++    .want(rate_want), .now(rate_now), .hold(rate_hold), .parked(sdr_parked),
++    .locked(pll_locked),
++    .outclk_2(CLK_SDRAM)
++`else
+     .locked(pll_locked),
+     .reconfig_to_pll(reconfig_to_pll),
+     .reconfig_from_pll(reconfig_from_pll)
++`endif
+ );
+ 
++`ifdef MISTER_DE25
++// a change of rate, as on the DE10 with the machine paused; then the background and the CPU owe nothing, the SDRAM parks, the clocks move
++reg  [1:0] rate_hold_s = 2'b00;
++always @(posedge clk_sys) rate_hold_s <= {rate_hold_s[0], rate_hold};
++wire reconfig_pause = rate_hold_s[1];
++reg  locked_meta = 0;
++always @(posedge CLK_50M) begin
++    locked_meta <= pll_locked;
++    if (locked_meta) pll_init_locked <= 1;
++end
++
++`else
+ wire [63:0] reconfig_to_pll;
+ wire [63:0] reconfig_from_pll;
+ wire        cfg_waitrequest;
+@@ -331,6 +414,7 @@ always @(posedge CLK_50M) begin
+     end
+ end
+ 
++`endif
+ wire reset = RESET | status[0] | buttons[1] | ~pll_init_locked;
+ 
+ ///////////////////////////////////////////////////////////////////////
+@@ -375,13 +459,29 @@ wire bram_wr;
+ 
+ board_cfg_t board_cfg;
+ 
++`ifndef MISTER_DE25
+ reg pll_init_locked = 0;
+-
++`endif
++
++`ifdef MISTER_DE25
++// pll_init_locked is a register of CLK_50M: two flops into the SDRAM's clock
++reg [1:0] sdr_lock_s = 2'b00;
++always @(posedge CLK_96M) sdr_lock_s <= {sdr_lock_s[0], pll_init_locked};
++reg [1:0] sdr_park_s = 2'b00;
++always @(posedge CLK_96M) sdr_park_s <= {sdr_park_s[0], clk_quiet};
++`endif
+ sdram sdram
+ (
+     .*,
++`ifdef MISTER_DE25
++    .CLK_PIN(CLK_SDRAM), .park(sdr_park_s[1]), .parked(sdr_parked),
++`endif
+     .doRefresh(1),
++`ifdef MISTER_DE25
++    .init(~sdr_lock_s[1]),
++`else
+     .init(~pll_init_locked),
++`endif
+     .clk(CLK_96M),
+ 
+     .ch1_addr(sdr_bg_addr[24:1]),
+@@ -480,7 +580,11 @@ end
+ 
+ // DB15 SNAC on the user port: LOAD on USER_OUT[0], CLK on USER_OUT[1],
+ // serial data in on USER_IN[5].  Released (all high) when disabled.
++`ifdef MISTER_DE25
++wire db15_en = 1'b0;   // no user port on this board
++`else
+ wire db15_en = status[26];
++`endif
+ wire db15_clk, db15_load;
+ wire [15:0] db15_raw1, db15_raw2;
+ 
+@@ -617,11 +721,19 @@ m72 #(.SS_VERSION(SS_VERSION)) m72(
+     .sprite_freeze(dbg_sprite_freeze),
+ 
+     .video_timing(video_timing)
++`ifdef MISTER_DE25
++    , .clk_hold(rate_hold_s[1]), .clk_quiet(clk_quiet)
++`endif
+ );
+ 
+ // H/V offset
++`ifdef MISTER_DE25
++wire [3:0] hoffset = 4'd0;   // analog sync position only
++wire [3:0] voffset = 4'd0;
++`else
+ wire [3:0]	hoffset = status[20:17];
+ wire [3:0]	voffset = status[24:21];
++`endif
+ jtframe_resync jtframe_resync
+ (
+     .clk(CLK_VIDEO),
+@@ -692,6 +804,9 @@ pause pause(
+     .user_button(m_pause),
+     .pause_request(hs_pause),
+     .options({1'b0, pause_in_osd}),
++`ifdef MISTER_DE25
++    .r(8'd0), .g(8'd0), .b(8'd0),   // the colours it would dim: not used here
++`endif
+     .pause_cpu(system_pause),
+     .OSD_STATUS(OSD_STATUS)
+ );
+@@ -701,11 +816,19 @@ pause pause(
+ // DDR fabric: savestates (highest priority via acquire) muxed with the
+ // screen rotation framebuffer.
+ 
++`ifndef MISTER_DE25
+ ddr_if ddr_ss();
++`endif
+ 
++`ifndef MISTER_DE25
+ wire ss_load, ss_save;
++`endif
++`ifndef MISTER_DE25
+ wire [1:0] ss_slot;
++`endif
++`ifndef MISTER_DE25
+ wire ss_status_set;
++`endif
+ 
+ savestate_ui #(.INFO_TIMEOUT_BITS(25)) savestate_ui
+ (
+@@ -793,16 +916,30 @@ assign ddr_rotate.acquire = 0;
+ 
+ //HISCORE
+ 
++`ifndef MISTER_DE25
+ wire [16:0]	hs_address;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0] 	hs_data_in;
++`endif
++`ifndef MISTER_DE25
+ wire [7:0]	hs_data_out;
++`endif
++`ifndef MISTER_DE25
+ wire hs_write_enable;
++`endif
++`ifndef MISTER_DE25
+ wire hs_read_enable;
++`endif
+ wire hs_access_read;
+ wire hs_access_write;
++`ifndef MISTER_DE25
+ wire hs_pause;
++`endif
+ wire hs_configured;
++`ifndef MISTER_DE25
+ reg hs_data_ready;
++`endif
+ 
+ 
+ hiscore #(

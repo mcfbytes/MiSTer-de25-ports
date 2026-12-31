@@ -1,0 +1,78 @@
+diff --git a/rtl/board_b_d_sdram.sv b/rtl/board_b_d_sdram.sv
+index 7dc5b1c7a842fbc3535483b76acbdb6407c83c8d..8b7df9b590bb7c1e7fe7fe4514c830af4587eddc 100644
+--- a/rtl/board_b_d_sdram.sv
++++ b/rtl/board_b_d_sdram.sv
+@@ -23,22 +23,50 @@ import m72_pkg::*;
+ module board_b_d_sdram(
+     input clk,
+     input clk_ram,
++`ifdef MISTER_DE25
++    input  hold,      // start no request: the clocks are about to change (de25/NOTES.md, "Video Timing")
++    output logic quiet,
++`endif
+ 
+     input m84,
+ 
+     input [20:0] addr_a,
++`ifdef MISTER_DE25
++    output logic [31:0] data_a,
++`else
+     output [31:0] data_a,
++`endif
+     input req_a,
++`ifdef MISTER_DE25
++    output logic rdy_a,
++`else
+     output rdy_a,
++`endif
+ 
+     input [20:0] addr_b,
++`ifdef MISTER_DE25
++    output logic [31:0] data_b,
++`else
+     output [31:0] data_b,
++`endif
+     input req_b,
++`ifdef MISTER_DE25
++    output logic rdy_b,
++`else
+     output rdy_b,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic [24:0] sdr_addr,
++`else
+     output [24:0] sdr_addr,
++`endif
+     input [31:0] sdr_data,
++`ifdef MISTER_DE25
++    output logic sdr_req,
++`else
+     output sdr_req,
++`endif
+     input sdr_rdy
+ );
+ 
+@@ -51,6 +79,10 @@ reg [31:0] active_data;
+ reg req_a_2 = 0;
+ reg req_b_2 = 0;
+ reg [24:0] addr_a_2, addr_b_2;
++`ifdef MISTER_DE25
++reg hold_r = 0;
++always @(posedge clk) begin hold_r <= hold; quiet <= hold_r & (active == 0) & (active_ack == active_rq) & ~sdr_req; end
++`endif
+ 
+ always @(posedge clk) begin
+     sdr_req <= 0;
+@@ -80,7 +112,11 @@ always @(posedge clk) begin
+                 rdy_b <= 1;
+             end
+         end
++`ifdef MISTER_DE25
++    end else if (~hold_r) begin
++`else
+     end else begin
++`endif
+         if (req_a_2) begin
+             sdr_addr <= addr_a_2;
+             sdr_req <= 1;

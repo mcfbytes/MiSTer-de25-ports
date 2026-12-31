@@ -1,0 +1,11 @@
+%Warning-MULTIDRIVEN: rtl/nu8051/
+%Warning-MULTIDRIVENPROC: rtl/v30/v30u_eu.sv
+%Warning-PINMISSING: Arcade-IremM72.sv:
+%Warning-PINMISSING: rtl/m72.v:
+%Warning-PINMISSING: rtl/sound.sv:
+%Warning-PINMISSING: rtl/hiscore.sv:
+for emu.\m72.ssb
+ram.i [
+u_eu.rep_chained
+video_mixer.\sd.Hq2x.mono
+latch rtl/tv80_auto_ss.sv:221

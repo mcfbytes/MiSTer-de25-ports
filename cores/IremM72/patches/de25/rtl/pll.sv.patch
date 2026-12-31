@@ -1,0 +1,139 @@
+diff --git a/de25/rtl/pll.sv b/de25/rtl/pll.sv
+index d9df55256777f56146f0b602b8674255e2442291..3e23905bdfc9130f63b4648fa21361309395073c 100644
+--- a/de25/rtl/pll.sv
++++ b/de25/rtl/pll.sv
+@@ -1,46 +1,100 @@
+ // SPDX-License-Identifier: GPL-3.0-or-later
+-//============================================================================
+-//  pll.sv -- the Template core's clock on the DE25-Nano (de25/README.md)
+-//
+-//  This program is free software; you can redistribute it and/or modify it
+-//  under the terms of the GNU General Public License as published by the Free
+-//  Software Foundation; either version 3 of the License, or (at your option)
+-//  any later version.
+-//
+-//  This program is distributed in the hope that it will be useful, but WITHOUT
+-//  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+-//  FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+-//  more details.
+-//
+-//  You should have received a copy of the GNU General Public License along
+-//  with this program.  If not, see <https://www.gnu.org/licenses/>.
+-//============================================================================
+-
++// The core's clocks on the DE25-Nano: the DE10 rewrites its PLL for the 57 and 60 Hz video timings; no core PLL can be rewritten here,
++// so three fixed ones run and glitch-free selectors pick one (de25/NOTES.md, "Video Timing").
+ `default_nettype none
+-
+-// CONTRACT. The module Template.sv instantiates as `pll` (rtl/pll.v on the DE10, a Cyclone V PLL), with its ports,
+-// so Template.sv builds unchanged. On the DE25 it wraps de25_pll_core, an IOPLL made by de25/ip/make-ip.sh for the
+-// core's own frequencies (Template: 20 MHz) from refclk_hz.
+-// Its reset: refclk is CLK_50M, de25_top's stage-2 clock (BF23 through the gate that fab_clk_en opens on the first
+-// FABRIC_CTRL.RELEASE), so it has no edge before the release. `por` starts at its configuration value (all ones)
+-// and counts down on refclk, so the IOPLL is held in reset from configuration until 15 reference cycles after the
+-// release, and locks to a running reference. Template.sv ties `rst` to 0 and emu has no stage-2 reset port, so a
+-// warm reboot (stage 2 reset with its clocks running) does not reset this PLL: it keeps running, as the DE10's does.
+-// `por` has no reset input by design: it is this clock's power-on reset.
+-
+ module pll
+ (
+-	input  wire refclk,
+-	input  wire rst,
+-	output wire outclk_0,
+-	output wire locked
++	input  wire       refclk,     // CLK_50M: BF23 from the release; also the state machine's clock
++	input  wire       refclk_u,   // PLL_REFCLK: BF23 from user mode, for the PLL at an HVIO site (pll_60)
++	input  wire       rst_u,      // PLL_REFRST
++	input  wire [1:0] want,       // any clock: 0 for 55 and 50 Hz, 1 for 57 Hz, 2 for 60 Hz
++	input  wire       parked,     // the SDRAM controller's register: nothing runs, nothing starts
++	output reg        hold,       // stop the machine, then park the SDRAM; high over a change
++	output wire [1:0] now,        // the rate that runs; changes only while hold is high
++	output wire       outclk_0,   // 96, 99.456522 or 104.6875 MHz
++	output wire       outclk_1,   // a third of it, edges together
++	output wire       outclk_2,   // the SDRAM's clock pin: outclk_0 later by 7292, 7050 or 6550 ps
++	output reg        locked      // 100 us after the first PLL's first lock, and high from then on
+ );
++localparam integer PARK_N = 48, GAP_N = 32, SETTLE_N = 128, START_N = 5000;
+ 
+ reg [3:0] por = 4'hF;
+ always @(posedge refclk) if (por != 4'd0) por <= por - 4'd1;
+ 
+-de25_pll_core pll_core(.refclk(refclk), .rst(rst | (por != 4'd0)), .outclk_0(outclk_0), .locked(locked));
++wire [2:0] a, b, c, i;
++wire       la, lb, lc;
++de25_pll_core    pll_core(.refclk(refclk),   .rst(por != 4'd0), .outclk_0(a[0]), .outclk_1(a[1]), .outclk_2(a[2]), .locked(la));
++de25_pll_vid     pll_57  (.refclk(refclk),   .rst(por != 4'd0), .outclk_0(b[0]), .outclk_1(b[1]), .outclk_2(b[2]), .locked(lb));
++de25_pll_vid_alt pll_60  (.refclk(refclk_u), .rst(rst_u),       .outclk_0(c[0]), .outclk_1(c[1]), .outclk_2(c[2]), .locked(lc));
+ 
+-endmodule
++// two levels: the inner pair moves only while the outer one is on pll_core
++reg s60 = 1'b0, away = 1'b0;
++mm_clkmux in_96 (.inclk0x(b[0]), .inclk1x(c[0]), .clkselect(s60),  .outclk(i[0]));
++mm_clkmux in_32 (.inclk0x(b[1]), .inclk1x(c[1]), .clkselect(s60),  .outclk(i[1]));
++mm_clkmux in_sd (.inclk0x(b[2]), .inclk1x(c[2]), .clkselect(s60),  .outclk(i[2]));
++mm_clkmux out_96(.inclk0x(a[0]), .inclk1x(i[0]), .clkselect(away), .outclk(outclk_0));
++mm_clkmux out_32(.inclk0x(a[1]), .inclk1x(i[1]), .clkselect(away), .outclk(outclk_1));
++mm_clkmux out_sd(.inclk0x(a[2]), .inclk1x(i[2]), .clkselect(away), .outclk(outclk_2));
++assign now = away ? (s60 ? 2'd2 : 2'd1) : 2'd0;
++
++// each selected clock runs: a slow toggle of it keeps moving
++reg [3:0] t0 = 4'd0, t1 = 4'd0, t2 = 4'd0;
++always @(posedge outclk_0) t0 <= t0 + 4'd1;
++always @(posedge outclk_1) t1 <= t1 + 4'd1;
++always @(posedge outclk_2) t2 <= t2 + 4'd1;
++reg  [2:0] ts0 = 3'd0, ts1 = 3'd0, ts2 = 3'd0;
++reg  [4:0] q0 = 5'd0, q1 = 5'd0, q2 = 5'd0;
++reg  [1:0] s_la = 2'd0, s_lb = 2'd0, s_lc = 2'd0, s_park = 2'd0;
++reg  [1:0] w0 = 2'd0, w1 = 2'd0, w2 = 2'd0;
++always @(posedge refclk) begin
++	ts0 <= {ts0[1:0], t0[3]};
++	ts1 <= {ts1[1:0], t1[2]};
++	ts2 <= {ts2[1:0], t2[3]};
++	q0  <= (ts0[2] ^ ts0[1]) ? 5'd0 : q0 + {4'd0, ~&q0};
++	q1  <= (ts1[2] ^ ts1[1]) ? 5'd0 : q1 + {4'd0, ~&q1};
++	q2  <= (ts2[2] ^ ts2[1]) ? 5'd0 : q2 + {4'd0, ~&q2};
++	s_la <= {s_la[0], la};
++	s_lb <= {s_lb[0], lb};
++	s_lc <= {s_lc[0], lc};
++	s_park <= {s_park[0], parked};
++	w0 <= want; w1 <= w0; w2 <= w1;
++end
++wire running = !q0[4] && !q1[4] && !q2[4];
++wire [1:0] tgt = (w2 == 2'd3) ? 2'd0 : w2;
++wire tgt_ok = (tgt == 2'd1) ? s_lb[1] : (tgt == 2'd2) ? s_lc[1] : s_la[1];
+ 
++localparam [2:0] BOOT = 3'd0, IDLE = 3'd1, PARK = 3'd2, STEP = 3'd3, GAP = 3'd4, RUN = 3'd5;
++reg  [2:0] st = BOOT;
++reg [12:0] cnt = 13'd0;
++reg  [1:0] go = 2'd0;
++initial {hold, locked} = 2'b00;
++always @(posedge refclk) begin
++	cnt <= cnt + 13'd1;
++	case (st)
++		BOOT: if (!s_la[1] || !running) cnt <= 13'd0;
++			else if (cnt == START_N) begin locked <= 1'b1; st <= IDLE; end
++		// a wish counts when it is steady and its PLL has locked; else the rate that runs stays
++		IDLE: begin
++			cnt <= 13'd0;
++			if (w1 == w2 && tgt_ok && tgt != now) begin go <= tgt; hold <= 1'b1; st <= PARK; end
++		end
++		PARK: if (!s_park[1]) cnt <= 13'd0;
++			else if (cnt == PARK_N) st <= STEP;
++		// one selector level a step: home first, then the inner pair, then away
++		STEP: begin
++			cnt <= 13'd0;
++			st  <= GAP;
++			if (go == now) st <= RUN;
++			else if (go == 2'd0) away <= 1'b0;
++			else if (s60 == go[1]) away <= 1'b1;
++			else if (away) away <= 1'b0;
++			else s60 <= go[1];
++		end
++		GAP: if (cnt == GAP_N) begin cnt <= 13'd0; st <= STEP; end
++		RUN: if (!running) cnt <= 13'd0;
++			else if (cnt == SETTLE_N) begin hold <= 1'b0; st <= IDLE; end
++		default: st <= BOOT;
++	endcase
++end
++endmodule
+ `default_nettype wire

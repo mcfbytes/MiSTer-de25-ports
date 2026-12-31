@@ -1979,5 +1979,14 @@
   "revision": "jtslyspy_DE25",
   "rbf_sha256": "0e52ce902f4d5fd5d96f9dc71aff83c802129bcc0bdd1e047d0f32238c7deb3e",
   "json_sha256": "03f7cbe59cc3fbaf6af30c00abf4fa3e7fd292211fcc92f0e51c776e2b69a995"
+ },
+ "IremM72": {
+  "name": "Irem M72",
+  "tag": "de25-iremm72-20261230",
+  "folder": "_Arcade/cores",
+  "file": "IremM72_20261230",
+  "revision": "IremM72_DE25",
+  "rbf_sha256": "b61e77af3756aee3d165eeaec8eacda461039206897bafd8a05753f904112002",
+  "json_sha256": "9d908acb6722e5651c1a56e4ce628787b18553c05b99e1e426aa566e7cb95493"
  }
 }

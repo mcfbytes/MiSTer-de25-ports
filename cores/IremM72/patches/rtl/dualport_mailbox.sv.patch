@@ -1,0 +1,36 @@
+diff --git a/rtl/dualport_mailbox.sv b/rtl/dualport_mailbox.sv
+index 1d6cdd7e81314b2fc354c6ca0fb9ae6bb0ac15ba..8e3c76406e8b3aad32bed5fe33cf5e408e1efc8d 100644
+--- a/rtl/dualport_mailbox.sv
++++ b/rtl/dualport_mailbox.sv
+@@ -50,6 +50,12 @@ module dualport_mailbox_2kx16 #(
+     // interrupt handshake {int_l_rq,int_l_ack,int_r_rq,int_r_ack}.
+     ssbus_if.slave ssbus
+ );
++`ifdef MISTER_DE25
++reg int_l_rq = 0;
++reg int_l_ack = 0;
++reg int_r_rq = 0;
++reg int_r_ack = 0;
++`endif
+ 
+ wire [7:0] dout_0_l, dout_1_l;
+ wire [7:0] dout_0_r, dout_1_r;
+@@ -71,10 +77,18 @@ assign dout_r = addr_r[0] ? dout_1_r : dout_0_r;
+ assign int_l = int_l_rq != int_l_ack;
+ assign int_r = int_r_rq != int_r_ack;
+ 
++`ifndef MISTER_DE25
+ reg int_l_rq = 0;
++`endif
++`ifndef MISTER_DE25
+ reg int_l_ack = 0;
++`endif
++`ifndef MISTER_DE25
+ reg int_r_rq = 0;
++`endif
++`ifndef MISTER_DE25
+ reg int_r_ack = 0;
++`endif
+ 
+ always @(posedge clk_l or posedge reset) begin
+     if (reset) begin

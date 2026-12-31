@@ -1,0 +1,55 @@
+diff --git a/rtl/rom.sv b/rtl/rom.sv
+index d4b1b88066c6fc266b6bd2a8fff865c95c54bfcf..67c6ef2f1a1aef9b46c71b3ff8c4a7164546e940 100644
+--- a/rtl/rom.sv
++++ b/rtl/rom.sv
+@@ -28,18 +28,50 @@ module rom_loader
+     input ioctl_wr,
+     input [7:0] ioctl_data,
+ 
++`ifdef MISTER_DE25
++    output logic ioctl_wait,
++`else
+     output ioctl_wait,
++`endif
+ 
++`ifdef MISTER_DE25
++    output logic [24:0] sdr_addr,
++`else
+     output [24:0] sdr_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic [15:0] sdr_data,
++`else
+     output [15:0] sdr_data,
++`endif
++`ifdef MISTER_DE25
++    output logic [1:0] sdr_be,
++`else
+     output [1:0] sdr_be,
++`endif
++`ifdef MISTER_DE25
++    output logic sdr_req,
++`else
+     output sdr_req,
++`endif
+     input sdr_rdy,
+ 
++`ifdef MISTER_DE25
++    output logic [19:0] bram_addr,
++`else
+     output [19:0] bram_addr,
++`endif
++`ifdef MISTER_DE25
++    output logic [7:0] bram_data,
++`else
+     output [7:0] bram_data,
++`endif
+     output reg [4:0] bram_cs,
++`ifdef MISTER_DE25
++    output logic bram_wr,
++`else
+     output bram_wr,
++`endif
+ 
+     output board_cfg_t board_cfg
+ );

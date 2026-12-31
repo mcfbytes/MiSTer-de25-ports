@@ -1,0 +1,49 @@
+diff --git a/rtl/board_b_d.sv b/rtl/board_b_d.sv
+index f8e7eb76eff7e1529553295de28838d52a50090a..a3fb6b8da9c79f4fc9b7b9822c306ed666aaeb47 100644
+--- a/rtl/board_b_d.sv
++++ b/rtl/board_b_d.sv
+@@ -22,6 +22,10 @@
+ module board_b_d (
+     input CLK_32M,
+     input CLK_96M,
++`ifdef MISTER_DE25
++    input  clk_hold,
++    output bg_quiet,
++`endif
+     input CE_PIX,
+ 
+     output [15:0] DOUT,
+@@ -80,6 +84,10 @@ module board_b_d (
+     ssbus_if.slave ssbus_palette,
+     input ss_restore
+ );
++`ifdef MISTER_DE25
++wire [15:0] pal_dout;
++wire pal_dout_valid;
++`endif
+ 
+ import m72_pkg::*;
+ 
+@@ -120,6 +128,9 @@ wire rdy_a, rdy_b;
+ 
+ board_b_d_sdram board_b_d_sdram(
+     .clk_ram(CLK_96M),
++`ifdef MISTER_DE25
++    .hold(clk_hold), .quiet(bg_quiet),
++`endif
+     .clk(CLK_32M),
+ 
+     .m84(m84),
+@@ -233,8 +244,12 @@ board_b_d_layer #(.SS_IDX_RAM0(SSIDX_LAYER_B_RAM0)) layer_b(
+ 
+ 
+ wire [4:0] r_out, g_out, b_out;
++`ifndef MISTER_DE25
+ wire [15:0] pal_dout;
++`endif
++`ifndef MISTER_DE25
+ wire pal_dout_valid;
++`endif
+ 
+ wire a_opaque = (BITA != 4'b0000);
+ wire b_opaque = (BITB != 4'b0000);
