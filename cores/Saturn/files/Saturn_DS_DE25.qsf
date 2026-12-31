@@ -80,4 +80,4 @@ set_global_assignment -name SDC_FILE Saturn_DE25.sdc
 set_global_assignment -name SDC_FILE Saturn_DS_DE25.sdc
 set_global_assignment -name OPTIMIZATION_MODE "AGGRESSIVE AREA"
 set_global_assignment -name OPTIMIZATION_TECHNIQUE AREA
-set_global_assignment -name SEED 3
+set_global_assignment -name SEED 1

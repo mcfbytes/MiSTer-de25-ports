@@ -674,6 +674,15 @@
   "rbf_sha256": "8fe5a82aa0274c15828e4d19fef9d5aba4d09196720ad67d32abe2b52234e61e",
   "json_sha256": "86bdb328ab6b0c2d3d32911f620365c4782017e1071e9ba9e454776e75127901"
  },
+ "SaturnDualRAM": {
+  "name": "Sega Saturn, SDRAM module",
+  "tag": "de25-saturn-dual-20261230",
+  "folder": "_Console",
+  "file": "SaturnDualRAM_20261230",
+  "revision": "Saturn_DS_DE25",
+  "rbf_sha256": "5c41181c784f07094ffd3873f0b0d01284d499eb0ddefda91ae138f6b774ee30",
+  "json_sha256": "93e424ead472a992257308b8b6ed57f5602765c4eee010a61df64410060cdbd4"
+ },
  "NAOMI": {
   "name": "Sega NAOMI",
   "tag": "de25-naomi-20261230",

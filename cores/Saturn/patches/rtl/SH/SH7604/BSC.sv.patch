@@ -1,21 +1,20 @@
 diff --git a/rtl/SH/SH7604/BSC.sv b/rtl/SH/SH7604/BSC.sv
-index 87400001ce983a1a02add311897fd482a90c00bb..48a30f205071cefb16c00714d34b81beb34f72b1 100644
+index 87400001ce983a1a02add311897fd482a90c00bb..cc82957c4bdc4335d8cd7af316a9676f83ec91a8 100644
 --- a/rtl/SH/SH7604/BSC.sv
 +++ b/rtl/SH/SH7604/BSC.sv
-@@ -20,6 +20,12 @@ module SH7604_BSC
+@@ -20,6 +20,11 @@ module SH7604_BSC
  	
  	output reg [26:0] A,
  	input      [31:0] DI,
 +`ifdef MISTER_DE25
 +	input             DI_LATE,	//DI[15:0] comes one CLK later, in DI_LQ
 +	input      [15:0] DI_LQ,
-+	input     [19:10] ROW,		//A[19:10] == ROW, from the register itself
-+	output            ROW_HIT,
++	input             DI_HOLD,	//SDRAM read starts late
 +`endif
  	output reg [31:0] DO,
  	output reg        BS_N,
  	output reg        CS0_N,
-@@ -204,6 +210,12 @@ module SH7604_BSC
+@@ -204,6 +209,11 @@ module SH7604_BSC
  	bit          CBUS_ACTIVE,DBUS_ACTIVE,VBUS_ACTIVE,REFRESH_ACTIVE;
  	bit  [31: 0] DAT_BUF;
  	bit  [ 7: 0] VEC_BUF;
@@ -23,12 +22,11 @@ index 87400001ce983a1a02add311897fd482a90c00bb..48a30f205071cefb16c00714d34b81be
 +	// DAT_BUF's halves that DI_LQ still owes; bytes are not covered: both CPUs have SIZE_BYTE_DISABLE
 +	bit  [ 1: 0] DAT_LATE;
 +	wire [31: 0] DAT_VAL = {DAT_LATE[1] ? DI_LQ : DAT_BUF[31:16], DAT_LATE[0] ? DI_LQ : DAT_BUF[15:0]};
-+	assign ROW_HIT = A[19:10] == ROW;
 +`endif
  	bit  [ 1: 0] RFS_WAIT_CNT;
  	always @(posedge CLK or negedge RST_N) begin
  		BusState_t  STATE_NEXT;
-@@ -245,9 +257,16 @@ module SH7604_BSC
+@@ -245,9 +255,16 @@ module SH7604_BSC
  			CBUS_REQ_CNT <= '0;
  			BUS_STATE <= T0;
  			WAIT_CNT <= '0;
@@ -45,7 +43,19 @@ index 87400001ce983a1a02add311897fd482a90c00bb..48a30f205071cefb16c00714d34b81be
  			LL = AREA_TIMIMG[A[26:25]];
  			AREA_SZ = GetAreaSZ(A[26:25],BCR1,BCR2,A0_SZ,DRAM_SZ);
  			case (AREA_SZ)
-@@ -505,8 +524,15 @@ module SH7604_BSC
+@@ -399,7 +416,11 @@ module SH7604_BSC
+ 						if ((RCD_WAIT_CNT != 2'd0) && !FAST) begin
+ 							RCD_WAIT_CNT <= RCD_WAIT_CNT - 2'd1;
+ 						end
++`ifndef MISTER_DE25
+ 						else if (WAIT_N || !LL) begin
++`else
++						else if ((WAIT_N || !LL) && !DI_HOLD) begin
++`endif
+ 							if (NEXT_BA == 4'd0) begin
+ 								if (CBUS_ACTIVE && !BURST_SINGLE) CBUSY <= 0;
+ 								if (DBUS_ACTIVE && !BURST_SINGLE) DBUSY <= 0;
+@@ -505,8 +526,15 @@ module SH7604_BSC
  								1'b0: DAT_BUF[31:16] <= DI[15:0];
  								1'b1: DAT_BUF[15: 0] <= DI[15:0];
  							endcase
@@ -61,7 +71,7 @@ index 87400001ce983a1a02add311897fd482a90c00bb..48a30f205071cefb16c00714d34b81be
  						default:;
  					endcase
  				end
-@@ -1040,11 +1066,19 @@ module SH7604_BSC
+@@ -1040,11 +1068,19 @@ module SH7604_BSC
  		end
  	end
  		

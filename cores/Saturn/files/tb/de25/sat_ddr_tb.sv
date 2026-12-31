@@ -61,13 +61,13 @@ localparam UP = 1; parameter integer LAT = 172000, OUT = 8;
 `else
 localparam UP = 0; parameter integer LAT = 232000, OUT = 8;
 `endif
-parameter integer OPS = 3000, BUSYPC = 0, TR = 10, RT = 2200;
+parameter integer OPS = 3000, BUSYPC = 0, TR = 10, RT = 2200, NOTE = 0;
 integer errs = 0, seed = 3, i;
 task bad(input [8*32-1:0] s); begin errs = errs + 1; if (errs <= 15) $display("FAIL %0s at %0t", s, $time); end endtask
 reg clk = 0, clk_sys = 0, run = 1, crun = 1; reg ph = 0; localparam real T = 8791.2;
 always begin #(T/2.0); if (crun) begin clk = ~clk; if (clk) begin ph = ~ph; if (run || clk_sys) clk_sys = ph & run; end end end
 reg rst = 0, quiesce = 0; wire parked;
-reg h_rfs = 0, h_bst = 0;
+reg h_rfs = 0, h_bst = 0, loose = 0, fh = 0;
 
 reg [19:2] h_a = 0; reg [31:0] h_d = 0; reg h_rd = 0; reg [3:0] h_wr = 0; wire [31:0] h_q; wire h_b;
 reg [18:1] c_a = 0; reg [15:0] c_d = 0; reg c_rd = 0; reg [1:0] c_wr = 0; wire [15:0] c_q; wire c_b;
@@ -119,24 +119,52 @@ assign h_q = u_q, h_b = u_b;
 wire [1:0] lo_free, lo_n, lo_be, lo_vp; wire lo_want, lo_go, lo_we, lo_v, lo_vlast; wire [23:1] lo_a; wire [15:0] lo_d; wire [4:0] lo_tag, lo_vtag; wire [31:0] lo_q;
 wire p1_, p2_, ready, lost; assign parked = p1_ & p2_; reg en = 1; wire [31:0] dn_q; wire dn_b;
 wire [15:0] DQ; wire [12:0] A; wire [1:0] BA; wire nCS, nWE, nRAS, nCAS, SCLK;
-wire late, row_hit; wire [15:0] late_q; wire [19:10] row; assign row_hit = row == h_a[19:10];
+wire late, stall; wire [2:0] why; wire [15:0] late_q;
+`ifdef OLD_TEXT
+wire [19:10] orow;                                           // up to 84e94e7: the row compare, and the write a clock early
+`endif
 sdram2 #(.TR(TR)) dut2(.SDRAM_DQ(DQ), .SDRAM_A(A), .SDRAM_BA(BA), .SDRAM_nCS(nCS), .SDRAM_nWE(nWE), .SDRAM_nRAS(nRAS), .SDRAM_nCAS(nCAS), .SDRAM_CLK(SCLK),
 	.en(en), .init(rst), .clk(clk), .clk_sys(clk_sys), .quiesce(quiesce), .parked(p2_), .ready(ready), .lost(lost),
-	.addr(h_a), .din(h_dr), .wr(h_wrr), .wr_pre(|h_wr), .rd(h_rd), .burst(h_bst), .dout(h_q), .rfs(h_rfs), .busy(h_b), .*);
+	.addr(h_a), .din(h_dr), .wr(h_wrr), .rd(h_rd), .burst(h_bst), .dout(h_q), .rfs(h_rfs), .busy(h_b),
+`ifdef OLD_TEXT
+	.wr_pre(|h_wr), .row(orow), .row_hit(orow == h_a[19:10]),
+`endif
+	.*);
 ddram dut(`CL, .*, .quiesce(quiesce), .parked(p1_));
 // the first longword at the clk_sys edge upstream's bypass serves, put together as rtl/SH/SH7604/BSC.sv does it
 reg lt = 0, ll = 0; reg [31:0] lw, uw; integer nlate = 0;
 always @(posedge clk_sys) begin
 	lt = h_rd & dut2.first & dut2.st_num == 4'd9; ll = late; lw = h_q; uw = u_q;
-	if (lt) begin nlate = nlate + 1; #1 if ({lw[31:16], ll ? late_q : lw[15:0]} !== uw) bad("RAM-H's first word is not upstream's in its earliest clock"); end
+	if (lt) begin nlate = nlate + 1; #1 if (!loose && !fh && {lw[31:16], ll ? late_q : lw[15:0]} !== uw) bad("RAM-H's first word is not upstream's in its earliest clock"); end
 end
-wire [15:0] q0, q1; wire e0, e1; reg fitted = 1;
-`define CHIPP .BL(2), .RB(13), .CB(9), .T_AC(5400), .T_WR(15000), .T_RFC(60000), .RT(RT)
-sat_sdram_model #(.CHIP(0), `CHIPP) c0(.clk(SCLK), .cs(nCS), .ras_n(nRAS), .cas_n(nCAS), .we_n(nWE), .ba(BA), .a(A), .dqm(A[12:11]), .d(DQ), .q(q0), .q_en(e0));
-sat_sdram_model #(.CHIP(1), `CHIPP, .MW(1)) c1(.clk(SCLK), .cs(nCS), .ras_n(nRAS), .cas_n(nCAS), .we_n(nWE), .ba(BA), .a(A), .dqm(A[12:11]), .d(DQ), .q(q1), .q_en(e1));
-assign DQ = e0 & fitted ? q0 : 16'hzzzz, DQ = e1 & fitted ? q1 : 16'hzzzz;
+wire [15:0] q0, q1; wire e0, e1;   // NOTE: 1, 2 no module (pull-ups; the last word's charge), 3, 4, 5 a data line wrong low, high, in both bytes
+`define CHIPP .BL(2), .RB(13), .CB(9), .T_AC(5400), .T_WR(15000), .T_RFC(60000), .WR_CK(0), .RT(RT)
+// the pads as fitted: a command, an address and a written word leave 0.6 ns after the module's clock does
+wire mCS, mWE, mRAS, mCAS; wire [1:0] mBA; wire [12:0] mA; wire [15:0] mDQ;
+assign #600 {mCS, mWE, mRAS, mCAS, mBA, mA, mDQ} = {nCS, nWE, nRAS, nCAS, BA, A, DQ};
+sat_sdram_model #(.CHIP(0), `CHIPP) c0(.clk(SCLK), .cs(mCS), .ras_n(mRAS), .cas_n(mCAS), .we_n(mWE), .ba(mBA), .a(mA), .dqm(mA[12:11]), .d(mDQ), .q(q0), .q_en(e0));
+sat_sdram_model #(.CHIP(1), `CHIPP, .MW(1)) c1(.clk(SCLK), .cs(mCS), .ras_n(mRAS), .cas_n(mCAS), .we_n(mWE), .ba(mBA), .a(mA), .dqm(mA[12:11]), .d(mDQ), .q(q1), .q_en(e1));
+wire [15:0] flaw = NOTE == 3 ? 16'h0008 : NOTE == 4 ? 16'h1000 : NOTE == 5 ? 16'h1008 : 16'h0000;
+assign DQ = e0 & NOTE != 1 & NOTE != 2 ? q0 ^ flaw : 16'hzzzz, DQ = e1 & NOTE != 1 & NOTE != 2 ? q1 : 16'hzzzz;
+assign (weak1, weak0) DQ = NOTE == 0 ? 16'hzzzz : NOTE == 2 ? 16'h7FFF : 16'hFFFF;
+integer nhold = 0;
+`ifdef OLD_TEXT
+integer rgmax = 0, nmust = 0, ndue = 0, nmw = 0;
+`else
+// no refresh of RAM-H may wait longer than 6400 clocks: 1024 rows are 61.4 ms then at 106.75 MHz. A read may wait for a refresh
+// that had to come (rf_must), not for any other
+integer rgap = 0, rgmax = 0, nmust = 0, ndue = 0, nmw = 0, smust = 99;
+wire rgo = dut2.hf_go & ~dut2.hr_e, rmust = rgo & ~dut2.rf_q & ~(dut2.rf_due & dut2.h_ar);
+always @(posedge clk) begin
+	smust <= rmust ? 0 : smust + (smust < 99); if (rmust) nmust <= nmust + 1; if (rgo & ~dut2.rf_q & ~rmust) ndue <= ndue + 1;
+	if (dut2.rd_line & ~dut2.hr_e & smust < 8) begin fh <= 1; nmw <= nmw + 1; end else if (fh & ~dut2.hold & ~(h_b | u_b)) fh <= 0;
+	if (!dut2.ready | quiesce) rgap <= 0; else if (rgo) begin rgap <= 0; if (rgap > rgmax) rgmax <= rgap; end else rgap <= rgap + 1;
+	if (rgap == 6400) bad("RAM-H waits too long for a refresh");
+end
+always @(posedge clk) if (dut2.hold_go) nhold = nhold + 1;
+`endif
 always @(dut2.dq_oe, e0, e1) #1 if ((dut2.dq_oe && (e0 || e1)) || (e0 && e1)) bad("two drivers on the module's bus");
-always @(negedge clk) if (ready && up2.init_done && h_b !== u_b) bad("RAM-H's wait is not upstream's");
+always @(negedge clk) if (ready && up2.init_done && !loose && !fh && h_b !== u_b) bad("RAM-H's wait is not upstream's");
 // every row of the module that holds something, once in a refresh's round
 reg seen [0:32767]; integer rows, ro; reg rseen = 0; initial for (ro = 0; ro < 32768; ro = ro + 1) seen[ro] = 0;
 always @(posedge SCLK) if (!nCS && {nRAS, nCAS, nWE} == 3'b011) seen[{BA, A}] = 1;
@@ -184,7 +212,7 @@ task h_write(input [17:2] a, input [31:0] d, input [3:0] e); integer j; begin
 	h_a <= `HA(a); h_d <= d; h_wr <= e; for (j = 0; j < 4; j = j + 1) if (e[j]) hm[a][8*j +: 8] = d[8*j +: 8];
 	@(posedge clk_sys); h_wait; h_wr <= 0; @(posedge clk_sys);
 `ifdef DUAL
-	@(posedge clk_sys);                                      // the bus controller's 12 clocks from a write to the next in its bank
+	repeat (3) @(posedge clk_sys);                           // 16 clocks from a write to what follows it; the 8 are h_tight's
 `endif
 end endtask
 `ifdef DUAL
@@ -201,6 +229,42 @@ task h_dma(input [17:2] a, input integer n); integer j; begin
 	repeat (2) @(posedge clk_sys); h_ref; h_ref;
 end endtask
 task h_alt(input [17:2] a, input [17:2] b); begin h_put({1'b0, a[16:2]}); h_put({1'b1, b[16:2]}); h_put({1'b0, b[16:2]}); h_read({1'b1, a[16:2]}); repeat (2) @(posedge clk_sys); end endtask
+// requests as close as rtl/SH/SH7604/BSC.sv makes them: after a write 8 clocks, or 16 if its flag for "same bank" is set, which
+// is a request old: so a read, a write, a read follow each other in one bank after 8. Few lines, two rows a bank
+reg h_fl = 0, h_pw = 0, h_pb = 0; reg [17:2] h_la = 0; integer tj, tk;    // h_la: the last write
+task h_tight(input integer n); reg [17:2] a; reg [31:0] d; reg [3:0] e; reg isw; begin
+	for (tj = 0; tj < n; tj = tj + 1) begin
+		isw = $urandom(s9) % 100 < 55; a = $urandom(s9) & 16'h810F | 16'h0400;
+		if (h_pw & h_fl) repeat (4) @(posedge clk_sys);
+		else if ($urandom(s9) % 8 == 0) begin if (h_pw) repeat (4) @(posedge clk_sys); h_ref; h_pw = 0; end     // a pair of pulses, then 8 clocks from the second
+		else if ($urandom(s9) % 8 == 0) begin if (h_pw) repeat (4) @(posedge clk_sys); h_eight(h_la[17:5]); h_pw = 0; end
+		h_fl = h_pw & h_pb == a[17]; h_pw = isw; h_pb = a[17];
+		if (isw) begin
+			d = $urandom(s9); e = $urandom(s9) % 2 ? 4'hF : 4'd1 << ($urandom(s9) % 4) | $urandom(s9); h_a <= `HA(a); h_d <= d; h_wr <= e; h_la = a;
+			for (tk = 0; tk < 4; tk = tk + 1) if (e[tk]) hm[a][8*tk +: 8] = d[8*tk +: 8];
+			repeat (3) @(posedge clk_sys); h_wr <= 0; @(posedge clk_sys);
+		end else h_burst(a[17:4], a[3:2]);
+	end
+	repeat (4) @(posedge clk_sys); h_pw = 0; h_fl = 0;
+end endtask
+// any even number of clocks from 8 on after a write or a refresh, as the machine never asks: the data and the chip's rules still hold
+task h_loose(input integer n); reg [17:2] a; reg [31:0] d; reg [3:0] e; begin
+	repeat (12) @(posedge clk_sys); loose = 1;
+	for (tj = 0; tj < n; tj = tj + 1) begin
+		a = $urandom(s9) & 16'h810F | 16'h0400;
+		case ($urandom(s9) % 8)
+			0, 1, 2, 3: begin
+				d = $urandom(s9); e = $urandom(s9) % 2 ? 4'hF : $urandom(s9) | 4'd1; h_a <= `HA(a); h_d <= d; h_wr <= e; h_la = a;
+				for (tk = 0; tk < 4; tk = tk + 1) if (e[tk]) hm[a][8*tk +: 8] = d[8*tk +: 8];
+				repeat (3) @(posedge clk_sys); h_wr <= 0; @(posedge clk_sys);
+			end
+			4: if ($urandom(s9) % 2) h_eight(h_la[17:5]); else begin h_rfs <= 1; repeat (2) @(posedge clk_sys); h_rfs <= 0; repeat (2) @(posedge clk_sys); end
+			default: h_burst(a[17:4], a[3:2]);
+		endcase
+		if ($urandom(s9) % 2) repeat ($urandom(s9) % 6) @(posedge clk_sys);
+	end
+	repeat (24) @(posedge clk_sys); loose = 0;
+end endtask
 task h_eight(input [17:5] a); integer j; reg [2:0] w; begin
 	h_bst <= 1;
 	for (j = 0; j < 8; j = j + 1) begin
@@ -255,7 +319,7 @@ task mix(input integer n); begin
 	fork
 		begin p1 = $urandom(s1); for (j1 = 0; j1 < n; j1 = j1 + 1) begin
 			t0 = $realtime;
-			case ($urandom(s1) % 8)
+			case ($urandom(s1) % 9)
 				0: h_write($urandom(s1), $urandom(s1), 4'hF);
 				1: h_write({p1, 2'b00} + ($urandom(s1) % 12), $urandom(s1), $urandom(s1));
 				2: begin p1 = $urandom(s1); if ($urandom(s1) % 2) p1 = p1 & 14'h03FF; h_burst(p1, $urandom(s1)); end
@@ -264,6 +328,12 @@ task mix(input integer n); begin
 				4: h_dma($urandom(s1), 1 + $urandom(s1) % 80);
 				5: h_alt($urandom(s1), $urandom(s1));
 				6: h_eight($urandom(s1));
+				7: h_tight(1 + $urandom(s1) % 24);
+ `ifdef OLD_TEXT
+				8: h_tight(1 + $urandom(s1) % 24);                               // the machine's own spacing must show the fault
+ `else
+				8: begin h_loose(1 + $urandom(s1) % 24); t0 = $realtime; end      // no request of the machine: not in the time
+ `endif
 `endif
 				default: begin p1 = p1 + 1; h_burst(p1, 2'd0); end
 			endcase
@@ -350,7 +420,12 @@ initial begin
 	repeat (4) @(posedge clk_sys); rst <= 1; repeat (40) @(posedge clk_sys); rst <= 0; repeat (200) @(posedge clk_sys);
 `ifdef DUAL
  `ifndef UPSTREAM
-	wait (ready); if (lost) bad("the module's test"); repeat (20) @(posedge clk_sys);
+	wait (ready); #1;
+	if (NOTE != 0) begin
+		if (lost && (why[2] ? {1'b0, why[1:0]} : 3'd0) == (NOTE < 3 ? 0 : NOTE - 2)) $display("PASS note %0d: why %b", NOTE, why); else $display("FAIL note %0d: lost %b why %b", NOTE, lost, why);
+		$finish(0); #1;
+	end
+	if (lost || why !== 3'b100) begin bad("the module's test"); $display("NOTE why %b", why); end repeat (20) @(posedge clk_sys);
  `endif
 `endif
 	// the first 4 KB are a RAM of their own, unwritten so far
@@ -437,7 +512,8 @@ initial begin
 	for (i = 0; i < 512; i = i + 1) if (!seen[i] || !seen[8192 + i]) bad("a row of RAM-H without a refresh");
 	for (i = 0; i < 8192; i = i + 1) if ((i < 2048 || i >= 4096) && (!seen[16384 + i] || !seen[24576 + i])) bad("a row without a refresh");
 	if (nlate < 100) bad("RAM-H's first words were hardly compared");
-	$display("MODULE | %0d rows refreshed, chip errors %0d %0d, chip 2 commands %0d (10 an initialisation)", rows, c0.errors, c1.errors, c1.used);
+	if (nhold < OPS / 50 + 1) bad("hardly a read had to wait for its bank");
+	$display("MODULE | %0d rows refreshed, chip errors %0d %0d, chip 2 commands %0d (10 an initialisation), %0d reads waited for their bank; RAM-H's longest gap between refreshes %0d clocks, %0d behind a read, %0d that had to come, %0d reads waited for one", rows, c0.errors, c1.errors, c1.used, nhold, rgmax, ndue, nmust, nmw);
 	errs = errs + c0.errors + c1.errors; if (c1.used != 10 * c1.mrs) bad("chip 2 is used");
 	// switched off: the machine's reset, at once and for good
 	en = 0; repeat (8) @(posedge clk); if ({SCLK, A, BA, nCS, nRAS, nCAS, nWE, DQ} !== 36'bZ) bad("a pin driven with the switch down"); if (!lost) bad("switched off and not seen"); en = 1; repeat (3000) @(posedge clk); if (!lost) bad("the switch brought lost contents back");
@@ -447,5 +523,11 @@ initial begin
 	if (errs == 0) $display("PASS %0s", UP ? "upstream" : "sat_ddr"); else $display("FAIL %0d errors", errs);
 	$finish(0);
 end
+parameter integer STOP = 0;            // a planted fault: the first error is enough, as some leave a client waiting for ever
+`ifndef UPSTREAM
+`ifdef DUAL
+always @(errs, c0.errors, c1.errors) if (STOP != 0 && errs + c0.errors + c1.errors != 0) begin $display("stopped at the first error"); $finish(0); end
+`endif
+`endif
 initial begin #400000000000; $display("FAIL the bench did not end"); $finish(0); end
 endmodule

@@ -7,7 +7,8 @@ module sat_sdram_model #(
 	parameter integer CHIP = 0, BL = 2, RB = 6, CB = 10, MW = 2 + RB + CB,     // row and column bits in use; memory
 	parameter integer T_AC = 5500, T_OH = 2500, T_LZ = 1000, RT = 0,       // RT: the board's and the I/O cells' round trip
 	parameter integer T_IS = 1500, T_IH = 800, T_CK = 6000,
-	parameter integer T_RCD = 18000, T_RP = 18000, T_RAS = 42000, T_RC = 60000, T_WR = 15000, T_RFC = 80000, T_RRD = 12000
+	parameter integer T_RCD = 18000, T_RP = 18000, T_RAS = 42000, T_RC = 60000, T_WR = 15000, T_RFC = 80000, T_RRD = 12000,
+	parameter integer WR_CK = 1               // 1: a WRITE's own precharge starts at a whole clock after tWR; 0: after tWR's time (tDAL = tWR + tRP)
 )
 (
 	input             clk, cs, ras_n, cas_n, we_n,
@@ -64,7 +65,7 @@ always @(posedge clk) begin
 			if (!dqm[0]) mem[{ba, row_[ba][RB-1:0], a[CB-1:0]}][7:0]  = d[7:0];
 			if (!dqm[1]) mem[{ba, row_[ba][RB-1:0], a[CB-1:0]}][15:8] = d[15:8];
 			t_wr[ba] = $time;
-			if (a[10]) begin ap[ba] = 1; ap_at[ba] = $time + ((T_WR + tck - 1) / tck) * tck; end
+			if (a[10]) begin ap[ba] = 1; ap_at[ba] = $time + (WR_CK ? ((T_WR + tck - 1) / tck) * tck : T_WR); end
 		end else begin
 			for (k = 0; k < bl; k = k + 1) begin rv[cl-1+k] = 1; rq[cl-1+k] = mem[{ba, row_[ba][RB-1:0], a[CB-1:1], a[0] ^ k[0]}]; end
 			if (a[10]) begin ap[ba] = 1; ap_at[ba] = $time + bl * tck; end

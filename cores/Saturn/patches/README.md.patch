@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index bd4951ad6f2d4ecdfe076c156ecb9f12813186bf..16c8e3705652af98eecdd61952e22b0b1f0bfe72 100644
+index bd4951ad6f2d4ecdfe076c156ecb9f12813186bf..cacd7718c67a32fa2b827997cb4d240de2f9b1fc 100644
 --- a/README.md
 +++ b/README.md
 @@ -13,3 +13,22 @@ The core has matured substantially, with many games tested over the course of de
@@ -10,9 +10,9 @@ index bd4951ad6f2d4ecdfe076c156ecb9f12813186bf..16c8e3705652af98eecdd61952e22b0b
 +
 +A port to the Terasic DE25-Nano (Agilex 5) is in this branch: `Saturn_DE25.qpf`, `de25/` and `sys/de25/`.
 +
-+**Status: `Saturn_DE25` runs on a board** (2026-12-30): BIOS, CD player, and a full set of Virtua Fighter 2 from a disc image. Judged by
-+pictures only: sound, speed, saves and other games are not checked. **`Saturn_DS_DE25` does not work yet**: it meets timing, but its
-+start-up test does not find a good module ("No SDRAM module on JP2").
++**Status, 2026-12-30: both builds run on a board**, judged by pictures only: sound, speed, saves and long play are not checked. `Saturn_DE25`: BIOS,
++CD player, and a full set of Virtua Fighter 2. `Saturn_DS_DE25`, with an SDRAM module on JP2: Virtua Fighter 2, Panzer Dragoon II Zwei and
++The Legend of Oasis start and run their introductions and demos; Virtua Fighter 2's logo and title are the other build's, pixel for pixel.
 +
 +- It follows the released single-SDRAM build. No SDRAM module is needed: it uses the board's own SDRAM and both LPDDR4 memories.
 +- Not available on this board: Pad 1 SNAC and analog video. The ST-V build is not ported yet.

@@ -1,8 +1,8 @@
 diff --git a/sys/de25/de25_sdram_clk.sv b/sys/de25/de25_sdram_clk.sv
-index 42844b3bb4b4191c94535ab8396cf39f1edd6f89..0a6abaaa95c0548f9be4773ac36962a7bef996b2 100644
+index 42844b3bb4b4191c94535ab8396cf39f1edd6f89..f95620d96e7bfe37faedcf9021ae736ff0acd066 100644
 --- a/sys/de25/de25_sdram_clk.sv
 +++ b/sys/de25/de25_sdram_clk.sv
-@@ -35,4 +35,29 @@ assign SDRAM_CLK = clk;
+@@ -35,4 +35,39 @@ assign SDRAM_CLK = clk;
  
  endmodule
  
@@ -20,15 +20,25 @@ index 42844b3bb4b4191c94535ab8396cf39f1edd6f89..0a6abaaa95c0548f9be4773ac36962a7
 +always @(posedge clk) sdr2_pin_oe <= en;
 +assign pin_oe = sdr2_pin_oe;
 +
++// Agilex 5's cell sends datainlo while clk is 1, datainhi while it is 0: altddio_out's names the other way round (docs/DE25.md)
 +wire q;
-+`ifdef ALTERA_RESERVED_QIS
 +tennm_ph2_ddio_out #(.mode("MODE_DDR"), .asclr_ena("ASCLR_ENA_NONE"), .sclr_ena("SCLR_ENA_NONE")) ddio(.clk(clk), .ena(1'b1),
-+	.areset(1'b1), .sreset(1'b0), .datainhi(1'b0), .datainlo(1'b1), .dataout(q));
-+`else
-+assign q = ~clk;
-+`endif
++	.areset(1'b1), .sreset(1'b0), .datainlo(1'b0), .datainhi(1'b1), .dataout(q));
 +assign SDRAM_CLK = sdr2_pin_oe ? q : 1'bZ;
 +
 +endmodule
++
++`ifndef ALTERA_RESERVED_QIS
++// the cell for simulation, its halves as Altera's GPIO IP for this family has them
++module tennm_ph2_ddio_out #(parameter mode = "", asclr_ena = "", sclr_ena = "")
++(
++	input  wire clk, ena, areset, sreset, datainlo, datainhi,
++	output wire dataout
++);
++reg lo = 1'b0, hi = 1'b0;
++always @(posedge clk) if (ena) begin lo <= datainlo; hi <= datainhi; end
++assign dataout = clk ? lo : hi;
++endmodule
++`endif
 +
  `default_nettype wire

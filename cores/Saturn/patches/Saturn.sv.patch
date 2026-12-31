@@ -1,5 +1,5 @@
 diff --git a/Saturn.sv b/Saturn.sv
-index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840bf0fc6f06 100644
+index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..7a7d911394f42ad9863639c1d53b64282b19c4b3 100644
 --- a/Saturn.sv
 +++ b/Saturn.sv
 @@ -19,6 +19,53 @@ module emu
@@ -90,19 +90,20 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  		"P2-;",
  		"D5P2O[18:15],Pad 1,Digital,Virt LGun,Wheel,Mission Stick,3D Pad,Dual Mission,Mouse,Keyboard,Off;",
  		"P2-;",
-@@ -207,6 +264,11 @@ module emu
+@@ -207,6 +264,12 @@ module emu
  `endif
  		"P3OV,Blurred VDP1 mesh,Off,On;",
  
 +`ifdef MISTER_DE25
 +`ifdef MISTER_DUAL_SDRAM
-+		"I,No SDRAM module on JP2: fit it and set SW3 then load the core again;",
++		"I,No SDRAM module on JP2: fit it and set SW3 then load the core again,",
++		"JP2 SDRAM: DQ0-7 wrong,JP2 SDRAM: DQ8-15 wrong,JP2 SDRAM: DQ0-15 wrong,JP2 SDRAM: test did not end;",
 +`endif
 +`endif
  		"-;",
  		"R0,Reset;",
  `ifndef STV_BUILD
-@@ -219,7 +281,9 @@ module emu
+@@ -219,7 +282,9 @@ module emu
  		"V,v",`BUILD_DATE
  	};
  
@@ -112,7 +113,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	wire [ 15:0] menumask;
  	wire [  1:0] buttons;
  	wire [ 13:0] joystick_0,joystick_1,joystick_2,joystick_3,joystick_4;
-@@ -248,7 +312,9 @@ module emu
+@@ -248,7 +313,9 @@ module emu
  	wire         img_readonly;
  	wire [ 63:0] img_size;
  	
@@ -122,7 +123,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	wire [ 10:0] ps2_key;
  `ifndef STV_BUILD
  	wire [  2:0] ps2_kbd_led_status;
-@@ -266,6 +332,17 @@ module emu
+@@ -266,6 +333,17 @@ module emu
  	
  	wire [ 21:0] gamma_bus;
  	wire [ 15:0] sdram_sz;
@@ -130,30 +131,30 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
 +`ifdef MISTER_DUAL_SDRAM
 +	// the module does not answer: the machine stays in reset and Main shows the note above every 9 s
 +	wire         sdr2_ready, sdr2_lost;
-+	wire         sdr2_late, sdr2_row_hit;
++	wire [ 2: 0] sdr2_why;
++	wire         sdr2_late, sdr2_stall;
 +	wire [15: 0] sdr2_lq;
-+	wire [19:10] sdr2_row;
 +	reg  [ 28:0] sdr2_note = 0;
-+	always @(posedge clk_sys) sdr2_note <= sdr2_lost ? sdr2_note + 1'd1 : 29'd0;
++	always @(posedge clk_sys) sdr2_note <= sdr2_lost | ~sdr2_ready ? sdr2_note + 1'd1 : 29'd0;
 +`endif
 +`endif
  	
  	hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(2)) hps_io
  	(
-@@ -321,6 +398,12 @@ module emu
+@@ -321,6 +399,12 @@ module emu
  	
  		.gamma_bus(gamma_bus),
  		.sdram_sz(sdram_sz),
 +`ifdef MISTER_DE25
 +`ifdef MISTER_DUAL_SDRAM
 +		.info_req(sdr2_note[28]),
-+		.info(8'd1),
++		.info(!sdr2_ready ? 8'd5 : sdr2_why[2] ? 8'd1 + sdr2_why[1:0] : 8'd1),
 +`endif
 +`endif
  	
  		.ps2_key(ps2_key),
  		.ps2_kbd_led_status(ps2_kbd_led_status),
-@@ -344,7 +427,11 @@ module emu
+@@ -344,7 +428,11 @@ module emu
  	wire save_download = ioctl_download & (ioctl_index[5:2] == 4'b0001);
  	wire save_upload = ioctl_upload & (ioctl_index[5:2] == 4'b0001);
  `ifndef STV_BUILD
@@ -165,7 +166,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	wire cdboot_download = ioctl_download & (ioctl_index[5:2] == 4'b0011);
  `else
  	wire stv_download = ioctl_download & (ioctl_index[5:2] == 6'b000000);
-@@ -362,16 +449,24 @@ module emu
+@@ -362,16 +450,24 @@ module emu
  `endif
  	
  `ifndef STV_BUILD
@@ -190,7 +191,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  //	always @(posedge clk_sys) begin
  //		integer timeout = 0;
  //		reg     has_bootrom = 0;
-@@ -392,7 +487,10 @@ module emu
+@@ -392,7 +488,10 @@ module emu
  //	end
  
  	///////////////////////////////////////////////////
@@ -201,7 +202,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	pll pll
  	(
  		.refclk(CLK_50M),
-@@ -471,7 +569,45 @@ module emu
+@@ -471,7 +570,45 @@ module emu
  		end
  	end 
  	
@@ -247,7 +248,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	
  	reg rst_ram = 0, stv_res = 0;
  	reg download;
-@@ -488,7 +624,18 @@ module emu
+@@ -488,7 +625,18 @@ module emu
  		end
  	end
  	
@@ -266,7 +267,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	
  `ifndef MISTER_DUAL_SDRAM
  	wire fast_timing = status[28];
-@@ -553,9 +700,14 @@ module emu
+@@ -553,9 +701,14 @@ module emu
  	wire [13:0] joy2 = ~joystick_1[13:0];
  `endif
  
@@ -281,7 +282,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	always @(posedge clk_sys) begin
  		if (snac) begin
  			USERJOYSTICK <= {USER_IN[4], USER_IN[6], USER_IN[2], USER_IN[3], USER_IN[5], USER_IN[0], USER_IN[1]};//TH, C(TR), B(TL), R, L, D, U
-@@ -564,6 +716,10 @@ module emu
+@@ -564,6 +717,10 @@ module emu
  			USER_OUT <= '1;
  		end
  	end
@@ -292,7 +293,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	
  	
  	wire [24: 0] MEM_A;
-@@ -626,7 +782,9 @@ module emu
+@@ -626,7 +783,9 @@ module emu
  	wire         SCSP_RAM_RFS;
  	wire         SCSP_RAM_RDY;
  	
@@ -302,7 +303,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	wire [ 6: 0] SMPC_PDR1I;
  	wire [ 6: 0] SMPC_PDR1O;
  	wire [ 6: 0] SMPC_DDR1;
-@@ -683,10 +841,26 @@ module emu
+@@ -683,10 +842,26 @@ module emu
  	wire SYS_CE_R =  MCLK_DIV;
  	wire SYS_CE_F = ~MCLK_DIV;
  	
@@ -329,7 +330,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  
  	
  	wire SCSP_2X_CE;
-@@ -695,13 +869,21 @@ module emu
+@@ -695,13 +870,21 @@ module emu
  		.CLK(clk_sys),
  		.RST_N(1),
  		.IN_CLK(in_clk),
@@ -351,7 +352,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	always @(posedge clk_sys) 
  		if (SCSP_2X_CE) SCSP_DIV <= ~SCSP_DIV;
  		
-@@ -761,6 +943,19 @@ module emu
+@@ -761,6 +944,17 @@ module emu
  		
  		.MEM_A(MEM_A),
  		.MEM_DI(MEM_DI),
@@ -359,19 +360,17 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
 + `ifdef MISTER_DUAL_SDRAM
 +		.MEM_LATE(sdr2_late),
 +		.MEM_LQ(sdr2_lq),
-+		.RAMH_ROW(sdr2_row),
-+		.RAMH_ROW_HIT(sdr2_row_hit),
++		.MEM_HOLD(sdr2_stall),
 + `else
 +		.MEM_LATE(1'b0),
 +		.MEM_LQ(16'd0),
-+		.RAMH_ROW(10'd0),
-+		.RAMH_ROW_HIT(),
++		.MEM_HOLD(1'b0),
 + `endif
 +`endif
  		.MEM_DO(MEM_DO),
  		.MEM_DQM_N(MEM_DQM_N),
  		.ROM_CS_N(ROM_CS_N),
-@@ -1084,13 +1279,21 @@ module emu
+@@ -1084,13 +1278,21 @@ module emu
  	
  	
  `ifndef DEBUG
@@ -393,7 +392,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  
  	wire       gun_p1_xy_mode    = status[46];
  	wire       gun_p1_btn_mode   = status[47];
-@@ -1141,13 +1344,21 @@ module emu
+@@ -1141,13 +1343,21 @@ module emu
  	);
  
  
@@ -415,7 +414,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  
  	wire       gun_p2_xy_mode    = status[57];
  	wire       gun_p2_btn_mode   = status[58];
-@@ -1261,6 +1472,13 @@ module emu
+@@ -1261,6 +1471,13 @@ module emu
  		.SDRAM_CKE(SDRAM_CKE),
  		
  		.clk(clk_ram),
@@ -429,7 +428,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  		.init(rst_ram),
  		.sync(DCE_R),
  	
-@@ -1315,12 +1533,28 @@ module emu
+@@ -1315,12 +1532,28 @@ module emu
  	
  	wire [15:0] cdram_do,raml_do,vdp1vram_do,vdp1fb_do,cdbuf_do,cart_do,eeprom_do,bsram_do,rax_do;
  	wire [31:0] ramh_do;
@@ -458,7 +457,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  		
  		//CPU bus (RAMH)
  `ifdef MISTER_DUAL_SDRAM
-@@ -1478,6 +1712,20 @@ module emu
+@@ -1478,6 +1711,19 @@ module emu
  		
  		.init(rst_ram),
  		.clk(clk_ram),
@@ -469,17 +468,16 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
 +		.parked(sdram2_parked),
 +		.ready(sdr2_ready),
 +		.lost(sdr2_lost),
-+		.wr_pre(~RAMH_CS_N & ~&MEM_DQM_N),
++		.why(sdr2_why),
 +		.late(sdr2_late),
 +		.late_q(sdr2_lq),
-+		.row(sdr2_row),
-+		.row_hit(sdr2_row_hit),
++		.stall(sdr2_stall),
 +		.*,
 +`endif
  		
  		.addr(MEM_A[19:2]),
  		.din(ramh_din),
-@@ -1577,10 +1825,12 @@ module emu
+@@ -1577,10 +1823,12 @@ module emu
  
  `ifndef SATURN_FULL_FB
  `ifndef DEBUG
@@ -492,7 +490,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	bit        VDP1_FB0_BUSY;
  	bit        VDP1_FB1_BUSY;
  	always @(posedge clk_ram) begin
-@@ -1698,11 +1948,18 @@ module emu
+@@ -1698,11 +1946,18 @@ module emu
  	wire bk_save    = status[25];
  	wire autosave   = status[26];
  
@@ -511,7 +509,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  
  		old_downloading <= downloading;
  		if(downloading && !old_downloading) bk_ena <= 0;
-@@ -1716,14 +1973,21 @@ module emu
+@@ -1716,14 +1971,21 @@ module emu
  	end
  
  	wire bk_save_a  = autosave & OSD_STATUS;
@@ -533,7 +531,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  		reg [1:0] state;
  
  		old_downloading <= downloading;
-@@ -1795,7 +2059,9 @@ module emu
+@@ -1795,7 +2057,9 @@ module emu
  		end
  	end
  
@@ -543,7 +541,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	wire [15:0] tmpram_din = {bsram_do[7:0],bsram_do[15:8]};
  	wire        tmpram_busy = bsram_busy;
  
-@@ -1815,10 +2081,12 @@ module emu
+@@ -1815,10 +2079,12 @@ module emu
  		.q_b(tmpram_sd_buff_q)
  	);
  
@@ -556,7 +554,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	always @(posedge clk_sys) begin
  		reg state;
  		
-@@ -1873,9 +2141,15 @@ module emu
+@@ -1873,9 +2139,15 @@ module emu
  
  	
  /////////////////////////  Video  /////////////////////////////
@@ -572,7 +570,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	always @(posedge clk_sys) begin
  		reg old_pal;
  		int to;
-@@ -1895,7 +2169,9 @@ module emu
+@@ -1895,7 +2167,9 @@ module emu
  	assign VGA_F1 = FIELD;
  	
  	//lock resolution for the whole frame.
@@ -582,7 +580,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	always @(posedge clk_sys) begin
  		reg old_vbl;
  		
-@@ -1904,7 +2180,11 @@ module emu
+@@ -1904,7 +2178,11 @@ module emu
  	end
  	
  //`ifndef DEBUG
@@ -594,7 +592,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	wire [2:0] sl = scale ? scale - 1'd1 : 3'd0;
  //	wire scandoubler = ~INTERLACE & (|scale | forced_scandoubler);
  //	wire hq2x = (scale == 1);
-@@ -1940,7 +2220,9 @@ module emu
+@@ -1940,7 +2218,9 @@ module emu
  	wire hcrop_blank = (h_count < crop_amount) || (h_count >= (active_width - crop_amount));
  	
  	wire [7:0] cofi_r, cofi_g, cofi_b;
@@ -604,7 +602,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  
  	cofi coffee (
  		.clk(clk_sys),
-@@ -2004,7 +2286,9 @@ module emu
+@@ -2004,7 +2284,9 @@ module emu
  	);
  
  //adjust analog H/V
@@ -614,7 +612,7 @@ index 031de2150aab8eb5b7bd7f3e8fb2db972858cb1a..55b12ea6225a2e8014c3d9e7ad29840b
  	
  `ifdef STV_BUILD
  	wire [4:0] hoffset = status[75] ? status[69:65] : 5'd0;
-@@ -2029,13 +2313,17 @@ module emu
+@@ -2029,13 +2311,17 @@ module emu
  `endif
  	
  	//debug

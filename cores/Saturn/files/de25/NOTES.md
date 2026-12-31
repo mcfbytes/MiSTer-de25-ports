@@ -3,7 +3,7 @@
 
 Upstream `964714a`, framework Template_MiSTer ce70f9a with its branch `de25-dual-sdram` b7d9da7. **State of 2026-12-30: `Saturn_DE25` meets
 timing (seed 3, +0.028 ns) and runs on a board: BIOS, CD player, a set of Virtua Fighter 2; sound, speed and saves not checked. `Saturn_DS_DE25`
-meets timing (seed 3, +0.323 ns), but on a board its start-up test fails with a good module: open. Older remarks below are from before that.** Marks used here:
+meets timing (seed 1, 42,669 ALMs, 307 M20K; setup 0.32 ns at the module's data pins) and runs there too ("On the board"). Older remarks below are from before that.** Marks used here:
 [S] simulated by a bench of this repository, [C] calculated, [E] estimated, [M] measured elsewhere and quoted.
 
 ## In short
@@ -177,7 +177,7 @@ is no user port. The DE10 revision this follows is `Saturn.qsf`: two of its thre
 
 **An option, for a board with MiSTer's 3.3 V SDRAM module on the GPIO 1 header (JP2) and `SW[3]` up**; `Saturn_DE25` stays the
 build for every board. It follows `Saturn_DS.qsf`: no `LIGHT_SATURN`, console timing on work RAM-H (`RAMH_SLOW` 0, the SCU's
-burst rules), no "Timing" line. **Fitted once ("Figures"), never run.** Build: `de25/tools/build.sh Saturn_DS_DE25`.
+burst rules), no "Timing" line. **Fits, meets timing and runs on a board ("On the board").** Build: `de25/tools/build.sh Saturn_DS_DE25`.
 
 The first synthesis (Quartus Prime Pro 26.3, 2026-12-24) estimated **51,102 ALMs, 109 % of 46,800**, 65,933 registers, 3.95 Mbit of block
 memory, 64 DSP blocks (51 after merging) and 8 IOPLLs. "Making it smaller" has what became of it. ALUTs, of 77,876: the machine 51,181 (SH-2s 9,059 and
@@ -199,17 +199,50 @@ always comes at the first of the two clocks of a `clk_sys`:
 | | Commands |
 |---|---|
 | RAM-H read | ACTIVE 0, READ 3 5 7 9, as upstream; the line ahead of a burst has its ACTIVE one clock later (tRP), which nobody sees |
-| RAM-H write | ACTIVE 1, WRITE 5 6; upstream has 0, 3 4. Its wait is upstream's. The row stays open to 8, since the SCU writes every 8 clocks |
-| RAM-H write into the next row | PRECHARGE 0, ACTIVE 3, WRITE 6 7 |
-| The console's refresh pulse | ACTIVE 0, PRECHARGE 5 of the next of 1024 rows; left out where a write's row is still open |
+| RAM-H write | waits 8 clocks in registers, then ACTIVE 8, WRITE 11 12, which closes the row. Upstream has 0, 3 4. Its wait is upstream's |
+| RAM-H read 8 clocks after a write | ACTIVE 0 as any read. The write goes after it, and its bytes replace the chip's in the line read |
+| The console's refresh | its pulses come in pairs, 8 clocks apart, and nobody asks before 8 more. ACTIVE 2, PRECHARGE 7 after the first of a pair, of the next of 1024 rows; left out while a write waits or a bank is not ready. Without pulses the controller refreshes by itself ("Refresh") |
 | Banks 2 and 3 | ACTIVE at even clocks, READ at odd ones, WRITE anywhere free. So their data never meets RAM-H's, and RAM-H never waits |
 
-- The registers alone choose a clock's command. The machine's request comes late in the clock (13 levels of logic before it was
-  split so), and only overrules the choice or cancels it: a choice cancelled is made again.
+- The registers alone choose a clock's command. Of the machine's signals only the read acts in its own clock, as the last selector before the
+  pins' registers: whether it may is a register too (`hr_k`), since nothing starts in a second clock. A choice it overrules is made again.
+- `SDRAM2_DQ`'s output enable is the registers' choice alone. If a read overrules a WRITE of banks 2 or 3, its word is on the lines for that
+  clock, without a command. No read data can be there then: a WRITE is chosen only when no READ was given for five clocks.
+- Each line read is compared with the waiting write, the lines ahead of a burst too. So a burst need not wait for the write.
 - Banks 2 and 3 take turns every 16 bytes. A client gets a line of 32 bytes as two reads, the longword asked for first.
 - They are refreshed by ACTIVE and PRECHARGE, a pair of rows every 1024 clocks: all 6144 in 59 ms at the slowest rate.
 - A flipped sprite reads its line from the end. Once VDP1 does that, the rest of the burst comes from the end down.
-- The write that `Saturn.sv` registers on `clk_ram` is seen one clock early (`wr_pre`), or the ACTIVE could not come at 1.
+- Why a write waits: see "Requests 8 clocks apart" below.
+
+**Requests 8 clocks apart.** The SH-2's bus controller takes the next request at the end of a write, 8 `clk_ram` after its start, or after
+two more cycles, at 16, if a flag says that both are in one bank (`SDRAM_INSERT_NOP`, `BSC.sv`). For the CPU's DMA controller the flag is assigned
+with `<=` and tested in the same clock, so the test sees the request before. After a read, a write and a read in one bank, the second read
+therefore comes at 8. Up to 84e94e7 `sdram2_a5.sv` kept a write's row open and took 12 as the least. At 8 it sent ACTIVE to the open bank,
+PRECHARGE one clock later, and four READs to a closed bank: nobody drove the bus, and the line got what was left on it. `sat_core_mix.py` shows
+it (684 chip errors in its first 80 ms), and so does `sat_ddr_tb.sv` since `h_tight`.
+Upstream manages 8: its write is ACTIVE 0, WRITE 3 4 and closes its row itself, four clocks before the next ACTIVE, the least there can be. Here
+a write's ACTIVE comes at 1 at the earliest, so it cannot be over by 8. Hence the read goes first, at upstream's clock, and the write after it.
+A read 9 to 15 clocks after a write into RAM-H would have to wait longer than upstream's. `BSC.sv` cannot ask then, and `sat_core.sh` fails if any master does.
+If one did, `stall` ("Refresh") would hold it.
+
+**Refresh.** A row is refreshed by opening and closing it, so only the rows in use count. All must come round in 64 ms:
+
+| Memory | Rows | By whom | Longest round, by design |
+|---|---|---|---|
+| VDP2 VRAM, on-board SDRAM, both revisions | 64 in each of 4 banks | `sdram1_a5.sv`'s timer, in a dot VDP2 leaves free. In every line VDP2's own refresh slot is 5 dots without a fetch or a CPU write; one in 5 lines is enough | 20 ms |
+| Sound RAM, on-board SDRAM, both | 64 in each of 4 banks | the same; the SCSP starts at most 5.6 million accesses a second in at least 6.7 million places | 20 ms |
+| Module, banks 2 and 3 | 6144 in each | `sdram2_a5.sv`'s timer; before every client once four are owed | 59 ms |
+| Module, banks 0 and 1, work RAM-H | 512 in each | the console's pulses, and `sdram2_a5.sv`'s timer when they stay out | 59 ms |
+
+In a reset and during a load nobody asks, and the timers go on. At a change of the rate the clocks stop for about 10 us, and what is owed stays owed.
+The console's pulses alone are no guarantee: the SH-2 sends none while the SCU has the bus or its DMA controller locks it, the SCU sends a pair every 256
+longwords, however long they take, and nobody sends any in a reset. So 4096 clocks after the last refresh of work RAM-H the controller puts one behind
+the next read, where nobody can ask for 10 clocks, and after 6144 into any free place. Only the last kind can make a read wait, 8 clocks at most, and only
+after 55 us without a pulse or a read. The SH-2 does not look at `WAIT_N` in this area (`AREA_TIMIMG`): `stall`, a register, holds its bus
+controller in `TRCAS` until the data of a read that began late is due. Counter and decision are registers a clock ahead, out of the paths of "Figures".
+In VDP2's modes for a 31 kHz monitor (`HRES[2]`) its slot does not come: upstream's `H_CNT` counts in twos there and misses the slot's odd start. What a
+frame leaves owed, 55 rows of the 64 the counter holds, then comes in the vertical blank, where VDP2 fetches nothing: 37 ms at most, unless the CPUs
+or a DMA write to the same side in every dot of the blank. Read from the code, not simulated.
 
 **The module's clock** is `clk_ram` inverted at every rate by a DDR register in its pin (`de25_sdram2_clk`), and costs no PLL
 output and no selector. The measured window (`max(2.0, T-7.0)` to `min(T-0.3, 2T-8.1)` ns, clean at half a period
@@ -230,6 +263,28 @@ JP2, a test after the initialisation (16 words, every data line both ways) fails
 does not hang, and Main shows "No SDRAM module on JP2 ..." every nine seconds. Turning the switch off while a game runs
 stops the machine until the core is loaded again, since the memory's contents are gone.
 
+The note says what the test read (`why` of `sdram2`, kept from the first failure on). Only chip 1 is tested, because only chip 1 is used:
+
+| Note | Test |
+|---|---|
+| "No SDRAM module on JP2 ..." | not one 0 in DQ[14:0]: nobody drives the lines (pull-ups, or the charge of the last word written, `7FFF`), or the switch was turned off |
+| "JP2 SDRAM: DQ0-7 wrong", "DQ8-15 wrong" | something answers, and the errors are in one byte: its lines, or its mask, A11 or A12 |
+| "JP2 SDRAM: DQ0-15 wrong" | something answers, errors in both bytes: the clock, a command or an address line |
+| "JP2 SDRAM: test did not end" | the initialisation or the test hangs |
+
+**On the board, 2026-12-30.** Revision d257a3d, seed 3, all timing met, module on JP2, switch up: "No SDRAM module on JP2", twice [M]. A memory
+test core with its own clock output passed on the same module and header, both chips, 27 times without an error [M]. Cause: the DDR cell that makes
+`SDRAM2_CLK` had its two halves swapped, so the module had `clk_ram` itself, not its inverse. Commands then change
+0.6 ns after the module's edge in the fit's slow model [M], where the chip wants them held for 0.8, and the data comes half a period late:
+4.4 ns past the intended phase, outside the window above. Nothing showed it. The SDC states the inversion, and the benches had `~clk` in place of
+the cell. Now the cell is wired as `docs/DE25.md` has it, the benches run a model of it, and `sat_ds.sh`'s `clock_0deg` plants the old wiring:
+the strict chip reports it at the first commands. With the repair (4be3b0a and 84e94e7) the module answers and Virtua Fighter 2 starts [M],
+but its hi-res pictures had wrong words, others at each load [M]; "Requests 8 clocks apart" is a fault of that text which fits them.
+With its repair and "Refresh" (d2fd02f, seed 1), the same board and module, three starts, seven minutes in all [M]: no note; Virtua Fighter 2, Panzer Dragoon II Zwei and
+The Legend of Oasis start and run their introductions and demos. Virtua Fighter 2's logo and title, at the start and again two minutes on, are the single
+revision's in every pixel; before, 64 to 143,000 of them differed. The lines through its moving fighters are the two fields of an interlaced picture: in one
+scene that both runs caught, 130 dots in a thousand with either revision. Not checked: sound, speed, controls, saves, a change of region, an hour's play, other modules.
+
 ### Accuracy, four ways
 
 One operation in ns, `clk_ram` 113.75 MHz [S]. DE10 columns: upstream's own blocks, its DDR3 at the measured mean. "DE25 single" is
@@ -240,20 +295,20 @@ asks at once; the mixes of the single and the dual columns differ, so compare th
 |---|---|---|---|---|
 | RAM-H, a stream of 16-byte bursts | 386.8 | 369.3 | 300.2 | 369.3 |
 | **RAM-H, bursts at random** | 404.4 | 298.9 | 453.8 | 298.9 |
-| RAM-H in a mix with every other client | 287.5 | 638.8 | 216.4 | 638.8 |
+| RAM-H in a mix with every other client | 289.3 | 950.6 | 220.0 | 950.6 |
 | RAM-L, a stream of words | 64.2 | 64.2 | 53.1 | 59.3 |
-| **RAM-L, words at random** | 238.2 | 238.2 | 298.2 | 176.0 |
+| **RAM-L, words at random** | 238.2 | 238.2 | 298.2 | 175.6 |
 | RAM-L, writes at random, no pause | 52.8 | 52.8 | 52.8 | 54.2 |
-| CD RAM, words at random | 238.4 | 238.1 | 299.5 | 174.3 |
+| CD RAM, words at random | 238.4 | 238.1 | 299.5 | 175.0 |
 | cartridge, words at random | 238.4 | 238.4 | 299.3 | 187.4 |
-| VDP1, sprite line of 16 pixels, 16 colours | 422.0 | 422.0 | 265.9 | 352.9 |
-| VDP1, sprite line of 64 pixels, 16 colours | 1081.9 | 1083.5 | 898.9 | 984.7 |
+| VDP1, sprite line of 16 pixels, 16 colours | 422.0 | 422.0 | 265.9 | 351.7 |
+| VDP1, sprite line of 64 pixels, 16 colours | 1081.9 | 1083.5 | 898.9 | 985.2 |
 | VDP1, 64 pixels, 256 colours | 1963.1 | 1963.1 | 1745.0 | 1828.7 |
 | VDP1, 64 pixels, RGB, flipped | 3719.4 | 3718.7 | 3434.9 | 3675.1 |
 | VDP1, 320 pixels, RGB | 17788.7 | 17788.0 | 17150.7 | 17021.3 |
-| VDP1, 64 pixels, 16 colours, RAM-H busy | 1124.3 | 1082.6 | 899.1 | 986.8 |
+| VDP1, 64 pixels, 16 colours, RAM-H busy | 1128.7 | 1082.6 | 898.9 | 985.4 |
 | **VDP1, a command table not next in line** | 1030.6 | 1030.2 | 1062.1 | 932.0 |
-| Framebuffer edge, words at random | 239.0 | 237.8 | 298.9 | 175.8 |
+| Framebuffer edge, words at random | 239.0 | 237.8 | 298.9 | 176.2 |
 
 - RAM-H is the same by construction: the bench runs upstream's controller beside this one, and the two waits are compared on
   every clock, under every other client's traffic. The first two columns differ since the dual build has the console's timing.
@@ -280,22 +335,27 @@ So it saves about 1,700 to 2,600 ALMs, all of it the LPDDR4 port, and 13 M20K. T
 
 ### Checks
 
-`tb/de25/sat_ds.sh` (everything above, two round trips, the clock switch, resets, the refresh of every row, the switch, 14 planted
-faults), `SAT_REV=Saturn_DS_DE25` before `sat_core.sh` and `saturn_elab.sh`, `DE25_PROJECT=Saturn_DS_DE25` before `lint-a5.sh`,
-`port-check.py --pre Saturn_DS_DE25`, and `tb/de25/sdram2.sh` in the Template.
+`tb/de25/sat_ds.sh` (everything above, two round trips, the clock switch, resets, the refresh of every row, the switch, the notes, 25 planted
+faults, one of them the whole file of 84e94e7, which needs the git history), `SAT_REV=Saturn_DS_DE25` before `sat_core.sh` and `saturn_elab.sh`, `DE25_PROJECT=Saturn_DS_DE25` before `lint-a5.sh`,
+`port-check.py --pre Saturn_DS_DE25`, the same `sat_core.sh` with `SAT_MIX=1`, 2 and so on for the random traffic,
+`SAT_RF=1` besides for a refresh of work RAM-H forced every 64 clocks or so (`SAT_RF=2`, the same without `stall`, must fail), and `tb/de25/sdram2.sh` in the Template.
 
 ### Not proven
 
-1. No fit has met timing yet. The last one missed one path by 0.043 ns; its logic is shorter since ("Figures"). `clk_ram` missed timing on the
-   DE10 dual build too (-1.145 ns).
-2. The module has been read and written on this board by a memory test only, and at 6 mA only its first chip was clean, which is the one used.
-3. The schedule assumes the spacing of RAM-H requests that `BSC.sv` and `SCU.sv` make: no write less than 8 clocks after an SCU
-   write, 12 after a CPU write into the same bank, reads in fours. The least the whole-core bench saw was 16 from write to
-   write and 20 from write to read, with every chip rule checked while the SH-2 and the SCU's DMA ran.
+1. That no other game shows a fault: three games ran, for two to three minutes each.
+2. Only the module's first chip is used. A memory test found it clean at 6 mA and the second one not.
+3. `sat_core_mix.py` is random traffic of both CPUs, their DMA controller and the SCU, not a game's. The chip's rules, each word a CPU or the SCU
+   takes from work RAM and each word VDP2 takes are checked in it: at 8a7dc5d seeds 1 to 6, with the shorter paths of "Figures" seeds 1, 2 and 7, both clock rates,
+   24 rounds each, no error [S]. The refresh of work RAM-H took 15 to 18 ms for its 1024 rows there; 64 are allowed.
+   With the refresh of "Refresh", seeds 1, 2 and 8: no error; the longest gap 6161 clocks; 630 to 990 refreshes a run had to come, and at most 2 of
+   some 450,000 reads waited for one. The first text of it let those 2 take wrong data (seed 1): `stall` is the repair. Forced all the time (`SAT_RF=1`,
+   seed 3), 9292 reads waited, none was wrong [S]. The age of every row in use of the on-board SDRAM was 19.6 ms at most, of the module's banks 2 and 3 58.6 ms.
+4. No run holds the machine in reset for long, or stops all pulses for longer than these programs do.
 
 ### Board test
 
-First the 16-word test alone: no note on the screen with the module and the switch up, the note without. Then "Board test plan" as for the
+Power the board off and on after an image with the wrong clock: the module's chip 2 can stay faulty until then. First the 16-word
+test alone: no note on the screen with the module and the switch up, the note without. Then "Board test plan" as for the
 single revision, side by side with a DE10 dual build; watch RAM-H-heavy games over a rate change.
 
 ## Transfers with Main
@@ -413,8 +473,8 @@ row says otherwise; planted faults in the new text were found each time.
 | Where | Change | Shown by |
 |---|---|---|
 | `SH7604/CACHE.sv` | valid and dirty bits, five memories with one use, are "valid and not dirty". It was one register array `TAG_VALID`, and is now four bits beside the LRU's six in its two MLABs, each word cleared by the LRU's dirty bit: 256 fewer registers and about 465 fewer ALUTs a CPU [E, Yosys] | proven against the register form, every line and both LRU copies; planted faults found |
-| `sdram2_a5.sv` | nCAS no longer waits for the row compare: a request only cancels an ACTIVE or a PRECHARGE, whose nCAS is 1 as a NOP's | proven; a planted fault found; `sat_ds.sh` |
-| `BSC.sv`, `sdram2_a5.sv` | the late half and the row compare ("Figures") | `BSC.sv`: proven, every register and output, with `RST_N` at 1; three planted faults break the proof. `sat_ds.sh`: the word put together is upstream's `dout` at the edge the bypass serves; `sat_core.sh`: the compare |
+| `sdram2_a5.sv` | Up to 84e94e7, and gone with the row compare: nCAS no longer waits for the row compare: a request only cancels an ACTIVE or a PRECHARGE, whose nCAS is 1 as a NOP's | proven; a planted fault found; `sat_ds.sh` |
+| `BSC.sv`, `sdram2_a5.sv` | the late half ("Figures"). The row compare that came with it is gone again: no write's row stays open | `BSC.sv`: proven, every register and output, with `RST_N` at 1; three planted faults break the proof. `sat_ds.sh`: the word put together is upstream's `dout` at the edge the bypass serves |
 | `sat_ram_a5.sv` | the SCSP's small tables are in M20K, as upstream has them in M10K. They were in MLABs, which are LABs: about 21 LABs for 20 M20K [E] | the same RTL; `sat_ram.sh` |
 | `SH7604/DIVU.sv` | the remainder moves left past a divisor that stands still: a 34-bit subtractor for a 65-bit one, 130 fewer registers, the same 39 steps | proven step by step, `EN` at 1 and `CE_R`, `CE_F` in turn, as this core drives them |
 | `SH7604/MULT.sv` | the 33-bit accumulator's sum is read from the 64-bit one, whose low half is the same addition | proven |
@@ -445,7 +505,12 @@ seeds of the same text missed by 0.12 to 0.66 ns (43,794 to 44,242 ALMs), always
 | Path | Why it is long | Now |
 |---|---|---|
 | the module's data register `d0` to the SH-2s' `DAT_BUF` and `VEC_BUF`, and the SCU | the register is in the I/O cell and needs 4 ns to reach the logic; upstream's bypass gives the first longword's low half in the clock it arrives | `sdram2` hands that half over through a flop of `clk_sys` (`late`, `late_q`), and `BSC.sv` puts it into `DAT_BUF` after the edge: whoever reads `DAT_BUF` sees the same value in the same clock |
-| the SH-2s' and the SCU's address and bus grant to the command register | bus selectors, then a ten-bit row compare, then the command | nCAS without the compare (below); each address is compared where its register is, beside the selectors, not after them |
+| the SH-2s' and the SCU's address and bus grant to the command register | bus selectors, then a ten-bit row compare, then the command | no compare any more: a write waits and opens its row itself ("Requests 8 clocks apart") |
+
+At 8a7dc5d two seeds missed: 1 by 0.032 ns, from the SH-2's refresh counter to `sdram2|dq_oe`, and nothing else; 2 by 0.556 ns, from the SCU's
+`CBUS_BURST` to `dq_oe` and `p_a` [M]. Both signals chose the command in the clock they came in. Now neither does, nor does a write's: the refresh
+starts two clocks later from a register, the burst is not asked about, and the read has 2 to 4 levels to the pins' registers in place of 4 to 6 [Yosys, `sdram2` alone].
+Apart from paths into the command registers, the least setup slack reported (ten paths a clock) in those two fits and the three of 84e94e7 was 0.32 ns, from the pins `SDRAM2_DQ` to `d0` [M].
 
 `VEC_BUF`, the SCU and the open bus get the word without the late half. None of them takes a word at that edge: a vector fetch is no RAM-H cycle, and the
 other two wait for `busy`, which is still 1. `sat_core.sh` fails if one ever does.
@@ -458,6 +523,8 @@ Five constraints of `Saturn_DE25.sdc` were not applied there. All five are false
 | from `joystick_2`, `_3`, `_4` | removed: `Saturn.sv` reads pads 0 and 1 only | the three names are out of the list |
 
 The module's own limits are in `de25/de25_sdram2.sdc` and were applied: at each of the four rates 16 paths from its data pins and 54 to its pins were timed.
+
+Revision d257a3d, with the rows above done: seeds 1 to 5 all met timing; seed 3 has 43,171 ALMs (92 %), 307 M20K [M].
 
 Levers left, each on the last row: `MISTER_DISABLE_DOWNSCALE` 451 ALUTs (the scaler can no longer shrink a picture larger than the output);
 `CONF_STR_BRAM(1)` on `hps_io` 258 ALUTs for 3 M20K; `LIGHT_SATURN` 44.

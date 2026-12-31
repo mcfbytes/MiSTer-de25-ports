@@ -1,5 +1,5 @@
 diff --git a/docs/DE25.md b/docs/DE25.md
-index 53fd0e22bf6a3660574e0bdf9c8bc20f1b5e8b1e..dacc23c61e013d2eda446bdbb13decd02441dfd6 100644
+index 53fd0e22bf6a3660574e0bdf9c8bc20f1b5e8b1e..675f375ae4f45cc03932c2445cde16431e43f782 100644
 --- a/docs/DE25.md
 +++ b/docs/DE25.md
 @@ -599,7 +599,7 @@ each `pll_ddr`, `pll_audio`, `pll_pix` from the top bit down. After a failed loa
@@ -7,11 +7,11 @@ index 53fd0e22bf6a3660574e0bdf9c8bc20f1b5e8b1e..dacc23c61e013d2eda446bdbb13decd0
  SDRAM; its `SDRAM2_*` are the 3.3 V module, on the GPIO 1 header (JP2), pin 1 to pin 1. The ports, their directions and
  their meaning are the DE10's (`sys/emu_ports.vh`, `sys/sys_dual_sdram.tcl`): no CKE, DQML and DQMH on `A[11]` and `A[12]`,
 -`nCS` low for the module's first chip and high for its second. **Simulated only: no dual build has been compiled or run.**
-+`nCS` low for the module's first chip and high for its second. **One dual build has been fitted; none has run on a board.**
++`nCS` low for the module's first chip and high for its second. **One core uses it, Saturn; it meets timing and has run on a board for a few minutes (2026-12-30).**
  
  **A dual build** is a revision of its own, never the core's only one: `<core>_DS_DE25.qpf`/`.qsf` beside `<core>_DE25`, built
  by name (`de25/tools/build.sh <core>_DS_DE25`; by hand `DE25_PROJECT=<core>_DS_DE25 de25/tools/lint-a5.sh`). Without a name
-@@ -617,31 +617,39 @@ limit for 18 switching outputs a bank; the module's first chip was measured clea
+@@ -617,31 +617,47 @@ limit for 18 switching outputs a bank; the module's first chip was measured clea
  **Is a module fitted?** No pin of the module says so. As on a DE10 without an I/O
  board, `SDRAM2_EN` is `SW[3]`, and here the owner sets it to say "the module is on JP2".
  
@@ -44,7 +44,15 @@ index 53fd0e22bf6a3660574e0bdf9c8bc20f1b5e8b1e..dacc23c61e013d2eda446bdbb13decd0
 -output register (the GPIO IP; HVIO has them) would put the clock on the data pins' own path; it needs an IP variant that
 -nobody has generated yet, so it is not offered.
 +A DDR register in the clock's own I/O cell gives the controller's clock inverted, so clock and data leave from one clock tree
-+through like cells. An inversion in a logic cell on the way to the pad is not an option: with an input delay on
++through like cells.
++
++**The halves of the Agilex 5 cell** (`tennm_ph2_ddio_out`): `datainlo` goes out from the clock's rising edge on, `datainhi` from the falling
++edge on, the other way round than `altddio_out`'s `datain_l` and `datain_h`. So an inverted clock is `datainlo` 0, `datainhi` 1. Sources: the GPIO IP's
++guideline on migrated IP (Agilex 5 GPIO user guide, 813934: swap `datain_h` and `datain_l`), and Altera's `altera_gpio.sv` and `intel_tse_rgmii_module.v`
++for this family. The timing analyser does not check it: `-invert` in the SDC is a statement. Until 2026-12-30 the two were swapped here: every
++pin met timing, the module had its clock at 0 degrees, and the first core on a board failed its memory test.
++
++An inversion in a logic cell on the way to the pad is not an option: with an input delay on
 +`SDRAM2_DQ` against such a clock Quartus Prime Pro 26.3 stops at the start of placement (Internal Error, `sta_tq2_crpr.cpp`
 +line 2123); the same design without the input delay is placed.
 +

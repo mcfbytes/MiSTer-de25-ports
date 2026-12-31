@@ -46,6 +46,10 @@ AREAS = [('RAM-H uncached', 0x26010000, 4, 256), ('RAM-H through the cache', 0x0
 RUN = 0x06004000
 # an SCU DMA each way between VDP1's memory and work RAM-H: source, destination, its address step, bytes
 DMAS = [(0x25C00000, 0x26050100, 0x102, 0x1000), (0x26050100, 0x25C40000, 0x101, 0x1000)]
+# then from work RAM-H into both halves of VDP2's VRAM, whose FIFO that fills: without a picture, and under NBG0 in 704 x 448
+VRAM2 = [(0x26050100, 0x25E10000, 0x101, 0x1000), (0x26050104, 0x25E50000, 0x101, 0xFF8)]
+PICTURE = [(0x10, 0x044E), (0x12, 0xEEEE), (0x14, 0xEEEE), (0x16, 0xEEEE), (0x18, 0xEEEE), (0x1A, 0xEEEE), (0x1C, 0xEEEE), (0x1E, 0xEEEE),
+           (0x0E, 0x0300), (0x28, 0x0010), (0x30, 0x8000), (0x20, 0x0001), (0x00, 0x80C3)]
 def build():
     a = Asm(0)
     a.op(0); a.op(0x0200); a.op(0x0600); a.op(0x3FF0); a.op(0); a.op(0x0200); a.op(0x0600); a.op(0x3FF0)     # reset vectors
@@ -75,7 +79,11 @@ def build():
     for i, (_, base, step, n) in enumerate(AREAS):
         b.lit(4, base); b.lit(5, step); b.lit(6, n); b.lit(3, 'test'); b.op(0x400B | 3 << 8); b.op(NOP)
         if i == 4: b.br(0xA000, 'over', 12); b.op(NOP); b.pool(); b.L('over')
-    for src, dst, step, n in DMAS:
+    for i, (src, dst, step, n) in enumerate(DMAS + VRAM2 + VRAM2):
+        if i == len(DMAS): b.br(0xA000, 'over3', 12); b.op(NOP); b.pool(); b.L('over3')
+        if i in (len(DMAS), len(DMAS + VRAM2)):
+            b.lit(1, 0x25F80000)
+            for off, v in (PICTURE if i > len(DMAS) else [(0, 0)]): b.op(imm(off, 0)); b.op(addr(1, 0)); b.lit(2, v); b.op(movw_st(2, 0))
         b.lit(4, src); b.lit(5, dst); b.lit(6, n); b.lit(2, step); b.lit(3, 'dma'); b.op(0x400B | 3 << 8); b.op(NOP)
     b.br(0xA000, 'over2', 12); b.op(NOP); b.pool(); b.L('over2')
     b.op(mov(10, 0)); b.op(0x8800); b.br(0x8B00, 'end', 8)                                                 # cmp/eq #0,r0; bf end
