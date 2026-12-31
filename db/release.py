@@ -3,7 +3,8 @@
 """The files of a core's release, above all the one zip that the update database uses.
 
   release.py pack CORE DIR            a new release: DIR holds <file>.rbf, <file>.json and the source archive. Writes
-                                      <file>.zip and SHA256SUMS there and the zip's hash into cores.json
+                                      <file>.zip, THIRD-PARTY-NOTICES.txt and SHA256SUMS there and the zip's hash into
+                                      cores.json
   release.py add-zips OUT [--cache DIR] [CORE...]
                                       published releases without a zip: makes the zips in OUT/<tag>/, writes their hashes
                                       into cores.json and prints the upload commands. It uploads nothing itself
@@ -26,6 +27,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORES = os.path.join(HERE, '..', 'cores.json')
 PORTS = 'mcfbytes/MiSTer-de25-ports'
+NOTICES = 'THIRD-PARTY-NOTICES.txt'      # of LICENSES/; "port export" keeps it
 MRAS = re.compile(r'[\w.-]+-MRAs_20[0-9]{6}\.zip', re.A)
 
 
@@ -140,6 +142,8 @@ def pack(name, folder):
         if len(mras) != 1:
             die('%s: %d zips called <name>-MRAs_<date>.zip in %s; one is needed' % (name, len(mras), folder))
         names += mras
+    write(os.path.join(folder, NOTICES), read(os.path.join(HERE, '..', 'LICENSES', NOTICES)))
+    names.append(NOTICES)
     sums = ''.join('%s  %s\n' % (sha256(read(os.path.join(folder, n))), n) for n in names)
     write(os.path.join(folder, 'SHA256SUMS'), sums.encode())
     save(cores)

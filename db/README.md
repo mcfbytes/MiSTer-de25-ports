@@ -15,6 +15,7 @@ The reasons and the tests are in Buildroot_MiSTer: `docs/decisions/0040-de25-cor
 2. `db/release.py pack <Core> <folder>`: the folder holds the `.rbf`, the `.json` and the source archive, and for an
    arcade core `<name>-MRAs_<date>.zip`. It checks them, adds `<file>.zip` and `SHA256SUMS`, writes the zip's hash into `cores.json` and prints the `gh release
    create` command.
+   `LICENSES/THIRD-PARTY-NOTICES.txt` goes in too; `port export` keeps that file.
 3. Publish the release first, then push to `main`. The run starts only when `cores.json`, `db/` or the workflow
    changes. It fails when a file is not there yet; the old database then stays.
 
