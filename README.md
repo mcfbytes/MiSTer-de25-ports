@@ -195,6 +195,13 @@ DE25-Nano's version here, not to Meathax. The game files go into `_Arcade/_Meatc
 | [Universal Mr. Do's Castle hardware](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-docastle-20261230) | `_Arcade/cores` | starts, sound, coin and start | [mrdo](https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/mrdo) by Meathax | [notes](cores/DoCastle/files/de25/NOTES.md) |
 | [Xybots](https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-xybots-20261230) | `_Arcade/cores` | starts | [Xybots](https://github.com/meathax/meatsauce/tree/00383ea96e0ba72af8039b32b895a952eec2d832/cores/Xybots) by Meathax | [notes](cores/Xybots/files/de25/NOTES.md) |
 
+#### Jotego's cores
+
+The originals are by [Jotego](https://github.com/jotego/jtcores) (Jose Tejada and contributors). These are unofficial builds: please report faults
+of the DE25-Nano's version here, not to Jotego. All of them are in [one release](https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230),
+with one zip of game files; its notes list the cores and the game that was started with each. They go into `_Arcade/cores` too. The source is in
+[our fork](https://github.com/mcfbytes/jtcores/tree/de25), not in this repository.
+
 ## What is in this repository
 
 No copy of the cores, only the difference. `cores/<Core>` holds

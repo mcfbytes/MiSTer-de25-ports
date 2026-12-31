@@ -1219,5 +1219,735 @@
   "revision": "NMK16_Raphero_DE25",
   "rbf_sha256": "5bb3cb1eb8066866897bddd8fe7387dd06576f51bebbbe18418622b5040ed19a",
   "json_sha256": "f9f3b3d6fb0d42760573e1a9cd9f81072d4434a1cb94a286d5764436001c50a6"
+ },
+ "jt1942": {
+  "name": "jt1942 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jt1942_20261230",
+  "revision": "jt1942_DE25",
+  "rbf_sha256": "4baa4f350efdc1e14f8ac1154e834fd0d25a63eb6e9e6b31ef41c29fb71a557f",
+  "json_sha256": "c9775c78da1bb51a5673784bf5b244582eb4debfc5155b7314da8fda254fd95e"
+ },
+ "jt1943": {
+  "name": "jt1943 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jt1943_20261230",
+  "revision": "jt1943_DE25",
+  "rbf_sha256": "5bdd450b724834ee76d4114bbf0ea352a7bfabef3c680362b03a7a650a400f9a",
+  "json_sha256": "ad3a053514b437f13a495c1fe80f8d35da80fe59bff4d58328e2c067ac338807"
+ },
+ "jt88game": {
+  "name": "jt88game (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jt88game_20261230",
+  "revision": "jt88game_DE25",
+  "rbf_sha256": "07d286f1a7d3f8c41d020b9811d3cbdb6dae996733535deeeaf136a1df015338",
+  "json_sha256": "5f9321b6840a822c8fa33886ff79443be3a1518ed4b364806afa72f6decd365c"
+ },
+ "jtajax": {
+  "name": "jtajax (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtajax_20261230",
+  "revision": "jtajax_DE25",
+  "rbf_sha256": "369820f9c52bd85fc326826e3eef8d037fce08cb26582d44bd5ae9544b3b007a",
+  "json_sha256": "cb6f2d9707a6dea635f988eefe5a2e1c99e1f380ea1f6aa9ee76a12cc85c14e5"
+ },
+ "jtaliens": {
+  "name": "jtaliens (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtaliens_20261230",
+  "revision": "jtaliens_DE25",
+  "rbf_sha256": "f8fa1e2c6c214b069e57986a906b6054c9d6a201394ec3010c943503c3c9c6d2",
+  "json_sha256": "368944f894f58081bc113d98b213ead6cb35aa8d9bab2f6fa0110f3b75c8033f"
+ },
+ "jtarblst": {
+  "name": "jtarblst (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtarblst_20261230",
+  "revision": "jtarblst_DE25",
+  "rbf_sha256": "c36e34a02aa714c4c4fe830a75916ccd57822e1cad98ddcc5751cb518e589896",
+  "json_sha256": "b93047664ebe0adb5aa4887b7660be17c20c2957446b9774e77be2e1c68dd08a"
+ },
+ "jtbiocom": {
+  "name": "jtbiocom (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtbiocom_20261230",
+  "revision": "jtbiocom_DE25",
+  "rbf_sha256": "91a29c2b017bc5cbf76ddd28a351bbf7af184706ed02473e8307029e5ecb2ed6",
+  "json_sha256": "fe82181c6e8c0014750346dd7236a5caab3eccd8d5a742dadd007ff7ea8ba435"
+ },
+ "jtblkout": {
+  "name": "jtblkout (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtblkout_20261230",
+  "revision": "jtblkout_DE25",
+  "rbf_sha256": "1c8e425c7ac570d97f54c9cda07f840eab5768a440c83d61b766fbdd3d97e087",
+  "json_sha256": "250f5991eb113568d6c2db5c7d78f2d96ff07088db50faf5b6b886be79b75e7e"
+ },
+ "jtbtiger": {
+  "name": "jtbtiger (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtbtiger_20261230",
+  "revision": "jtbtiger_DE25",
+  "rbf_sha256": "5b14f971ec28e64f18ea6e6dd9db1d6762ec6c14cfa079ed09ada36be28d33aa",
+  "json_sha256": "a62d2fd72fd7c5b958e2b6c241253535161647bae45e90b07f4e2768aad90475"
+ },
+ "jtbubl": {
+  "name": "jtbubl (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtbubl_20261230",
+  "revision": "jtbubl_DE25",
+  "rbf_sha256": "f7f985c90519ae9bcb70fab1010eb3f3a27d7267c74851f58ae2e5f724433b43",
+  "json_sha256": "45e4798d8b52d94a2f7ec4b8b4d6c55f384b36424972399e76a7fecf4c235a69"
+ },
+ "jtcal50": {
+  "name": "jtcal50 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcal50_20261230",
+  "revision": "jtcal50_DE25",
+  "rbf_sha256": "f05333e8d10dadb9708017cc9cd6a5f814a670e7fceb3d919b9ca1ada3136b04",
+  "json_sha256": "6ac4ec406960c740ce955a8c076184c42cd8491e2f4f6d4d4793f0964629229e"
+ },
+ "jtcastle": {
+  "name": "jtcastle (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcastle_20261230",
+  "revision": "jtcastle_DE25",
+  "rbf_sha256": "9ca518c9eb38172a91811d28950a8530ca9fd1fe7540ec00bcad13d33183b891",
+  "json_sha256": "8d79bbefc18324742df97082f9479be5056060a7ed756ccda6fa53742531a80b"
+ },
+ "jtcircus": {
+  "name": "jtcircus (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcircus_20261230",
+  "revision": "jtcircus_DE25",
+  "rbf_sha256": "728372f9ad8870106d6854972930483ad902e5ad58a03204a6f0406a5109f235",
+  "json_sha256": "97530b654ab44c7e8b45603d563e026d747ae49869186453935521425d4ccc22"
+ },
+ "jtcommnd": {
+  "name": "jtcommnd (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcommnd_20261230",
+  "revision": "jtcommnd_DE25",
+  "rbf_sha256": "69e448a144b1fc37d7c8d4e0165795e7c889e99dc8b0a3ca5ff3bd2994164326",
+  "json_sha256": "d6a92cecea926e7fa7bb9dcea54bbe36a5677a7e8ee7b591ff5a9e28bf69cf55"
+ },
+ "jtcomsc": {
+  "name": "jtcomsc (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcomsc_20261230",
+  "revision": "jtcomsc_DE25",
+  "rbf_sha256": "97a9180b84b4cdb5843b781b6b9319454527f5ffbb092cb2f6e9001b6ab589b6",
+  "json_sha256": "b2968ba579fbdf2b1e15fe09ba58437838daf6ef6d7353ef925defd39eff6033"
+ },
+ "jtcontra": {
+  "name": "jtcontra (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcontra_20261230",
+  "revision": "jtcontra_DE25",
+  "rbf_sha256": "4996a9e9dec9ef0072f5c971f0cab108b5a329dab6b9d21b43eec9a9a110bdcb",
+  "json_sha256": "8e67bbe67c9a3b86d7d0a4ea23832eb5a270086aa2f9612b841bc4c16f52e2b5"
+ },
+ "jtcps1": {
+  "name": "jtcps1 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcps1_20261230",
+  "revision": "jtcps1_DE25",
+  "rbf_sha256": "f962aa2183bb10fd53d6a4d2d65d694524a36e891924ed5a4b63841e8a27d891",
+  "json_sha256": "ff5f0fb9caa50eab7f8a054c58d57aa9d5bc430b6a9ff92259dde59510465d7b"
+ },
+ "jtcps15": {
+  "name": "jtcps15 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcps15_20261230",
+  "revision": "jtcps15_DE25",
+  "rbf_sha256": "d53ff72ffa6267993b9e203aee0a7147f3aa2a61827be7c92720a672be87deaf",
+  "json_sha256": "9c8b41c43ff0db753f9ee7fae61ca27d2a5917ae7713852874b4e595ac6ebe81"
+ },
+ "jtcps2": {
+  "name": "jtcps2 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtcps2_20261230",
+  "revision": "jtcps2_DE25",
+  "rbf_sha256": "7ad9d42145c742f500b022fafceeeda3172e9cbd31ccf71f8e6004c4c9751960",
+  "json_sha256": "f83324c516150a15ea0b9fc20bb88a33c1b9f99ef3571f1fa0a3cf3e80adf24d"
+ },
+ "jtdd": {
+  "name": "jtdd (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtdd_20261230",
+  "revision": "jtdd_DE25",
+  "rbf_sha256": "43aa70e4588ce01f5d8d8dccb4f9ce016381a139e3473e5592af2e6b2dc827ec",
+  "json_sha256": "5dcf671b6e41b1fd8c0c29b48a8838aa0e259c923e91931d5d2e01636ace347d"
+ },
+ "jtdd2": {
+  "name": "jtdd2 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtdd2_20261230",
+  "revision": "jtdd2_DE25",
+  "rbf_sha256": "09a6d50157bcbb0a65f8268712d97275f4b384cf0b414f206adf2e5f463e66bf",
+  "json_sha256": "5c632c5149f470e1a50acb364b92f24ac1946dca85b636f326be00f13c5a0898"
+ },
+ "jtddrbl": {
+  "name": "jtddrbl (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtddrbl_20261230",
+  "revision": "jtddrbl_DE25",
+  "rbf_sha256": "8dc882afc0682d8269a93b65b8e5c08e2959770bebf0430c4b2a6c4cb25500f0",
+  "json_sha256": "e0dadd290ae0b3b6a6eb69f17d7082b7453437c12b57e59b8ac814ea847c8dc7"
+ },
+ "jtexed": {
+  "name": "jtexed (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtexed_20261230",
+  "revision": "jtexed_DE25",
+  "rbf_sha256": "6f9f4549fa815e6ae63396a80941457a618687ac1e65456a071a4fb924cc3900",
+  "json_sha256": "7faf35c9c124e108a0dded1eada9320f7074f905ccf4e73176b1d9f2ebffe561"
+ },
+ "jtflane": {
+  "name": "jtflane (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtflane_20261230",
+  "revision": "jtflane_DE25",
+  "rbf_sha256": "107570d8134393a9545af285a00c2274eb8bb1cf8c2f2e1c919a41ee5724fde1",
+  "json_sha256": "98bdd9885a27c7359955c9acadcade67dfc1bfb3926c7ae12f2e29a0994add34"
+ },
+ "jtflstory": {
+  "name": "jtflstory (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtflstory_20261230",
+  "revision": "jtflstory_DE25",
+  "rbf_sha256": "f9fb84fbd6861d3e16262d5a934fee89f6fae38136fdfef4d9be8dde88ae9458",
+  "json_sha256": "5143f626042e924907bfde064575ebfe09dae96e6db475a5faa44ee2e12ce3ad"
+ },
+ "jtfround": {
+  "name": "jtfround (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtfround_20261230",
+  "revision": "jtfround_DE25",
+  "rbf_sha256": "00134028317468fda4118af5f0cf8f8cf99b92f8c1bb9e657fa1f0239e9a6237",
+  "json_sha256": "f341db7be0457de0368c913e34049ac8ce552166f7ede22967fbeb8d958f0fa0"
+ },
+ "jtgae1": {
+  "name": "jtgae1 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtgae1_20261230",
+  "revision": "jtgae1_DE25",
+  "rbf_sha256": "1fea31b9ddd1963a2bc3703ec5c44f8b5db7702a4dc4788a801dc581f2c67f08",
+  "json_sha256": "ed4de730f3653e0ee2819d089ff4b6b79ad67cd846ed08a6cf38ab0edd90cec5"
+ },
+ "jtgaiden": {
+  "name": "jtgaiden (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtgaiden_20261230",
+  "revision": "jtgaiden_DE25",
+  "rbf_sha256": "4bc3e758b7627fdde80e87acae704eb91c165a605443ca6cadcf4666b3bfcbbe",
+  "json_sha256": "19552a4e476f4af6da4bbf6473a3a947f46afdb8c941d8745e6ddb1366a4abe0"
+ },
+ "jtgng": {
+  "name": "jtgng (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtgng_20261230",
+  "revision": "jtgng_DE25",
+  "rbf_sha256": "edeb8ffba1f73093b87e472d720505d394129cf74bc724c4f572f420ec59fd8b",
+  "json_sha256": "8d8280f611fed04463886c40088ff8b3c15e377ee9dcce914552057a7448eeae"
+ },
+ "jtgrad3": {
+  "name": "jtgrad3 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtgrad3_20261230",
+  "revision": "jtgrad3_DE25",
+  "rbf_sha256": "72328baef00fbe5b253e835553c77eb4ec5f56e96e485018da30b9a4b6a8506b",
+  "json_sha256": "028b09caa641115a5c9ec2ad1e6d0e8e1700ef8909131e33d5a72e275c64b48a"
+ },
+ "jtgunsmk": {
+  "name": "jtgunsmk (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtgunsmk_20261230",
+  "revision": "jtgunsmk_DE25",
+  "rbf_sha256": "d00aeadc8b0e63ab31e3e95886ceec0b9602bd1fed8d45bcbe7f7e3e0bde59b1",
+  "json_sha256": "daff6a13723787f0e81109dfe941441ddec62590fe8803cbbde054a3bc00165f"
+ },
+ "jtkarnov": {
+  "name": "jtkarnov (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtkarnov_20261230",
+  "revision": "jtkarnov_DE25",
+  "rbf_sha256": "fc86bd70424017a77de363f788d5f1cbd59e670cf242095b94d36159250bdbcb",
+  "json_sha256": "0a5491277b9286cd37bf5b5fc0ef98c9eed0907d12f49a1634a692222a87e490"
+ },
+ "jtkchamp": {
+  "name": "jtkchamp (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtkchamp_20261230",
+  "revision": "jtkchamp_DE25",
+  "rbf_sha256": "b4b767c6458751f62092f6143b31a18a19ad2bcb42228cd1765f59fe8f772db7",
+  "json_sha256": "dbb3e96c1d8439d3423af180382cc1479b48b84f9f8f04adfd732b5e4286512c"
+ },
+ "jtkicker": {
+  "name": "jtkicker (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtkicker_20261230",
+  "revision": "jtkicker_DE25",
+  "rbf_sha256": "b74ece625838f735e36e032106115baa25629c51d75f247682011fcfe527e64d",
+  "json_sha256": "1051c8d711a0faab7be65e5ccb7d67346a6cc366f6642770dda900a11ffec1ab"
+ },
+ "jtkiwi": {
+  "name": "jtkiwi (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtkiwi_20261230",
+  "revision": "jtkiwi_DE25",
+  "rbf_sha256": "b847a1d804092cae0e46d1bb439eade527eb60a5e6c974e983bc62f121c5ff62",
+  "json_sha256": "fb62ff612c313033f7969d57834d647b377ce43ec928b53476f09b4577d85a7d"
+ },
+ "jtkunio": {
+  "name": "jtkunio (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtkunio_20261230",
+  "revision": "jtkunio_DE25",
+  "rbf_sha256": "3532e3905654688053cf4c86ccf4131c0426ab404ce77503c588f4224f8895f1",
+  "json_sha256": "fd9310962d3c3e249919f12097a4dc4ca2d05824353d89526891923f05ec6915"
+ },
+ "jtlabrun": {
+  "name": "jtlabrun (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtlabrun_20261230",
+  "revision": "jtlabrun_DE25",
+  "rbf_sha256": "25e38f49e0f4e9642d95845fae9e14df15b8da4368abcae70e12f773bd23b5ef",
+  "json_sha256": "8ec215235e7f23c58d80893122f674a5e9c1badff810bbd605c8989dd4862ab1"
+ },
+ "jtmikie": {
+  "name": "jtmikie (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtmikie_20261230",
+  "revision": "jtmikie_DE25",
+  "rbf_sha256": "bbc115b176f53aacee6c639bc4fda8f526f9d220cde764b035ccec4e5df86784",
+  "json_sha256": "640612abf3dc254b957772ee9d4c48a241a7483d7aea80ba01ecb5547f3e1b5d"
+ },
+ "jtmx5k": {
+  "name": "jtmx5k (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtmx5k_20261230",
+  "revision": "jtmx5k_DE25",
+  "rbf_sha256": "5911de57068374cd4764b093482843894385ac92d9bf55882e8c2660304ece58",
+  "json_sha256": "0d172170b063ebdc98e24408467457ec381b691b262e7efb9e478ae8bc3a83cb"
+ },
+ "jtninja": {
+  "name": "jtninja (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtninja_20261230",
+  "revision": "jtninja_DE25",
+  "rbf_sha256": "46d777a0e929ccdd614a879d8896d6198dff2a7f9de13b32b3fb92374e44b250",
+  "json_sha256": "5fe735270f3ecb67d1f66f7bca03f798dd0c0343e79dd672caa5ddaf0e156331"
+ },
+ "jtoutrun": {
+  "name": "jtoutrun (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtoutrun_20261230",
+  "revision": "jtoutrun_DE25",
+  "rbf_sha256": "bf62db5776e4506b110b614225e5bfd1ae3136688cb7144a515e9feaf55dccb8",
+  "json_sha256": "a0bbf541bfd817d5265f4bf49349fb88d6fcd72b0b03c574cd3fc5effa656326"
+ },
+ "jtpaclan": {
+  "name": "jtpaclan (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtpaclan_20261230",
+  "revision": "jtpaclan_DE25",
+  "rbf_sha256": "42e34e535492c6409a09a4d8f9bc325a77e384aa193321ffdfe17fa49a9cd4fe",
+  "json_sha256": "da8e10af4ed5f4b98787c7ada12fa5eb8dec45be74de21ae6ba01214d2a39984"
+ },
+ "jtpang": {
+  "name": "jtpang (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtpang_20261230",
+  "revision": "jtpang_DE25",
+  "rbf_sha256": "f2ab1caa2d746f4b1c6a4ffefb6abd7f5e6f9a77f5a0c0c58d47f858ca664439",
+  "json_sha256": "67f116e4cac0ee2f7cef841a8deca7af49ab856669fbd55030ed68b3f7afad76"
+ },
+ "jtparoda": {
+  "name": "jtparoda (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtparoda_20261230",
+  "revision": "jtparoda_DE25",
+  "rbf_sha256": "170442f8e901dfa72584681911d3a496a8abfa540822be408ff43edac762eeea",
+  "json_sha256": "92d7b1067ef4f3745b49102e83c1c3c6225d3e52b1304ae2b3d781a02dc585a6"
+ },
+ "jtpinpon": {
+  "name": "jtpinpon (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtpinpon_20261230",
+  "revision": "jtpinpon_DE25",
+  "rbf_sha256": "70ced5095d1d81451f6f090ef3f5c07a072531334a8abf9ae7670c87e4601001",
+  "json_sha256": "c647e9679d0f2d9e976b919ee971c885a9b6d72731f31515c7aa2a9a8538534f"
+ },
+ "jtpktgal": {
+  "name": "jtpktgal (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtpktgal_20261230",
+  "revision": "jtpktgal_DE25",
+  "rbf_sha256": "5d31b025e429229f6dadecae2beca284484962ded734c18b4067c17170cc0fa6",
+  "json_sha256": "19f2d4569195c0649a7846fa47c848e37bb9878b83ca029abd73a8d2a7b71bae"
+ },
+ "jtriders": {
+  "name": "jtriders (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtriders_20261230",
+  "revision": "jtriders_DE25",
+  "rbf_sha256": "9e4cbd057e39bec58b783e2c56cceda87c1520628142c14b8d8a2e67c30d9df7",
+  "json_sha256": "fdaabf77704abe69bd6c8585c215ed76a4fb19e870e4dc9b8608e477cfcdcfd3"
+ },
+ "jtroadf": {
+  "name": "jtroadf (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtroadf_20261230",
+  "revision": "jtroadf_DE25",
+  "rbf_sha256": "80b5ff178f28e03081bd4c30aac300de748f2961af1f243eaf81ab682f6cc11e",
+  "json_sha256": "64545221ca784506389a4fbe379fe1ee2cb8d04df8fe75ed149c24a026a284e8"
+ },
+ "jtroc": {
+  "name": "jtroc (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtroc_20261230",
+  "revision": "jtroc_DE25",
+  "rbf_sha256": "b09725f61100d83144c3c0da565506ebf3468c79deca00a6a9610c078821676b",
+  "json_sha256": "00129b56ec573f2b922bf8e05cd9d9176b81acfee472e2e55f7225ea72875c6d"
+ },
+ "jtroller": {
+  "name": "jtroller (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtroller_20261230",
+  "revision": "jtroller_DE25",
+  "rbf_sha256": "873427bb7ccdaa373d9c45dff187af7b22de02958dd52ba65b2adf587b83067f",
+  "json_sha256": "f03a4466a0684625bdd5388fd0086361a776f049967f6409ae21b84eff2109c3"
+ },
+ "jtrumble": {
+  "name": "jtrumble (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtrumble_20261230",
+  "revision": "jtrumble_DE25",
+  "rbf_sha256": "73988044d19a5e8d7c240d7addc1e137c7bec2f863c96d720378d5bfe3e0649f",
+  "json_sha256": "31e2c8df09b1c9bd78c7ec3f19ecd173ca9d7b0db8111a8e4b6085cfaa78c116"
+ },
+ "jts16": {
+  "name": "jts16 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jts16_20261230",
+  "revision": "jts16_DE25",
+  "rbf_sha256": "969ff30f85f272689126f7e1dcdc690724e4afff2bfaa0ec8c65e1dbf9a6b0f1",
+  "json_sha256": "3be9abee6cd05b450799d93de4ff3e640655fba28fb62283ecdf85de7e1c26b0"
+ },
+ "jts16b": {
+  "name": "jts16b (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jts16b_20261230",
+  "revision": "jts16b_DE25",
+  "rbf_sha256": "d80f634e8661707fdbc57c1c429cd237ce33f346713c0221601fcc0c85de1e8a",
+  "json_sha256": "db7410bd594afd426aa3dd77726443ea30baac8c09bd6e83d1876f0a6801a3b6"
+ },
+ "jts18": {
+  "name": "jts18 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jts18_20261230",
+  "revision": "jts18_DE25",
+  "rbf_sha256": "4eab52433c6ecf7dd23fc049312ebccbe88c7a0a307b04ed9d997238cc18973b",
+  "json_sha256": "34cd9a424498842d98a0e257d08b8bff425f04e4c9fb7e351c6322f082fec114"
+ },
+ "jtsarms": {
+  "name": "jtsarms (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtsarms_20261230",
+  "revision": "jtsarms_DE25",
+  "rbf_sha256": "afc720302d8a30353e51778db793c7c8dafb4225ba17669f0582f64f110e57ac",
+  "json_sha256": "32693fbb4622c01d74b64c39bf3d0365e2d36afbe9792d0c4f667a6bca90fb6c"
+ },
+ "jtsbaskt": {
+  "name": "jtsbaskt (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtsbaskt_20261230",
+  "revision": "jtsbaskt_DE25",
+  "rbf_sha256": "756728eec2c678049183660b186ad36e7006361a856c559bff674af464bf9c09",
+  "json_sha256": "63a1d3bf16e1dc41a68a416dd26dda5ca8d925440989bec718944ca9c39a42f1"
+ },
+ "jtsectnz": {
+  "name": "jtsectnz (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtsectnz_20261230",
+  "revision": "jtsectnz_DE25",
+  "rbf_sha256": "9545ccacc764be0d0ba2699797ab1ea878169f1a24aceee9bac2c7f61f7ffde1",
+  "json_sha256": "03cc329ba52ff1dd545fe18f1dead5c99cff5f4dfbdde13bad006bc6eb50708b"
+ },
+ "jtsf": {
+  "name": "jtsf (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtsf_20261230",
+  "revision": "jtsf_DE25",
+  "rbf_sha256": "3b7f9fe349080a96b68d3b89fabb07a052c92f0d280370420a7899ae20eda1fb",
+  "json_sha256": "2dc68fc7b3be90993e406d54aae42902c4ab364c011aac990b00dc973afa3a5e"
+ },
+ "jtshanon": {
+  "name": "jtshanon (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtshanon_20261230",
+  "revision": "jtshanon_DE25",
+  "rbf_sha256": "f6702bc055324861edc9e61290d8fb8aa02bad624b85bb7cb28009195dcaf081",
+  "json_sha256": "f5691095ad8e959cc0d52c86106533fab99d4fe6baa4efecb13148c175f90483"
+ },
+ "jtshouse": {
+  "name": "jtshouse (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtshouse_20261230",
+  "revision": "jtshouse_DE25",
+  "rbf_sha256": "1d0f2379eba2bef685025101cdd2fc5a3be07c99effb03b23e411116ba121293",
+  "json_sha256": "a6f6b5030b10f2bad38da635e0676c446de639096e06d5dd5ee12426d8a17a8c"
+ },
+ "jtsimson": {
+  "name": "jtsimson (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtsimson_20261230",
+  "revision": "jtsimson_DE25",
+  "rbf_sha256": "b9f091cffb90ce97074d800c5bace0c6d136af5c20743227dbf0c8c57c3b6502",
+  "json_sha256": "2e8d40fd32f4234ccad91c65517acae809c447e0dfce9a56df711be12dc3060d"
+ },
+ "jtskykid": {
+  "name": "jtskykid (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtskykid_20261230",
+  "revision": "jtskykid_DE25",
+  "rbf_sha256": "700b216c300cf2f208009f370d223f84229b7a9b06f8f5a2700b0cd7bac9d599",
+  "json_sha256": "bb934ae81ec724f7b1b33c4880a5eada327d027926a7df6570c9795542652382"
+ },
+ "jtthundr": {
+  "name": "jtthundr (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtthundr_20261230",
+  "revision": "jtthundr_DE25",
+  "rbf_sha256": "fb9cdfcea7d93f35293b6b500aa5ae59812147fdfdda5b7d13f9fa7eff2956b4",
+  "json_sha256": "e00b2e9ebb0db07b2149288d6134a58e633a17b9f037fc28dff08fcca28a2b4f"
+ },
+ "jttmnt": {
+  "name": "jttmnt (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jttmnt_20261230",
+  "revision": "jttmnt_DE25",
+  "rbf_sha256": "bdcecd1066007d064fe9959935a51b1edfd1ce11f511697e637649ec5acb81d8",
+  "json_sha256": "20623925f90265650c9e7dbf2f368060694667b6a0937c5a9b4f5a65f0f7002a"
+ },
+ "jttoki": {
+  "name": "jttoki (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jttoki_20261230",
+  "revision": "jttoki_DE25",
+  "rbf_sha256": "96111ac8fbd2eed322b3ace7bf6e37d0cacbc4e8db8559abafcd51c70cca941d",
+  "json_sha256": "c40dfbecff3fd8c508a40f2bfab2a2c3acfad4e07e94931c364608985fb470ae"
+ },
+ "jttora": {
+  "name": "jttora (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jttora_20261230",
+  "revision": "jttora_DE25",
+  "rbf_sha256": "6a2b10bd3f8ad60a98badb4fe9841cdfdd2a936b235fd51c6ba9857f02dc860d",
+  "json_sha256": "1bd6a196879484f44a3aef560535d793eff3a189437321e9f65603a0bfe37d93"
+ },
+ "jttrack": {
+  "name": "jttrack (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jttrack_20261230",
+  "revision": "jttrack_DE25",
+  "rbf_sha256": "e6625f3769c23369ee2fb4f8cb495a423fac32892177da6120207e625e939d6c",
+  "json_sha256": "9d82cd64b657282a910b26695e839cfe237a3cd2767a2e69b63ae47bf79d9aaa"
+ },
+ "jttrojan": {
+  "name": "jttrojan (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jttrojan_20261230",
+  "revision": "jttrojan_DE25",
+  "rbf_sha256": "15e5a7bd90e872fc810bfdb82a0ccb83dc831ba976620a4418b40f6cfaa1f324",
+  "json_sha256": "f8f43b3db4575fae8896775dc84751f02f2bc643d3e3cbf75883684dccd94b95"
+ },
+ "jttwin16": {
+  "name": "jttwin16 (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jttwin16_20261230",
+  "revision": "jttwin16_DE25",
+  "rbf_sha256": "b0b8a6bbcd932aed1a8d953cfaee39ebc9973b14605a0207059c3dc5ce423050",
+  "json_sha256": "e4f6acc9197cba9d18aceaa4908a474c3c91d0cb1497c10055ace3b75eaa420c"
+ },
+ "jtvigil": {
+  "name": "jtvigil (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtvigil_20261230",
+  "revision": "jtvigil_DE25",
+  "rbf_sha256": "5add2ae072e1c23e08f16950b39637d7f24b02fac104623646d4ad44768803fc",
+  "json_sha256": "76dee6b3c1855505daf8820d71cc8087d072515fc5b9bb2e6c9a5b082c7b3d1a"
+ },
+ "jtwc": {
+  "name": "jtwc (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtwc_20261230",
+  "revision": "jtwc_DE25",
+  "rbf_sha256": "d226f89f0b66a78825c06425d875238ad7deba491d56feb7e9fe82423db9f7c3",
+  "json_sha256": "b6d35b5f3f81b8fdbea0a14d884e9f91b44231260cb1601095020c7c6f5377b6"
+ },
+ "jtwwfss": {
+  "name": "jtwwfss (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtwwfss_20261230",
+  "revision": "jtwwfss_DE25",
+  "rbf_sha256": "a27a69573f0ae80f10034984c62903b08bd82eda07e6365baed389de3759eb7f",
+  "json_sha256": "5b38bf9176f6e24d2dd191c98d601a829e020b7bbe35655f122f4330ae08eb0a"
+ },
+ "jtyiear": {
+  "name": "jtyiear (Jotego)",
+  "repo": "mcfbytes/jtcores",
+  "tag": "de25-jtcores-20261230",
+  "folder": "_Arcade/cores",
+  "file": "jtyiear_20261230",
+  "revision": "jtyiear_DE25",
+  "rbf_sha256": "c9ba47698332bd2e308bdb4e1bff5308802b1eef9742be8466c574cb72cb0e78",
+  "json_sha256": "1bc185372827c31f0b0e8e990e0cd7a47e077fd9279ddaf589c9ae9521be96cc"
  }
 }
