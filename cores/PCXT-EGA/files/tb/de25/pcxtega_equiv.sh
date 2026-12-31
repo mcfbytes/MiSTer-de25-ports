@@ -57,8 +57,14 @@ check KF8237 KF8237 "$L7" "$O/inc/KF8237_Common_Package.svh $L7"
 check KF8259 KF8259 "$L9" "$O/inc/KF8259_Common_Package.svh $L9"
 check MSMouseWrapper MSMouseWrapper rtl/common/MSMouseWrapper.v
 check floppy floppy "rtl/common/floppy.v rtl/common/simple_fifo.v"
-check ide ide "de25/rtl/ram_a5.sv de25/rtl/pcxt_ram_a5.sv rtl/common/ide.v"
-check hps_ext hps_ext rtl/hps_ext.v
+# without the guard against an older request's task file, which only MISTER_DE25 has (pcxtega_disk.sh race)
+sed -e 's/^wire mgmt_write = mgmt_write_i & ~(newer && mgmt_address < 6);$/wire mgmt_poll = 0;/' -e '/^\tinput  *mgmt_poll,/d' -e 's/mgmt_write_i/mgmt_write/' \
+	rtl/common/ide.v > "$O/ide.v"
+[ "$(diff rtl/common/ide.v "$O/ide.v" | grep -c '^<')" = 3 ] || { echo "FAIL ide: the guard's text"; f=1; }
+check ide ide "de25/rtl/ram_a5.sv de25/rtl/pcxt_ram_a5.sv rtl/common/ide.v" "de25/rtl/ram_a5.sv de25/rtl/pcxt_ram_a5.sv $O/ide.v"
+sed -e '/^\toutput  *ext_poll,$/d' -e 's/^assign ext_poll/wire ext_poll/' rtl/hps_ext.v > "$O/hps_ext.v"
+[ "$(diff rtl/hps_ext.v "$O/hps_ext.v" | grep -c '^<')" = 2 ] || { echo "FAIL hps_ext: the poll's text"; f=1; }
+check hps_ext hps_ext rtl/hps_ext.v "$O/hps_ext.v"
 check sb_dsp sb_dsp "rtl/sound/sb_dsp.sv"
 check UM6845R UM6845R $X/UM6845R.v
 check ega_fb_capture ega_fb_capture $X/ega_fb_capture.v
@@ -123,6 +129,8 @@ def sums(t):      # the clock enables' sums at module scope in both texts: compa
     t, k = re.subn(r'`ifdef MISTER_DE25\n((?:(?!`).|`(?!else|endif)|\n)*?reg \[27:0\] sum_(?:(?!`else)(?:.|\n))*)`else\n(?:(?!`endif)(?:.|\n))*`endif\n', r'\1', t)
     assert k == 3; return t
 gate = sums(src)
+# the guard's poll wire is taken out here as from ide.v above, whose guard-free text is the box in both
+gate, k = re.subn(r"`ifdef MISTER_DE25\n\s*input\s+logic\s+mgmt_poll,\n`endif\n|`ifdef MISTER_DE25\n\s*\.mgmt_poll\s[^\n]*\n[^\n]*\.mgmt_write_i\s[^\n]*\n`else\n([^\n]*\n)`endif\n", lambda m: m.group(1) or '', gate); assert k == 2, k
 # upstream mixes = and <= on the EMS map, which this front end refuses: <= in the copy (nothing reads the map in that block)
 gold, k = re.subn(r"\b(map_ems|ena_ems) = '\{", r"\1 <= '{", gate); assert k == 4
 if bad:
@@ -146,6 +154,7 @@ for n, t in (('gold', gold), ('gate', gate)):
              for k in re.findall(r'\.(\w+)', src[src.index(') u_KFMMC') if ') u_KFMMC' in src else src.index('KFMMC_DRIVE_IDE'):].split(');')[0]) if 'cycle' not in k) + ');',
          "assign ide_data_bus_out = 0; assign spi_clk = 1'b0; assign spi_cs = 1'b1; assign spi_mosi = 1'b1;", 'endmodule']
     open('%s/%s.sv' % (O, n), 'w').write(t + '\n' + '\n'.join(w) + '\n')
+fs = [O + '/../ide.v' if f.endswith('/common/ide.v') else f for f in fs]
 for k, f in enumerate(fs):     # these two hold the VHDL UART: their ports only
     if f.endswith(('/uart.v', '/mpu401.sv')):
         t = open(f, errors='replace').read(); i = re.search(r'^\s*module\b', t, re.M).start()

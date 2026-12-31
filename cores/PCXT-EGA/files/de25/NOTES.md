@@ -1,8 +1,10 @@
 # PCXT-EGA on the DE25-Nano: port notes
 
-Status: ported, elaborated and simulated in parts, **built (7d40b45: 30,310 ALMs, setup slack +0.163 ns), no result on a board yet**. What ran is under "Checks", what is open under
+Status: ported, elaborated and simulated in parts, **built (`.rbf` with SHA-256 c21a9f50…: 30,614 ALMs, timing met), DOS and the disks tried on a board**. What ran is under "Checks", what is open under
 "Owed before the first build". The framework is the Template's
-`de25-framework` branch at dddef12, in one commit of its own. The base is upstream's c6b4dc8.
+`de25-framework` branch at 6ac7cdb, in commits of its own, and one
+addition the Template does not have yet: `MISTER_OCRAM_IDE`. This branch, `de25-disk-ring`, sends the disks' data over ring 1 of the OCRAM mailbox and
+guards the disk controller against an old answer ([DISK-LANE.md](DISK-LANE.md)): **simulated, built, and tried on a board over both paths** (results there). The base is upstream's c6b4dc8.
 
 All of the core is in the build: 8088 and 8086, EGA, mode 13h, unchained 256 colours and planar 16 colours, all sound cards, EMS, UMB. Its seven
 macros are `config.tcl`'s, named one by one in `PCXT-EGA_DE25.qsf`, because `config.tcl` belongs to the DE10 project.
@@ -113,6 +115,9 @@ What is not the same as on the DE10, all of it in the private VGA rasters or bel
 64 ns after its command left, and is taken at 60. Expected clean range 13500 to 18500 ps. Sweep 12000 to 19000 on the board. If the window is too narrow, take the data on the
 falling edge first and then in the present register: same latency, a centre near 10000 ps.
 
+**Which reset starts the chip's power-up sequence again:** only the framework's `RESET` or a lost PLL lock (`reset_sdram_wire`, `PCXT-EGA.sv` line 631). The menu's reset (`status[0]`) and the button (`buttons[1]`) reset the
+machine alone (line 618), and a disk or ROM file neither. After `RESET` the "BIOS loaded" flags are clear too (lines 845 to 872), so the machine stands still until Main has sent the BIOS files again.
+
 ### Other block RAM
 
 | RAM | Shape | Here | M20K (EST) |
@@ -150,6 +155,7 @@ All fixed under the macro. The first five are silent.
 | `MISTER_DE25`, `MISTER_LW`, `MISTER_DE25_VIDEO`, `MISTER_DE25_SI5332` | the board, its link to Main, its video, the pixel clock's trim (`pll_pix` only) |
 | `MISTER_LW_PAD` | joysticks on the fast link |
 | `MISTER_OCRAM`, `MISTER_OCRAM_OSD` | the OSD through the mailbox |
+| `MISTER_OCRAM_FIO`, `_FIO_GAP=4`, `_UIO`, `_FIO_SELS=13`, `_IDE` | ring 1 for what goes to the IDE and floppy controllers, and for menu and picture messages. Mask 13 has no file select, so BIOS files stay on the link |
 | `MISTER_DE25_UART` | COM2 and the MPU-401 to Linux, `/dev/ttyS1` (docs/DE25-UART.md) |
 | the seven `ENABLE_*` | `config.tcl`'s |
 
@@ -157,7 +163,7 @@ All fixed under the macro. The first five are silent.
 |---|---|
 | `MISTER_LW_KBM` | refuses a core with `PS2DIV`; the core takes PS/2 bytes |
 | `MISTER_LW_EVT`, `MISTER_LW_OSD` | the host does not serve them on this board |
-| the OCRAM file, sector and UIO tiers | files of 64 KB at most; reading the floppy FIFO with 0x62 removes its data, so that command must stay on the serial link |
+| the OCRAM sector tier and captures | reading the floppy FIFO with 0x62 removes its data, so that command must stay on the serial link |
 | `MISTER_DE25_DDRAM2`, `MISTER_DUAL_SDRAM` | no use |
 
 ## Host links
@@ -167,7 +173,8 @@ All fixed under the macro. The first five are silent.
 | OSD | OCRAM mailbox |
 | Pads, sticks | lightweight bridge |
 | Keyboard, mouse, status, BIOS files | serial link |
-| Floppy, hard disks, clock chip (0x61, 0x62, 0x63 on `EXT_BUS`) | serial link; 0x61 could move to a faster lane later |
+| Floppy and hard disks, towards the core (0x61) | OCRAM ring 1 with a Main that knows C_CAPS bit 14, else the serial link ([DISK-LANE.md](DISK-LANE.md)) |
+| Reads from them and the poll (0x62, 0x63), clock chip | serial link. Reading the floppy FIFO with 0x62 removes the data, so 0x62 must stay there |
 
 The guest waits for its disks by polling, so the link's speed changes loading time only. Main must know the core by the name `PCXT-EGA`, as on the DE10.
 
@@ -222,13 +229,16 @@ size work. No feature of the core is a lever. `CONF_STR_BRAM(1)` is already used
 | the same with `de25/baseline` in place, `--strict` alone; and with the tools of `de25-fix-tools` 627cba3 in a scratch copy | PASS; `port-check` 0 findings |
 | `tb/de25/pcxtega_elab.sh`: `de25_top` with the qsf's macros and lists in Verilator, `emu` in slang (each file alone) and in yosys, driver by driver | PASSED; 7 planted faults caught; each allowance names file, message and reason |
 | `tb/de25/pcxtega_equiv.sh`: changed files against their DE10 text, proven by yosys | PASSED: 8237, 8259, mouse, floppy, IDE, `hps_ext`, SB DSP, `UM6845R`, frame buffer capture and readout, splash, monochrome, CPU core, OPL2, credits, scan doubler, five clock enables, clock chip, and `Peripherals.sv` with its modules as black boxes; 4 planted faults caught |
+| `tb/de25/pcxtega_disk.sh` | the whole machine with its disks, every case once: link and ring 1, a reset of the machine and ten of the drive in a read, the five races of [DISK-LANE.md](DISK-LANE.md): right, images too; the guard removed and a lost word caught. With the three rules of [DISK-LANE.md](DISK-LANE.md) in `ide.v`: every arm passed, `gap` (the old answer between a second command's registers and the command) among them |
+| `tb/de25/ide_late.sh` | `ide.v` clock by clock: commands, register writes and resets of a program that does not wait, over the host's poll and answer, and 1500 random programs; every sector of the disk compared | passed, 38,190 cases; the DE10's text and eight planted faults fail |
 | `tb/de25/pcxtega_vram.sh`: the video card in lockstep with upstream's text, clock for clock | PASSED in 8 arms: three phases at each rate, and each rate with the video clock changing between the two more than 2000 times while the picture runs; 141 million video clocks, 0 differences. Five EGA and text modes, mode 13h, unchained 256 and planar 16 colours, scrolled, split and panned; 48,000 CPU accesses an arm under random register settings. Six planted faults caught |
 | `tb/de25/pcxtega_sdram.sh` | PASSED at 16016, 13500 and 18500 ps (80,000 accesses each, no timing rule broken, 8 start-up refreshes, longest gap 8.08 us); 6000 and 23000 ps fail as they must; 6 planted faults caught; upstream's two SDRAM benches pass |
 | `tb/de25/pcxtega_upstream.sh`: upstream's own benches on both texts | PASSED: chipset 17, 8088 and 8086 7, sound 8, EGA 29; the planted fault is caught. Left out: `vga_framebuffer_tb`, `vga_planar16_renderer_tb` and `vga_unchained256_renderer_tb`, which look at pins this port changes on purpose; the lockstep has the same modes, split screens and panning |
 | `tb/de25/simple_fifo.sh` | PASSED: 1,000,000 clocks, 0 mismatches; 3 planted faults caught |
 | `hdmi.sh`, `f2h_ocram.sh`, `parity.sh`, `same16754.sh` | PASS here |
 | `run.sh`, `run_ddr.sh`, `lp4b.sh S L D G`, `ddr_ll.sh T`, `pclk.sh`, `si5332.sh` | not repeated here: they test only framework files, which are byte for byte those of the PCXT port, where they passed; `run.sh`'s arm V failed there on a Verilator 5.053 style warning (PROCASSINIT) in framework text |
-| Synthesis, fit, timing, board; `emu` as a whole | **not run** |
+| Synthesis, fit, timing, board | see the status at the top |
+| `emu` as a whole | **not run** |
 
 ### Owed before the first build
 

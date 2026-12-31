@@ -3,7 +3,9 @@
   "url": "https://github.com/MiSTer-devel/PCXT-EGA_MiSTer",
   "commit": "c6b4dc8107bade3f41d94599720bd82706331c4e"
  },
- "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
- "removed": [],
- "tree": "b9db203ca9ec430d15a56f6527d2b6216c79d6e0"
+ "framework": "6ac7cdb409b6c6ecf3aac1cc8c0b7e826c7447a3",
+ "removed": [
+  "de25/rtl/tpl_disk_user.sv"
+ ],
+ "tree": "cb00dd4e3aa9f9c779d0fb6fef507a4720ee37a8"
 }

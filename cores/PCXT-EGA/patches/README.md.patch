@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 4fe13e28fd4b54fec786bd27f29bcf287f5d039a..5d10a5891d21ea16b8fe3ad7542400c0a1d54981 100644
+index 4fe13e28fd4b54fec786bd27f29bcf287f5d039a..8cd839f1abaece91d63df924ee193fb9aba589ba 100644
 --- a/README.md
 +++ b/README.md
 @@ -586,6 +586,16 @@ The floppy disk image size must be compatible with the BIOS, for example:
@@ -8,7 +8,7 @@ index 4fe13e28fd4b54fec786bd27f29bcf287f5d039a..5d10a5891d21ea16b8fe3ad7542400c0
  
 +## DE25-Nano
 +
-+Status: **ported and simulated in parts, built, no result on a board yet.** The project is `PCXT-EGA_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3); the DE10-Nano text of the core is unchanged, but `sys/` is newer.
++Status: **ported, simulated in parts, built, DOS and the disks tried on a board.** The project is `PCXT-EGA_DE25` (Terasic DE25-Nano, Agilex 5, Quartus Prime Pro 26.3); the DE10-Nano text of the core is unchanged, but `sys/` is newer.
 +
 +- The whole core: 8088 and 8086, EGA, the VGA 13h+ modes, all sound cards, EMS and UMB, at the same clock rates.
 +- COM2 to Linux and USB MIDI: in the build, not tried on a board; they need the kernel's part, which is not merged.

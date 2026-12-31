@@ -1,8 +1,8 @@
 diff --git a/de25/files_de25.qip b/de25/files_de25.qip
-index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..79b7c43875058ef0dcc74c8ec45651d0c6a08fc9 100644
+index 0faec2de1cf851cb8378867bc4df9676455a1037..79b7c43875058ef0dcc74c8ec45651d0c6a08fc9 100644
 --- a/de25/files_de25.qip
 +++ b/de25/files_de25.qip
-@@ -1,8 +1,164 @@
+@@ -1,10 +1,164 @@
  # SPDX-License-Identifier: GPL-3.0-or-later
 -# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
 -# (a module of the same name and ports, so Template.sv is used unchanged).
@@ -13,6 +13,8 @@ index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..79b7c43875058ef0dcc74c8ec45651d0
 +# files.qip flattened, packages first (lint-a5.sh reads this one). Not listed: pll*.qip (de25/rtl/pll.sv), bram.vhd
 +# (pcxt_ram_a5.sv), simple_fifo.v (simple_fifo_a5.v), KFMMC (no second SD slot), and ram.v, bios.v (unused).
  set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
+-# built only with the disk lane (MISTER_OCRAM_DISK)
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/tpl_disk_user.sv ]
 +set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/ram_a5.sv ]
 +set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pcxt_ram_a5.sv ]
 +set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/vram_read_cross.sv ]

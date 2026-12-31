@@ -1,5 +1,5 @@
 diff --git a/PCXT-EGA.sv b/PCXT-EGA.sv
-index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441abcbd5ff 100644
+index 7959e05bd72f0e8c639c0993a49c807c35d96c66..cbd59476f2c7a8701240bc89fce0ac514844c6a9 100644
 --- a/PCXT-EGA.sv
 +++ b/PCXT-EGA.sv
 @@ -19,6 +19,14 @@
@@ -112,7 +112,14 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  	(
  		.clk_sys(clk_chipset),
  		.HPS_BUS(HPS_BUS),
-@@ -456,7 +505,9 @@ module emu
+@@ -452,11 +501,16 @@ module emu
+     wire [15:0] mgmt_dout;
+     wire [15:0] mgmt_addr;
+     wire        mgmt_rd;
++`ifdef MISTER_DE25
++    wire        mgmt_poll;
++`endif
+     wire        mgmt_wr;
      wire  [7:0] mgmt_req;
      assign mgmt_req[5:3] = 3'b000;
  
@@ -122,7 +129,17 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      hps_ext hps_ext  
  	(
  		.clk_sys(clk_chipset),
-@@ -482,7 +533,9 @@ module emu
+@@ -466,6 +520,9 @@ module emu
+ 		.ext_dout(mgmt_dout),
+ 		.ext_addr(mgmt_addr),
+ 		.ext_rd(mgmt_rd),
++`ifdef MISTER_DE25
++		.ext_poll(mgmt_poll),
++`endif
+ 		.ext_wr(mgmt_wr),
+ 
+ 		.ext_req(mgmt_req),
+@@ -482,7 +539,9 @@ module emu
      wire clk_100;
      wire clk_28_636;
      wire clk_25_2;
@@ -132,7 +149,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      wire clk_video_out_ps;
      wire clk_card_video;
      reg clk_14_318 = 1'b0;
-@@ -490,10 +543,34 @@ module emu
+@@ -490,10 +549,34 @@ module emu
      logic cpu_ce_posedge;
      logic cpu_ce_negedge;
      logic peripheral_ce;
@@ -167,7 +184,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      pll pll 
  	(
  		.refclk(CLK_50M),
-@@ -514,6 +591,7 @@ module emu
+@@ -514,6 +597,7 @@ module emu
          .outclk_3(clk_25_2),
          .locked(pll_system_locked)
      );
@@ -175,7 +192,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      wire vga_mode13_wide_clock;
      wire vga_native_standard_clock = vga_mode13_active_video &&
-@@ -526,6 +604,11 @@ module emu
+@@ -526,6 +610,11 @@ module emu
          .clk_video(clk_card_video)
      );
  
@@ -187,7 +204,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      wire reset_wire = RESET | status[0] | buttons[1] | !pll_locked | !pll_system_locked  | splashscreen | splash_pending;
      wire video_retime_reset = RESET | status[0] | buttons[1] | !pll_locked | !pll_system_locked | splash_pending;
      (* ASYNC_REG = "TRUE" *) logic [1:0] video_retime_reset_sync = 2'b11;
-@@ -561,6 +644,10 @@ module emu
+@@ -561,6 +650,10 @@ module emu
      logic  [1:0] clk_select;
      wire   [1:0] clk_select_next = eff_speed;
  
@@ -198,7 +215,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      always @(posedge clk_chipset, posedge reset)
      begin
          if (reset)
-@@ -588,7 +675,9 @@ module emu
+@@ -588,7 +681,9 @@ module emu
      );
      //////////////////////////////////////////////////////////////////
  
@@ -208,7 +225,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      logic [15:0] reset_count = 16'h0000;
      logic reset_sdram = 1'b1;
      logic [15:0] reset_sdram_count = 16'h0000;
-@@ -743,6 +832,10 @@ module emu
+@@ -743,6 +838,10 @@ module emu
      // state as the start of a new EGA download cleared the presence flag again
      // after every word (and once more at end-of-file), so the XT motherboard
      // switches continued to advertise CGA even though an EGA ROM was present.
@@ -219,7 +236,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      ega_bios_loaded_latch ega_bios_presence (
          .clock              (clk_chipset),
          .reset              (reset_sdram),
-@@ -774,8 +867,16 @@ module emu
+@@ -774,8 +873,16 @@ module emu
  
      // Reported one at a time, main BIOS first: an EGA ROM is no use without a
      // machine to run it on, so naming both at once would only be noise.
@@ -236,7 +253,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      wire [19:0] bios_access_address_wire = select_pcxt  ? { 4'b1111, ioctl_addr[15:0]} :
           select_xtide ? { 6'b111011, ioctl_addr[13:0]} :
-@@ -784,6 +885,11 @@ module emu
+@@ -784,6 +891,11 @@ module emu
  
      wire bios_load_n = ~(ioctl_download & (select_pcxt | select_xtide | select_ega_bios));
  
@@ -248,7 +265,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      always @(posedge clk_chipset, posedge reset_sdram)
      begin
          if (reset_sdram)
-@@ -948,14 +1054,22 @@ module emu
+@@ -948,14 +1060,22 @@ module emu
      reg [24:0] splash_cnt = 0;
      reg [3:0] splash_cnt2 = 0;
      reg splash_timed = 1'b0;
@@ -271,7 +288,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      begin
          splash_off <= status[7];
          if (RESET || buttons[1])
-@@ -1025,10 +1139,17 @@ module emu
+@@ -1025,10 +1145,17 @@ module emu
      // the splash is up.  The keyboard controller that decodes it is inside the
      // machine, and the machine is in reset for as long as the splash is on
      // screen, so it has to be caught out here instead.
@@ -289,7 +306,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
          .splash_active (splash_timed),
          .ps2_key       (ps2_key),
          .paused        (splash_paused)
-@@ -1055,8 +1176,12 @@ module emu
+@@ -1055,8 +1182,12 @@ module emu
      // from it, so the boot phase falls exactly once and the hold takes over on
      // that same edge, with no clock in which the CPU could start.
      wire bios_hold;
@@ -302,7 +319,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      wire [7:0] bios_info;
      wire       bios_info_req;
      // Driven by reset_pending_notice, instantiated with the MMC block below
-@@ -1065,7 +1190,12 @@ module emu
+@@ -1065,7 +1196,12 @@ module emu
      wire       pending_info_req;
  
      bios_hold_notice bios_notice (
@@ -315,7 +332,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
          .splash_boot_phase (splash_pending | splash_timed),
          .bios_missing_pcxt (bios_missing_pcxt),
          .bios_missing_ega  (bios_missing_ega),
-@@ -1081,7 +1211,11 @@ module emu
+@@ -1081,7 +1217,11 @@ module emu
      assign info     = bios_info_req ? bios_info : pending_info;
      assign info_req = bios_info_req | pending_info_req;
  
@@ -327,7 +344,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      //
      // Input F/F PS2_CLK
-@@ -1135,10 +1269,14 @@ module emu
+@@ -1135,10 +1275,14 @@ module emu
      wire        word_read_possible;      // SDRAM can serve the latched address wide
      wire        word_read_request;
      wire        word_write_request;
@@ -342,7 +359,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      wire lock_n;
      wire [2:0]processor_status;
-@@ -1148,7 +1286,11 @@ module emu
+@@ -1148,7 +1292,11 @@ module emu
      logic   [7:0]   port_b_out;
      logic   [7:0]   port_c_in;
      wire    [1:0]   fdd_present;
@@ -354,7 +371,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      wire    [5:0]   sw_base;
      wire    [1:0]   sw_floppy;
-@@ -1162,6 +1304,9 @@ module emu
+@@ -1162,6 +1310,9 @@ module emu
      assign  sw_floppy = fdd_present[1] ? 2'b01 : 2'b00;
      assign  sw = {sw_floppy, sw_base}; // DIP switches (video adapter and floppy count)
      assign  port_c_in[3:0] = port_b_out[3] ? sw[7:4] : sw[3:0];
@@ -364,7 +381,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
  
      wire ems_enabled_sel = `ENABLE_EMS ? eff_ems : 1'b0;
-@@ -1177,6 +1322,38 @@ module emu
+@@ -1177,6 +1328,38 @@ module emu
              cpu_address <= cpu_address;
      end
  
@@ -403,7 +420,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      CHIPSET #(.clk_rate(cur_rate)) u_CHIPSET
  	(
  		.clock                              (clk_chipset),
-@@ -1198,6 +1375,9 @@ module emu
+@@ -1198,6 +1381,9 @@ module emu
  		.splashscreen                       (splashscreen),
  		.std_hsyncwidth                     (std_hsyncwidth),
  		.clk_video                        (clk_card_video),
@@ -413,7 +430,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  		.de_o                               (de_o),
  		.VGA_R                              (r),
  		.VGA_G                              (g),
-@@ -1228,6 +1408,9 @@ module emu
+@@ -1228,6 +1414,9 @@ module emu
  	//	.data_bus_direction                 (data_bus_direction),
  		.address_latch_enable               (address_latch_enable),
  	//  .io_channel_check                   (),
@@ -423,7 +440,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  		.io_channel_ready                   (1'b1),
  		.interrupt_request                  (0),    // use?	-> It does not seem to be necessary.
  	//  .io_read_n                          (io_read_n),
-@@ -1288,7 +1471,11 @@ module emu
+@@ -1288,7 +1477,11 @@ module emu
  		.mpu401_enabled                     (mpu401_enabled_sel),
  		.enable_sdram                       (1'b1),
  		.initilized_sdram                   (initilized_sdram),
@@ -435,7 +452,17 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  		.sdram_address                      (SDRAM_A),
  		.sdram_cke                          (SDRAM_CKE),
  		.sdram_cs                           (SDRAM_nCS),
-@@ -1347,13 +1534,26 @@ module emu
+@@ -1315,6 +1508,9 @@ module emu
+ 		.mgmt_address                       (mgmt_addr),
+ 		.mgmt_write                         (mgmt_wr),
+ 		.mgmt_read                          (mgmt_rd),
++`ifdef MISTER_DE25
++		.mgmt_poll                          (mgmt_poll),
++`endif
+ 		.floppy_wp                          (status[20:19]),
+ 		.fdd_present                        (fdd_present),
+ 		.fdd_request                        (mgmt_req[7:6]),
+@@ -1347,13 +1543,26 @@ module emu
  		.hsync_width_osd                    (hsync_width_osd)
  	);
  
@@ -462,7 +489,20 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      wire s6_3_mux;
      wire [2:0] SEGMENT;
-@@ -1399,19 +1599,27 @@ module emu
+@@ -1364,7 +1573,12 @@ module emu
+ 		.CLK(clk_cpu),
+ 
+ 		.RESET(reset_cpu),
++`ifdef MISTER_DE25
++		// a file load needs the CPU off the bus, so a paused CPU ends its bus cycle for it and stands still again behind it
++		.READY(processor_ready && (~pause_core || bios_access_request)),
++`else
+ 		.READY(processor_ready && ~pause_core),
++`endif
+ 		.NMI(1'b0),
+ 		.INTR(interrupt_to_cpu),
+ 
+@@ -1399,19 +1613,27 @@ module emu
      ////////////////////////////  AUDIO  ///////////////////////////////////
      //
  
@@ -490,7 +530,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      wire [16:0] jtopl2_snd = {jtopl2_snd_e[15], jtopl2_snd_e};
      // Tandy 1000 sound. Sign-extended from 11 bits and scaled the way the
      // parent PCXT does it, except for where the level comes from: the parent
-@@ -1419,12 +1627,16 @@ module emu
+@@ -1419,12 +1641,16 @@ module emu
      // spend on one, so it rides the Speaker Volume setting instead. Both are
      // internal beeper-class sources, and turning one down without the other is
      // not something a user is likely to want.
@@ -507,7 +547,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      localparam [3:0] comp_f1 = 4;
      localparam [3:0] comp_a1 = 2;
-@@ -1436,7 +1648,11 @@ module emu
+@@ -1436,7 +1662,11 @@ module emu
      localparam       comp_x2 = ((32767 * (comp_f2 - 1)) / ((comp_f2 * comp_a2) - 1)) + 1; // +1 to make sure it won't overflow
      localparam       comp_b2 = comp_x2 * comp_a2;
  
@@ -519,7 +559,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
          input [15:0] inp;
          reg [15:0] v, v1, v2;
          begin
-@@ -1450,6 +1666,10 @@ module emu
+@@ -1450,6 +1680,10 @@ module emu
  
      reg [15:0] cmp_l;
      reg [15:0] out_l;
@@ -530,7 +570,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      always @(posedge clk_chipset)
      begin
          reg [16:0] tmp_l;
-@@ -1464,6 +1684,10 @@ module emu
+@@ -1464,6 +1698,10 @@ module emu
  	 
      reg [15:0] cmp_r;
      reg [15:0] out_r;
@@ -541,7 +581,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      always @(posedge clk_chipset)
      begin
          reg [16:0] tmp_r;
-@@ -1503,7 +1727,9 @@ module emu
+@@ -1503,7 +1741,9 @@ module emu
      logic clk_uart_ff_2;
      logic clk_uart_ff_3;
      logic clk_uart_en;
@@ -551,7 +591,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      logic [2:0] clk_uart2_counter;
  
      // MIDI baud reference for the MPU-401. Derived straight from the 50MHz
-@@ -1512,7 +1738,9 @@ module emu
+@@ -1512,7 +1752,9 @@ module emu
      // (The 14.318MHz path can only reach 30858 baud, -1.25%.) ao486 likewise
      // feeds its MPU a dedicated exact-rate clock instead of the COM reference.
      logic [1:0] clk_midi_counter = 2'd0;
@@ -561,7 +601,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      always @(posedge clk_chipset)
      begin
-@@ -1558,7 +1786,9 @@ module emu
+@@ -1558,7 +1800,9 @@ module emu
          end
      end
  
@@ -571,7 +611,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      // Selecting MIDI in the MiSTer UART menu hands these pins to the HPS, which
      // bridges them to a USB MIDI device. That gives the MPU-401 a second possible
-@@ -1568,7 +1798,15 @@ module emu
+@@ -1568,7 +1812,15 @@ module emu
      //
      // COM2, not COM1, is what normally owns these pins here (COM1 is the internal
      // serial mouse), so COM2 is the port that has to let go of them.
@@ -587,7 +627,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      assign UART_TXD = hps_midi ? midi_tx : uart_tx;
      assign UART_RTS = ~hps_midi & uart_rts;
-@@ -1577,10 +1815,24 @@ module emu
+@@ -1577,10 +1829,24 @@ module emu
      // Idle high, never low: a UART input held at 0 is a break condition, the same
      // trap the USER_OUT default fell into. Holding DCD deasserted also keeps the
      // handover from looking like a carrier transition to a guest with COM2 open.
@@ -612,7 +652,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
  
      /// UART2
-@@ -1589,7 +1841,11 @@ module emu
+@@ -1589,7 +1855,11 @@ module emu
      // MT32-pi bridge below - only one can be connected at a time.
      // Default (0) is MT32-pi, matching ao486: at core load, before the saved
      // config arrives, we must already be in the safe non-driving state.
@@ -624,7 +664,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      // The COM2-over-USER_IO path is dead code in this core: uart2_tx/rts/dtr have
      // no driver, so they synthesise to constant 0 and would actively pull pins
-@@ -1598,6 +1854,10 @@ module emu
+@@ -1598,6 +1868,10 @@ module emu
      // MIDI break. COM2 is also the power-on default before the saved config is
      // applied, so this happened on every core load. Release the pins instead;
      // ao486 never hits this because its COM2 signals are real and idle high.
@@ -635,7 +675,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      assign USER_OUT = user_io_mt32 ? mt32_user_out : 7'h7F;
  
      //
-@@ -1612,12 +1872,14 @@ module emu
+@@ -1612,12 +1886,14 @@ module emu
      // 6   | TX+      | I |DCD
      //
  
@@ -650,7 +690,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      //
      ////////////////////////////  MT32-pi  //////////////////////////////////
-@@ -1642,7 +1904,9 @@ module emu
+@@ -1642,7 +1918,9 @@ module emu
      wire  [7:0] mt32_mode, mt32_rom, mt32_sf;
      wire        mt32_lcd_en, mt32_lcd_pix, mt32_lcd_update;
      wire        mt32_newmode;
@@ -660,7 +700,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      // Gate on the user's explicit USER_IO selection, NOT on mt32_available.
      // The I2C handshake is only an auto-detect convenience for the OSD; tying
      // the audio path to it means a perfectly working mt32-pi stays silent
-@@ -1650,16 +1914,34 @@ module emu
+@@ -1650,16 +1928,34 @@ module emu
      wire        mt32_use  = user_io_mt32 & ~mt32_disable;
      wire        mt32_mute = user_io_mt32 &  mt32_disable;
  
@@ -695,7 +735,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
      mt32pi mt32pi
      (
          .CLK_AUDIO       (CLK_AUDIO),
-@@ -1694,6 +1976,7 @@ module emu
+@@ -1694,6 +1990,7 @@ module emu
          .mt32_lcd_pix    (mt32_lcd_pix),
          .mt32_lcd_update (mt32_lcd_update)
      );
@@ -703,7 +743,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      wire signed [16:0] mt32_i2s_l_ext = {mt32_i2s_l[15], mt32_i2s_l};
      wire signed [16:0] mt32_i2s_r_ext = {mt32_i2s_r[15], mt32_i2s_r};
-@@ -1703,23 +1986,50 @@ module emu
+@@ -1703,23 +2000,50 @@ module emu
          {mt32_i2s_l_ext[16], mt32_i2s_l_ext[16:1]};
      wire signed [16:0] mt32_i2s_r_attenuated =
          {mt32_i2s_r_ext[16], mt32_i2s_r_ext[16:1]};
@@ -754,7 +794,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  
      // Every menu option that is sampled only while reset is asserted. Each one
      // exposes both the selection and what the machine is actually running on,
-@@ -1727,11 +2037,20 @@ module emu
+@@ -1727,11 +2051,20 @@ module emu
      // reset, because that is exactly when the latches track their source, so
      // this cannot fire on the way out of a cold boot.
      wire reset_pending = (cpu_type_8086_osd       != is8086_applied)
@@ -775,7 +815,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
          .pending    (reset_pending),
          .osd_status (OSD_STATUS),
          .suppress   (bios_hold),
-@@ -1739,22 +2058,40 @@ module emu
+@@ -1739,22 +2072,40 @@ module emu
          .info_req   (pending_info_req)
      );
  
@@ -816,7 +856,7 @@ index 7959e05bd72f0e8c639c0993a49c807c35d96c66..3f1c3fe4a41e904e655ddf4a64241441
  	 wire [7:0] VGA_R_AUX, VGA_G_AUX, VGA_B_AUX;
      wire CLK_VIDEO_PIPELINE;
      wire CE_PIXEL_CREDITS;
-@@ -2192,7 +2529,13 @@ module emu
+@@ -2192,7 +2543,13 @@ module emu
      assign VGA_B_AUX  =  VGA_B_video_hdmi;
      assign VGA_HS =  VGA_HS_video_hdmi;
      assign VGA_VS =  VGA_VS_video_hdmi;

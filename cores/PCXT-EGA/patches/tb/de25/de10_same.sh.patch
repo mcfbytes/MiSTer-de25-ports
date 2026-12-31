@@ -1,0 +1,13 @@
+diff --git a/tb/de25/de10_same.sh b/tb/de25/de10_same.sh
+index ca3847362a04d1fa68707e18fe49cdb07d36216f..f3f94254cf4d7f9027ffe941006eede6286e5500 100755
+--- a/tb/de25/de10_same.sh
++++ b/tb/de25/de10_same.sh
+@@ -87,7 +87,7 @@ if not files:
+     print('de10_same: no shared Verilog file differs from the base'); files = []
+ # the framework's macros added since the base, each a tier or option a build leaves unset by default
+ FEATURES = {'MISTER_LW_WORDS', 'MISTER_LW_KBM_CODES', 'MISTER_OCRAM_FIO_SELS', 'MISTER_OCRAM_DISK', 'MISTER_OCRAM_DISK_GAP',
+-            'MISTER_OCRAM_DISK_WGAP'}
++            'MISTER_OCRAM_DISK_WGAP', 'MISTER_OCRAM_IDE'}
+ known = set()
+ for d, _, fs in os.walk(B):
+     for x in fs:

@@ -1,5 +1,5 @@
 diff --git a/rtl/KFPC-XT/HDL/Chipset.sv b/rtl/KFPC-XT/HDL/Chipset.sv
-index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..2cb157e10b1991d57d99f67af1aca9960c34593c 100644
+index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..59aa4243d7fe5657c63e257217f5bd509fca818b 100644
 --- a/rtl/KFPC-XT/HDL/Chipset.sv
 +++ b/rtl/KFPC-XT/HDL/Chipset.sv
 @@ -29,6 +29,9 @@ module CHIPSET #(
@@ -24,7 +24,17 @@ index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..2cb157e10b1991d57d99f67af1aca996
          output  logic           sdram_ldqm,
          output  logic           sdram_udqm,
          // EMS
-@@ -231,6 +238,9 @@ module CHIPSET #(
+@@ -173,6 +180,9 @@ module CHIPSET #(
+         // FDD
+         input   logic   [15:0]  mgmt_address,
+         input   logic           mgmt_read,
++`ifdef MISTER_DE25
++        input   logic           mgmt_poll,
++`endif
+         output  logic   [15:0]  mgmt_readdata,
+         input   logic           mgmt_write,
+         input   logic   [15:0]  mgmt_writedata,
+@@ -231,6 +241,9 @@ module CHIPSET #(
      logic   [7:0]   internal_data_bus;
      logic   [7:0]   internal_data_bus_ext;
      logic   [7:0]   internal_data_bus_chipset;
@@ -34,7 +44,7 @@ index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..2cb157e10b1991d57d99f67af1aca996
      logic   [7:0]   internal_data_bus_ram;
      logic   [15:0]  internal_data_bus_ram_word;
      logic           data_bus_out_from_chipset;
-@@ -405,6 +415,9 @@ module CHIPSET #(
+@@ -405,6 +418,9 @@ module CHIPSET #(
          .splashscreen                       (splashscreen),
          .std_hsyncwidth                     (std_hsyncwidth),
          .clk_video                        (clk_video),
@@ -44,7 +54,7 @@ index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..2cb157e10b1991d57d99f67af1aca996
          .de_o                               (de_o),
          .VGA_R                              (VGA_R),
          .VGA_G                              (VGA_G),
-@@ -418,6 +431,9 @@ module CHIPSET #(
+@@ -418,6 +434,9 @@ module CHIPSET #(
  	    .latch_address                      (latch_address),
          .internal_data_bus                  (internal_data_bus),
          .data_bus_out                       (internal_data_bus_chipset),
@@ -54,7 +64,17 @@ index 65d4176fa8fa168373e1b0dc01dafe09435ce94c..2cb157e10b1991d57d99f67af1aca996
          .data_bus_out_from_chipset          (data_bus_out_from_chipset),
          .interrupt_request                  (interrupt_request),
          .io_read_n                          (io_read_n),
-@@ -595,7 +611,11 @@ module CHIPSET #(
+@@ -491,6 +510,9 @@ module CHIPSET #(
+         .spi_miso                           (spi_miso),
+         .mgmt_address                       (mgmt_address),
+         .mgmt_read                          (mgmt_read),
++`ifdef MISTER_DE25
++        .mgmt_poll                          (mgmt_poll),
++`endif
+         .mgmt_readdata                      (mgmt_readdata),
+         .mgmt_write                         (mgmt_write),
+         .mgmt_writedata                     (mgmt_writedata),
+@@ -595,7 +617,11 @@ module CHIPSET #(
      begin
          if (data_bus_out_from_chipset)
          begin
