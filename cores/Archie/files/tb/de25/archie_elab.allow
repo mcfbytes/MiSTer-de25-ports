@@ -53,7 +53,7 @@ rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_sector[fdn]|fdn is 2 bits and only 0 or 1
 rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_sector_hdr[fdn]|fdn is 2 bits and only 0 or 1
 rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_dclk[fdn]|fdn is 2 bits and only 0 or 1
 rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_present[fdn]|fdn is 2 bits and only 0 or 1
-rtl/fdc/fdc1772.sv|WIDTHTRUNC|img_wp[fdn]|fdn is 2 bits and only 0 or 1
+rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_wp[fdn]|fdn is 2 bits and only 0 or 1
 rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_doubleside[fdn]|fdn is 2 bits and only 0 or 1
 rtl/fdc/fdc1772.sv|WIDTHTRUNC|fdn_spt[fdn]|fdn is 2 bits and only 0 or 1
 rtl/fdc/fdc1772.sv|WIDTHTRUNC|sd_rd[fdn]|fdn is 2 bits and only 0 or 1

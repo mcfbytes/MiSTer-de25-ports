@@ -1,0 +1,16 @@
+diff --git a/rtl/archimedes_top.v b/rtl/archimedes_top.v
+index 5c2935ac13f627b5dd1e44a351c121ee57f2e4bb..47f43f57118ce051a4ecb44517c08440bc47d49c 100644
+--- a/rtl/archimedes_top.v
++++ b/rtl/archimedes_top.v
+@@ -386,7 +386,11 @@ fdc1772 #(.EXT_MOTOR(1'b1), .CLK_EN(16'd7000)) FDC1772
+ 
+ 	.img_mounted    ( img_mounted      ),
+ 	.img_size       ( img_size         ),
++`ifdef MISTER_DE25
++	.img_wp         ( {2{img_wp}}      ),   // one bit from the host for both drives, taken at each drive's mount
++`else
+ 	.img_wp         ( img_wp           ),
++`endif
+ 	.sd_lba         ( sd_lba           ),
+ 	.sd_rd          ( sd_rd            ),
+ 	.sd_wr          ( sd_wr            ),

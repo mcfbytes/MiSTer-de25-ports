@@ -1,6 +1,7 @@
 # Acorn Archimedes on the DE25-Nano: port notes
 
-Status: ported, elaborated and simulated; **built (2c1b412: 20,136 ALMs, setup slack +0.150 ns), starts on a board**. "Checks run" below lists what passed.
+Status: ported, elaborated and simulated; **built (`.rbf` with SHA-256 9e9f8ec0…: 20,157 ALMs, timing met) and tried on a board** (2026-12-31): RISC OS starts; files copied to floppies in both drives and to the hard disk; writing to a read-only floppy image refused in drive 0, drive 1 and both, with the image unchanged. No program was started from the hard disk.
+Main was a test build of the same code as v0.9.1; floppies need v0.9.1 or newer. After a change of an image's read-only setting another image must be mounted in between. "Checks run" below lists what passed.
 The framework is the Template's `de25-framework` branch at 152b982, in one commit of its own. The base is upstream's f12623a, which is newer
 than the last release: it has the native video clocks and Mode 23.
 
@@ -222,12 +223,13 @@ On this tree, with Icarus 12, Verilator 5, yosys-slang and GHDL 7:
 | `python3 -I de25/tools/port-check.py --pre Archie_DE25` | passed, 0 findings; also with the newer tools of the framework's fix branch |
 | `sh de25/tools/lint-a5.sh --strict` with the real baseline | passed, 30 listed, none in the core |
 | `sh tb/de25/static.sh` | passed, 12632 checks with the baseline there, 10712 without |
-| `python3 -I tb/de25/archie_src.py` | passed, 20 checks: DE10 text, names, drivers, open inputs, file list, CMOS contents, SDRAM pin registers |
+| `python3 -I tb/de25/archie_src.py` | passed, 21 checks: DE10 text, names, drivers, open inputs, file list, CMOS contents, SDRAM pin registers |
 | `python3 -I tb/de25/archie_decl.py` | passed: 513 nets have the same width, sign and depth on both boards |
 | `sh tb/de25/archie_elab.sh` | passed: `de25_top` with every macro; no undriven, implicit or doubly driven net, no loop, no latch. `archie_elab.allow` gives a reason for each open input and width; all but two are upstream's text. 8 planted faults reported |
 | `sh tb/de25/archie_sdram.sh` | passed: lockstep with upstream's controller, a strict chip, downloads at GAP 5, 6 and 9, the mean access; 15 planted faults |
 | `sh tb/de25/archie_units.sh` | passed: the page table against upstream's (40,000 lookups), the RAMs and the CMOS contents, every change of the video clock; 7 planted faults |
 | `sh tb/de25/archie_fdc.sh` | passed: five sectors written and read back with a slow host, block number and drive stand still; 2 planted faults |
+| `sh tb/de25/archie_mount.sh` | passed, DE25 and DE10 text: a disk announced by size (0x1D) and mount (0x1C) reads right in both drives; without either message the read ends with "record not found" and no block is asked for. Write protection of each drive by itself, through changes and ejects; the DE10's text fails there |
 | `sh tb/de25/archie_lock.sh` | passed: `archimedes_top` whole, upstream's text and this one, the same bus, picture, sound and ports in every clock; 12 random ARM programs of 20 million clocks (half a second each), 5 planted faults |
 | the framework's `manifest.sh`, `powerup.sh`, `f2h_ocram.sh`, `hdmi.sh` | passed in this tree |
 
@@ -281,7 +283,8 @@ cells (C5), and the DE10 project's SDC and macros are accounted for (C4).
   gated with `err`, and `cpu_err` waits for the acknowledge. The ARM stands still instead of taking the abort. Seen in simulation for the write
   from user mode, the same on both texts. Kept.
 - `Archie.sv`: `vratio[8]` is 1,200,000 and should be 12,000,000. It counts only until the first frame is measured, in the 60 Hz option. Kept.
-- One `img_readonly` bit goes to a two-bit port, so the second drive is never write protected. Kept.
+- One `img_readonly` bit goes to a two-bit port, so the second drive is never write protected, and the first takes the state of the disk mounted last. Seen on the board (RISC OS reports a
+  copy that never happened); fixed here: `rtl/fdc/fdc1772.sv` takes the bit at each drive's own mount pulse, as it takes "disk present", and an ejected disk clears it.
 
 ## Board test plan
 

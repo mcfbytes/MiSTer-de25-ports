@@ -1,5 +1,5 @@
 diff --git a/ReadMe.md b/ReadMe.md
-index f18088c04e8179a5e94fa8a7e32301dfc938a689..9c24d9581922cb3edb6dc5e567e05bbdd45c7b47 100644
+index f18088c04e8179a5e94fa8a7e32301dfc938a689..678c1035727d09951103d454d0b7a0fe66a8528d 100644
 --- a/ReadMe.md
 +++ b/ReadMe.md
 @@ -1,40 +1,49 @@
@@ -81,7 +81,7 @@ index f18088c04e8179a5e94fa8a7e32301dfc938a689..9c24d9581922cb3edb6dc5e567e05bbd
 +You can move to other pages of settings by pressing the right arrow key.
 +
 +## DE25-Nano
-+Status: **ported and simulated, not built with Quartus, not run on a board.** The project is `Archie_DE25`; the DE10-Nano build's core text is unchanged.
++Status: **ported, simulated, built, floppies and hard disk tried on a board.** Floppies need Main v0.9.1 or newer. The project is `Archie_DE25`; the DE10-Nano build's core text is unchanged.
 +
 +- The machine runs from the same exact 42 MHz clock and has every option of the DE10-Nano build: all video modes with Mode 23, two floppies, two hard
 +  disks, CMOS and clock, keyboard, mouse and joysticks.
