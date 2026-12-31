@@ -38,7 +38,8 @@ DE25-Nano's own. The games of the arcade cores (MRA files) come with the cores. 
 
 The column "speed vs. DE10" compares the clock that sets each core's speed and frame rate with the same core's clock on the DE10-Nano.
 1 ppm is about 0.2 frames per hour at 60 Hz; + means that the DE25-Nano is faster. It is calculated from the PLL settings, not measured on a board,
-and each board's crystal has its own tolerance, usually far larger. Figures and modes: [de25-clocks.md](de25-clocks.md).
+and each board's crystal has its own tolerance, usually far larger. For a core with several modes the column has the
+largest difference: on the NES and the PlayStation, for example, it applies to PAL only, and NTSC is within 0.2 ppm. Figures and modes: [de25-clocks.md](de25-clocks.md).
 
 ### Consoles and handhelds
 
