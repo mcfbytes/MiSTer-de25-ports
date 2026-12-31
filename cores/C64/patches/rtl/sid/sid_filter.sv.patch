@@ -1,8 +1,20 @@
 diff --git a/rtl/sid/sid_filter.sv b/rtl/sid/sid_filter.sv
-index 6f8e875258b6dd47c6d67d4b08a674b7a73f9719..a1728b8e9fffdea8bd26593ec50885163dfda25a 100644
+index 6f8e875258b6dd47c6d67d4b08a674b7a73f9719..3770c0544ae84b18fccaab29dff7d9aefcfcb26d 100644
 --- a/rtl/sid/sid_filter.sv
 +++ b/rtl/sid/sid_filter.sv
-@@ -37,12 +37,20 @@ module sid_filter
+@@ -15,6 +15,11 @@
+ // PARTICULAR PURPOSE. Please see the CERN-OHL-S v2 for applicable conditions.
+ //
+ // Source location: https://github.com/daglem/reDIP-SID
++//
++// Modified for the DE25-Nano port, 2026-12-24: under MISTER_DE25 the clamp
++// functions are automatic, function arguments have no net type, and vi and vd are
++// declared outside the always block. The filter's arithmetic is unchanged.
++// Source location of this version: https://github.com/mcfbytes/MiSTer-de25-ports
+ // ----------------------------------------------------------------------------
+ 
+ module sid_filter
+@@ -37,12 +42,20 @@ module sid_filter
  localparam signed [23:0] MIXER_DC_6581 = 24'((-1 << 20)/18);
  
  // Clamp to 16 bits.
@@ -23,7 +35,7 @@ index 6f8e875258b6dd47c6d67d4b08a674b7a73f9719..a1728b8e9fffdea8bd26593ec5088516
  	clamp18 = ^x[18:17] ? {x[18], {17{x[17]}}} : x[17:0];
  endfunction
  
-@@ -55,7 +63,11 @@ endfunction
+@@ -55,7 +68,11 @@ endfunction
  localparam [15:0]        COMP_KNEE = 16'd3000;
  localparam [4:0]         COMP_HG   = 5'd6;
  localparam signed [16:0] DC_LP     = -17'sd3840;
@@ -35,7 +47,7 @@ index 6f8e875258b6dd47c6d67d4b08a674b7a73f9719..a1728b8e9fffdea8bd26593ec5088516
  	logic [15:0] ax, over, comp;
  	ax = x[15] ? 16'(-x) : x;
  	over = ax - COMP_KNEE;
-@@ -123,11 +135,17 @@ end
+@@ -123,11 +140,17 @@ end
  
  
  // Filter

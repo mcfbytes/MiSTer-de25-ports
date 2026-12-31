@@ -1,8 +1,20 @@
 diff --git a/rtl/sid/sid_dac.sv b/rtl/sid/sid_dac.sv
-index aae988a4c00a17da4e774e63c46364a344cb60db..e3b1a212de9ee665844e39ad291628a3d2cb8d29 100644
+index aae988a4c00a17da4e774e63c46364a344cb60db..f98d95fa98a222936151758a4773b7e445c528a8 100644
 --- a/rtl/sid/sid_dac.sv
 +++ b/rtl/sid/sid_dac.sv
-@@ -42,7 +42,9 @@
+@@ -12,6 +12,11 @@
+ // PARTICULAR PURPOSE. Please see the CERN-OHL-S v2 for applicable conditions.
+ //
+ // Source location: https://github.com/daglem/reDIP-SID
++//
++// Modified for the DE25-Nano port, 2026-12-24 and 2026-12-25: under MISTER_DE25
++// the bit weights are constants instead of an initial block, and default_nettype
++// none is left out. The values are unchanged.
++// Source location of this version: https://github.com/mcfbytes/MiSTer-de25-ports
+ // ----------------------------------------------------------------------------
+ 
+ // ----------------------------------------------------------------------------
+@@ -42,7 +47,9 @@
  // very accurately matched R and 2R resistors (2R/R = 2.00).
  // ----------------------------------------------------------------------------
  
@@ -12,7 +24,7 @@ index aae988a4c00a17da4e774e63c46364a344cb60db..e3b1a212de9ee665844e39ad291628a3
  
  module sid_dac #(
      parameter  BITS       = 12,
-@@ -55,16 +57,33 @@ module sid_dac #(
+@@ -55,16 +62,33 @@ module sid_dac #(
      localparam SCALEBITS  = 4;
      localparam MSB        = BITS+SCALEBITS-1;
  
@@ -46,7 +58,7 @@ index aae988a4c00a17da4e774e63c46364a344cb60db..e3b1a212de9ee665844e39ad291628a3
  			  always_comb begin
  					bitsum[i] =
  						 (i == 0 ? bit1 << (SCALEBITS - 1) : bitsum[i-1]) +
-@@ -78,6 +97,7 @@ module sid_dac #(
+@@ -78,6 +102,7 @@ module sid_dac #(
          vout = bitsum[BITS-1][MSB-:BITS];
      end
  
@@ -54,7 +66,7 @@ index aae988a4c00a17da4e774e63c46364a344cb60db..e3b1a212de9ee665844e39ad291628a3
      initial begin
          if (_2R_DIV_R == 2.20 && TERM == 0 && SCALEBITS == 4) begin
              case (BITS)
-@@ -124,4 +144,8 @@ module sid_dac #(
+@@ -124,4 +149,8 @@ module sid_dac #(
              endcase
          end
      end
