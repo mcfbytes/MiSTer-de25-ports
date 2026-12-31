@@ -313,6 +313,21 @@ marks them with a question mark.
 - The same holds for two DE10-Nanos, if their crystals are of that grade: the same core, the same PLL setting, two different speeds.
 - 33 ppm is 0.12 seconds or 7 frames in an hour, and 0.06 cents in pitch (a semitone has 100).
 
+### Two boards, measured
+
+On 2026-12-31 we compared the clock of one DE10-Nano and one DE25-Nano with the time servers of Cloudflare and Google, for about 40 minutes each:
+
+| Board | Its clock | A core with the "same clock" gains or loses in an hour |
+|---|---|---|
+| DE10-Nano | 17.7 ppm slow | 3.8 frames behind |
+| DE25-Nano | 4.7 ppm slow | 1.0 frame behind |
+
+So these two boards are 13 ppm apart before any PLL setting counts: a core with exactly the same setting runs 13 ppm faster on this DE25-Nano than on this DE10-Nano. Of the
+134 cores, 122 have a smaller offset than that. Counted from the ideal frequency, the Saturn's NTSC 320 mode is 29 ppm fast on this DE25-Nano and 18 ppm slow on this DE10-Nano.
+
+These are one board of each kind, on one day. Another pair can come out the other way round. Both are well inside ±50 ppm. The two servers agreed within 0.2 ppm. What was measured is the
+processor's timer (`CLOCK_MONOTONIC_RAW`), whose clock comes from the same clock generator chip as the FPGA's 50 MHz [1, 2].
+
 ### What it does not show
 
 - **An offset is not excused by a tolerance; it is added to it.** A crystal's error is different on every board, while a PLL's offset is the same on all of them. That is why the table lists
@@ -321,7 +336,7 @@ marks them with a question mark.
 - **The ratio of two clocks is a separate question.** Where a machine makes all its clocks from one crystal, their ratio is exact however wrong the crystal is. The PlayStation core here keeps
   its CPU clock within 0.1 ppm but has its PAL video clock 32 ppm fast, so the ratio between them is 32 ppm off too.
 - **The right frequency alone does not make a core accurate.** Memory timing and the logic itself matter as much. Each core's notes say what is known.
-- The offsets are calculated from the PLL settings. We have not measured the crystals of the two boards.
+- The cores' offsets are calculated from the PLL settings, not measured.
 
 ### Sources
 
