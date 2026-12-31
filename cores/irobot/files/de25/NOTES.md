@@ -154,10 +154,13 @@ Read in the files' heads. The folder holds no licence file of its own.
 | `Arcade-I-Robot.sv` | GPL-2.0-or-later |
 | `rtl/io/pokey_sv.sv` | BSD-2-Clause, after MikeJ's POKEY |
 | `rtl/mathbox/mathbox_decode.sv` | BSD-3-Clause |
-| `rtl/cpu/mc6809i.v` | **none stated**, "Copyright (c) 2016, Greg Miller" |
-| `rtl/cpu/mc6809e.v` | **none stated** |
+| `rtl/cpu/mc6809i.v` | none in the file, "Copyright (c) 2016, Greg Miller"; BSD in the author's project, see below |
+| `rtl/cpu/mc6809e.v` | none in the file; from the same project |
 | `rtl/pll.v`, `rtl/pll/pll_0002.v`, `rtl/irobot_cpu_pll.v` | Altera's tool. Not in the DE25 build |
 | `sys/` | GPL-2.0-or-later or later versions, by file; `sys/de25`, `de25/`, `tb/` GPL-3.0-or-later |
+
+`mc6809i.v` and its wrapper `mc6809e.v` are Greg Miller's MC6809 (copyright 2016; https://github.com/cavnex/mc6809). The file names no licence; the author's project offers it under the standard BSD licence
+(`documentation/LICENSE.md` there). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
 
 ## Framework requests
 

@@ -241,11 +241,14 @@ Counted by reading all of the core's listed files, the wrapper of the PLL left o
 | Licence named in the file | Files |
 |---|---|
 | none (`Arcade-NARC.sv`, all of `rtl/` in the list) | 37 |
-| none, wrapper of the 6809 (`mc6809e.v`) | 1 |
-| a copyright line, no licence (`mc6809i.v`, Greg Miller) | 1 |
+| none in the file, wrapper of the 6809 (`mc6809e.v`); see below | 1 |
+| a copyright line only (`mc6809i.v`, Greg Miller); see below | 1 |
 | GPL-3.0-or-later (JT51, Jose Tejada) | 22 |
 
 Upstream's folder has a `LICENSE` file with the text of the GPL version 3 and no word on which files it is meant for. `rtl/video/crt_adjust.sv` names a licence file that is not there; it is not built here. That is reported, not judged.
+
+`mc6809i.v` and `mc6809e.v` are Greg Miller's MC6809 (copyright 2016; https://github.com/cavnex/mc6809). The file names no licence; the author's project offers it under the standard BSD licence
+(`documentation/LICENSE.md` there). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
 
 ## Framework requests
 

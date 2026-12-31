@@ -257,6 +257,11 @@ Any other difference is a fault of the port until shown otherwise.
 3. Slow mounts ("Disks").
 4. The SDRAM phase rests on assumed board delays until a sweep on the board.
 
+## Licence of the 6809
+
+`rtl/mc6809i.v` and its wrapper `rtl/mc6809s.v` are Greg Miller's MC6809 (copyright 2016; https://github.com/cavnex/mc6809). The file names no licence; the author's project offers it under the standard BSD licence
+(`documentation/LICENSE.md` there). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
+
 ## Framework requests
 
 - The disk lane for two slots that write.

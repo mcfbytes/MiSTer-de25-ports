@@ -177,7 +177,7 @@ Files that name none:
 
 - `rtl/bus/pwb351024_mainbus.sv`, `rtl/bus/pwb_watchdog.sv`, `rtl/cpu/pwb_main.sv`, `rtl/sound/pwb_sound.sv`, `rtl/sound/pwb_sound_bus.sv`, `donors/sound/spy/spy_pcm.sv`, `spy_pcm_prefetch.sv`: upstream's own work, by their text.
 - `rtl/framework/pwb_emu_body.vh`, `pwb_dip_menu.vh`, `credits/credits_rom.sv`, `credits/credits_layout.vh`: the same; the last two are made by a script.
-- `donors/cpu/mc6809i.v`: Greg Miller's 6809, whose own licence is BSD; the notice is not in this folder (it is in upstream's `cores/SPY/rtl/cpu/spy_cpu.sv`).
+- `donors/cpu/mc6809i.v`: Greg Miller's 6809, whose own licence is BSD (https://github.com/cavnex/mc6809). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
 - `donors/sound/support/T80s.v`: a translation of T80 by Daniel Wallner, whose own licence is BSD style.
 - `rtl/framework/osd/osd.v`, `rtl/framework/mcp23009/mcp23009.sv`: MiSTer's, changed, in the DE10's list only.
 

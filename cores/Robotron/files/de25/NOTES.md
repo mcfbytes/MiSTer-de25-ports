@@ -164,8 +164,12 @@ Counted by reading the files that the DE25 build lists from the core (a copy in 
 | MIT | `rtl/iir_1st_order.v` |
 | "GNU public license", no version | `rtl/cpu68.vhd`, `rtl/pia6821.vhd` |
 | "Educational use only", "Do not redistribute synthetized file with roms" | `rtl/williams_sound_board.vhd` |
-| copyright named, **no licence stated** | `rtl/mc6809is.v` (Greg Miller), `rtl/gen_ram.vhd` (Peter Wendrich); `rtl/dpram.vhd`, by the same author, is not in the DE25 build |
+| copyright named, no licence in the file; BSD in the author's project, see below | `rtl/mc6809is.v` (Greg Miller) |
+| copyright named, **no licence stated** | `rtl/gen_ram.vhd` (Peter Wendrich); `rtl/dpram.vhd`, by the same author, is not in the DE25 build |
 | **none stated** | `rtl/CEGen.vhd`, `rtl/williams_audio.vhd`, `rtl/williams_ram.vhd`, `rtl/williams_rom.vhd` |
+
+`rtl/mc6809is.v` is Greg Miller's MC6809 (copyright 2016; https://github.com/cavnex/mc6809). The file names no licence; the author's project offers it under the standard BSD licence
+(`documentation/LICENSE.md` there). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
 
 ## Framework requests
 

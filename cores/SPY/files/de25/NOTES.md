@@ -164,7 +164,7 @@ Files that name none:
 
 - `rtl/sound/spy_pcm.sv`, `spy_pcm_prefetch.sv`, `spy_sound.sv`, `spy_sound_bus.sv`, `spy_ym_timers.sv`: upstream's own work, by their text.
 - `rtl/framework/spy_emu_body.vh`, `spy_dip_menu.vh`, `credits/credits_rom.sv`, `credits/credits_layout.vh`: the same; the last two are made by a script.
-- `rtl/vendor/mc6809/mc6809i.v`: Greg Miller's 6809; upstream puts its BSD licence into `rtl/cpu/spy_cpu.sv`.
+- `rtl/vendor/mc6809/mc6809i.v`: Greg Miller's 6809; its BSD licence (https://github.com/cavnex/mc6809) is in `rtl/cpu/spy_cpu.sv`. The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
 - `rtl/vendor/sound/T80s.v`: a translation of T80 by Daniel Wallner, whose own licence is BSD style.
 - `rtl/pll/pll_0002.v`: Altera's generated file, in the DE10's list only.
 

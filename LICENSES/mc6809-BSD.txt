@@ -1,0 +1,36 @@
+MC6809, a cycle-accurate 6809 processor by Greg Miller
+https://github.com/cavnex/mc6809
+
+These cores for the DE25-Nano contain it, some of them in a changed form (mc6809i, mc6809e, mc6809s, mc6809is, mc6809glb, d8_mc6809i):
+
+  CoCo2 (TRS-80 Color Computer 2, Dragon 32); CoCo3 (TRS-80 Color Computer 3); FM-7
+  DEC8; I-Robot; NARC; PWB351024A; Robotron; SmashTV; SPY; TotalCarnage
+  Jotego's cores jtajax jtcircus jtcomsc jtcontra jtdd jtdd2 jtddrbl jtflane jtgae1 jtgng jtkicker jtkunio jtlabrun jtmikie
+  jtmx5k jtpaclan jtroadf jtroc jtrumble jtsbaskt jtshouse jtskykid jtthundr jttrack jtyiear
+
+The author offers a choice of licences (documentation/LICENSE.md in that project). For source and binaries we use the
+"Standard BSD license". Its text:
+
+Copyright (c) 2016, Greg Miller
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * The name of the author may not be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL GREG MILLER BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

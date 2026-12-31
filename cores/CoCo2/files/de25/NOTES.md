@@ -217,6 +217,11 @@ The tester supplies the ROMs, tapes and disks.
 8. Joysticks, analog and digital, and swapped; sound from the DAC and the single bit; the frame rate, 58.67 Hz.
 9. A cassette player on the board's analog input, loaded from with `Tape Input` on ADC, and heard with `MOTOR ON:AUDIO ON` with it on File.
 
+## Licence of the 6809
+
+`rtl/mc6809i.v` is Greg Miller's MC6809 (copyright 2016; https://github.com/cavnex/mc6809). The file names no licence; the author's project offers it under the standard BSD licence
+(`documentation/LICENSE.md` there). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
+
 ## Framework requests
 
 - A lane for written blocks, above.

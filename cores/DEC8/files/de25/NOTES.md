@@ -205,8 +205,11 @@ The folder has no licence file. Counted from the first 6000 characters of each o
 | none | 19 |
 
 Files that name none: `Arcade-DEC8.sv`; `rtl/d8_adpcm.sv`, `d8_bac06.sv`, `d8_board.sv`, `d8_dpram.sv`, `d8_fifo.sv`, `d8_inputs.sv`, `d8_mcu.sv`, `d8_rotary.sv`, `d8_snapram.sv`, `d8_snd.sv`, `d8_sys.sv`, `d8_video.sv`;
-`rtl/d8_mc6809i.v` (Greg Miller's mc6809i, copyright 2016, no licence named); and parts of Jotego's cores, which are GPL 3 or later as a whole: `jt8051.vh`, `jt8051.uc` with the copy
+`rtl/d8_mc6809i.v` (Greg Miller's mc6809i, copyright 2016; BSD licence in the author's project, see below); and parts of Jotego's cores, which are GPL 3 or later as a whole: `jt8051.vh`, `jt8051.uc` with the copy
 `de25/rtl/jt8051_a5.hex`, `65c02.vh`, `deco222.uc`. The DE10's list adds Altera's `pll.v` and `pll/pll_0002.v`, and `credits/generated/credits_rom.sv`, which names none. 
+
+`rtl/d8_mc6809i.v` is Greg Miller's MC6809 (copyright 2016; https://github.com/cavnex/mc6809). The file names no licence; the author's project offers it under the standard BSD licence
+(`documentation/LICENSE.md` there). The notice has to go with the source and with the binaries: `LICENSES/mc6809-BSD.txt` in [MiSTer-de25-ports](https://github.com/mcfbytes/MiSTer-de25-ports) and `NOTICE-mc6809.txt` in the release.
 
 ## Framework requests
 
