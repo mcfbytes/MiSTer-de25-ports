@@ -1,6 +1,6 @@
 # Core clocks: DE25-Nano against DE10-Nano
 
-ppm = (DE25 / DE10 - 1) x 1,000,000. frames/h = frame rate x 3600 x ppm / 1,000,000. Calculated from PLL settings, not measured.
+ppm = (DE25 / DE10 - 1) x 1,000,000. frames/h = frame rate x 3600 x ppm / 1,000,000. Calculated from PLL settings, not measured. What a crystal's tolerance adds: [How exact is a clock?](README.md#how-exact-is-a-clock)
 Where a core has several modes, the row holds the one with the largest difference. "at 50 Hz" and "at 60 Hz" are nominal rates, used where the core's own rate was not established.
 
 | core | machine clock | DE10 MHz | DE25 MHz | ppm | frame rate (Hz) | frames/h | other modes and clocks | source |

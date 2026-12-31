@@ -38,7 +38,7 @@ DE25-Nano's own. The games of the arcade cores (MRA files) come with the cores. 
 
 The column "speed vs. DE10" compares the clock that sets each core's speed and frame rate with the same core's clock on the DE10-Nano.
 1 ppm is about 0.2 frames per hour at 60 Hz; + means that the DE25-Nano is faster. It is calculated from the PLL settings, not measured on a board,
-and each board's crystal has its own tolerance, usually far larger. For a core with several modes the column has the
+and each board's crystal has its own tolerance, usually far larger: see [How exact is a clock?](#how-exact-is-a-clock) at the end. For a core with several modes the column has the
 largest difference: on the NES and the PlayStation, for example, it applies to PAL only, and NTSC is within 0.2 ppm. Figures and modes: [de25-clocks.md](de25-clocks.md).
 
 <picture>
@@ -271,3 +271,65 @@ The notices and licence texts of the parts by other authors (Z80, 6502, 6809 and
 hold them, are in [LICENSES/THIRD-PARTY-NOTICES.txt](LICENSES/THIRD-PARTY-NOTICES.txt); keep that file with a core that you pass on.
 
 Most of Meathax's cores have no licence file in the original. They are published here with Meathax's permission.
+
+## How exact is a clock?
+
+The Agilex 5 of the DE25-Nano has no fractional PLL like the DE10-Nano's Cyclone V. Its core clocks come from integer PLLs, so some cores run a few
+ppm (parts per million) faster or slower than on the DE10-Nano ([the table](#cores)). This section compares those offsets with the variation that every quartz crystal
+has, in the original machines and on both boards.
+
+**In short:** the original's clock was never one number, but a range around one. A common crystal may be 50 ppm off when it is new, and temperature and age come on top.
+Of the released cores in the tables, 113 of 134 are less than 1 ppm from the DE10-Nano's setting, and the largest offset is 71 ppm.
+
+### From the crystal to the core
+
+Both boards have a clock generator chip that makes the FPGA's fixed 50 MHz [1, 2]. The core's PLL multiplies and divides that:
+
+- **DE10-Nano:** a fractional PLL gets practically any frequency that is asked for.
+- **DE25-Nano:** an integer PLL gets ratios of whole numbers. Many are exact, for example 50 MHz x 189 / 440 = 21.477273 MHz, the NTSC clock of the Super Nintendo. Others are only close.
+
+Neither PLL knows whether its 50 MHz are right. A crystal's error passes through a multiplication unchanged in ppm [3]: if the crystal is 20 ppm fast, every core on that
+board is 20 ppm fast, whatever PLL it has. So a fractional PLL hits the *number* exactly, but not the *frequency*. Neither board's manual gives a tolerance for its 50 MHz [1, 2].
+
+### Where the variation comes from
+
+| Cause | Size | Source |
+|---|---|---|
+| **Manufacturing**, at 25 °C | ±50 ppm for the standard grade of a common crystal; ±10 ppm for the best grade on offer | [4] |
+| **Temperature** | ±50 ppm more over 0 to 70 °C for the standard grade | [4] |
+| **Ageing** | up to ±5 ppm in the first year [4]; it slows down with time, and can go up or down [3] | [3, 4] |
+| **The circuit around it** | the capacitors at the crystal pull its frequency, in one example by 45 ppm per picofarad | [5] |
+| **A ceramic resonator instead of quartz** | the Super Nintendo's sound chip: nominally 32,000 Hz, up to 32,182 Hz reported from real consoles, which is +5,700 ppm | [6] |
+| **The maker's own choice** | PAL PSone: one crystal for everything, which puts the CPU at about 67.713 MHz instead of 67.7376 MHz, or -357 ppm | [7] |
+| *For comparison: the DE25-Nano's PLL settings* | *0 for 92 of 134 cores, at most 71 ppm* | [de25-clocks.md](de25-clocks.md) |
+
+The crystal in [4] is a part sold today. We have no data sheets of the crystals in the original machines. The PSone's figure is calculated from the ratios in [7], which
+marks them with a question mark.
+
+### What that means for two boards, or two consoles
+
+- Two machines with standard crystals can differ by up to 100 ppm when new and at the same temperature. If the errors are spread evenly over ±50 ppm, two of them
+  differ by more than 33 ppm in 45 % of all cases. 33 ppm is the offset of the Saturn (NTSC, 320 pixels) and the Game Boy Advance here.
+- The same holds for two DE10-Nanos, if their crystals are of that grade: the same core, the same PLL setting, two different speeds.
+- 33 ppm is 0.12 seconds or 7 frames in an hour, and 0.06 cents in pitch (a semitone has 100).
+
+### What it does not show
+
+- **An offset is not excused by a tolerance; it is added to it.** A crystal's error is different on every board, while a PLL's offset is the same on all of them. That is why the table lists
+  every one, and why we look for closer settings where there are any.
+- **Some machines may have been better than the standard grade.** NESdev lists the NES at 21.477272 MHz ± 40 Hz, about 2 ppm, without saying how that was found [8].
+- **The ratio of two clocks is a separate question.** Where a machine makes all its clocks from one crystal, their ratio is exact however wrong the crystal is. The PlayStation core here keeps
+  its CPU clock within 0.1 ppm but has its PAL video clock 32 ppm fast, so the ratio between them is 32 ppm off too.
+- **The right frequency alone does not make a core accurate.** Memory timing and the logic itself matter as much. Each core's notes say what is known.
+- The offsets are calculated from the PLL settings. We have not measured the crystals of the two boards.
+
+### Sources
+
+1. Terasic, *DE10-Nano User Manual*, section 3.5 "Clock Circuitry" ([copy](https://download.kamami.pl/p564537-p564536-DE10-Nano_User_manual.pdf)).
+2. Terasic, *DE25-Nano User Manual*, revision B, section 3.5 "Clock Circuitry" (in the board's resource package).
+3. John R. Vig, *Quartz Crystal Resonators and Oscillators: A Tutorial*, U.S. Army CECOM, January 2000, pages 4-7 (ageing) and 4-38 (multiplication) ([PDF](https://www.am1.us/wp-content/uploads/Documents/U11625_VIG-TUTORIAL.pdf)).
+4. Abracon, *ABLS* crystal data sheet ([PDF](https://abracon.com/Resonators/ABLS.pdf)).
+5. STMicroelectronics, *AN2867: Guidelines for oscillator design*, section 3.7 ([PDF](https://www.st.com/resource/en/application_note/an2867-oscillator-design-guide-for-stm8afals-stm32-mcus-and-mpus-stmicroelectronics.pdf)).
+6. Tom's Hardware, *SNES consoles appear to run faster with age*, 2025 ([article](https://www.tomshardware.com/video-games/nintendo/snes-consoles-appear-to-run-faster-with-age-apu-frequency-increased-by-up-to-182-hz-after-35-years)). Reports sent in by owners, not a controlled measurement.
+7. PSX-SPX, *Pinouts - CLK Pinouts* ([page](https://psx-spx.consoledev.net/pinouts/)).
+8. NESdev Wiki, *Cycle reference chart* ([page](https://www.nesdev.org/wiki/Cycle_reference_chart)).
