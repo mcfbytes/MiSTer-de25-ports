@@ -1,8 +1,18 @@
 diff --git a/rtl/KFPC-XT/HDL/Peripherals.sv b/rtl/KFPC-XT/HDL/Peripherals.sv
-index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc0448e5ad 100644
+index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..92cab891a664bde1cf03abad6f13cabd283b7028 100644
 --- a/rtl/KFPC-XT/HDL/Peripherals.sv
 +++ b/rtl/KFPC-XT/HDL/Peripherals.sv
-@@ -422,6 +422,10 @@ module PERIPHERALS #(
+@@ -237,6 +237,9 @@ module PERIPHERALS #(
+         // FDD
+         input   logic   [15:0]  mgmt_address,
+         input   logic           mgmt_read,
++`ifdef MISTER_DE25
++        input   logic           mgmt_poll,
++`endif
+         output  logic   [15:0]  mgmt_readdata,
+         input   logic           mgmt_write,
+         input   logic   [15:0]  mgmt_writedata,
+@@ -422,6 +425,10 @@ module PERIPHERALS #(
      //
      logic   [7:0]   chip_select_n;
  
@@ -13,7 +23,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      always_comb
      begin
          if (iorq & ~address_enable_n & ~address[9] & ~address[8] & (tandy_video_en ? ~address[4] : 1'b1))
-@@ -453,7 +457,11 @@ module PERIPHERALS #(
+@@ -453,7 +460,11 @@ module PERIPHERALS #(
          end
      end
  
@@ -25,7 +35,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  
      assign  dma_chip_select_n       = chip_select_n[0]; // 0x00 .. 0x1F
      wire    interrupt_chip_select_n = chip_select_n[1]; // 0x20 .. 0x3F
-@@ -581,16 +589,35 @@ module PERIPHERALS #(
+@@ -581,16 +592,35 @@ module PERIPHERALS #(
  
      always_ff @(posedge clock, posedge reset)
      begin
@@ -61,7 +71,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
          end
          else if (ems_write_enable)
          begin
-@@ -612,6 +639,10 @@ module PERIPHERALS #(
+@@ -612,6 +642,10 @@ module PERIPHERALS #(
      logic   [7:0]   interrupt_data_bus_out;
      logic           interrupt_to_cpu_buf;
  
@@ -72,7 +82,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      KF8259 u_KF8259 
      (
          // Bus
-@@ -895,6 +926,17 @@ module PERIPHERALS #(
+@@ -895,6 +929,17 @@ module PERIPHERALS #(
      assign jtopl2_snd_e = (`ENABLE_OPL2 && !`ENABLE_SB) ? jtopl2_snd_e_int : 16'd0;
  
      reg clk_en_opl2;
@@ -90,7 +100,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      always @(posedge clock) begin
          reg [27:0] sum = 0;
  
-@@ -905,6 +947,7 @@ module PERIPHERALS #(
+@@ -905,6 +950,7 @@ module PERIPHERALS #(
              clk_en_opl2 <= 1;
          end
      end
@@ -98,7 +108,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  
      jtopl2 jtopl2_inst
      (
-@@ -934,7 +977,9 @@ module PERIPHERALS #(
+@@ -934,7 +980,9 @@ module PERIPHERALS #(
      // the C/MS whenever this is set, because the two collide on 226h/227h.
      logic           sb_read_select;
      logic   [7:0]   sb_readdata;
@@ -108,7 +118,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  
      generate
      if (`ENABLE_SB) begin : SOUND_BLASTER
-@@ -991,6 +1036,17 @@ module PERIPHERALS #(
+@@ -991,6 +1039,17 @@ module PERIPHERALS #(
  //------------------------------------------------------------------------------
  
  reg ce_1us;
@@ -126,7 +136,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  always @(posedge clock) begin
  	reg [27:0] sum = 0;
  
-@@ -1001,6 +1057,7 @@ always @(posedge clock) begin
+@@ -1001,6 +1060,7 @@ always @(posedge clock) begin
  		ce_1us <= 1;
  	end
  end	 
@@ -134,7 +144,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  	 
  //------------------------------------------------------------------------------ c/ms
  
-@@ -1016,6 +1073,22 @@ end
+@@ -1016,6 +1076,22 @@ end
              cms_det <= 8'h00;
  
      reg ce_saa;
@@ -157,7 +167,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      always @(posedge clock) begin
  	    reg [27:0] sum = 0;
  
-@@ -1031,6 +1104,7 @@ end
+@@ -1031,6 +1107,7 @@ end
          else
              ce_saa <= 1'b0;
      end
@@ -165,7 +175,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  
      wire [7:0] saa1_l,saa1_r;
      saa1099 ssa1
-@@ -1379,8 +1453,14 @@ end
+@@ -1379,8 +1456,14 @@ end
      logic          video_mem_select_1;
      logic  [14:0]  video_io_address;
      logic  [7:0]   video_io_data;
@@ -180,7 +190,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      logic          video_address_enable_n;
      logic  [14:0]  hgc_io_address_1;
      logic  [14:0]  hgc_io_address_2;
-@@ -1545,6 +1625,16 @@ end
+@@ -1545,6 +1628,16 @@ end
      wire [5:0] G_CGA_native;
      wire [5:0] B_CGA_native;
      wire [17:0] cga_rgb_sd;
@@ -197,7 +207,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      reg   [5:0]   R_HGC;
      reg   [5:0]   G_HGC;
      reg   [5:0]   B_HGC;
-@@ -1553,6 +1643,7 @@ end
+@@ -1553,6 +1646,7 @@ end
      reg           HBLANK_HGC;
      reg           VBLANK_HGC;
      reg           de_o_hgc;
@@ -205,7 +215,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      wire          video_hgc;
  
      // The boot artwork is generated by the CGA raster path.  Do not let the
-@@ -1605,6 +1696,11 @@ end
+@@ -1605,6 +1699,11 @@ end
          .hgc_rgb(hgc_rgb)
      );
  
@@ -217,7 +227,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      hgc hgc1
      (
          .clk                        (clk_vga_hgc),
-@@ -1669,8 +1765,12 @@ end
+@@ -1669,8 +1768,12 @@ end
      wire        hsync_ref_cga, vsync_ref_cga;
      wire        std_hsyncwidth_raw;
      wire        tandy_color_16_raw;
@@ -230,7 +240,20 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
  
      // Sets up the card to generate a video signal
      // that will work with a standard VGA monitor
-@@ -2500,6 +2600,13 @@ end
+@@ -2485,7 +2588,12 @@ end
+         .mgmt_address               (mgmt_address[3:0]),
+         .mgmt_writedata             (mgmt_writedata),
+         .mgmt_readdata              (mgmt_ide0_readdata),
++`ifdef MISTER_DE25
++        .mgmt_poll                  (mgmt_poll),
++        .mgmt_write_i               (mgmt_write & mgmt_ide0_cs),
++`else
+         .mgmt_write                 (mgmt_write & mgmt_ide0_cs),
++`endif
+         .mgmt_read                  (mgmt_read & mgmt_ide0_cs),
+ 
+         .primary_only               (use_mmc == 2'b10),
+@@ -2500,6 +2608,13 @@ end
      logic [15:0]    mmcide_readdata;
      wire    enable_mmc_n    = ~((use_mmc == 2'b01) | (use_mmc == 2'b10));
  
@@ -244,7 +267,7 @@ index a5dc1409c5f3a09deb10ff48de513e47ea71cffb..14f418d7de2020afcbaaeead9f37acdc
      KFMMC_DRIVE_IDE #(
          .init_spi_clock_cycle               (8'd150),
          .normal_spi_clock_cycle             (8'd002)
-@@ -2524,6 +2631,7 @@ end
+@@ -2524,6 +2639,7 @@ end
          .spi_miso           (spi_miso)
  
      );

@@ -1,0 +1,13 @@
+diff --git a/sys/de25/de25_pclk.sv b/sys/de25/de25_pclk.sv
+index 1f2b7ac3e28b5c36843313849f1e011045cea664..fbdbc0e60d8f30a3729541c8f5c65f1ec3585c83 100644
+--- a/sys/de25/de25_pclk.sv
++++ b/sys/de25/de25_pclk.sv
+@@ -25,7 +25,7 @@ module de25_pclk #(
+ 	parameter integer SI        = 1,                 // the Si5332 master and vsync_adjust=2 are built
+ 	parameter integer REF_KHZ   = 50000,
+ 	parameter integer FMAX_KHZ  = 148500,
+-	parameter integer TX_PS     = 5555,
++	parameter integer TX_PS     = 5681,
+ 	parameter integer ID_CY     = CLK_HZ / 100,      // the bench shortens these
+ 	parameter integer FLIP_CY   = CLK_HZ / 1000,
+ 	parameter integer LOCK_WAIT = 5000,

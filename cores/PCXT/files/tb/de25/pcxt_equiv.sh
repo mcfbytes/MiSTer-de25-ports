@@ -61,8 +61,14 @@ check hgc hgc "$X/hgc.v $X/hgc_attrib.v $X/hgc_pixel.v $X/hgc_sequencer.v $X/hgc
 check video_monochrome_converter_cga video_monochrome_converter_cga "$X/video_monochrome_converter_cga.sv"
 check MSMouseWrapper MSMouseWrapper rtl/common/MSMouseWrapper.v
 check floppy floppy "rtl/common/floppy.v rtl/common/simple_fifo.v"
-check ide ide "de25/rtl/ram_a5.sv de25/rtl/pcxt_ram_a5.sv rtl/common/ide.v"
-check hps_ext hps_ext rtl/hps_ext.v
+# without the guard against an older request's task file, which only MISTER_DE25 has (pcxt_disk.sh race)
+sed -e 's/^wire mgmt_write = mgmt_write_i & ~(newer && mgmt_address < 6);$/wire mgmt_poll = 0;/' -e '/^\tinput  *mgmt_poll,/d' -e 's/mgmt_write_i/mgmt_write/' \
+	rtl/common/ide.v > "$O/ide.v"
+[ "$(diff rtl/common/ide.v "$O/ide.v" | grep -c '^<')" = 3 ] || { echo "FAIL ide: the guard's text"; f=1; }
+check ide ide "de25/rtl/ram_a5.sv de25/rtl/pcxt_ram_a5.sv rtl/common/ide.v" "de25/rtl/ram_a5.sv de25/rtl/pcxt_ram_a5.sv $O/ide.v"
+sed -e '/^\toutput  *ext_poll,$/d' -e 's/^assign ext_poll/wire ext_poll/' rtl/hps_ext.v > "$O/hps_ext.v"
+[ "$(diff rtl/hps_ext.v "$O/hps_ext.v" | grep -c '^<')" = 2 ] || { echo "FAIL hps_ext: the poll's text"; f=1; }
+check hps_ext hps_ext rtl/hps_ext.v "$O/hps_ext.v"
 check sb_dsp sb_dsp "rtl/sound/sb_dsp.sv"
 check mcl86_eu_core mcl86_eu_core "rtl/8088/mcl86_eu_core.sv rtl/8088/mcl86_ucode.sv rtl/8088/mcl86_adder.sv"
 # ega_top leaves nCLKEN open, which the copy says in its text: 0 for both here

@@ -1,8 +1,21 @@
 diff --git a/rtl/common/ide.v b/rtl/common/ide.v
-index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de260882c9 100644
+index 38da80a30ebc64f9fd70985a4cca509a87d04f14..c266afa1da93e535f8fa8ffa57de2b3b05a12ad5 100644
 --- a/rtl/common/ide.v
 +++ b/rtl/common/ide.v
-@@ -59,8 +59,20 @@ module ide
+@@ -49,7 +49,12 @@ module ide
+ 	output reg  [2:0] request,
+ 
+ 	input       [3:0] mgmt_address,
++`ifdef MISTER_DE25
++	input             mgmt_poll,    // the host samples request in this clock
++	input             mgmt_write_i,
++`else
+ 	input             mgmt_write,
++`endif
+ 	input      [15:0] mgmt_writedata,
+ 	input             mgmt_read,
+ 	output reg [15:0] mgmt_readdata,
+@@ -59,16 +64,66 @@ module ide
  	output            ignore_access
  );
  
@@ -20,11 +33,34 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +// MISTER_DE25: declared before its first use (Quartus Prime Pro)
 +reg [7:0] drv_addr;
 +`endif
++`ifdef MISTER_DE25
++wire [7:0] drv_sel;             // the guest's latest choice of a drive
++assign ignore_access = primary_only & drv_sel[4] | secondary_only & ~drv_sel[4];
++`else
  assign ignore_access = primary_only & drv_addr[4] | secondary_only & ~drv_addr[4];
++`endif
  
  //------------------------------------------------------------------------------
-@@ -69,6 +81,16 @@ wire io_wr = io_write & |present;
  
+ wire io_wr = io_write & |present;
+ 
++`ifdef MISTER_DE25
++// MISTER_DE25: who owns what the guest and the host both write, and the rule for it: de25/DISK-LANE.md, "The rule"
++// 1 An answer counts only for the request the host has polled and read: until then its writes to registers 0-5 are dropped.
++reg  newer = 1, polled = 0;
++wire cmd_wr, cmd_now, rst_now, reset;
++wire mgmt_write = mgmt_write_i & ~((newer | cmd_wr | rst_now) && mgmt_address < 6);
++// 2 A sector the drive has taken (request 101) is fetched first: a command or the drive's reset waits for that poll.
++reg  seen = 0, late_cmd = 0, late_rst = 0;
++wire keep;
++// 3 The guest's registers stay apart (g_, own) until a command takes them over; under BSY the host's view does not change.
++reg  [5:0] own = 0;
++reg  [7:0] g_feat, g_drv;
++reg [15:0] g_cnt, g_sec;
++reg [31:0] g_cyl;
++wire       g_vis = ~status[7];
++
++`endif
  //------------------------------------------------------------------------------
  
 +`ifdef MISTER_DE25
@@ -36,11 +72,70 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +reg hob;
 +reg [13:0] io_cnt;
 +wire [31:0] buf_q;
++// under BSY the guest reads back what it wrote, as before
++wire [15:0] r_cnt = (own[1] & status[7]) ? g_cnt : sector_count;
++wire [15:0] r_sec = (own[2] & status[7]) ? g_sec : sector;
++wire [31:0] r_cyl = {(own[4] & status[7]) ? g_cyl[31:24] : cylinder[31:24], (own[3] & status[7]) ? g_cyl[23:16] : cylinder[23:16],
++                     (own[4] & status[7]) ? g_cyl[15:8]  : cylinder[15:8],  (own[3] & status[7]) ? g_cyl[7:0]   : cylinder[7:0]};
++wire  [7:0] r_drv = (own[5] & status[7]) ? g_drv : drv_addr;
 +`endif
  always @(posedge clk) if(io_read) begin
  	if(!present) io_readdata <= 32'hFFFFFFFF;
  	else if (ignore_access)
-@@ -105,13 +127,17 @@ always @(posedge clk) begin
+@@ -77,11 +132,19 @@ always @(posedge clk) if(io_read) begin
+ 		case(io_address)
+ 				   0: io_readdata <= status[3] ? {buf_q[31:16], (~io_32 & io_cnt[0]) ? buf_q[31:16] : buf_q[15:0]} : 32'd0;
+ 				   1: io_readdata <= error;
++`ifdef MISTER_DE25
++				   2: io_readdata <= (hob ? r_cnt[15:8] : r_cnt[7:0] );
++				   3: io_readdata <= (hob ? r_sec[15:8] : r_sec[7:0] );
++				   4: io_readdata <= (hob ? r_cyl[23:16] : r_cyl[7:0] );
++				   5: io_readdata <= (hob ? r_cyl[31:24] : r_cyl[15:8]);
++				   6: io_readdata <= r_drv;
++`else
+ 				   2: io_readdata <= (hob ? sector_count[15:8] : sector_count[7:0] );
+ 				   3: io_readdata <= (hob ? sector[15:8]       : sector[7:0]       );
+ 				   4: io_readdata <= (hob ? cylinder[23:16]    : cylinder[7:0]     );
+ 				   5: io_readdata <= (hob ? cylinder[31:24]    : cylinder[15:8]    );
+ 				   6: io_readdata <= drv_addr;
++`endif
+ 				   7: io_readdata <= status;
+ 				  14: io_readdata <= status;
+ 				  15: io_readdata <= { 2'b10, ~drv_addr[3:0], ~drv_addr[4], drv_addr[4]};
+@@ -93,10 +156,32 @@ end
+ //------------------------------------------------------------------------------
+ 
+ reg [7:0] features;
++`ifdef MISTER_DE25
++assign drv_sel = own[5] ? g_drv : drv_addr;
++always @(posedge clk) begin
++	if(reset | cmd_wr)                       own <= 0;
++	else if(io_wr && io_address != 0 && io_address < 7) own[io_address[2:0] - 3'd1] <= 1;
++	if(io_wr) case(io_address)
++		1: g_feat <= io_writedata[7:0];
++		2: g_cnt  <= {own[1] ? g_cnt[7:0] : sector_count[7:0], io_writedata[7:0]};
++		3: g_sec  <= {own[2] ? g_sec[7:0] : sector[7:0], io_writedata[7:0]};
++		4: {g_cyl[23:16], g_cyl[7:0] } <= {own[3] ? g_cyl[7:0]  : cylinder[7:0],  io_writedata[7:0]};
++		5: {g_cyl[31:24], g_cyl[15:8]} <= {own[4] ? g_cyl[15:8] : cylinder[15:8], io_writedata[7:0]};
++		6: g_drv  <= io_writedata[7:0];
++		default: ;
++	endcase
++end
++always @(posedge clk) begin
++	if(~rst_n)                                 features <= 8'h00;
++	else if(cmd_wr && own[0])                  features <= g_feat;
++	else if(io_wr && io_address == 1 && g_vis) features <= io_writedata[7:0];
++end
++`else
+ always @(posedge clk) begin
+ 	if(~rst_n)                               features <= 8'h00;
+ 	else if(io_wr && io_address == 1)        features <= io_writedata[7:0];
+ end
++`endif
+ 
+ reg [15:0] blk_size;
+ always @(posedge clk) begin
+@@ -105,42 +190,87 @@ always @(posedge clk) begin
  	else if(mgmt_write && mgmt_address == 4 && blk_size[15]) blk_size <= mgmt_writedata[15:0];
  end
  
@@ -57,9 +152,16 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +`endif
  always @(posedge clk) begin
  	if(~rst_n)                               sector_count       <= 16'd1;
++`ifdef MISTER_DE25
++	else if(cmd_wr && own[1])                sector_count       <= g_cnt;
++`endif
  	else if(mgmt_write && mgmt_address == 1) sector_count[7:0]  <= mgmt_writedata[7:0];
-@@ -119,7 +145,9 @@ always @(posedge clk) begin
+ 	else if(mgmt_write && mgmt_address == 3) sector_count[15:8] <= mgmt_writedata[7:0];
++`ifdef MISTER_DE25
++	else if(io_wr && io_address == 2 && g_vis) sector_count     <= {sector_count[7:0], io_writedata[7:0]};
++`else
  	else if(io_wr && io_address == 2)        sector_count       <= {sector_count[7:0], io_writedata[7:0]};
++`endif
  end
  
 +`ifndef MISTER_DE25
@@ -67,9 +169,16 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +`endif
  always @(posedge clk) begin
  	if(~rst_n)                               sector       <= 16'd1;
++`ifdef MISTER_DE25
++	else if(cmd_wr && own[2])                sector       <= g_sec;
++`endif
  	else if(mgmt_write && mgmt_address == 1) sector[7:0]  <= mgmt_writedata[15:8];
-@@ -127,7 +155,9 @@ always @(posedge clk) begin
+ 	else if(mgmt_write && mgmt_address == 3) sector[15:8] <= mgmt_writedata[15:8];
++`ifdef MISTER_DE25
++	else if(io_wr && io_address == 3 && g_vis) sector     <= {sector[7:0],io_writedata[7:0]};
++`else
  	else if(io_wr && io_address == 3)        sector       <= {sector[7:0],io_writedata[7:0]};
++`endif
  end
  
 +`ifndef MISTER_DE25
@@ -77,9 +186,24 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +`endif
  always @(posedge clk) begin
  	if(~rst_n)                               cylinder                          <= 32'hFFFFFFFF;
++`ifdef MISTER_DE25
++	else if(cmd_wr) begin
++		if(own[3])                           {cylinder[23:16], cylinder[7:0] } <= {g_cyl[23:16], g_cyl[7:0] };
++		if(own[4])                           {cylinder[31:24], cylinder[15:8]} <= {g_cyl[31:24], g_cyl[15:8]};
++	end
++`endif
  	else if(mgmt_write && mgmt_address == 2) cylinder[15:0]                    <= mgmt_writedata[15:0];
-@@ -136,7 +166,9 @@ always @(posedge clk) begin
+ 	else if(mgmt_write && mgmt_address == 4) cylinder[31:16]                   <= mgmt_writedata[15:0];
++`ifdef MISTER_DE25
++	else if(io_wr && io_address == 4 && g_vis) {cylinder[23:16], cylinder[7:0] } <= {cylinder[7:0],  io_writedata[7:0]};
++`else
+ 	else if(io_wr && io_address == 4)        {cylinder[23:16], cylinder[7:0] } <= {cylinder[7:0],  io_writedata[7:0]};
++`endif
++`ifdef MISTER_DE25
++	else if(io_wr && io_address == 5 && g_vis) {cylinder[31:24], cylinder[15:8]} <= {cylinder[15:8], io_writedata[7:0]};
++`else
  	else if(io_wr && io_address == 5)        {cylinder[31:24], cylinder[15:8]} <= {cylinder[15:8], io_writedata[7:0]};
++`endif
  end
  
 +`ifndef MISTER_DE25
@@ -87,8 +211,19 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +`endif
  always @(posedge clk) begin
  	if(~rst_n)                               drv_addr <= 8'd0;
++`ifdef MISTER_DE25
++	else if(cmd_wr && own[5])                drv_addr <= g_drv;
++`endif
  	else if(mgmt_write && mgmt_address == 5) drv_addr <= mgmt_writedata[7:0];
-@@ -149,7 +181,15 @@ always @(posedge clk) begin
++`ifdef MISTER_DE25
++	else if(io_wr && io_address == 6 && g_vis) drv_addr <= io_writedata[7:0];
++`else
+ 	else if(io_wr && io_address == 6)        drv_addr <= io_writedata[7:0];
++`endif
+ end
+ 
+ reg [7:0] cmd;
+@@ -149,7 +279,14 @@ always @(posedge clk) begin
  	else if(io_wr && io_address == 7 && ~ignore_access) cmd <= io_writedata[7:0];
  end
  
@@ -98,13 +233,12 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +`ifdef MISTER_DE25
 +// MISTER_DE25: declared before its first use (Quartus Prime Pro)
 +reg last_read = 0;
-+wire reset;
 +wire io_done;
 +`endif
  always @(posedge clk) begin
  	if(reset)                                           status <= 8'h80;
  	else if(mgmt_write && mgmt_address == 5)            status <= {mgmt_writedata[15:14],1'b0,mgmt_writedata[12:11],2'b00,mgmt_writedata[8]};
-@@ -158,7 +198,9 @@ always @(posedge clk) begin
+@@ -158,7 +295,9 @@ always @(posedge clk) begin
  	else if(io_done & drq)                              status <= 8'h80;
  end
  
@@ -114,7 +248,7 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  always @(posedge clk) begin
  	if(reset)                                last_read <= 0;
  	else if(mgmt_write && mgmt_address == 5) last_read <= mgmt_writedata[9];
-@@ -172,6 +214,11 @@ always @(posedge clk) begin
+@@ -172,6 +311,11 @@ always @(posedge clk) begin
  	else if(io_done & drq)                   fast_read <= 0;
  end
  
@@ -126,7 +260,21 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  always @(posedge clk) begin
  	if(~rst_n)                                          io_wait <= 1'd0;
  	else if(sw_reset)                                   io_wait <= use_wait;
-@@ -187,12 +234,21 @@ always @(posedge clk) begin
+@@ -181,18 +325,35 @@ always @(posedge clk) begin
+ end
+ 
+ always @(posedge clk) begin
++`ifdef MISTER_DE25
++	if(rst_now & ~cmd_now)                              request <= 3'b110;
++`else
+ 	if(reset)                                           request <= 3'b110; // reset
++`endif
+ 	else if(mgmt_write && mgmt_address == 5)            request <= 3'b000;
++`ifdef MISTER_DE25
++	else if(cmd_now)                                    request <= 3'b100;
++`else
+ 	else if(io_wr && io_address == 7 && ~ignore_access) request <= 3'b100; // new command 
++`endif
  	else if(io_done & drq & ~last_read)                 request <= 3'b101; // data send/recv
  end
  
@@ -148,7 +296,7 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  always @(posedge clk) begin
  	case(mgmt_address)
  			0: mgmt_readdata <= {features, 6'd0, use_fast, io_done};
-@@ -208,28 +264,40 @@ end
+@@ -208,28 +369,66 @@ end
  //------------------------------------------------------------------------------
  
  reg [1:0] hob_ena = 0;
@@ -174,7 +322,33 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
 +`else
  wire reset = ~rst_n | sw_reset;
 +`endif
++
++`ifdef MISTER_DE25
++assign cmd_wr  = io_wr && io_address == 7 && ~ignore_access;
++assign keep    = request == 3'b101 && ~seen && ~mgmt_poll;
++assign cmd_now = (cmd_wr && ~keep) | (late_cmd && mgmt_poll && ~sw_reset);
++assign rst_now = ~rst_n | (sw_reset && ~keep) | (late_rst && mgmt_poll);
++always @(posedge clk) begin
++	if(reset)          late_cmd <= 0;
++	else if(cmd_wr)    late_cmd <= keep;
++	else if(mgmt_poll) late_cmd <= 0;
++
++	if(~rst_n)               late_rst <= 0;
++	else if(sw_reset & keep) late_rst <= 1;
++	else if(mgmt_poll)       late_rst <= 0;
++
++	if(~rst_n | (io_done & drq & ~last_read)) seen <= 0;
++	else if(mgmt_poll)                        seen <= 1;
++end
++always @(posedge clk) begin
++	if(rst_now | cmd_now) {newer, polled} <= 2'b10;
++	else begin
++		if(mgmt_poll)                                         polled <= newer;
++		if(mgmt_read && mgmt_address == 5 && polled)          newer  <= 0;
++	end
++end
  
++`endif
 +`ifndef MISTER_DE25
  reg disable_irq;
 +`endif
@@ -189,7 +363,7 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  always @(posedge clk) begin
  	if(~rst_n)                         sw_reset <= 1'b0;
  	else if(io_wr && io_address == 14) sw_reset <= io_writedata[2];
-@@ -241,7 +309,9 @@ always @(posedge clk) begin
+@@ -241,7 +440,9 @@ always @(posedge clk) begin
  	else if(io_wr && io_address == 14) hob_pre <= io_writedata[7];
  end
  
@@ -199,7 +373,7 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  always @(posedge clk) hob <= hob_pre & hob_ena[drv_addr[4]];
  
  //------------------------------------------------------------------------------
-@@ -249,8 +319,14 @@ always @(posedge clk) hob <= hob_pre & hob_ena[drv_addr[4]];
+@@ -249,8 +450,14 @@ always @(posedge clk) hob <= hob_pre & hob_ena[drv_addr[4]];
  wire write_data_io = io_wr   && io_address == 0 && drq;
  wire read_data_io  = io_read && io_address == 0 && drq;
  
@@ -214,7 +388,7 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  wire       io_stb = read_data_io | write_data_io;
  
  always @(posedge clk) begin
-@@ -264,7 +340,9 @@ always @(posedge clk) begin
+@@ -264,7 +471,9 @@ always @(posedge clk) begin
  	else if(old_stb & ~io_stb)               io_cnt <= io_cnt + 1'd1 + r_32;
  end
  
@@ -224,7 +398,7 @@ index 38da80a30ebc64f9fd70985a4cca509a87d04f14..b906b10e8575188bccaaac6ebf7192de
  always @(posedge clk) begin
  	reg old_wr, old_rd;
  	
-@@ -283,8 +361,12 @@ reg  [1:0] n_data_r;
+@@ -283,8 +492,12 @@ reg  [1:0] n_data_r;
  assign     no_data = n_data || n_data_r;
  always @(posedge clk) n_data_r <= {n_data_r[0], n_data};
  

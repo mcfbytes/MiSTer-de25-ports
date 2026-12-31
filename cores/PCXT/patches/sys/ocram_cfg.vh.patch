@@ -1,0 +1,26 @@
+diff --git a/sys/ocram_cfg.vh b/sys/ocram_cfg.vh
+index d6f7c213f62f768b4a968451fdf1b845e8556a85..cf800761c98072c67e50ea8bb5e8a235b574bf2c 100644
+--- a/sys/ocram_cfg.vh
++++ b/sys/ocram_cfg.vh
+@@ -128,7 +128,8 @@ localparam integer OCRAM_OSD_ROWS = 16;
+ `endif
+ 
+ // C_CAPS: bit 3 the EVT ring, always; 2 the OSD ring, 4 ring 4 (the torture sink or the SECTOR ring), 10 the BIND
+-// record (SECTOR), 0 the mount ring, 1 the download ring, 11 the events tier, 12 the capture lane, 13 the disk lane; the removals
++// record (SECTOR), 0 the mount ring, 1 the download ring, 11 the events tier, 12 the capture lane, 13 the disk lane,
++// 14 the PC cores' disk bus (DE25); the removals
+ // declared: 16 the link's block arms, 17 its OSD row writes, 18 its event replies.
+ localparam [31:0] OCRAM_C_CAPS    = 32'h0000_0008
+ `ifdef MISTER_OCRAM_OSD
+@@ -158,6 +159,11 @@ localparam [31:0] OCRAM_C_CAPS    = 32'h0000_0008
+ `ifdef MISTER_OCRAM_DISK
+                                   | 32'h0000_2010
+ `endif
++`ifdef MISTER_DE25
++`ifdef MISTER_OCRAM_IDE
++                                  | 32'h0000_4000
++`endif
++`endif
+ `ifdef MISTER_DISABLE_SPI_BLK
+                                   | 32'h0001_0000
+ `endif

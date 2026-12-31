@@ -1,0 +1,24 @@
+diff --git a/rtl/KFPC-XT/HDL/Chipset.sv b/rtl/KFPC-XT/HDL/Chipset.sv
+index d040040e49dddbf1a5ed463c388c025c6a25e73b..43cddbbc734f580cdfb98f8a58cb54535031fb58 100644
+--- a/rtl/KFPC-XT/HDL/Chipset.sv
++++ b/rtl/KFPC-XT/HDL/Chipset.sv
+@@ -233,6 +233,9 @@ module CHIPSET #(
+         // FDD
+         input   logic   [15:0]  mgmt_address,
+         input   logic           mgmt_read,
++`ifdef MISTER_DE25
++        input   logic           mgmt_poll,
++`endif
+         output  logic   [15:0]  mgmt_readdata,
+         input   logic           mgmt_write,
+         input   logic   [15:0]  mgmt_writedata,
+@@ -669,6 +672,9 @@ module CHIPSET #(
+         .spi_miso                           (spi_miso),
+         .mgmt_address                       (mgmt_address),
+         .mgmt_read                          (mgmt_read),
++`ifdef MISTER_DE25
++        .mgmt_poll                          (mgmt_poll),
++`endif
+         .mgmt_readdata                      (mgmt_readdata),
+         .mgmt_write                         (mgmt_write),
+         .mgmt_writedata                     (mgmt_writedata),

@@ -1,7 +1,9 @@
 # PCXT on the DE25-Nano: port notes
 
-Status: ported, elaborated and simulated, **built (1a9b7b0: 31,007 ALMs, setup slack +0.018 ns), starts on a board**. The benches and proofs are under "Checks". The framework is
-the Template's `de25-framework` branch at dddef12, in one commit of its own. The base is upstream's bd02ffa.
+Status: ported, elaborated and simulated, **built (`.rbf` with SHA-256 0bcc2cd5…: 31,279 ALMs, timing met), DOS and the disks tried on a board**. The benches and proofs are under "Checks". The framework is
+the Template's `de25-framework` branch at 6ac7cdb, in commits of its own, and one
+addition the Template does not have yet: `MISTER_OCRAM_IDE`. This branch, `de25-disk-ring`, sends the disks' data over ring 1 of the OCRAM mailbox and
+guards the disk controller against an old answer ([DISK-LANE.md](DISK-LANE.md)): **simulated, built, and tried on a board over both paths** (results there). The base is upstream's bd02ffa.
 
 The build is upstream's one released profile, `profiles/mister_pcxt_full.tcl` (DE10 revision `PCXT`): PCXT, Tandy 1000 and
 PCjr, with CGA, Hercules and EGA. Its 18 macros are in `PCXT_DE25.qsf` one by one, because `config.tcl` sets Cyclone V options.
@@ -82,6 +84,18 @@ slightly from the DE10's. That speed imitates no machine.
 **Phase.** 6001 ps is where the Minimig port runs this frequency, CL and capture clock on boards. It was not measured with this controller. The computed window is 1.2 to 7.0 ns,
 from an inferred 5 ns round trip on the board: 6001 leaves 1.0 ns above and 4.8 below, and the centre is 4.1 ns. So the sweep is the first board test.
 
+**Which reset starts the chip's power-up sequence again.** It takes about 1.5 ms without a refresh. The controller follows `reset_sdram_wire` (`PCXT.sv` line 955): the framework's `RESET` or a lost PLL lock.
+
+| What the user does | Signal | Machine | Memory chip |
+|---|---|---|---|
+| "Reset & apply settings", Main's `core.reset` | `status[0]`, line 924 | reset | refresh goes on |
+| the board's reset button, through Main | `buttons[1]`, line 924 | reset | refresh goes on |
+| a disk put in, a ROM or BIOS file loaded | none of them | held only while its BIOS is missing | refresh goes on |
+| another core, a reboot | GPO bits 31:30, `reset_req` (`sys/de25/sys_top_de25.sv` lines 1311 to 1316) | ends | starts again after the new configuration |
+
+If Main holds `RESET` without a new configuration, the gap does no harm: the same `reset_sdram` clears the "BIOS loaded" flags (`rom_presence_latch`, lines 1824 to 1851), so the machine
+stands still until Main has sent the BIOS files again, and that is after the chip's start-up. Nothing that was in the memory before is run.
+
 ### Block RAM
 
 | RAM | Shape | Here | M20K (EST) |
@@ -135,7 +149,8 @@ A register name that matches nothing gives a critical warning from `PCXT_DE25.sd
 | Pads, sticks | lightweight bridge (`MISTER_LW_PAD`) |
 | Keyboard, mouse | serial link. The core takes PS/2 bytes (`PS2DIV`, `PS2WE`), which `MISTER_LW_KBM` refuses |
 | BIOS files and cartridges (64 KB at most) | serial link |
-| Floppy, hard disks, clock chip (0x61, 0x62, 0x63 on `EXT_BUS`) | serial link. Reading the floppy FIFO with 0x62 removes the data, so 0x62 must stay there; 0x61 could move to a faster lane later |
+| Floppy and hard disks, towards the core (0x61) | OCRAM ring 1 with a Main that knows C_CAPS bit 14, else the serial link ([DISK-LANE.md](DISK-LANE.md)) |
+| Reads from them and the poll (0x62, 0x63), clock chip | serial link. Reading the floppy FIFO with 0x62 removes the data, so 0x62 must stay there |
 
 The guest waits for its disks by polling, so the link's speed changes loading time only. `MISTER_LW_EVT` and `MISTER_LW_OSD` are not set: the host
 does not serve them on this board.
@@ -171,6 +186,8 @@ Run on 2026-12-24 with Verilator 5.053, Icarus 12, GHDL 7 and yosys 0.69 with sl
 |---|---|
 | `tb/de25/pcxt_elab.sh` | PASSED: `de25_top` with the qsf's 27 macros, 230 files; 178 allowed hits (64 are one loop variable), 0 others, 6 planted faults caught |
 | `tb/de25/pcxt_equiv.sh` | PASSED: 18 changed modules proven equal to the DE10's by yosys (disk controllers, CRTCs, Sound Blaster DSP, CPU, 8237, 8259, mouse, clock chip, ...), two more differ in a RAM style or a declaration's place only; 1 planted fault found |
+| `tb/de25/pcxt_disk.sh` | the whole machine with its disks, every case once: link and ring 1, a reset of the machine and ten of the drive in a read, the five races of [DISK-LANE.md](DISK-LANE.md): right, images too; the guard removed and a lost word caught. With the three rules of [DISK-LANE.md](DISK-LANE.md) in `ide.v`: every arm passed, `gap` (the old answer between a second command's registers and the command) among them |
+| `tb/de25/ide_late.sh` | `ide.v` clock by clock: commands, register writes and resets of a program that does not wait, over the host's poll and answer, and 1500 random programs; every sector of the disk compared | passed, 38,190 cases; the DE10's text and eight planted faults fail |
 | `tb/de25/simple_fifo.sh` | PASSED: 1,000,000 clocks, 3 planted faults caught |
 | `tb/de25/pcxt_sdram.sh` | PASSED, every bench by name: 36 of upstream's benches on both texts, no error of the strict chip model |
 | `tb/de25/pcxt_sdram.sh phases`, `faults` | PASSED: see "SDRAM controller", 3; 4 planted faults caught by their own message |

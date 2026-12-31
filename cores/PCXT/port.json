@@ -3,7 +3,9 @@
   "url": "https://github.com/MiSTer-devel/PCXT_MiSTer",
   "commit": "bd02ffabf1f45bf4a19efbfd482f86188229c67d"
  },
- "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
- "removed": [],
- "tree": "eabd4af25ce33118b902c0476d24a6ba7e4e8d53"
+ "framework": "6ac7cdb409b6c6ecf3aac1cc8c0b7e826c7447a3",
+ "removed": [
+  "de25/rtl/tpl_disk_user.sv"
+ ],
+ "tree": "7b6b7408d4807fe6070520578d155e2cd3755caf"
 }
