@@ -451,12 +451,12 @@
  },
  "PCXT-EGA": {
   "name": "IBM PC/XT with EGA",
-  "tag": "de25-pcxt-ega-20261225",
+  "tag": "de25-pcxt-ega-20261231",
   "folder": "_Computer",
-  "file": "PCXT-EGA_20261225",
+  "file": "PCXT-EGA_20261231",
   "revision": "PCXT-EGA_DE25",
-  "rbf_sha256": "7660858c1fb8afeb9ef84ead555fccc53e5696b4e26969d3d1d459debe359e9f",
-  "json_sha256": "90126b5bb3ccc3834d560701c0cd24a7f18525b8375949caa2dbaa018793f571"
+  "rbf_sha256": "c21a9f5048f008331124dd9805c839e60d561e0bffbc1a7abda0bf6a1aaa02fa",
+  "json_sha256": "6b49be6ddfe2b23059c197df509025aa553a11ccb0ccfad6e979830de94b12d2"
  },
  "PDP1": {
   "name": "DEC PDP-1",
