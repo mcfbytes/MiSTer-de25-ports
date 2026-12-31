@@ -1,9 +1,13 @@
 {
  "upstream": {
   "url": "https://github.com/MiSTer-devel/Minimig-AGA_MiSTer",
-  "commit": "375e34427c1076298454fb553680e5c1afa62f77"
+  "commit": "484b1b9042684a97decaa1f4caea3f916484e580"
  },
- "framework": "48a8886a1b0aca759816e02e99b5b7bba4a702ec",
- "removed": [],
- "tree": "bbf97d1f67afc2eb7b91a9044c24e6e0d9a3ed6e"
+ "framework": "96e66077cd8d348dcc3836daffc6a4bb08c1fea3",
+ "removed": [
+  "de25/rtl/tpl_disk_user.sv",
+  "tb/de25/ascal_eq.sh",
+  "tb/de25/ascal_eq_tb.sv"
+ ],
+ "tree": "36ef7aea20a527c81bb187391cf9a6b68a9451c7"
 }

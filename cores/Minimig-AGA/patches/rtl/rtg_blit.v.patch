@@ -1,10 +1,10 @@
 diff --git a/rtl/rtg_blit.v b/rtl/rtg_blit.v
-index dcdd54cef4005df85e5c3c1c8cf30216a4902f42..40b575890f434f5cc65d6dee19d52962a38f0c12 100644
+index e2508c03a70a0d42858411996e82183f811aa7d2..51219a9fa3213e5429825741baab169411dd4a1b 100644
 --- a/rtl/rtg_blit.v
 +++ b/rtl/rtg_blit.v
-@@ -98,7 +98,12 @@ localparam [5:0]
- 	ST_EXECUTE = 6'd43,
- 	ST_VALIDATE_RANGE = 6'd44;
+@@ -99,7 +99,12 @@ localparam [5:0]
+ 	ST_VALIDATE_RANGE = 6'd44,
+ 	ST_VALIDATE_RESULT = 6'd45;
  
 +`ifdef MISTER_DE25
 +`include "de25/rtl/minimig_ddr_map.vh"

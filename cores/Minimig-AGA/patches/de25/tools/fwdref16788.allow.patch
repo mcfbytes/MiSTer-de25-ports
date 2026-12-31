@@ -1,11 +1,13 @@
 diff --git a/de25/tools/fwdref16788.allow b/de25/tools/fwdref16788.allow
-index c1e197314d295c6b12899c709d5da36a31201acf..942d9f3530e8c6979493d0016fd33d89054ac1a8 100644
+index 75877967fe544dc6a429aeae2202176fe3ff98a0..942d9f3530e8c6979493d0016fd33d89054ac1a8 100644
 --- a/de25/tools/fwdref16788.allow
 +++ b/de25/tools/fwdref16788.allow
-@@ -8,3 +8,12 @@
+@@ -8,5 +8,12 @@
  audio_out.sv de25_flt.cnt[0]
  # ascal.vhd: o_ler0's bit 7 is unused at the OHRES this build sets (2048)
  ascal.vhd o_ler0.r[7]
+-# ascal.vhd: i_ldrmd feeds only the bilinear downscaler, which MISTER_DOWNSCALE_NN and MISTER_DISABLE_DOWNSCALE take out
+-ascal.vhd i_ldrmd.r[7]
 +# Minimig's own (each a constant bit the DE10's Quartus 17 also ties to 0; de25/NOTES.md, fit 3):
 +# toccata.sv: the dummy capture's rd input is never driven, as on the DE10
 +toccata.sv cap.rd

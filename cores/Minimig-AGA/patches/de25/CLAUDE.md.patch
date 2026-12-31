@@ -1,0 +1,12 @@
+diff --git a/de25/CLAUDE.md b/de25/CLAUDE.md
+index f64a9e8289057ea8d91b6f8250cb2e6d6e855603..201f221393554b2749232e472a3e933cd1a4563f 100644
+--- a/de25/CLAUDE.md
++++ b/de25/CLAUDE.md
+@@ -61,7 +61,6 @@ too (the directory then reads `0xDEADBEEF` and a store is answered and dropped);
+ | `sys/de25/de25_lp4b_probe.sv` | bench (`MISTER_DE25_LP4B_PROBE`): pattern passes, rates and latencies of the fabric memory, at LW page `0x1_4000` |
+ | `de25/de25_lp4b_pins.tcl` | the fabric memory's pins (bank 2A), listed by a project that builds it |
+ | `tb/de25/ascal_ddr.sh` | the real `ascal` (GHDL's netlist) on `ddr_axi4`: throughput, latency, the picture against its truth |
+-| `tb/de25/ascal_eq.sh` | two versions of `sys/ascal.vhd` side by side, every pixel and sync clock compared: run it on each upstream change of the scaler (not in `all.sh`: it needs the old file) |
+ | `de25/tools/fetch-baseline.sh` | fetches Altera's baseline at the pinned commit, writes `de25/baseline_hps.tcl` |
+ | `de25/tools/lint-a5.sh` | the Agilex 5 traps over the build's file list, and the bank check of the pins |
+ | `de25/tools/build.sh` | the build: ipgen, compile, asm, pfg, the HPS IO hash and its offset, the manifest |

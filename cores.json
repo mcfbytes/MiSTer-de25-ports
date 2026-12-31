@@ -705,12 +705,12 @@
  "N64": {
   "name": "Nintendo 64",
   "repo": "mcfbytes/N64_MiSTer",
-  "tag": "de25-n64-20261225",
+  "tag": "de25-n64-20261230",
   "folder": "_Console",
-  "file": "N64_20261225",
+  "file": "N64_20261230",
   "revision": "N64_DE25",
-  "rbf_sha256": "8a958f9b2626e9b2a63bf1bf781823364d02b9ac75fd82a0c4a9c4d5b7a27f9d",
-  "json_sha256": "19450cd64e7f68d510ac209a6bb14a321b34f9821acb699dc3d6cd9820742f95"
+  "rbf_sha256": "5bba297f3211f6c85f5e75b5b450a7d2800265fb515631eca5502f302a1f1a92",
+  "json_sha256": "6733b6f7f25cfae53bb9cf2bd024f6e6d32115079554299df8da5b96ab1efbad"
  },
  "NES": {
   "name": "NES / Famicom",
@@ -735,12 +735,12 @@
  "Minimig-AGA": {
   "name": "Amiga (Minimig-AGA)",
   "repo": "mcfbytes/Minimig-AGA_MiSTer",
-  "tag": "de25-minimig-20261225",
+  "tag": "de25-minimig-20261230",
   "folder": "_Computer",
-  "file": "Minimig_20261225",
+  "file": "Minimig_20261230",
   "revision": "Minimig_DE25",
-  "rbf_sha256": "276d90a58217bc2ec6040d8dc4d625e3ba491a972a0fc0d512bbb75d7f5be48e",
-  "json_sha256": "dc3830ab813372461ff99761836287eb80d68e4e8901f10cd3826ab082411d62"
+  "rbf_sha256": "aee45b3a5ee764c5a90c258582f364b88ae09bd9f94a4c0c90edc22aac7256d5",
+  "json_sha256": "3e6beb8faf218e2c3b1255cc48c0b56dd2124b023568620b38ee74a2a2fccf41"
  },
  "MemTest": {
   "name": "Memory test",

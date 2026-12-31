@@ -1,8 +1,8 @@
 diff --git a/de25/files_de25.qip b/de25/files_de25.qip
-index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..165fc82a2c0b51983acba12612c0ec456f368489 100644
+index 0faec2de1cf851cb8378867bc4df9676455a1037..165fc82a2c0b51983acba12612c0ec456f368489 100644
 --- a/de25/files_de25.qip
 +++ b/de25/files_de25.qip
-@@ -1,8 +1,115 @@
+@@ -1,10 +1,115 @@
  # SPDX-License-Identifier: GPL-3.0-or-later
 -# The Template core's files for the DE25-Nano build: files.qip's, with its Cyclone V PLL replaced by de25/rtl/pll.sv
 -# (a module of the same name and ports, so Template.sv is used unchanged).
@@ -11,6 +11,8 @@ index c5f1ae4b34bd75d68bc1907e16834c9623e53e16..165fc82a2c0b51983acba12612c0ec45
 -set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/cos.sv ]
 -set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ../rtl/mycore.v ]
 -set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/pll.sv ]
+-# built only with the disk lane (MISTER_OCRAM_DISK)
+-set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/tpl_disk_user.sv ]
 +# Minimig's DE25 file list (de25/SPEC.md 11.1): files.qip flattened, each VHDL file with -library work. In place of
 +# the DE10's: rtl/bram.vhd and rtl/denise_colortable_ram_mf.v (altsyncram) by Agilex 5 forms, rtl/sdram_ctrl.v by
 +# the S1 controller, the Cyclone V pll and pll_cfg (sys/) by de25/rtl/pll.sv, Minimig.sdc and rtl/fx68k/fx68k.sdc by

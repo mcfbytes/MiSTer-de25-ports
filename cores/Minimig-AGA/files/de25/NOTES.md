@@ -246,6 +246,14 @@ DE10; a CD32 title that loads to fast RAM; an RTG copy from fast RAM; twenty PAL
 - A reset of the core alone (`reset_d`) inside a read was fixed in 59a0946; the words still come, so it clears nothing here.
 - `tb/de25/minimig_split.sh` has the warm reboots, and a planted fault for each half.
 
+## HDMI_TX_CLK's phase
+
+- With the framework of 811fc6e the HDMI data miss setup by 0.007 ns, the same with two seeds. Released build: +0.169.
+  The sites and registers are the same; the fitter took a wire 0.14 ns shorter for `outclk1`.
+- `CLOCK_REGION` on `sys_top|pll_pix|outclk_1` and `sys_top|clk_hdmi_tx` was ignored by the fitter (r16): no such names.
+- The framework's `PIX_TX_PS` 5681 (docs/DE25-VIDEO-INTERFACE.md section 4) repairs it for any wire seen so far. With this
+  fit's wires: setup +0.119, hold +0.528 (COMPUTED).
+
 ## DE10 (Quartus 17.0.2 Lite)
 
 The branch at 596d36c was compiled with `quartus_sh --flow compile Minimig` in `theypsilon/quartus-lite-c5:17.0.2`,
