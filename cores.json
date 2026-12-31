@@ -100,12 +100,12 @@
  },
  "Archie": {
   "name": "Acorn Archimedes",
-  "tag": "de25-archie-20261225",
+  "tag": "de25-archie-20261231",
   "folder": "_Computer",
-  "file": "Archie_20261225",
+  "file": "Archie_20261231",
   "revision": "Archie_DE25",
-  "rbf_sha256": "113773646b70bf4b83e0a4d6a349cc4604e2773696060b6051bcfa9c6d1b8778",
-  "json_sha256": "a01d02e6fe8dfb17b76e4b4b9720f4af3b1fc9ee93a2aba46b118293e25d9768"
+  "rbf_sha256": "9e9f8ec02c7631ee7739cdb25f4e6e43690397ab99c471f2b1144dc014a6d5b2",
+  "json_sha256": "97a73402bd29fa589ab490c3c4fd9c74eb8afb8dca33149c5bc20013cf4b8928"
  },
  "Astrocade": {
   "name": "Bally Astrocade",
