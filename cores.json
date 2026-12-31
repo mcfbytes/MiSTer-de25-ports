@@ -559,12 +559,12 @@
  },
  "Tandy1000": {
   "name": "Tandy 1000",
-  "tag": "de25-tandy1000-20261225",
+  "tag": "de25-tandy1000-20261231",
   "folder": "_Computer",
-  "file": "Tandy1000_20261225",
+  "file": "Tandy1000_20261231",
   "revision": "Tandy1000_DE25",
-  "rbf_sha256": "ef6644c2c4683b130c17f24ae268e8a4355043ee95520bbbe2829a16043b4339",
-  "json_sha256": "43b95b206186993b29b33533c2fbba07694734fe5b0553aa0e4fad0c816fca6f"
+  "rbf_sha256": "a1586e2d1a4d8835c8703f78565d5268929d313433dceda07ebfe663904b09f9",
+  "json_sha256": "78a68958789e5ea4c01a1acf3cde02e7e1be3f8193fa565fc43637cb6e23e72b"
  },
  "TI-99_4A": {
   "name": "TI-99/4A",
