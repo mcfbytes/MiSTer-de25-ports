@@ -235,6 +235,7 @@ Amstrad PCW, TRS-80 Color Computer 2, Dragon 32, VTech Laser 310, Mega Drive / G
 Files by Dar say "Educational use only" and do not allow a synthesized file to be passed on together with ROMs. They are in Namco Galaga, Williams Defender
 and Robotron, and Midway MCR1, MCR2, MCR3, MCR3 Mono and MCR3 Scroll. Our releases hold no ROMs: do not put these cores and ROMs into one package.
 
-Greg Miller's MC6809 is in several cores; its BSD notice, with the list of cores, is in [LICENSES/mc6809-BSD.txt](LICENSES/mc6809-BSD.txt).
+The notices and licence texts of the parts by other authors (Z80, 6502, 6809 and 8088 processors, sound chips and more), with the cores that
+hold them, are in [LICENSES/THIRD-PARTY-NOTICES.txt](LICENSES/THIRD-PARTY-NOTICES.txt); keep that file with a core that you pass on.
 
 Most of Meathax's cores have no licence file in the original. They are published here with Meathax's permission.

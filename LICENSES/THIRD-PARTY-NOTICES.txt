@@ -1,0 +1,1662 @@
+Third-party notices for the DE25-Nano cores
+https://github.com/mcfbytes/MiSTer-de25-ports
+
+The cores hold parts by other authors under licences of their own. Most of these licences ask that the notice goes with
+a built core too, so this file goes with the releases. Keep it with a core that you pass on.
+
+It covers the released cores: those of the ports repository, of the MiSTer forks beside it (SNES, NES,
+N64, PSX, Minimig-AGA, MemTest) and of Jotego's cores (https://github.com/mcfbytes/jtcores; their releases also have a
+NOTICES.txt). The parts were found in the files that the builds read. The copyright lines and the licence texts are those
+of the files, without the comment marks; where a file has no text, a "Text" line says where the text is from.
+Each core as a whole keeps the licence of its original project, mostly the GNU GPL; the GPL and LGPL parts are not
+listed here. The complete source of every core is beside its release.
+
+Contents
+
+   1  BSD style: T80, a Z80 processor; T65, a 6502 processor; VDP18 (TMS9918A), the console logic of the ColecoVision
+      and the Adventure Vision; T48, T8243, UPI-41: microcontrollers; CoCo3FPGA: 6551 and other files of the Color
+      Computer cores; T400, a COP400 microcontroller; t80sv, the T80 in SystemVerilog; IDE, four-way joystick,
+      multitap, Team Player; SN76489 sound chip; AdamNet of the Coleco Adam; Mega Drive logic and its video chip;
+      TRS-80 top level and video; T80N, the Z80 of the ZX Spectrum Next; SPI master of the ZX Spectrum Next
+   2  BSD style: MC6809, a processor
+   3  BSD style: YM2149, 6522, 8255, Bally Astrocade and Pac-Man logic
+   4  BSD style: IKAOPM, the YM2151; ikautil_SDRAM, an SDRAM controller; HS3, an SH-3 processor; the SH-4 of the
+      Atomiswave and NAOMI cores is made from it; No-Slot Clock; IKAOPLL, the YM2413; IKA32010, a DSP
+   5  BSD style: OPL3, RTC, floppy, Sound Blaster and small RAMs of the ao486 project; IDE, four-way joystick,
+      multitap, Team Player
+   6  BSD style: Parts made from MAME; SN76489 and YM2149 sound chips; HC55564 speech chip, from MAME
+   7  BSD style: 6520 PIA, 6522 VIA, PET logic
+   8  BSD style: IOC, MEMC, VIDC and SDRAM of the Archimedes
+   9  BSD style: VIC-20 logic and the 6561
+  10  BSD style: IOC, MEMC, VIDC and SDRAM of the Archimedes
+  11  BSD style: Amstrad PCW and TRS-80 loader files; PS/2 keyboard; ESE MSX parts: MegaRAM, SCC, RTC, RAM
+  12  BSD style: OPLL (YM2413); ESE MSX parts: MegaRAM, SCC, RTC, RAM
+  13  BSD style: VIC-20 logic and the 6561
+  14  BSD style: ESE-VDP, the MSX video chip
+  15  BSD style: Amstrad PCW and TRS-80 loader files
+  16  MIT: TV80, a Z80 processor; Credits overlay; jt8255, a parallel port chip; MCL86, an 8088 processor; IIR sound
+      filters; Microsoft serial mouse from PS/2; ROM segments, download buffer, SDRAM and dual-port RAM; KFPC-XT:
+      8237, 8253, 8255, 8259, 8288, keyboard and PC/XT logic; Atari 7800 and TIA logic; files in the NES and Apple II
+      cores; TMS34010, a graphics processor; SH-4 FIPR/FTRV and the AICA effect DSP, after caique; ROM loader; Game &
+      Watch core and SDRAM burst controller; Divider of Project F; Parts of the Konami 005885; PDP-1; Floppy drives
+      (fdd4.v); Save states, joystick, floppy sound and composite video of the Apple II
+  17  ISC: simpleuart, from PicoRV32
+  18  Apache License 2.0: pauloBlaze, a small processor; divfunc.v, a divider
+  19  Apache License 2.0: Apple 1 logic
+  20  Mozilla Public License 2.0: VLM5030, a speech chip
+  21  CERN-OHL-S v2: SID filter and DAC
+  22  Creative Commons BY-SA 4.0: Graphics Gremlin: CGA, MDA and Hercules video
+  23  Creative Commons BY 3.0: VM80A, an 8080 processor
+  24  Creative Commons BY, no version named: CPS2 DTACK, after a schematic
+  25  Creative Commons BY-NC 4.0: 6532 RIOT / 6530 RRIOT of the PET's disk drives
+  26  Terms of the author: A 6502 processor
+  27  Terms of the author: Souper, a mapper of the Atari 7800
+  28  Terms of the author: Donkey Kong hardware
+      Parts that only name a licence
+      The Apache License, version 2.0
+
+====================================================================================================
+1. BSD style
+====================================================================================================
+
+* T80, a Z80 processor
+  Author:   Daniel Wallner; changes by MikeJ (fpgaarcade), TobiFlex, Sean Riddle, Sorgelig and others
+  Address:  https://opencores.org/projects/t80 and https://github.com/MiSTer-devel/T80
+  Text:     T80s.v in AirBuster Daikaiju EscapeKids HeavyUnit NMK16_Afega NMK16_Gunnail NMK16_Macross2 PWB351024A SPY
+            Simpsons is the T80 turned into Verilog and has no header; the notice is from T80.vhd of the address
+            above.
+  Cores:    AirBuster, Amstrad, Amstrad-PCW, Apple-II, Aquarius, Astrocade, C128, ColecoVision, Daikaiju, DoCastle,
+            DonkeyKong, Enterprise, EscapeKids, FrontLine, Galaga, Gameboy, HeavyUnit, IkariIII, Jupiter, Laser310,
+            MCR1, MCR2, MCR3, MCR3Mono, MCR3Scroll, MegaCD, MSX, NeoGeo, NMK16_Afega, NMK16_Gunnail, NMK16_Macross2,
+            Pacman, PC88, Psikyo, PWB351024A, Raiden, SearchAndRescue, SGB, SharpMZ, Simpsons, SMS, SPY, Suna8bit,
+            TimeSoldiers, Toaplan1, Toaplan2, TRS-80, TSConf, ZX81
+  Jotego:   jt1942, jt1943, jt88game, jtajax, jtaliens, jtbiocom, jtblkout, jtbtiger, jtbubl, jtcastle, jtcircus,
+            jtcommnd, jtcomsc, jtcps1, jtcps15, jtcps2, jtdd2, jtexed, jtflstory, jtfround, jtgaiden, jtgng, jtgrad3,
+            jtgunsmk, jtkchamp, jtkiwi, jtmikie, jtmx5k, jtoutrun, jtpang, jtparoda, jtpinpon, jtriders, jtroadf,
+            jtroc, jtroller, jtrumble, jts16, jts16b, jts18, jtsarms, jtsbaskt, jtsectnz, jtsf, jtshanon, jtsimson,
+            jttmnt, jttoki, jttora, jttrack, jttrojan, jttwin16, jtvigil, jtwc, jtwwfss
+  Files:    GBse.vhd, T80.vhd, T8080se.vhd, T80_a5.vhd, T80_ALU.vhd, T80_MCode.vhd, T80_Pack.vhd, T80_Reg.vhd,
+            T80a.vhd, T80a_ce_a5.vhd, T80as.vhd, T80pa.vhd, T80pa_a5.vhd, t80pa_a5.vhd, T80s.v, T80s.vhd, T80s_a5.vhd,
+            T80se.vhd, T80sed.vhd, tv80.sv, tv80_alu.sv, tv80_mcode.sv, tv80_reg.sv, tv80a.sv
+    Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)
+    Copyright (c) 2018 Sorgelig
+    Copyright (c) 2002 Daniel Wallner (jesus@opencores.org)
+    All rights reserved
+
+* T65, a 6502 processor
+  Author:   Daniel Wallner and others
+  Address:  https://opencores.org/projects/t65
+  Cores:    AcornAtom, C128, C16, C64, CreatiVision, Gamate, Oric, PET2001, SetaDowntown, ThunderJaws, VIC20, Xybots
+  Files:    T65.vhd, T65_ALU.vhd, T65_MCode.vhd, T65_Pack.vhd
+    Copyright (c) 2002...2015
+    All rights reserved
+
+* VDP18 (TMS9918A), the console logic of the ColecoVision and the Adventure Vision
+  Author:   Arnim Laeuger; Frank Bruno in the Coleco Adam
+  Address:  https://github.com/MiSTer-devel/ColecoVision_MiSTer
+  Cores:    AdventureVision, Astrocade, ColecoAdam, ColecoVision, CreatiVision, MSX, SVI328, TI-99_4A
+  Files:    Astrocade.sv, av_ctrl.vhd, av_disp.vhd, av_frame_buffer.vhd, av_machine.vhd, av_main.vhd, av_por.vhd,
+            av_raster.vhd, av_video.vhd, cv_addr_dec.sv, cv_addr_dec.vhd, cv_bus_mux.vhd, cv_clock.sv, cv_clock.vhd,
+            cv_console.sv, cv_console_a5.vhd, cv_ctrl.sv, cv_ctrl_a5.vhd, cv_por.sv, cv_por_a5.vhd, dpram.vhd,
+            generic_ram.vhd, vdp18_addr_mux.sv, vdp18_addr_mux.vhd, vdp18_clk_gen.sv, vdp18_clk_gen.vhd,
+            vdp18_col_mux.sv, vdp18_col_mux.vhd, vdp18_core.sv, vdp18_core_a5.vhd, vdp18_cpuio.sv, vdp18_cpuio.vhd,
+            vdp18_ctrl.sv, vdp18_ctrl.vhd, vdp18_ctrl_a5.vhd, vdp18_hor_vert.sv, vdp18_hor_vert_a5.vhd,
+            vdp18_pattern.sv, vdp18_pattern.vhd, vdp18_sprite.sv, vdp18_sprite.vhd
+    Copyright (c) 2006, Arnim Laeuger (arnim.laeuger@gmx.net)
+    Copyright (c) 2007, Arnim Laeuger (arnim.laeuger@gmx.net)
+    All rights reserved
+
+* T48, T8243, UPI-41: microcontrollers
+  Author:   Arnim Laeuger
+  Address:  https://github.com/devsaurus/t48
+  Text:     t48_core.v in Nintendo8080 is the T48 turned into Verilog and has no header; the notice is from
+            t48_core.vhd of the address above.
+  Cores:    AdventureVision, DonkeyKong, Nintendo8080, QL
+  Jotego:   jtkiwi, jts16, jts16b
+  Files:    alu.vhd, alu_a5.vhd, bus_mux.vhd, clock_ctrl.vhd, clock_ctrl_a5.vhd, cond_branch.vhd, cond_branch_a5.vhd,
+            db_bus.vhd, decoder.vhd, decoder_a5.vhd, dmem_ctrl.vhd, dmem_ctrl_a5.vhd, int.vhd, opc_decoder.vhd,
+            opc_table.vhd, opc_table_a5.vhd, p1.vhd, p2.vhd, pmem_ctrl.vhd, psw.vhd, syn_ram-e.vhd,
+            syn_ram-generic_tech-a.vhd, syn_rom-av_bios-a.vhd, syn_rom-e.vhd, t48_core.v, t48_core.vhd, t49_rom-e.vhd,
+            t49_rom-struct-a.vhd, t8048_notri.vhd, t8049_notri.vhd, t8243_core.vhd, t8243_sync_notri.vhd, timer.vhd,
+            upi41_core.vhd, upi41_db_bus.vhd
+    Copyright (c) 2004, Arnim Laeuger (arniml@opencores.org)
+    Copyright (c) 2004, 2005, Arnim Laeuger (arniml@opencores.org)
+    Copyright (c) 2006, Arnim Laeuger (arniml@opencores.org)
+    Copyright (c) 2004-2022, Arnim Laeuger (arniml@opencores.org)
+    Copyright (c) 2006 Arnim Laeuger (arniml@opencores.org)
+    All rights reserved
+
+* CoCo3FPGA: 6551 and other files of the Color Computer cores
+  Author:   Gary Becker; Stan Hodge, John Kent and others where named
+  Address:  http://groups.yahoo.com/group/CoCo3FPGA (address as in the files)
+  Cores:    Apple-II, CoCo2, CoCo3
+  Files:    6551rx.v, 6551tx.v, AMW.v, Auto_Run.sv, Cassette_Write.sv, coco3fpga.sv, coco_mem_fetch.sv,
+            coco_rom_16.vhd, coco_rom_32K.vhd, coco_rom_8K.vhd, coco_rom_cart.vhd, cocokey.v, config.sv, EE_Cold_Bt.v,
+            fdc.sv, Mister_Video.v, ps2_keyboard.v, sdc.sv, sdc_top.sv, uart_6551.v
+    Copyright (c) 2008 Gary Becker (gary_l_becker@yahoo.com)
+    Copyright (c) 2021 by Stan Hodge (stan.pda@gmail.com)
+    Copyright (c) 2022 by Stan Hodge (stan.pda@gmail.com)
+    All rights reserved
+
+* T400, a COP400 microcontroller
+  Author:   Arnim Laeuger
+  Address:  https://opencores.org/projects/t400
+  Cores:    AdventureVision, QL
+  Files:    generic_ram_ena.vhd, t400_alu.vhd, t400_clkgen.vhd, t400_core.vhd, t400_decoder.vhd, t400_dmem_ctrl.vhd,
+            t400_io_d.vhd, t400_io_g.vhd, t400_io_in.vhd, t400_io_l.vhd, t400_opc_table.vhd, t400_pmem_ctrl_a5.vhd,
+            t400_por.vhd, t400_reset.vhd, t400_sio.vhd, t400_skip.vhd, t400_stack_a5.vhd, t400_timer.vhd,
+            t410_notri.vhd, t410_rom-e.vhd
+    Copyright (c) 2006 Arnim Laeuger (arniml@opencores.org)
+    Copyright (c) 2006, Arnim Laeuger (arnim.laeuger@gmx.net)
+    All rights reserved
+
+* t80sv, the T80 in SystemVerilog
+  Author:   Rodimus, after Daniel Wallner and others
+  Address:  https://github.com/MiSTer-devel/ColecoAdam_MiSTer
+  Cores:    ColecoAdam, SVI328
+  Files:    t80sv_all.sv
+    Copyright (C) 2026 Rodimus (SystemVerilog translation; Phoenix 8080 / 8085 additions)
+    Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org). All rights reserved.
+
+* IDE, four-way joystick, multitap, Team Player
+  Author:   Alexey Melnikov (Sorgelig)
+  Address:  https://github.com/MiSTer-devel
+  Cores:    MegaCD, MegaDrive
+  Files:    fourway.sv, fourway.v, multitap.sv, multitap_sms.sv, teamplayer.sv
+    Copyright (c) 2019 Sorgelig
+    Copyright (c) 2019-2023 Alexey Melnikov
+    All rights reserved
+
+* SN76489 sound chip
+  Author:   Arnim Laeuger
+  Address:  https://github.com/MiSTer-devel/TI-99_4A_MiSTer
+  Cores:    Pacman, TI-99_4A
+  Files:    sn76489_attenuator.vhd, sn76489_clock_div.vhd, sn76489_clock_div_a5.vhd, sn76489_latch_ctrl.vhd,
+            sn76489_noise.vhd, sn76489_noise_a5.vhd, sn76489_tone.vhd, sn76489_tone_a5.vhd, sn76489_top.vhd,
+            sn76489_top_a5.vhd
+    Copyright (c) 2005, 2006, Arnim Laeuger (arnim.laeuger@gmx.net)
+    Copyright (c) 2005, Arnim Laeuger (arnim.laeuger@gmx.net)
+    All rights reserved
+
+* AdamNet of the Coleco Adam
+  Author:   Marat Fayzullin (ColEm); Frank Bruno
+  Address:  https://github.com/MiSTer-devel/ColecoAdam_MiSTer
+  Cores:    ColecoAdam
+  Files:    cv_adamnet.sv
+    Copyright (C) Marat Fayzullin 1994-2021
+    Copyright (c) 2022, Frank Bruno (fbruno@asicsolutions.com)
+    All rights reserved
+
+* Mega Drive logic and its video chip
+  Author:   Gregory Estrade; Till Harbaum, Alexey Melnikov, György Szombathelyi where named
+  Address:  https://github.com/MiSTer-devel/MegaCD_MiSTer
+  Cores:    MegaCD
+  Files:    gen.sv, gen_io.sv, vdp.vhd, vdp_common.vhd
+    Copyright (c) 2010 Gregory Estrade (greg@torlus.com)
+    Copyright (c) 2018 Till Harbaum
+    Copyright (c) 2018-2019 Alexey Melnikov
+    Copyright (c) 2018-2019 György Szombathelyi
+    Copyright (c) 2018 Sorgelig
+    All rights reserved
+
+* TRS-80 top level and video
+  Author:   Jozsef Laszlo
+  Address:  https://github.com/MiSTer-devel/TRS-80_MiSTer
+  Cores:    TRS-80
+  Files:    trs80_a5.vhd, videoctrl_a5.vhd
+    Copyright (c) 2016-2017 Jozsef Laszlo (rbendr@gmail.com)
+    All rights reserved
+
+* T80N, the Z80 of the ZX Spectrum Next
+  Author:   Daniel Wallner; Fabio Belavenuto, Victor Trucco, Charlie Ingley, Garry Lancaster, ACX
+  Address:  https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA
+  Cores:    ZXNext
+  Files:    t80n_a5.vhd, t80n_alu.vhd, t80n_mcode.vhd, t80n_pack_a5.vhd, t80na_a5.vhd
+    Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)
+    Copyright 2020 Fabio Belavenuto, Victor Trucco, Charlie Ingley, Garry Lancaster, ACX
+    Copyright (c) 2018 Sorgelig
+    Copyright 2001-2002 Daniel Wallner (jesus@opencores.org)
+    All rights reserved
+
+* SPI master of the ZX Spectrum Next
+  Author:   Mike Stirling; Alvin Albrecht, Fabio Belavenuto
+  Address:  https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA
+  Cores:    ZXNext
+  Files:    spi_master_a5.vhd
+    Copyright 2009-2010 Mike Stirling
+    Copyright 2020 Alvin Albrecht and Fabio Belavenuto
+    All rights reserved
+
+The text:
+
+    Redistribution and use in source and synthezised forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+
+    Redistributions in synthesized form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+    Neither the name of the author nor the names of other contributors may
+    be used to endorse or promote products derived from this software without
+    specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+    THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+2. BSD style
+====================================================================================================
+
+* MC6809, a processor
+  Author:   Greg Miller
+  Address:  https://github.com/cavnex/mc6809
+  Text:     Greg Miller offers a choice of licences (documentation/LICENSE.md of the address above); this is the
+            "Standard BSD license". The same notice alone: LICENSES/mc6809-BSD.txt in
+            https://github.com/mcfbytes/MiSTer-de25-ports
+  Cores:    CoCo2, CoCo3, DEC8, FM-7, irobot, NARC, PWB351024A, Robotron, SmashTV, SPY, TotalCarnage
+  Jotego:   jtajax, jtcircus, jtcomsc, jtcontra, jtdd, jtdd2, jtddrbl, jtflane, jtgae1, jtgng, jtkicker, jtkunio,
+            jtlabrun, jtmikie, jtmx5k, jtpaclan, jtroadf, jtroc, jtrumble, jtsbaskt, jtshouse, jtskykid, jtthundr,
+            jttrack, jtyiear
+  Files:    d8_mc6809i.v, mc6809e.v, mc6809glb.v, mc6809i.v, mc6809is.v, mc6809s.v, spy_cpu.sv, williams_soc_a5.vhd
+    Copyright (c) 2016, Greg Miller
+    All rights reserved.
+
+The text:
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+        * Redistributions of source code must retain the above copyright
+          notice, this list of conditions and the following disclaimer.
+        * Redistributions in binary form must reproduce the above copyright
+          notice, this list of conditions and the following disclaimer in the
+          documentation and/or other materials provided with the distribution.
+        * The name of the author may not be used to endorse or promote products
+          derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL GREG MILLER BE LIABLE FOR ANY
+    DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+    ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+3. BSD style
+====================================================================================================
+
+* YM2149, 6522, 8255, Bally Astrocade and Pac-Man logic
+  Author:   MikeJ (fpgaarcade); Sorgelig, CarlW, d18c7db, seilebost where named
+  Address:  https://www.fpgaarcade.com
+  Cores:    AcornAtom, Amstrad, Aquarius, Astrocade, AtariST, BK0011M, Gamate, MCR1, MCR2, MCR3, MCR3Scroll, Oric,
+            Pacman, SharpMZ, TRS-80, ZX81, ZXNext
+  Files:    bally.vhd, bally_addr.vhd, bally_col_pal.vhd, bally_data.vhd, bally_io_a5.vhd, bally_rams.vhd, i8255.vhd,
+            m6522.vhd, oricatmos_a5.vhd, pacman_a5.vhd, pacman_audio_a5.vhd, pacman_rom_descrambler_a5.vhd,
+            pacman_video_a5.vhd, pacman_vram_addr.vhd, ula_a5.vhd, YM2149.sv, ym2149.sv, ym2149.vhd,
+            YM2149_linmix_sep.vhd
+    Copyright (c) MikeJ - March 2003
+    Copyright (c) MikeJ - Jan 2005
+    Copyright (c) 2016-2018 Sorgelig
+    Copyright (c) 2016-2019 Sorgelig
+    Copyright (c) MikeJ - Nov 2004
+    Copyright (c) seilebost - 2001 - 2009
+    Copyright (c) SEILEBOST - March 2006
+    Copyright (c) d18c7db (gmail) - May 2013
+    Copyright (c) MikeJ & CarlW - January 2006
+    Copyright (c) MikeJ - January 2006
+    Copyright (c) MikeJ - Feb 2007
+    All rights reserved
+
+The text:
+
+    Redistribution and use in source and synthezised forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+
+    Redistributions in synthesized form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+    Neither the name of the author nor the names of other contributors may
+    be used to endorse or promote products derived from this software without
+    specific prior written permission.
+
+    THIS CODE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+    THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+4. BSD style
+====================================================================================================
+
+* IKAOPM, the YM2151
+  Author:   Raki (ika-musume)
+  Address:  https://github.com/ika-musume/IKAOPM
+  Text:     The text is the LICENSE file of the address above.
+  Cores:    MadMotor, Toaplan2, ToaplanV25, TUMBLE, X68000
+  Files:    IKAOPM.v, IKAOPM_acc.v, IKAOPM_eg.v, IKAOPM_ik2.v, IKAOPM_lfo.v, IKAOPM_noise.v, IKAOPM_op.v, IKAOPM_pg.v,
+            IKAOPM_primitives.v, IKAOPM_reg.v, IKAOPM_timer.v, IKAOPM_timinggen.v, jtikaopm.v, madmotor_ikaopm.v
+    Copyright (c) 2022, Raki
+    All rights reserved.
+
+* ikautil_SDRAM, an SDRAM controller
+  Author:   Raki (ika-musume)
+  Address:  https://github.com/ika-musume/ikautil_SDRAM
+  Text:     The text is the LICENSE file of the address above.
+  Cores:    Toaplan2, ToaplanV25
+  Files:    ikautil_sdram.sv, ikautil_sdram_ucode.svh, t2_sdram_la.sv
+    Copyright (c) 2026, Raki
+
+* HS3, an SH-3 processor; the SH-4 of the Atomiswave and NAOMI cores is made from it
+  Author:   Raki (ika-musume)
+  Address:  https://github.com/ika-musume/HS3
+  Text:     The text is rtl/sh4/LICENSE.HS3 in the source.
+  Cores:    Atomiswave, NAOMI
+  Files:    agu.sv, cache.sv, cache_mem.sv, cache_pkg.sv, cpu_bus_if.sv, cpu_core.sv, ctrl_reg.sv, exc_handler.sv,
+            int_pipe.sv, int_pipe_mem.sv, int_pipe_pkg.sv, lbus_merge.sv, sh4_cache.sv, sh4_cache_mem.sv, sh4_cpu.sv,
+            sh4_fpr.sv, sh4_periph.sv
+    Copyright (c) 2024, Raki
+
+* No-Slot Clock
+  Author:   jtflanagan
+  Address:  https://github.com/jtflanagan/AppleTini
+  Cores:    Apple-II
+  Files:    no_slot_clock.sv
+    Copyright (c) 2023, jtflanagan
+    All rights reserved.
+
+* IKAOPLL, the YM2413
+  Author:   Raki (ika-musume)
+  Address:  https://github.com/ika-musume/IKAOPLL
+  Text:     The text is the LICENSE file of the address above.
+  Cores:    MSX
+  Files:    IKAOPLL.v, IKAOPLL_dac.v, IKAOPLL_eg.v, IKAOPLL_lfo.v, IKAOPLL_op.v, IKAOPLL_pg.v, IKAOPLL_primitives.v,
+            IKAOPLL_reg.v, IKAOPLL_timinggen.v
+    Copyright (c) 2023, Raki
+
+* IKA32010, a DSP
+  Author:   Raki (ika-musume)
+  Address:  https://github.com/ika-musume/IKA32010
+  Text:     The text is the LICENSE file of the address above.
+  Cores:    Toaplan1
+  Files:    IKA32010.sv, IKA32010_mnemonics.sv
+    Copyright (c) 2023, Raki
+
+The text:
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice,
+       this list of conditions and the following disclaimer.
+
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+5. BSD style
+====================================================================================================
+
+* OPL3, RTC, floppy, Sound Blaster and small RAMs of the ao486 project
+  Author:   Aleksander Osman; Alexey Melnikov where named
+  Address:  https://github.com/alfikpl/ao486
+  Cores:    C128, C64, PCjr, PCXT, PCXT-EGA, Tandy1000
+  Files:    floppy.v, opl3.sv, rtc.v, sb_dsp.sv, simple_fifo_a5.v, simple_ram.v
+    Copyright (c) 2014, Aleksander Osman
+    Copyright (c) 2020, Alexey Melnikov
+    Fixes and Sound Blaster 16 support (C) 2017-2020 Alexey Melnikov
+    All rights reserved.
+
+* IDE, four-way joystick, multitap, Team Player
+  Author:   Alexey Melnikov (Sorgelig)
+  Address:  https://github.com/MiSTer-devel
+  Cores:    Archie, Minimig-AGA, PCXT, PCXT-EGA, Tandy1000
+  Files:    ide.v
+    Copyright (c) 2020, Alexey Melnikov
+    All rights reserved.
+
+The text:
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice, this
+      list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+    FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+    DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+    SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+    CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+6. BSD style
+====================================================================================================
+
+* Parts made from MAME
+  Author:   see the lines
+  Address:  https://github.com/mamedev/mame
+  Text:     MAME names the licence (BSD-3-Clause) and the holders at the head of each file; the text is
+            docs/legal/BSD-3-Clause of MAME.
+  Cores:    Appoooh, irobot, MadPlanets, NAOMI, Nintendo8080, PWB351024A
+  Files:    m2crypt_tables.svh, mathbox_decode.sv, n8080_board.sv, n8080_mcs48.sv, pwb_k051733.sv, sc01a_a5.vhd,
+            segacrp2_315_5179.sv, sheriff_sn76477.sv
+    segacrp2_315_5179.sv: from segacrp2_device.cpp; copyright-holders: Nicola Salmoria, David Haywood
+    m2crypt_tables.svh: from 315-5881_crypt.cpp; copyright-holders: Andreas Naive, Olivier Galibert, David Haywood
+    pwb_k051733.sv: from k051733.cpp; copyright-holders: Fabio Priuli, Acho A. Tang, R. Belmont
+    sheriff_sn76477.sv: from sn76477.cpp; copyright-holders: Zsolt Vasvari; thanks-to: Derrick Renaud
+    mathbox_decode.sv: after irobot_m.cpp; copyright-holders: Dan Boris
+    n8080_board.sv: after n8080.cpp; copyright-holders: Pierpaolo Prazzoli
+    n8080_mcs48.sv: after n8080_a.cpp; copyright-holders: Pierpaolo Prazzoli
+    sc01a_a5.vhd and its parts: after votrax.cpp; copyright-holders: Olivier Galibert
+
+* SN76489 and YM2149 sound chips
+  Author:   Matthew Hagerty
+  Address:  https://github.com/dnotq/sn76489_audio and https://github.com/dnotq/ym2149_audio
+  Cores:    ColecoAdam, ColecoVision, SharpMZ
+  Files:    sn76489_audio.vhd, sn76489_audio_a5.vhd, ym2149_audio_a5.vhd
+    Copyright 2020 Matthew Hagerty (matthew <at> dnotq <dot> io)
+
+* HC55564 speech chip, from MAME
+  Author:   Aaron Giles, Jonathan Gevaryahu
+  Address:  https://github.com/mamedev/mame
+  Cores:    Robotron
+  Files:    hc55564_a5.vhd
+    Copyright (c) Aaron Giles, Jonathan Gevaryahu
+    All rights reserved.
+
+The text:
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+
+    2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+    3. Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived from this
+    software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+7. BSD style
+====================================================================================================
+
+* 6520 PIA, 6522 VIA, PET logic
+  Author:   Thomas Skibo; Ruben Aparicio where named
+  Address:  https://github.com/MiSTer-devel/PET2001_MiSTer
+  Cores:    CoCo2, CreatiVision, PET2001
+  Files:    pet2001hw.sv, pet2001io.sv, pia6520.v, via6522.v
+    Copyright (C) 2011, Thomas Skibo. All rights reserved.
+    Copyright (C) 2019, Ruben Aparicio. All rights reserved.
+
+The text:
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * The names of contributors may not be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+    IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+    ARE DISCLAIMED. IN NO EVENT SHALL Thomas Skibo OR CONTRIBUTORS BE LIABLE FOR
+    ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+    DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+    SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+    CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+    LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+    OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+    SUCH DAMAGE.
+
+====================================================================================================
+8. BSD style
+====================================================================================================
+
+* IOC, MEMC, VIDC and SDRAM of the Archimedes
+  Author:   Stephen J. Leary
+  Address:  https://github.com/MiSTer-devel/Archie_MiSTer
+  Cores:    Archie
+  Files:    ioc.v, ioc_irq.v, latches.v, memc.v, memc_translator.v, vidc.v, vidc_audio.v, vidc_dmachannel.v,
+            vidc_timing.v
+    Copyright (c) 2012-2015, Stephen J. Leary
+    Copyright (c) 2012-2014, Stephen J. Leary
+    Copyright (c) 2015, Stephen J. Leary
+    All rights reserved.
+
+The text:
+
+     Redistribution and use in source and binary forms, with or without
+     modification, are permitted provided that the following conditions are met:
+    Redistributions of source code must retain the above copyright
+          notice, this list of conditions and the following disclaimer.
+        * Redistributions in binary form must reproduce the above copyright
+          notice, this list of conditions and the following disclaimer in the
+          documentation and/or other materials provided with the distribution.
+        * Neither the name of the <organization> nor the
+          names of its contributors may be used to endorse or promote products
+          derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+    DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+    ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+9. BSD style
+====================================================================================================
+
+* VIC-20 logic and the 6561
+  Author:   MikeJ and Wolfgang Scherr (WoS)
+  Address:  https://www.fpgaarcade.com and http://www.pin4.at
+  Cores:    VIC20
+  Files:    ram_conf_1024x4_a5.vhd, ram_conf_1024x8_a5.vhd, ram_conf_2048x8_a5.vhd, ram_conf_8192x8_a5.vhd
+    (c) copyright 2011...2013 by Wolfgang Scherr
+    All Rights Reserved
+
+The text:
+
+    Redistribution and use in source or synthesized forms are permitted
+    provided that the following conditions are met (or a prior written
+    permission was given otherwise):
+
+    * Redistributions of source code must retain this original header
+      incl. author, contributors, conditions, copyright and disclaimer.
+
+    * Redistributions in synthesized (binary) form must also contain
+      the soure code according to this conditions to keep it "open".
+
+    * Neither the name of the author nor the names of contributors may
+      be used to endorse or promote products derived from this code.
+
+    * This code is only allowed to be used on:
+      - Replay hardware (from fpgaarcade.com)
+
+    * Feedback or bug reports are welcome, but please check on the
+      web sites given in the header first for any updates available.
+
+    * You are responsible for any legal issues arising from your use
+      or your own distribution of this code.
+
+    THIS CODE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+    FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+    AUTHOR OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+    INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+    SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+    HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+    STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS  CODE OR ANY WORK
+    PRODUCTS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+10. BSD style
+====================================================================================================
+
+* IOC, MEMC, VIDC and SDRAM of the Archimedes
+  Author:   Stephen J. Leary
+  Address:  https://github.com/MiSTer-devel/Archie_MiSTer
+  Cores:    Archie
+  Files:    sdram.v
+    Copyright (c) 2013-2014, Stephen J. Leary
+    All rights reserved.
+
+The text:
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are met:
+         * Redistributions of source code must retain the above copyright
+            notice, this list of conditions and the following disclaimer.
+         * Redistributions in binary form must reproduce the above copyright
+            notice, this list of conditions and the following disclaimer in the
+            documentation and/or other materials provided with the distribution.
+         * Neither the name of the Stephen J. Leary nor the
+            names of its contributors may be used to endorse or promote products
+            derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL STEPHEN J. LEARY BE LIABLE FOR ANY
+    DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+    ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+11. BSD style
+====================================================================================================
+
+* Amstrad PCW and TRS-80 loader files
+  Author:   Stephen Eddy; "theflynn49" where named
+  Address:  https://github.com/MiSTer-devel/Amstrad-PCW_MiSTer
+  Cores:    Amstrad-PCW, Laser310, TRS-80
+  Files:    amx_mouse.sv, bleeper.sv, boot_loader.sv, cmd_loader.sv, edge_det.sv, fake_daisy.sv, kempston_mouse.sv,
+            key_joystick.sv, mouse.sv, video_controller.sv, video_sync.sv, z80_regset.sv
+    Copyright (c) 2020 Stephen Eddy
+    All additions by "theflynn49" (c) 2024 Alexey Melnikov and the MiSTer community
+    All rights reserved
+
+* PS/2 keyboard
+  Author:   Mike Stirling; Sorgelig
+  Address:  https://github.com/MiSTer-devel/ZX81_MiSTer
+  Cores:    CoCo2, TRS-80, ZX81
+  Files:    keyboard.sv
+    Copyright (c) 2009-2011 Mike Stirling
+    Copyright (c) 2015-2017 Sorgelig
+    All rights reserved
+
+* ESE MSX parts: MegaRAM, SCC, RTC, RAM
+  Author:   Kazuhiro Tsujikawa (ESE Artists' factory), Takayuki Hara; Molekula where named
+  Address:  https://github.com/MiSTer-devel/MSX-old_MiSTer
+  Cores:    MSX
+  Files:    eseRam.sv, ocm.sv
+    Copyright (c) 2024-2025 Molekula
+    Copyright (c) 2006 Kazuhiro Tsujikawa (ESE Artists' factory)
+    All rights reserved
+
+The text:
+
+    Redistribution and use in source and synthezised forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+
+    * Redistributions in synthesized form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+
+    * Neither the name of the author nor the names of other contributors may
+      be used to endorse or promote products derived from this software without
+      specific prior written agreement from the author.
+
+    * License is granted for non-commercial use only.  A fee may not be charged
+      for redistributions as source code or in synthesized/hardware form without
+      specific prior written agreement from the author.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+    THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+12. BSD style
+====================================================================================================
+
+* OPLL (YM2413)
+  Author:   Mitsutaka Okazaki
+  Address:  https://github.com/MiSTer-devel/NES_MiSTer
+  Cores:    MegaDrive, NES, SMS
+  Files:    attacktable.vhd, controller.vhd, controller_a5.vhd, envelopegenerator.vhd, envelopegenerator_a5.vhd,
+            envelopememory.vhd, eseopll.vhd, feedbackmemory.vhd, lineartable.vhd, operator.vhd, opll.vhd,
+            outputgenerator.vhd, outputmemory.vhd, phasegenerator.vhd, phasememory.vhd, registermemory.vhd,
+            sinetable.vhd, slotcounter.vhd, temporalmixer.vhd, vm2413.vhd, voicememory.vhd, voicememory_a5.vhd,
+            voicerom.vhd, voicerom_a5.vhd
+    Copyright (c) 2006 Mitsutaka Okazaki (brezza@pokipoki.org)
+    All rights reserved.
+
+* ESE MSX parts: MegaRAM, SCC, RTC, RAM
+  Author:   Kazuhiro Tsujikawa (ESE Artists' factory), Takayuki Hara; Molekula where named
+  Address:  https://github.com/MiSTer-devel/MSX-old_MiSTer
+  Cores:    MSX
+  Files:    megaram.sv, rtc.sv, scc_wave.sv
+    Copyright (c) 2006 Kazuhiro Tsujikawa (ESE Artists' factory)
+    Copyright (c) 2008 Takayuki Hara
+    All rights reserved.
+
+The text:
+
+    Redistribution and use of this source code or any derivative works, are
+    permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice,
+       this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+    3. Redistributions may not be sold, nor may they be used in a commercial
+       product or activity without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+    TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+    CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+    EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+    PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+    OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+    WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+    OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+    ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+13. BSD style
+====================================================================================================
+
+* VIC-20 logic and the 6561
+  Author:   MikeJ and Wolfgang Scherr (WoS)
+  Address:  https://www.fpgaarcade.com and http://www.pin4.at
+  Cores:    VIC20
+  Files:    m6561.vhd, vic20_a5.vhd, vic20_clocks.vhd
+    (c) copyright 2003-2009 by MikeJ (Mike Johnson)
+    (c) copyright 2011...2015 by WoS (Wolfgang Scherr)
+    All rights reserved
+
+The text:
+
+    Redistribution and use in source and synthezised forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+
+    Redistributions in synthesized form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+    Neither the name of the author nor the names of other contributors may
+    be used to endorse or promote products derived from this software without
+    specific prior written permission; any commercial use is forbidden as well.
+
+    This code must be run on Replay hardware only.
+
+    THIS CODE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+    THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+14. BSD style
+====================================================================================================
+
+* ESE-VDP, the MSX video chip
+  Author:   Kunihiko Ohnaka
+  Address:  http://www.ohnaka.jp/ese-vdp/ (address as in the files)
+  Cores:    MSX
+  Files:    vdp.sv, vdp_colordec.sv, vdp_command.sv, vdp_graphic123m.sv, vdp_graphic4567.sv, vdp_hvcounter.sv,
+            vdp_interrupt.sv, vdp_ntsc_pal.sv, vdp_package.sv, vdp_register.sv, vdp_spinforam.sv, vdp_sprite.sv,
+            vdp_ssg.sv, vdp_text12.sv
+    Copyright (C) 2000-2006 Kunihiko Ohnaka
+    Copyright (C) 2006 Kunihiko Ohnaka
+    Copyright (C) 2004-2006 Kunihiko Ohnaka
+    All rights reserved.
+
+The text:
+
+    Redistribution and use of this software or any derivative works,
+    are permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+    2. Redistributions in binary form must reproduce the above
+       copyright notice, this list of conditions and the following
+       disclaimer in the documentation and/or other materials
+       provided with the distribution.
+    3. Redistributions may not be sold, nor may they be used in a
+       commercial product or activity without specific prior written
+       permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+    FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+    COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+    INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+    BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+    CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+    LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+    ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+15. BSD style
+====================================================================================================
+
+* Amstrad PCW and TRS-80 loader files
+  Author:   Stephen Eddy; "theflynn49" where named
+  Address:  https://github.com/MiSTer-devel/Amstrad-PCW_MiSTer
+  Cores:    Amstrad-PCW
+  Files:    pcw_core.sv
+    Copyright (c) 2020 Stephen Eddy
+    All rights reserved
+
+The text:
+
+    Redistribution and use in source and synthezised forms, with or without
+    modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+
+    * Redistributions in synthesized form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or or materials provided with the distribution.
+
+    * Neither the name of the author nor the names of other contributors may
+      be used to endorse or promote products derived from this software without
+      specific prior written agreement from the author.
+
+    * License is granted for non-commercial use only.  A fee may not be charged
+      for redistributions as source code or in synthesized/hardware form without
+      specific prior written agreement from the author.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+    AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+    THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
+    LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+    CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+    SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+    INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+    CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+    POSSIBILITY OF SUCH DAMAGE.
+
+====================================================================================================
+16. MIT
+====================================================================================================
+
+* TV80, a Z80 processor
+  Author:   Guy Hutchison
+  Address:  https://github.com/hutch31/tv80
+  Text:     tv80_auto_ss.sv in IremM72, TaitoF2 and TaitoZ has no header; the notice is from tv80_core.v of the
+            address above.
+  Cores:    Appoooh, BigFight, DrMicro, IremM72, NGPC, TaitoF2, TaitoZ, TUMBLE
+  Files:    tv80_alu.v, tv80_auto_ss.sv, tv80_core.v, tv80_mcode.v, tv80_reg.v, tv80n.v, tv80s.v
+    Copyright (c) 2004 Guy Hutchison (ghutchis@opencores.org)
+    Copyright (c) 2004,2007 Guy Hutchison (ghutchis@opencores.org)
+
+* Credits overlay
+  Author:   the Credits Overlay contributors
+  Address:  https://github.com/meathax/meatsauce
+  Text:     The text is credits/LICENSE in the source of HeavyUnit and Simpsons; the file in the other cores names
+            only "MIT".
+  Cores:    AirBuster, DEC8, HeavyUnit, PWB351024A, Simpsons, SPY, SteelForce
+  Files:    credits_overlay.sv
+    Copyright (c) 2026 Credits Overlay contributors
+
+* jt8255, a parallel port chip
+  Author:   Jose Tejada (Jotego)
+  Address:  https://github.com/jotego/jt8255
+  Text:     The file names the MIT licence; the text is the LICENSE file of the address above.
+  Cores:    MSX, SVI328
+  Jotego:   jtoutrun, jts16, jts16b, jtshanon
+  Files:    jt8255.v
+    Copyright (c) Jose Tejada aka Jotego 2021, JTFPGA
+
+* MCL86, an 8088 processor
+  Author:   Ted Fried (MicroCore Labs); Marcus Andrade where named
+  Address:  https://github.com/MicroCoreLabs/Projects
+  Cores:    MadPlanets, PCjr, PCXT, PCXT-EGA, Tandy1000
+  Files:    biu_max.v, biu_min.v, i8088.sv, i8088_min.sv, mcl86_adder.sv, mcl86_biu_max.sv, mcl86_biu_min.sv,
+            mcl86_eu_core.sv, mcl86_eu_core.v, mcl86_ucode.sv
+    Copyright (c) 2020 Ted Fried
+    SPDX-FileCopyrightText: (c) 2020, Ted Fried <@MicroCoreLabs>
+    SPDX-FileCopyrightText: (c) 2026, Marcus Andrade <marcus@opengateware.org>
+    Copyright (c) 2020, Ted Fried <@MicroCoreLabs>
+    Copyright (c) 2026, Marcus Andrade <marcus@opengateware.org>
+
+* IIR sound filters
+  Author:   Gregory Hogan
+  Address:  https://github.com/MiSTer-devel/MegaDrive_MiSTer
+  Cores:    DonkeyKong, MegaCD, MegaDrive, Robotron
+  Files:    audio_iir_filter.v, dkongjr_iir_filter.v, genesis_lpf.v, iir_1st_order.v
+    Copyright (c) 2019 Gregory Hogan (Soltan_G42)
+
+* Microsoft serial mouse from PS/2
+  Author:   Antonio Sánchez (TheSonders)
+  Address:  https://github.com/MiSTer-devel/PCXT_MiSTer
+  Cores:    PCjr, PCXT, PCXT-EGA, Tandy1000
+  Files:    MSMouseWrapper.v
+    Copyright (c) 2022 Antonio Sánchez (@TheSonders)
+
+* ROM segments, download buffer, SDRAM and dual-port RAM
+  Author:   Josh Bassett
+  Address:  https://github.com/nullobject
+  Cores:    IkariIII, SearchAndRescue, TimeSoldiers, Toaplan1
+  Files:    download_buffer.vhd, dual_port_ram_a5.vhd, math.vhd, sdram_a5.vhd, segment.vhd, snk_rom_a5.sv,
+            snk_sdram_a5.sv
+    Copyright (c) 2020 Josh Bassett
+
+* KFPC-XT: 8237, 8253, 8255, 8259, 8288, keyboard and PC/XT logic
+  Author:   kitune-san
+  Address:  https://github.com/kitune-san/KFPC-XT
+  Text:     The text is rtl/KFPC-XT/LICENSE in the source; the licence files of the single chips have the same text
+            with 2020 or 2021.
+  Cores:    PCjr, PCXT, PCXT-EGA, Tandy1000
+  Files:    Bus_Arbiter.sv, Chipset.sv, KF8237.sv, KF8237_Address_And_Count_Registers.sv, KF8237_Bus_Control_Logic.sv,
+            KF8237_Common_Package.svh, KF8237_Priority_Encoder.sv, KF8237_Timing_And_Control.sv, KF8253.sv,
+            KF8253_Control_Logic.sv, KF8253_Counter.sv, KF8253_Definitions.svh, KF8255.sv, KF8255_Control_Logic.sv,
+            KF8255_Definitions.svh, KF8255_Group.sv, KF8255_Port.sv, KF8255_Port_C.sv, KF8259.sv,
+            KF8259_Bus_Control_Logic.sv, KF8259_Common_Package.svh, KF8259_Control_Logic.sv, KF8259_In_Service.sv,
+            KF8259_Interrupt_Request.sv, KF8259_Priority_Resolver.sv, KF8288.sv, KFPS2KB.sv, KFPS2KB_Send_Data.sv,
+            KFPS2KB_Shift_Register.sv, KFSDRAM.sv, Peripherals.sv, RAM.sv, Ready.sv, Tandy_Scancode_Converter.sv
+    Copyright (c) 2021 kitune-san
+    Copyright (c) 2020 kitune-san
+
+* Atari 7800 and TIA logic; files in the NES and Apple II cores
+  Author:   Jamie Blanks
+  Address:  https://github.com/MiSTer-devel/Atari7800_MiSTer
+  Text:     Files that name only "MIT" are under the same text (LICENSE in the source of Atari7800).
+  Cores:    Apple-II, Atari7800, NES
+  Files:    arm7tdmi_pkg.sv, arm_host.sv, arm_mapper_audio.sv, arm_mapper_controller.sv, arm_mapper_memory.sv,
+            arm_mapper_ram_init.sv, arm_mapper_subsystem.sv, arm_mapper_tables.sv, arm_mapper_writeback.sv,
+            Atari7800.sv, banks2600.sv, bupchip_asset_ddr.sv, bupchip_memory.sv, bupchip_peripheral.sv,
+            bupchip_subsystem.sv, cart.sv, cart2600.sv, cdf_fastjump_table.sv, composite_crop.sv,
+            composite_decoder.sv, composite_out.sv, control.sv, ddram.sv, DMA.sv, fa2_nvram_bridge.sv, line_ram.sv,
+            M6532.sv, mapper_bus.sv, mapper_cdf.sv, mapper_dpcplus.sv, mapper_fa2.sv, maria.sv, minnie.sv,
+            minnie_datapath.sv, minnie_out.sv, minnie_poly.sv, minnie_regs.sv, minnie_seq.sv, minnie_wave.sv,
+            mos6502.sv, mos6502_alu.sv, mos6502_ctl.sv, mos6502_decode.sv, mos6502_dp.sv, mos6502_pkg.sv, paddles.sv,
+            pokey.sv, pokey_adapter.sv, pokey_audio.sv, pokey_bus.sv, pokey_cells.sv, pokey_chan.sv, pokey_clkdiv.sv,
+            pokey_clkgen.sv, pokey_irq.sv, pokey_kbd.sv, pokey_mixer.sv, pokey_poly.sv, pokey_pots.sv,
+            pokey_serial.sv, sally.sv, sn76489.sv, TIA.sv, top.sv, video_mux.sv, video_sync.sv
+    k7800 (c) by Jamie Blanks
+    Copyright (c) 2026 Jamie Blanks
+    Copyright (c) 2021-2026 Jamie Blanks
+    Copyright (c) 2019-2026 Jamie Blanks
+
+* TMS34010, a graphics processor
+  Author:   Kevin Coleman
+  Address:  https://github.com/birdybro/TMS34010_sv
+  Text:     The files have no notice; the text is modules/tms34010/LICENSE in the source of NARC and the LICENSE file
+            of the address above.
+  Cores:    NARC, SmashTV, TotalCarnage
+  Files:    tms34010_alu.sv, tms34010_core.sv, tms34010_decode.sv, tms34010_divider.sv, tms34010_icache.sv,
+            tms34010_int_ctrl.sv, tms34010_io_regs.sv, tms34010_pc.sv, tms34010_pkg.sv, tms34010_refresh.sv,
+            tms34010_regfile.sv, tms34010_shifter.sv, tms34010_status_reg.sv, tms34010_video.sv
+    Copyright (c) 2026 Kevin Coleman
+
+* SH-4 FIPR/FTRV and the AICA effect DSP, after caique
+  Author:   Stefanos Kornilios Mitsis Poiitidis (skmp)
+  Address:  https://github.com/skmp/caique-rtl
+  Cores:    Atomiswave, NAOMI
+  Files:    aica_dsp.sv, sh4_fvec.sv
+    https://github.com/skmp (caique-rtl), Copyright 2026 Stefanos Kornilios Mitsis Poiitidis, MIT licence:
+
+* ROM loader
+  Author:   Kitrinx (Rysha)
+  Address:  https://github.com/meathax/meatsauce
+  Cores:    FrontLine
+  Files:    rom_loader.sv
+    Copyright (C) 2019 Kitrinx (aka Rysha)
+
+* Game & Watch core and SDRAM burst controller
+  Author:   Adam Gastineau
+  Address:  https://github.com/agg23/sdram-controller
+  Text:     The text is the LICENSE file in the source; it is the licence of the whole core except files that name
+            another.
+  Cores:    GameAndWatch
+  Files:    alpha_blend.sv, counts.sv, divider.sv, gameandwatch.sv, hmc_ha1152.sv, input_config.sv, lcd.sv, mask.sv,
+            msm6373_sample.sv, normalize.sv, ram.sv, rgb_controller.sv, rom_loader.sv, sdram_burst.sv, segments.sv,
+            types.sv, video.sv, video_mode_control.sv, video_timing.sv, video_transport_54.sv
+    Copyright (c) 2023 Adam Gastineau
+
+* Divider of Project F
+  Author:   Will Green
+  Address:  https://projectf.io/verilog-lib/
+  Cores:    IremM92
+  Files:    nec_divider.sv
+    Copyright (c) 2023 Will Green, Project F
+
+* Parts of the Konami 005885
+  Author:   Ace
+  Address:  https://github.com/jotego/jtcores
+  Jotego:   jtddrbl
+  Files:    jtddrbl_k005885.v
+    Copyright (C) 2020, 2022 Ace
+
+* PDP-1
+  Author:   Hrvoje Čavrak
+  Address:  https://github.com/hrvach/fpg1
+  Text:     The text is the LICENSE file in the source.
+  Cores:    PDP1
+  Files:    build_id.v, cpu.v, definitions.v, keyboard.v, pdp1_vga_console.v, pdp1_vga_crt.v, pdp1_vga_typewriter.v
+    Copyright (c) 2018 Hrvoje Čavrak
+
+* Floppy drives (fdd4.v)
+  Author:   Alexey Gurov, Sergei Lemeshev
+  Address:  https://github.com/lordamot/tang-uknc
+  Text:     The file names "UKNC_MiSTer / tang-uknc (MIT)"; the text is LICENCE.md of the address above.
+  Cores:    BK0011M
+  Files:    fdd4.v
+    Copyright (c) 2024-2026 Alexey Gurov (hardware design), Sergei Lemeshev and contributors (v2.x)
+
+* Save states, joystick, floppy sound and composite video of the Apple II
+  Author:   Newsdee
+  Address:  https://github.com/MiSTer-devel/Apple-II_MiSTer
+  Text:     The files name "MIT" and the holder; the text is the MIT licence as in the other files of this core that
+            carry it.
+  Cores:    Apple-II
+  Files:    apple_composite.sv, savestate_ddr.sv, savestate_hotkeys.sv, savestate_manager.sv, savestate_ui.sv,
+            vga_controller.v, video_pipeline.sv
+    Copyright (c) 2026 Newsdee
+
+The text:
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+====================================================================================================
+17. ISC
+====================================================================================================
+
+* simpleuart, from PicoRV32
+  Author:   Clifford Wolf
+  Address:  https://github.com/YosysHQ/picorv32
+  Cores:    Altair8800
+  Files:    simpleuart.v
+    Copyright (C) 2017 Clifford Wolf <clifford@clifford.at>
+
+The text:
+
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+====================================================================================================
+18. Apache License 2.0
+====================================================================================================
+
+* pauloBlaze, a small processor
+  Author:   Paul Genssler
+  Address:  https://github.com/krabo0om/pauloBlaze
+  Jotego:   jt1942, jt1943, jt88game, jtajax, jtaliens, jtarblst, jtbiocom, jtblkout, jtbtiger, jtbubl, jtcal50,
+            jtcastle, jtcircus, jtcommnd, jtcomsc, jtcontra, jtcop, jtcps1, jtcps15, jtcps2, jtdd, jtdd2, jtddrbl,
+            jtexed, jtflane, jtflstory, jtfround, jtgae1, jtgaiden, jtgng, jtgrad3, jtgunsmk, jtkarnov, jtkchamp,
+            jtkicker, jtkiwi, jtkunio, jtlabrun, jtmidres, jtmikie, jtmx5k, jtninja, jtoutrun, jtpaclan, jtpang,
+            jtparoda, jtpinpon, jtpktgal, jtriders, jtroadf, jtroc, jtroller, jtrumble, jts16, jts16b, jts18, jtsarms,
+            jtsbaskt, jtsectnz, jtsf, jtshanon, jtshouse, jtsimson, jtskykid, jtslyspy, jtthundr, jttmnt, jttoki,
+            jttora, jttrack, jttrojan, jttwin16, jtvigil, jtwc, jtwwfss, jtyiear
+  Files:    alu.vhd, decoder.vhd, io_module.vhd, op_codes.vhd, pauloBlaze.vhd, pauloblaze_alu.vhd,
+            pauloblaze_decoder.vhd, program_counter.vhd, regFile.vhd
+    Copyright 2007-2015 Paul Genssler - Dresden, Germany
+
+* divfunc.v, a divider
+  Author:   Li Xinbing
+  Address:  https://github.com/jotego/jtcores
+  Jotego:   jtflane, jtlabrun
+  Files:    divfunc.v
+    Copyright 2019 Li Xinbing
+
+The text:
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS is" BASIS,
+    WITHOUT WARRANTIES or CONDITIONS of ANY KIND, either express or implied.
+
+====================================================================================================
+19. Apache License 2.0
+====================================================================================================
+
+* Apple 1 logic
+  Author:   Alan Garfield, Niels A. Moseley
+  Address:  https://github.com/alangarf/apple-one
+  Text:     The files name no copyright line; the project has no NOTICE file.
+  Cores:    Apple-I
+  Files:    apple1.v, arlet_6502.v, ascii_input.v, clock.v, font_rom.v, ps2keyboard.v, pwr_reset.v, ram.v,
+            rom_basic.v, rom_wozmon.v, uart.v, vga.v, vram.v
+
+The text:
+
+    Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.  See the NOTICE file
+    distributed with this work for additional information
+    regarding copyright ownership.  The ASF licenses this file
+    to you under the Apache License, Version 2.0 (the
+    "License"); you may not use this file except in compliance
+    with the License.  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing,
+    software distributed under the License is distributed on an
+    "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+    KIND, either express or implied.  See the License for the
+    specific language governing permissions and limitations
+    under the License.
+
+====================================================================================================
+20. Mozilla Public License 2.0
+====================================================================================================
+
+* VLM5030, a speech chip
+  Author:   Arnim Laeuger
+  Address:  https://www.fpgaarcade.com
+  Jotego:   jtddrbl, jtroadf, jtsbaskt, jttrack, jtyiear
+  Files:    clock_functions_pack.vhd, vlm5030_gl.vhd, vlm5030_pack.vhd, vlm5030_subcircuits.vhd
+    Copyright (c) 2021, Arnim Laeuger  arnim.laeuger@gmx.net
+    All rights reserved.
+
+The text:
+
+    This Source Code Form is subject to the terms of the Mozilla Public
+    License, v. 2.0. If a copy of the MPL was not distributed with this
+    file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+====================================================================================================
+21. CERN-OHL-S v2
+====================================================================================================
+
+* SID filter and DAC
+  Author:   Dag Lem; Alexey Melnikov (the filter)
+  Address:  https://github.com/daglem/reDIP-SID
+  Cores:    C128, C16, C64
+  Files:    sid_dac.sv, sid_filter.sv
+    Copyright (C) 2022 Alexey Melnikov
+    Copyright (C) 2022 Dag Lem <resid@nimrod.no>
+
+The text:
+
+    This source describes Open Hardware and is licensed under the CERN-OHL-S v2.
+
+    You may redistribute and modify this source and make products using it under
+    the terms of the CERN-OHL-S v2 (https://ohwr.org/cern_ohl_s_v2.txt).
+
+    This source is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY,
+    INCLUDING OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A
+    PARTICULAR PURPOSE. Please see the CERN-OHL-S v2 for applicable conditions.
+
+====================================================================================================
+22. Creative Commons BY-SA 4.0
+====================================================================================================
+
+* Graphics Gremlin: CGA, MDA and Hercules video
+  Author:   Eric Schlaepfer
+  Address:  https://github.com/schlae/graphics-gremlin
+  Cores:    PCjr, PCXT, Tandy1000
+  Files:    cga.v, cga_attrib.v, cga_composite.v, cga_pixel.sv, cga_sequencer.v, cga_vgaport.v, hgc.v, hgc_attrib.v,
+            hgc_pixel.v, hgc_sequencer.v, hgc_vgaport.v
+    Copyright (c) 2021 Eric Schlaepfer
+
+The text:
+
+    This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+    International License. To view a copy of this license, visit
+    http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative
+    Commons, PO Box 1866, Mountain View, CA 94042, USA.
+
+====================================================================================================
+23. Creative Commons BY 3.0
+====================================================================================================
+
+* VM80A, an 8080 processor
+  Author:   1801BM1
+  Address:  https://github.com/1801BM1/vm80a
+  Text:     n8080_vm80a_ce.v is a changed form: "a common sequential clock enable only".
+  Cores:    Altair8800, Nintendo8080
+  Files:    n8080_vm80a_ce.v, vm80a.v
+    Copyright (c) 2014-2018 by 1801BM1@gmail.com
+    Derived from vm80a_core, Copyright (c) 2014-2018 by 1801BM1@gmail.com.
+
+The text:
+
+    Licensed under CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+
+====================================================================================================
+24. Creative Commons BY, no version named
+====================================================================================================
+
+* CPS2 DTACK, after a schematic
+  Author:   schematic: Loic "WydD" Petit; file: Jose Tejada Gomez
+  Address:  https://petitl.fr/cps2/DL-1827.pdf
+  Jotego:   jtcps2
+  Files:    jtcps2_dtack.v
+    SPDX-FileCopyrightText: 2026 Jose Tejada Gomez
+
+The text:
+
+    Loic "WydD" Petit (CC-BY), https://petitl.fr/cps2/DL-1827.pdf.
+
+====================================================================================================
+25. Creative Commons BY-NC 4.0
+====================================================================================================
+
+* 6532 RIOT / 6530 RRIOT of the PET's disk drives
+  Author:   Jamie Blanks (k7800); Erik Scheffers
+  Address:  https://github.com/MiSTer-devel/PET2001_MiSTer
+  Cores:    PET2001
+  Files:    M6532.sv
+    k7800 (c) by Jamie Blanks
+
+The text:
+
+    k7800 is licensed under a
+    Creative Commons Attribution-NonCommercial 4.0 International License.
+
+    You should have received a copy of the license along with this
+    work. If not, see http://creativecommons.org/licenses/by-nc/4.0/.
+
+====================================================================================================
+26. Terms of the author
+====================================================================================================
+
+* A 6502 processor
+  Author:   Arlet Ottens
+  Address:  https://github.com/Arlet/verilog-6502
+  Cores:    Apple-I, MadPlanets
+  Files:    cpu.v, cpu6502_a5.v
+    (C) Arlet Ottens, <arlet@c-scape.nl>
+
+The text:
+
+    Feel free to use this code in any project (commercial or not), as long as you
+    keep this message, and the copyright notice. This code is provided "as is",
+    without any warranties of any kind.
+
+====================================================================================================
+27. Terms of the author
+====================================================================================================
+
+* Souper, a mapper of the Atari 7800
+  Author:   Osman Celimli
+  Address:  https://github.com/MiSTer-devel/Atari7800_MiSTer
+  Cores:    Atari7800
+  Files:    souper.v
+    Copyright (C) 2015 Osman Celimli
+
+The text:
+
+    This software is provided 'as-is', without any express or implied
+    warranty.  In no event will the authors be held liable for any damages
+    arising from the use of this software.
+
+    Permission is granted to anyone to use this software for any purpose,
+    including commercial applications, and to alter it and redistribute it
+    freely, subject to the following restrictions:
+
+    1. The origin of this software must not be misrepresented; you must not
+       claim that you wrote the original software. If you use this software
+       in a product, an acknowledgment in the product documentation would be
+       appreciated but is not required.
+    2. Altered source versions must be plainly marked as such, and must not be
+       misrepresented as being the original software.
+    3. This notice may not be removed or altered from any source distribution.
+
+====================================================================================================
+28. Terms of the author
+====================================================================================================
+
+* Donkey Kong hardware
+  Author:   Katsumi Degawa; György Szombathelyi (radarscp_stars.v)
+  Address:  https://github.com/MiSTer-devel/Arcade-DonkeyKong_MiSTer
+  Cores:    DonkeyKong
+  Files:    dkong_adec.v, dkong_col_pal.v, dkong_hv_count.v, dkong_logic.v, dkong_obj.v, dkong_sound.v, dkong_top.v,
+            dkong_vram.v, dkong_wav_sound.sv, i8035ip.v, radarscp_stars.v
+    Copyright(c) 2003 - 2004 Katsumi Degawa , All rights reserved
+    Copyright(c) 2004 Katsumi Degawa , All rights reserved
+    Copyright(c) 2021 Gyorgy Szombathelyi
+
+The text:
+
+    This program is freeware for non-commercial use.
+    An author does no guarantee about this program.
+    You can use this under your own risk.
+
+====================================================================================================
+Parts that only name a licence
+====================================================================================================
+
+The files name the licence, but no text was found in them or in the project they come from.
+
+* Fairchild F8 and Channel F logic (channel_f.vhd, f8_cpu.vhd, f8_pack.vhd, f8_psu.vhd)
+  Named:    "DO 8/2020", "SPDX-License-Identifier: MIT"
+  Address:  https://github.com/MiSTer-devel/ChannelF_MiSTer
+  Cores:    ChannelF
+
+* raizing_z80.sv, a wrapper of the T80
+  Named:    "TheJesusFish, BSD-3-Clause", "SPDX-License-Identifier: BSD-3-Clause"
+  Address:  https://github.com/MiSTer-devel/Arcade-RaizingMD_MiSTer
+  Cores:    Toaplan2
+
+* Votrax SC-01A speech chip (sc01a_a5.vhd, sc01a_filter.vhd, iir_filter_slow_a5.vhd and tables)
+  Named:    "Copyright (c) 2026 shufps", "BSD 3-Clause License", "Based on the Votrax SC01-A simulation from MAME,
+            Copyright (c) Olivier Galibert"
+  Address:  https://github.com/shufps/votrax-sc01a-vhdl
+  Cores:    MadPlanets
+
+* POKEY sound chip (pokey_sv.sv), after pokey.vhd by MikeJ (fpgaarcade)
+  Named:    "SPDX-License-Identifier: BSD-2-Clause"
+  Address:  https://github.com/meathax/meatsauce
+  Cores:    irobot
+
+* svi_mapper.v
+  Named:    "You should have received a copy of the MIT License along with svi_mapper. If not, see
+            https://mit-license.org/", "Author: Naeloob - RWDevTeam"
+  Address:  https://github.com/MiSTer-devel/SVI328_MiSTer
+  Cores:    SVI328
+
+* J68, a 68000 processor (cpu_j68.v)
+  Named:    "Copyright 2011-2018 Frederic Requin"; the project's README names the ISC licence and links to its page in
+            Wikipedia
+  Address:  https://github.com/fredrequin/j68_cpu
+  Cores:    jtarblst, jtbiocom, jtblkout, jtcal50, jtcop, jtcps1, jtcps15, jtcps2, jtfround, jtgae1, jtgaiden,
+            jtgrad3, jtkarnov, jtmidres, jtninja, jtoutrun, jtriders, jts16, jts16b, jts18, jtsf, jtshanon, jtslyspy,
+            jttmnt, jttoki, jttora, jttwin16, jtwwfss
+
+====================================================================================================
+The Apache License, version 2.0
+====================================================================================================
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.

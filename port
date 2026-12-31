@@ -7,9 +7,12 @@
   port export CORE CLONE FRAMEWORK URL COMMIT FOLDER   the same for a core that is one folder of a larger repository
   port list                pins of every core
 """
-import json, os, re, subprocess, sys, tempfile, shutil
+import io, json, os, re, subprocess, sys, tarfile, tempfile, shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(ROOT, "LICENSES"))
+import notices
 FRAMEWORK = "https://github.com/mcfbytes/Template_MiSTer"
 PARTS = ("sys", "de25", "docs", "tb")     # the framework's folders; upstream's sys/ goes away
 CACHE = os.environ.get("PORT_CACHE", os.path.join(ROOT, ".cache"))
@@ -193,6 +196,10 @@ def export(core, clone, framework, url=None, commit=None, folder=None):
     json.dump(pin, open(os.path.join(d, "port.json"), "w"), indent=1)
     open(os.path.join(d, "port.json"), "a").write("\n")
     compose(core)
+    # the notices of parts by others go into LICENSES/THIRD-PARTY-NOTICES.txt
+    with tarfile.open(fileobj=io.BytesIO(git(repo, "archive", head))) as t:
+        files = {m.name: t.extractfile(m).read() for m in t if m.isfile() and m.size < 4000000}
+    notices.save(notices.add(core, files, up["url"]))
 
 
 def main(a):
@@ -214,6 +221,8 @@ def main(a):
         for c in a[1:] or names:
             compose(c)
             print(c, "ok")
+        if not notices.current():
+            sys.exit("LICENSES/THIRD-PARTY-NOTICES.txt is not the text of parts.json: run LICENSES/notices.py write")
     elif a[:1] == ["list"]:
         for c in names:
             p = json.load(open(os.path.join(ROOT, "cores", c, "port.json")))

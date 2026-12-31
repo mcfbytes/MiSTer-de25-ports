@@ -43,7 +43,10 @@ the clone first; its `origin` must be the original project, with `origin/HEAD` s
 
 `<Core>` is the folder name under `cores/`. The framework commit is the one your port was made with, and it must be on GitHub.
 
-The pull request then contains `cores/<Core>` and nothing else. We add the line in the README and in `cores.json`.
+`export` also puts the notices of parts by other authors into `LICENSES/parts.json` and writes `LICENSES/THIRD-PARTY-NOTICES.txt` from it.
+Read what it prints: a new part needs a name, author and address there (then `LICENSES/notices.py write`).
+
+The pull request then contains `cores/<Core>`, these two files if they changed, and nothing else. We add the line in the README and in `cores.json`.
 
 ## What must not be in it
 
