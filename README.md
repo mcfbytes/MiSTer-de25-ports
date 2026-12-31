@@ -198,8 +198,10 @@ DE25-Nano's version here, not to Meathax. The game files go into `_Arcade/_Meatc
 #### Jotego's cores
 
 The originals are by [Jotego](https://github.com/jotego/jtcores) (Jose Tejada and contributors). These are unofficial builds: please report faults
-of the DE25-Nano's version here, not to Jotego. All of them are in [one release](https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230),
-with one zip of game files; its notes list the cores and the game that was started with each. They go into `_Arcade/cores` too. The source is in
+of the DE25-Nano's version here, not to Jotego. They are in [one release](https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-20261230),
+except cop, midres and slyspy, which are in [another](https://github.com/mcfbytes/jtcores/releases/tag/de25-jtcores-huc6280-20261230): files of their
+HuC6280 processor name no licence of their own. Each release has one zip of game files; its notes list the cores and the game that was
+started with each. They go into `_Arcade/cores` too. The source is in
 [our fork](https://github.com/mcfbytes/jtcores/tree/de25), not in this repository.
 
 ## What is in this repository
