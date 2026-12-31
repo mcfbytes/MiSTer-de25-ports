@@ -170,11 +170,11 @@ NES / Famicom
   source:   https://github.com/mcfbytes/NES_MiSTer/releases/tag/de25-nes-20261226
 
 Nintendo 64
-  file:     _Console/N64_20261225.rbf
+  file:     _Console/N64_20261230.rbf
   author:   the authors named in the original project
   licence:  GPL-3.0 (LICENSE) in the original; single files may differ. The new files are GPL-3.0-or-later unless they say otherwise.
   original: https://github.com/MiSTer-devel/N64_MiSTer/tree/5725381706e0710c1eb6d38b46f6675fc05a12ce
-  source:   https://github.com/mcfbytes/N64_MiSTer/releases/tag/de25-n64-20261225
+  source:   https://github.com/mcfbytes/N64_MiSTer/releases/tag/de25-n64-20261230
 
 Philips CD-i
   file:     _Console/CDi_20261225.rbf
@@ -289,11 +289,11 @@ Altair 8800
   source:   https://github.com/mcfbytes/MiSTer-de25-ports/releases/tag/de25-altair8800-20261225
 
 Amiga (Minimig-AGA)
-  file:     _Computer/Minimig_20261225.rbf
+  file:     _Computer/Minimig_20261230.rbf
   author:   the authors named in the original project
   licence:  the original project has no licence file; see its source files. The new files are GPL-3.0-or-later unless they say otherwise.
-  original: https://github.com/MiSTer-devel/Minimig-AGA_MiSTer/tree/375e34427c1076298454fb553680e5c1afa62f77
-  source:   https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases/tag/de25-minimig-20261225
+  original: https://github.com/MiSTer-devel/Minimig-AGA_MiSTer/tree/484b1b9042684a97decaa1f4caea3f916484e580
+  source:   https://github.com/mcfbytes/Minimig-AGA_MiSTer/releases/tag/de25-minimig-20261230
 
 Amstrad CPC 6128
   file:     _Computer/Amstrad_20261225.rbf
