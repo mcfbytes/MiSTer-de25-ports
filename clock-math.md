@@ -302,6 +302,7 @@ With one exception every port has the best setting that a single PLL allows. The
 
 **Irem M72, +60 ppm, 57 Hz option only.** The DE10-Nano uses 50 x 181/91 = 99.4505 MHz and a third of it. An exact copy needs
 $M/(NC) = 181/91$. $M$ up to 320 leaves only $M = 181$ and $NC = 91 = 7 \times 13$. $N$ is at most 5 and must divide 91, so $N = 1$. Then the VCO would run at 50 x 181 = 9,050 MHz, far above 3,200 MHz. So one PLL cannot do it (derived).
+(The third, 33.1502 MHz, could be exact alone: 50 x 181/273. But then the clock of three times that cannot come from the same PLL.)
 Its neighbours are 179/90 (-61 ppm) and 183/92 (+60 ppm); the port has the better one. The wish lies almost in the middle of the hole, which is bad luck, not a rule.
 A cascade from the core's own PLL makes the clock **exactly** on paper: 50 x 48 = 2,400 MHz, / 156, x 181, / 28. This has not been built.
 
