@@ -51,6 +51,10 @@ largest difference: on the NES and the PlayStation, for example, it applies to P
 
 The picture counts the released cores in the tables below. `img/clocks.py` draws it again from de25-clocks.md.
 
+Original hardware varies too: a standard crystal sold today may be ±50 ppm off when new, and ±50 ppm more over temperature. 208 of the 210 cores are within ±50 ppm of the DE10-Nano. The two outside are the
+Sharp X68000 (+71 ppm, 15 and 24 kHz picture modes only) and Irem M72 (+60 ppm, 57 Hz option only). A future core can get one difficult clock to within 5.3 ppm, usually far closer, by using two PLLs in a row; a core
+with several such clocks may keep an error of tens of ppm on the others. More: [How exact is a clock?](#how-exact-is-a-clock) and [the mathematics](clock-math.md).
+
 ### Consoles and handhelds
 
 | core | folder on the card | tried on the board | original | speed vs. DE10 | port |
@@ -421,6 +425,16 @@ processor's timer (`CLOCK_MONOTONIC_RAW`), whose clock comes from the same clock
   its CPU clock within 0.1 ppm but has its PAL video clock 32 ppm fast, so the ratio between them is 32 ppm off too.
 - **The right frequency alone does not make a core accurate.** Memory timing and the logic itself matter as much. Each core's notes say what is known.
 - The cores' offsets are calculated from the PLL settings, not measured.
+
+### All of it on one scale
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/clock-math-ranges-dark.svg">
+  <img src="img/clock-math-ranges-light.svg" width="820" alt="Clock variation in ppm: a new standard crystal plus or minus 50, temperature 50 more, ageing 5; DE10-Nano measured -17.7, DE25-Nano -4.7; cores from -27 to +71, with 189 of 210 within 1">
+</picture>
+
+The orange row is what the DE25-Nano's PLLs add. How close an integer PLL can get, what the worst case is (1,610 ppm with one PLL, 5.3 ppm with two in a row) and what that means for future cores:
+[How close can an integer PLL get?](clock-math.md)
 
 ### Sources
 
