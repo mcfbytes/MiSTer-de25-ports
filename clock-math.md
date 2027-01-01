@@ -181,7 +181,7 @@ clock, and the error doubles. Enumerated, for a fastest clock of 10 to 120 MHz, 
 | 1 : 4 : 5 | 4 | 130 | 423 | 1,212 | 4,016 |
 <!-- end -->
 
-*Proposition 2 holds for $F$ too, as long as no counter needs more than 510. In the last row that happens, and the largest error grows.*
+Proposition 2 holds for $F$ too, as long as no counter needs more than 510. In the last row that happens, and the largest error grows.
 
 ### Without a fixed ratio
 
