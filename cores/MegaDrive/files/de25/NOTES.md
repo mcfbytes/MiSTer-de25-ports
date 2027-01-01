@@ -6,7 +6,7 @@ First Quartus build (2026-12-25, text of 78a6c63): 37,119 ALMs (79 %), 263 M20K,
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: ported, checked in simulation and by elaboration. **Built once with Quartus, not run on a board.** Every fit,
+Status: ported, checked in simulation and by elaboration. **Built with Quartus. Run on a board as `de25-megadrive-20261226`: starts, with sound and controls.** Every fit,
 timing and size figure below is an estimate.
 
 - Upstream: MiSTer-devel/MegaDrive_MiSTer `c6efd16`. Framework: Template_MiSTer `de25-framework-ddr` 152b982, copied
@@ -50,8 +50,8 @@ Saves stay on the HPS link, as in the NES and SNES ports. `VRAM_128K` stays off,
 
 | Clock | Use | NTSC | Error to the DE10 | PAL | Error to the DE10 |
 |---|---|---|---|---|---|
-| `clk_53m` | `clk_sys`, `CLK_VIDEO` | 53.693182 MHz | +0.13 ppm | 53.203416 MHz | -0.17 ppm |
-| `clk_107m` | the machine, the SDRAM controller | 107.386364 MHz | +0.13 ppm | 106.406832 MHz | -0.17 ppm |
+| `clk_53m` | `clk_sys`, `CLK_VIDEO` | 53.693182 MHz | +0.13 ppm | 53.203416 MHz | -0.15 ppm |
+| `clk_107m` | the machine, the SDRAM controller | 107.386364 MHz | +0.13 ppm | 106.406832 MHz | -0.15 ppm |
 | `clk_ph` | the SDRAM chip | 107.386364 MHz, 6200 ps | | 106.406832 MHz, 6200 ps | |
 
 - NTSC is `de25_pll_vid` from `de25/vid_mhz`. PAL is `de25_pll_core` from `de25/core_up`. Both start from the fixed 50 MHz

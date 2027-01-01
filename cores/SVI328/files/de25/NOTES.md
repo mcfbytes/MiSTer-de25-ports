@@ -1,6 +1,6 @@
 # Spectravideo SVI-318 / SVI-328 on the DE25-Nano
 
-Status: **ported, elaborated and simulated; built (3ffb38e: 18,526 ALMs, setup slack +0.278 ns), no result on a board yet.** See "Checks that were run".
+Status: **ported, elaborated and simulated; built (3ffb38e: 18,526 ALMs, setup slack +0.278 ns). Run on a board as `de25-svi328-20261225`: starts.** See "Checks that were run".
 Figures say where they come from: *traced* (followed by hand in the source), *simulated*, *computed*, *estimate*.
 
 Upstream base: `b61a72f` (release 20261118). Framework: Template_MiSTer `de25-framework-ddr` at `152b982`, copied unchanged in one commit. The revision is `SVI328_DE25`.

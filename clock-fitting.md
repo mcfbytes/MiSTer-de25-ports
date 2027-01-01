@@ -143,7 +143,7 @@ plan with 1 PLL, largest error 0:
 ```
 <!-- end -->
 
-The ratio is 63/880, and 880 has the factor 5. So every multiple whose top number in lowest terms is 320 or less is exact (step 2). The Super Nintendo's 21.477 MHz is 6 pulses,
+The ratio is 63/880, and 880 has the factor 5. So every multiple whose lowest terms still have the factor 5 below and 320 or less on top is exact (step 2). The Super Nintendo's 21.477 MHz is 6 pulses,
 the PC Engine's 42.95 MHz is 12, the Mega Drive's 53.69 MHz is 15.
 
 ### Example 2: the Namco NA-1, a crystal in a hole

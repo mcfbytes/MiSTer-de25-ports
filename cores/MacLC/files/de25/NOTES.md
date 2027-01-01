@@ -41,7 +41,7 @@ So **no DE10-Nano build of this branch is known to work**: it needs a Quartus 17
 | `clk_sys` | the Mac; `clk_mem` / 2, edges aligned | 32.5 MHz | 32.5 | 0 |
 | `clk_sdram` | the `SDRAM_CLK` pin only | `clk_mem` inverted | `clk_mem` + 11500 ps | |
 | `clk_vid`, 640x480 | scan-out, `CLK_VIDEO` | 25.175 MHz | 25.175439 | +17.4 ppm |
-| `clk_vid`, 512x384 | the same | 15.66444 MHz | 15.664557 | +7.5 ppm |
+| `clk_vid`, 512x384 | the same | 15.664444 MHz | 15.664557 | +7.2 ppm |
 
 - `de25/core_mhz` is one IOPLL on `CLK_50M`: x 52 = 2600 MHz, / 40, / 80, / 40. `de25/vid_mhz` is x 287 / 5 / 114, `de25/vid_alt_mhz` x 99 / 2 / 158. No core clock comes from the trimmable V16 input.
 - **Pixel clock.** Upstream retunes one PLL when the monitor setting changes. Here both rates run all the time and `de25_clkmux` selects, as in the PSX core. The third rate upstream has a counter value for (58.7 MHz, Portrait) cannot be selected in either build: the monitor is 2 or 6.

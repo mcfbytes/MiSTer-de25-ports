@@ -6,7 +6,7 @@ First Quartus build (2026-12-25, text of 966714c): 36,213 ALMs (77 %), 167 M20K,
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: **ported, built once, not run on a board.** The whole design elaborates, and the core's own
+Status: **ported and built. Run on a board as `de25-odyssey2-20261225`: starts.** The whole design elaborates, and the core's own
 benches for the RAM, the change of console and the loader pass ("Checks"). No console has been simulated running. The rest was read from the
 sources, computed by scripts, or estimated, and says which.
 

@@ -1,6 +1,6 @@
 # Amstrad PCW on the DE25-Nano: port notes
 
-Status: ported, **built (1cc166c: 18,679 ALMs, setup slack +0.169 ns), no result on a board yet**. The core elaborates, its benches pass, and a lockstep of the whole machine shows the
+Status: ported, **built (1cc166c: 18,679 ALMs, setup slack +0.169 ns). Run on a board as `de25-amstrad-pcw-20261225`: starts.** The core elaborates, its benches pass, and a lockstep of the whole machine shows the
 same bus, picture and sound as upstream's text ("Checks run").
 The framework is the Template's `de25-framework` branch at dddef12 (first 152b982), in commits of its own. The base is upstream's 08fe13c.
 

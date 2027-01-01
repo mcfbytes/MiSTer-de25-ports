@@ -14,7 +14,7 @@ HDL = re.compile(r"\.(v|sv|svh|vh|vhd|vhdl|inc)$", re.I)
 NOT_BUILT = re.compile(r"(sys|docs|tb|sim|verilator|tests?|de25/(baseline|ip))/")
 # how a licence begins; its last words
 START = [("BSD style", r"^\W*Redistributions? (and use )?"), ("MIT", r"Permission is hereby granted"), ("ISC", r"Permission to use, copy"),
-         ("Terms of the author", r"Feel free to use|non-?commercial use"), ("Apache License 2.0", r"Licensed (to the|under the) Apache"),
+         ("Terms of the author", r"Feel free to use|non-?commercial use|^\W*Educational use only"), ("Apache License 2.0", r"Licensed (to the|under the) Apache"),
          ("Creative Commons", r"Creative Commons|\bCC[- ]BY\b"), ("CERN Open Hardware Licence", r"CERN[- ]O|Solderpad"),
          ("Mozilla Public License 2.0", r"Mozilla Public")]
 END = re.compile(r"POSSIBILITY OF|SUCH DAMAGE|DEALINGS IN|OF THIS SOFTWARE|THE SOFTWARE\.\s*$")

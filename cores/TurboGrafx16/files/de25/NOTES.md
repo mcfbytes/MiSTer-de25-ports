@@ -6,7 +6,7 @@ First Quartus build (2026-12-24, text of 0e71a5d): 30,570 ALMs (65 %), 274 M20K,
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: ported, **built once, not run on a board**. The framework
+Status: ported, **built. Run on a board as `de25-turbografx16-20261226`: starts, with sound and controls.** The PSG's LFO is still an open question ("VHDL"). The framework
 is the Template's `de25-framework` branch at 152b982, in one commit of its own. The base is upstream's 604c8c7.
 
 The core's own DE10-Nano text is upstream's: every change to a core source is under `` `ifdef MISTER_DE25 `` or in a file only
@@ -130,8 +130,8 @@ VHDL has no preprocessor, so three files have a copy in `de25/rtl/`. `tgfx_de10_
 - `psg.vhd`, the LFO: `DATA := <5 bits> xor "1000"`. **Open question.** The copy has `"01000"`, what Quartus 17 is expected to
   build: it extended a short literal with zeros in the one case the SNES port measured (an `or`; no `xor` was measured). The next lines use bit 4 as the
   sign, so `"10000"` was probably meant. This expression has not been synthesised on Quartus 17. If the DE10 builds
-  something else, the copy must follow the DE10. It is heard only in games that use the PSG's LFO. **It must be settled before any
-  release**: synthesise the expression in a small entity on Quartus 17.0.2, compare all 32 inputs, write the result here.
+  something else, the copy must follow the DE10. It is heard only in games that use the PSG's LFO. **It is still open in the
+  test release `de25-turbografx16-20261226`.** To settle it: synthesise the expression in a small entity on Quartus 17.0.2, compare all 32 inputs, write the result here.
   No check here can show a difference: they all take `"01000"` as given. A first test build need not wait.
 
 Read for the traps of the earlier ports: no integer that can be negative meets a `NATURAL` operand; no `std_logic` generic is set
@@ -213,7 +213,7 @@ which Verilator refuses.
 1. **Timing of `dout` and `rd_rdy`**, one period of 11.64 ns through the CPU's data multiplexer. Sign: setup failures from
    `emu|sdram|dout`. Answer: "Timing" above.
 2. **The SDRAM phase** with this controller. An SDRAM tester at 180, 208, 225 and 250 degrees should come before the first core image.
-3. **`psg.vhd`'s LFO literal**, an open accuracy question ("VHDL"). It blocks a release, not a first build.
+3. **`psg.vhd`'s LFO literal**, an open accuracy question ("VHDL"). It is still open in the test release.
 4. **The order of sector and status** ("Host links"). Sign: CD games that hang or read bad data while loading. Answer: the host's
    wait for `C_IDX[1]`.
 5. **Microcode as logic** may take more ALMs than estimated. Answer: a ROM with a registered address.

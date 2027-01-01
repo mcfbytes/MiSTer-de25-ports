@@ -18,7 +18,7 @@ its PLL when the TV system changes. No IOPLL here can be retuned for a core cloc
 
 | Clock | Wanted (upstream's PLL words) | Made | Error | From |
 |---|---|---|---|---|
-| PAL `clk_sys` | 53.203425 MHz | 53.203405 MHz | -0.38 ppm | `de25/core_up`: 50 x 95 / 2 / 31 = 76.612903; x 25 / 36 |
+| PAL `clk_sys` | 53.203424 MHz | 53.203405 MHz | -0.35 ppm | `de25/core_up`: 50 x 95 / 2 / 31 = 76.612903; x 25 / 36 |
 | NTSC `clk_sys` | 53.693175 MHz | 53.693182 MHz | +0.13 ppm | `de25/vid_mhz`: 50 x 189 / 4 / 44 |
 | SDRAM clock, each | same rate, inverted | same rate, +14500 ps | - | second output of each PLL |
 

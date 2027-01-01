@@ -6,7 +6,7 @@ First Quartus build (2026-12-25, text of 120a7db): 17,539 ALMs (37 %), 82 M20K, 
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: **ported, elaborated and simulated; built once, not run on a board.** See "Checks that were run".
+Status: **ported, elaborated and simulated; built. Run on a board as `de25-colecovision-20261225`: starts.** See "Checks that were run".
 Figures below say where they come from: *simulated*, *traced* (followed by hand in the source), *model* (a small Python model of one state machine), *estimate*.
 
 Upstream base: `af4d36f`. Framework: Template_MiSTer `de25-framework-ddr` at `152b982`, copied unchanged in one commit. The revision is `ColecoVision_DE25`.

@@ -1,6 +1,6 @@
 # Adventure Vision on the DE25-Nano: port notes
 
-Status, 2026-12-24: ported, **built (9330dad: 14,914 ALMs, setup slack +0.228 ns), no result on a board yet**. The whole design has
+Status, 2026-12-24: ported, **built (9330dad: 14,914 ALMs, setup slack +0.228 ns). Run on a board as `de25-adventurevision-20261225`: starts.** The whole design has
 been elaborated and the whole machine simulated ("Checks"). The framework
 is the Template's `de25-framework` branch at dddef12, in commits of its own. The base is upstream's aaae279.
 

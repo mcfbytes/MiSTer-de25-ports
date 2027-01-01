@@ -1,6 +1,6 @@
 # Game & Watch on the DE25-Nano
 
-Status: **ported, elaborated and simulated; built (6a929bc: 19,086 ALMs, setup slack +0.488 ns), no result on a board yet.** What ran is under "Checks",
+Status: **ported, elaborated and simulated; built (6a929bc: 19,086 ALMs, setup slack +0.488 ns). Run on a board as `de25-gameandwatch-20261225`: starts, with controls.** What ran is under "Checks",
 what did not under "Not covered". Every size and timing figure below is arithmetic from the source or an estimate, unless it says a bench measured it.
 
 Upstream base: `482e2a1`. DE10 revision: `GameAndWatch`. DE25 revision: `GameAndWatch_DE25`. Framework: Template_MiSTer `de25-framework` at `dddef12`,

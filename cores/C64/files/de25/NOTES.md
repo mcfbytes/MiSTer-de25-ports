@@ -22,7 +22,7 @@ use), `arcade_video.v` (not used), `emu_ports.vh`, `sys.qip`. **Treat a DE10 rel
 
 | Clock | Use | DE10 PAL / NTSC MHz | DE25 PAL / NTSC MHz | Error |
 |---|---|---|---|---|
-| `clk_sys` | the machine, the drives, DDR | 31.527955 / 32.727268 | 31.527778 / 32.727273 | -5.6 / +0.17 ppm |
+| `clk_sys` | the machine, the drives, DDR | 31.527955 / 32.727268 | 31.527778 / 32.727273 | -5.6 / +0.15 ppm |
 | `clk64` | SDRAM controller, video | 63.055910 / 65.454536 | 63.055556 / 65.454545 | the same |
 | SDRAM clock | the pin only | `clk64` inverted | `clk64` at 11.8 ns / 11.3 ns | the same |
 | `clk48` | the OPL only | 47.291933 / 49.090902 | 47.291667 / 47.291667 | -5.6 ppm / see below |

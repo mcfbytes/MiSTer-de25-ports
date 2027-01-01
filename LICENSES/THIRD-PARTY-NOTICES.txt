@@ -11,6 +11,9 @@ of the files, without the comment marks; where a file has no text, a "Text" line
 Each core as a whole keeps the licence of its original project, mostly the GNU GPL; the GPL and LGPL parts are not
 listed here. The complete source of every core is beside its release.
 
+Most of the arcade cores by Meathax (https://github.com/meathax/meatsauce) have no licence file in the original. They
+are published with Meathax's permission.
+
 Contents
 
    1  BSD style: T80, a Z80 processor; T65, a 6502 processor; VDP18 (TMS9918A), the console logic of the ColecoVision
@@ -52,6 +55,7 @@ Contents
   26  Terms of the author: A 6502 processor
   27  Terms of the author: Souper, a mapper of the Atari 7800
   28  Terms of the author: Donkey Kong hardware
+  29  Terms of the author: Galaga, Defender, MCR hardware and the sound boards of Williams and MCR machines
       Parts that only name a licence
       The Apache License, version 2.0
 
@@ -1413,6 +1417,26 @@ The text:
     This program is freeware for non-commercial use.
     An author does no guarantee about this program.
     You can use this under your own risk.
+
+====================================================================================================
+29. Terms of the author
+====================================================================================================
+
+* Galaga, Defender, MCR hardware and the sound boards of Williams and MCR machines
+  Author:   Dar (darfpga@aol.fr)
+  Address:  http://darfpga.blogspot.fr
+  Text:     do not pass one of these cores on in one package with ROMs; our releases hold no ROMs
+  Cores:    Defender, Galaga, MCR1, MCR2, MCR3, MCR3Mono, MCR3Scroll, Robotron
+  Files:    defender.vhd, defender_a5.vhd, galaga.vhd, galaga_a5.vhd, mb88.vhd, mcr1.vhd, mcr1_a5.vhd, mcr2.vhd,
+            mcr2_a5.vhd, mcr3.vhd, mcr3_a5.vhd, mcr3mono.vhd, mcr3mono_a5.vhd, mcr3scroll.vhd, mcr3scroll_a5.vhd,
+            mcr_sound_board.vhd, mcr_sound_board_a5.vhd, williams_sound_board.vhd, williams_sound_board_a5.vhd
+
+The text:
+
+    Educational use only
+    Do not redistribute synthetized file with roms
+    Do not redistribute roms whatever the form
+    Use at your own risk
 
 ====================================================================================================
 Parts that only name a licence

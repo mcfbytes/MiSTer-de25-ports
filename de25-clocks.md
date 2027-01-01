@@ -16,9 +16,9 @@ Where a core has several modes, the row holds the one with the largest differenc
 | Game & Watch | clk_sys | 98.3203125 | 98.320292 | -0.2085 | at 60 Hz | -0.0450 | video output clock is the same (54 MHz) | [GameAndWatch](cores/GameAndWatch/files/de25/NOTES.md) |
 | Game Boy, Game Boy Color | clk_sys | 33.554432 | 33.5544303797 | -0.0483 | 59.73 | -0.0104 |  | [Gameboy](cores/Gameboy/files/de25/NOTES.md) |
 | Intellivision | clk_sys, NTSC | 42.95454 | 42.9545454545 | +0.1270 | at 60 Hz | +0.0274 | PAL: see the port notes | [Intv](cores/Intv/files/de25/NOTES.md) |
-| Mega Drive / Genesis, Master System | clk_53m, PAL | 53.203425 | 53.203416 | -0.1692 | at 50 Hz | -0.0304 | NTSC +0.13 | [MegaDrive](cores/MegaDrive/files/de25/NOTES.md) |
+| Mega Drive / Genesis, Master System | clk_53m, PAL | 53.2034238757 | 53.2034161491 | -0.1452 | at 50 Hz | -0.0261 | NTSC +0.13 | [MegaDrive](cores/MegaDrive/files/de25/NOTES.md) |
 | Neo Geo | clk, AES and CD | 96.671316 | 96.6713176 | +0.0166 | at 60 Hz | +0.0036 | MVS: same | [NeoGeo](cores/NeoGeo/files/de25/NOTES.md) |
-| Magnavox Odyssey 2 / Videopac | clk, PAL G7000/G7400 | 35.468952 | 35.46875 | -5.6951 | at 50 Hz | -1.0251 | Odyssey2 NTSC +0.40; C52 -5.7 in its notes, Jopac same | [Odyssey2](cores/Odyssey2/files/de25/NOTES.md) |
+| Magnavox Odyssey 2 / Videopac | clk, PAL G7000/G7400 | 35.468952 | 35.46875 | -5.6951 | at 50 Hz | -1.0251 | Odyssey2 NTSC +0.40; C52 and Jopac same | [Odyssey2](cores/Odyssey2/files/de25/NOTES.md) |
 | Pokémon Mini | clk_sys | 32 | 32 | 0 | - | 0 |  | [PokemonMini](cores/PokemonMini/files/de25/NOTES.md) |
 | RCA Studio II | clk_sys | 7.040229 | 7.040229 | 0 | - | 0 |  | [StudioII](cores/StudioII/files/de25/NOTES.md) |
 | Epoch Super Cassette Vision | clk_sys | 28.636364 | 28.636364 | 0 | - | 0 |  | [SuperCassetteVision](cores/SuperCassetteVision/files/de25/NOTES.md) |
@@ -27,7 +27,7 @@ Where a core has several modes, the row holds the one with the largest differenc
 | Interton VC 4000 | clksys | 35.454539 | 35.4545454545 | +0.1821 | at 60 Hz | +0.0393 |  | [VC4000](cores/VC4000/files/de25/NOTES.md) |
 | Virtual Boy | clk_sys | 40 | 40 | 0 | - | 0 |  | [VirtualBoy](cores/VirtualBoy/files/de25/NOTES.md) |
 | WonderSwan, WonderSwan Color | clk_sys | 36.864 | 36.864 | 0 | - | 0 |  | [WonderSwan](cores/WonderSwan/files/de25/NOTES.md) |
-| Master System, Game Gear | clk_sys, PAL | 53.203425 | 53.203405 | -0.3759 | at 50 Hz | -0.0677 | NTSC +0.13 | [SMS](cores/SMS/files/de25/NOTES.md) |
+| Master System, Game Gear | clk_sys, PAL | 53.2034238757 | 53.2034050179 | -0.3544 | at 50 Hz | -0.0638 | NTSC +0.13 | [SMS](cores/SMS/files/de25/NOTES.md) |
 | Neo Geo Pocket, Neo Geo Pocket Color | clk_sys | 49.152 | 49.152 | 0 | - | 0 |  | [NGPC](cores/NGPC/files/de25/NOTES.md) |
 | Super Game Boy | clk_sys, NTSC | 21.47727 | 21.4772727273 | +0.1270 | at 60 Hz | +0.0274 | PAL +0.05 | [SGB](cores/SGB/files/de25/NOTES.md) |
 | Game Boy Advance | clk_sys | 100.663296 | 100.666667 | +33.4879 | 59.73 | +7.2008 |  | [GBA](cores/GBA/files/de25/NOTES.md) |
@@ -56,7 +56,7 @@ Where a core has several modes, the row holds the one with the largest differenc
 | BK0011M | clk_sys | 96 | 96 | 0 | - | 0 |  | [BK0011M](cores/BK0011M/files/de25/NOTES.md) |
 | Commodore 128 | clk_sys, PAL | 31.527955 | 31.527778 | -5.6141 | at 50 Hz | -1.0105 | NTSC +0.15 | [C128](cores/C128/files/de25/NOTES.md) |
 | Commodore 16 and Plus/4 | clk_sys, PAL | 28.375168 | 28.375 | -5.9207 | at 50 Hz | -1.0657 | NTSC +0.13 | [C16](cores/C16/files/de25/NOTES.md) |
-| Commodore 64 | clk_sys, PAL | 31.527955 | 31.527778 | -5.6141 | at 50 Hz | -1.0105 | NTSC +0.17 | [C64](cores/C64/files/de25/NOTES.md) |
+| Commodore 64 | clk_sys, PAL | 31.527955 | 31.527778 | -5.6141 | at 50 Hz | -1.0105 | NTSC +0.15 | [C64](cores/C64/files/de25/NOTES.md) |
 | TRS-80 Color Computer 2, Dragon 32 | clk_sys | 57.272727 | 57.272727 | 0 | - | 0 |  | [CoCo2](cores/CoCo2/files/de25/NOTES.md) |
 | TRS-80 Color Computer 3 | clk_sys | 57.272727 | 57.272727 | 0 | - | 0 |  | [CoCo3](cores/CoCo3/files/de25/NOTES.md) |
 | Coleco Adam | clk_sys | 42.666 | 42.666667 | +15.6331 | 59.53 | +3.3503 |  | [ColecoAdam](cores/ColecoAdam/files/de25/NOTES.md) |
@@ -64,7 +64,7 @@ Where a core has several modes, the row holds the one with the largest differenc
 | Fujitsu FM-7 | clk_sys | 48 | 48 | 0 | - | 0 |  | [FM-7](cores/FM-7/files/de25/NOTES.md) |
 | Jupiter Ace | clk_sys | 52 | 52 | 0 | - | 0 |  | [Jupiter](cores/Jupiter/files/de25/NOTES.md) |
 | VTech Laser 310 | clk_sys | 42.954545 | 42.954545 | 0 | - | 0 |  | [Laser310](cores/Laser310/files/de25/NOTES.md) |
-| Macintosh LC | clk_vid (video), 640x480 | 25.175 | 25.175439 | +17.4379 | at 60 Hz | +3.7666 | 512x384 +7.5; CPU clk_sys same (32.5 MHz) | [MacLC](cores/MacLC/files/de25/NOTES.md) |
+| Macintosh LC | clk_vid (video), 640x480 | 25.175 | 25.175439 | +17.4379 | at 60 Hz | +3.7666 | 512x384 +7.2; CPU clk_sys same (32.5 MHz) | [MacLC](cores/MacLC/files/de25/NOTES.md) |
 | Macintosh Plus | clk_sys | 31.3344 | 31.3344 | 0 | - | 0 |  | [MacPlus](cores/MacPlus/files/de25/NOTES.md) |
 | MSX | clk_core | 21.47727 | 21.4772727273 | +0.1270 | at 60 Hz | +0.0274 |  | [MSX](cores/MSX/files/de25/NOTES.md) |
 | Oric-1, Oric Atmos | clk_sys | 24 | 24 | 0 | - | 0 |  | [Oric](cores/Oric/files/de25/NOTES.md) |

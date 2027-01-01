@@ -13,7 +13,7 @@ Marks: **traced** = read by hand in the source; **EST** = arithmetic or an estim
 
 1. **Release blocker: text RAM reads that miss the cache** wait longer than on the DE10-Nano: about 290 to 318 ns from the DDR, against 172 (the framework's
    model). The bench has now counted the waits on simple patterns (see "Text RAM reads"): the prefetch does not arrive in time for the next raster.
-   How often real programs meet it is not known. The owner's decision is owed: a synthesis run may go ahead, a release may not.
+   How often real programs meet it is not known. It is still open in the test release `de25-x68000-20261225`, which starts on a board.
 2. **By this estimate the logic does not fit**: about 47,000 of 46,800 ALMs (EST, weak). All the savings listed under "Size" together give 96 to 97 %. Run
    synthesis alone first. Before any full fit, the owner must agree which of the framework's reductions go in.
 

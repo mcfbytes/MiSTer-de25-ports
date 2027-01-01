@@ -1,12 +1,12 @@
 # MSX on the DE25-Nano
 
-Status: **ported, elaborated and simulated; not built, not run on a board.** What ran: "Checks that were run". What is left: "Owed before the first build".
+Status: **ported, elaborated and simulated; built. Run on a board as `de25-msx-20261225`: starts.** What ran: "Checks that were run". What is left: "Owed before the first build".
 Figures say where they come from: *traced* (followed by hand in the source), *simulated*, *model* (a small Python model of the SDRAM state machine), *estimate*.
 
 Upstream base: `0aac8a5`. Framework: Template_MiSTer `de25-framework` at `dddef12`, copied unchanged in one commit. The revision is `MSX_DE25`.
 No machine, cartridge, sound chip, mapper or disk controller is left out.
 
-**The open question is the size.** The estimate is 42,000 to 48,000 of 46,800 ALMs. A synthesis-only run answers it and needs no pins and no board: do that first.
+**The size was the open question before the first build; the core fits and met timing.** The estimate had been 42,000 to 48,000 of 46,800 ALMs.
 
 ## The DE10 text
 

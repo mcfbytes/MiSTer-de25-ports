@@ -1,6 +1,6 @@
 # PCjr on the DE25-Nano: port notes
 
-Status: ported, elaborated and simulated; **built (b34349c: 19,932 ALMs, setup slack +0.150 ns), no result on a board yet**. What ran is under "Checks". The framework is the Template's `de25-framework`
+Status: ported, elaborated and simulated; **built (b34349c: 19,932 ALMs, setup slack +0.150 ns). Run on a board as `de25-pcjr-20261225`: starts.** What ran is under "Checks". The framework is the Template's `de25-framework`
 branch at dddef12, in one commit of its own. The base is upstream's 0c3e124 ("Release 20261303").
 
 **For the owner to decide:** the PCXT core also has a PCjr machine. Its memory controller, CRTC, UART and top level are other code, so this port is not

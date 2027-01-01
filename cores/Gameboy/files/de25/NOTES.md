@@ -6,7 +6,7 @@ First Quartus build (2026-12-25, text of 4149f17): 27,320 ALMs (58 %), 244 M20K,
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: ported, **built once, not run on a board**. The framework
+Status: ported, **built. Run on a board as `de25-gameboy-20261225`: starts, with sound and controls.** The framework
 is the Template's `de25-framework` branch at 152b982, in one commit of its own. The base is upstream's f6796f3. The DE10 project
 is `Gameboy.qsf` (`de25/de10_revision`): it sets no macro and has one constraint file, `Gameboy.sdc`.
 

@@ -6,7 +6,7 @@ First Quartus build (2026-12-24, text of 01b8843): 18,092 ALMs (39 %), 70 M20K, 
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: ported, elaborated and simulated, **built once, not run on a board**. "Checks" says what ran and what is owed. The framework is the Template's
+Status: ported, elaborated and simulated, **built. Run on a board as `de25-pokemonmini-20261225`: starts.** "Checks" says what ran and what is owed. The framework is the Template's
 `de25-framework` branch at 152b982, in one commit of its own. The base is upstream's 4c0baf3.
 
 The DE10-Nano text is upstream's: every change to a core source is under `` `ifdef MISTER_DE25 `` or in a file only the DE25

@@ -6,7 +6,7 @@ First Quartus build (2026-12-25, text of 0aaf17a): 39,801 ALMs (85 %), 296 M20K,
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: **ported, built once, not run on a board.** every size and timing figure
+Status: **ported and built. Run on a board as `de25-atari7800-20261225`: starts, with sound and controls.** Every size and timing figure
 below is an estimate or a simulation, and says which.
 
 Upstream base: `7bd1fde`. Framework: Template_MiSTer `de25-framework-ddr` at `152b982`, copied unchanged in one commit.

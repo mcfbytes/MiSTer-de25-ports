@@ -403,12 +403,12 @@ A fractional PLL has steps too.
 For 32 bits the step is 0.012 Hz and the error at most 0.00001 ppm; for 24 bits it is 3.0 Hz and 0.0025 ppm (derived, with the lowest VCO clock of 600 MHz). For one clock the DE10-Nano is
 therefore exact for every practical purpose, and the difference between the boards is the DE25-Nano's error alone.
 
-In practice the DE10-Nano's *setting* is often rounded by hand. In 8 rows of [de25-clocks.md](de25-clocks.md) the difference is +0.127 ppm: the DE10-Nano has the NTSC clock with its decimals cut off (42.95454 MHz),
-and the DE25-Nano has the exact fraction (945/22 MHz). There the integer PLL is the one nearer to the nominal value, by a margin that nobody will notice.
+In practice the DE10-Nano's *setting* is often rounded by hand. In 8 rows of [de25-clocks.md](de25-clocks.md) the difference is +0.127 ppm: the DE10-Nano has an NTSC clock with its decimals cut off (42.95454 MHz, for example),
+and the DE25-Nano has the exact fraction (there 945/22 MHz). There the integer PLL is the one nearer to the nominal value, by a margin that nobody will notice.
 
 ## 9. The model and the 210 released cores
 
-**The clocks of real machines are not random.** If they were, one PLL would meet 2.5 % of them within 1 ppm. The list has 75 different clocks. One PLL
+**The clocks of real machines are not random.** If they were, one PLL would meet 2.5 % of them within 1 ppm. The list has 76 different clocks. One PLL
 makes 38 of these to the last printed digit, because they are simple fractions of 50 MHz: 48 MHz is 24/25, and the NTSC family is made of 315/88 MHz, for example 42.954545 MHz = 50 x 189/220.
 With these, near misses, and cascades, 189 of the 210 cores come out within 1 ppm.
 

@@ -1,5 +1,5 @@
 {
- "head": "Third-party notices for the DE25-Nano cores\nhttps://github.com/mcfbytes/MiSTer-de25-ports\n\nThe cores hold parts by other authors under licences of their own. Most of these licences ask that the notice goes with\na built core too, so this file goes with the releases. Keep it with a core that you pass on.\n\nIt covers the released cores: those of the ports repository, of the MiSTer forks beside it (SNES, NES,\nN64, PSX, Minimig-AGA, MemTest) and of Jotego's cores (https://github.com/mcfbytes/jtcores; their releases also have a\nNOTICES.txt). The parts were found in the files that the builds read. The copyright lines and the licence texts are those\nof the files, without the comment marks; where a file has no text, a \"Text\" line says where the text is from.\nEach core as a whole keeps the licence of its original project, mostly the GNU GPL; the GPL and LGPL parts are not\nlisted here. The complete source of every core is beside its release.",
+ "head": "Third-party notices for the DE25-Nano cores\nhttps://github.com/mcfbytes/MiSTer-de25-ports\n\nThe cores hold parts by other authors under licences of their own. Most of these licences ask that the notice goes with\na built core too, so this file goes with the releases. Keep it with a core that you pass on.\n\nIt covers the released cores: those of the ports repository, of the MiSTer forks beside it (SNES, NES,\nN64, PSX, Minimig-AGA, MemTest) and of Jotego's cores (https://github.com/mcfbytes/jtcores; their releases also have a\nNOTICES.txt). The parts were found in the files that the builds read. The copyright lines and the licence texts are those\nof the files, without the comment marks; where a file has no text, a \"Text\" line says where the text is from.\nEach core as a whole keeps the licence of its original project, mostly the GNU GPL; the GPL and LGPL parts are not\nlisted here. The complete source of every core is beside its release.\n\nMost of the arcade cores by Meathax (https://github.com/meathax/meatsauce) have no licence file in the original. They\nare published with Meathax's permission.",
  "texts": [
   {
    "title": "BSD style",
@@ -2211,6 +2211,52 @@
       "Copyright(c) 2004 Katsumi Degawa , All rights reserved",
       "Copyright(c) 2021 Gyorgy Szombathelyi"
      ]
+    }
+   ]
+  },
+  {
+   "title": "Terms of the author",
+   "text": "Educational use only\nDo not redistribute synthetized file with roms\nDo not redistribute roms whatever the form\nUse at your own risk",
+   "parts": [
+    {
+     "name": "Galaga, Defender, MCR hardware and the sound boards of Williams and MCR machines",
+     "author": "Dar (darfpga@aol.fr)",
+     "address": "http://darfpga.blogspot.fr",
+     "notes": [
+      "do not pass one of these cores on in one package with ROMs; our releases hold no ROMs"
+     ],
+     "cores": [
+      "Defender",
+      "Galaga",
+      "MCR1",
+      "MCR2",
+      "MCR3",
+      "MCR3Mono",
+      "MCR3Scroll",
+      "Robotron"
+     ],
+     "files": [
+      "defender.vhd",
+      "defender_a5.vhd",
+      "galaga.vhd",
+      "galaga_a5.vhd",
+      "mb88.vhd",
+      "mcr1.vhd",
+      "mcr1_a5.vhd",
+      "mcr2.vhd",
+      "mcr2_a5.vhd",
+      "mcr3.vhd",
+      "mcr3_a5.vhd",
+      "mcr3mono.vhd",
+      "mcr3mono_a5.vhd",
+      "mcr3scroll.vhd",
+      "mcr3scroll_a5.vhd",
+      "mcr_sound_board.vhd",
+      "mcr_sound_board_a5.vhd",
+      "williams_sound_board.vhd",
+      "williams_sound_board_a5.vhd"
+     ],
+     "lines": []
     }
    ]
   }

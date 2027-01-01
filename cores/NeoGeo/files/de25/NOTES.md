@@ -7,8 +7,8 @@ First Quartus build (2026-12-25, text of f226816): 24,155 ALMs (52 %), 244 M20K,
 The framework is now Template_MiSTer `de25-framework-next` 206dc07 plus the `OSD_STATUS` commit. The text below was written
 before that import and this build: its sizes are estimates, and what it says 152b982 lacks or gets wrong is from before the import.
 
-Status: **ported and checked in simulation; never compiled with Quartus Prime Pro and never run on a board. It cannot be built
-yet: it needs framework fix C7** (see "Framework fixes this core needs"). Every size below is an estimate and every statement
+Status: **ported, checked in simulation and built. Run on a board as `de25-neogeo-20261225`: starts, with sound; controls not tried.**
+Framework fix C7 (see "Framework fixes this core needs") was needed first. Every size below is an estimate and every statement
 about the board is a plan. Upstream base: ffaab14. DE10 revision ported: `NeoGeo.qsf` (one SDRAM). Framework: Template_MiSTer
 `de25-framework` 152b982, unchanged. Everything of the port sits under `` `ifdef MISTER_DE25 `` or in new files; the DE10
 text is upstream's token for token (`tb/de25/neogeo_de10_same.sh`).
