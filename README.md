@@ -53,7 +53,7 @@ The picture counts the released cores in the tables below. `img/clocks.py` draws
 
 Original hardware varies too: a standard crystal sold today may be ±50 ppm off when new, and ±50 ppm more over temperature. 208 of the 210 cores are within ±50 ppm of the DE10-Nano. The two outside are the
 Sharp X68000 (+71 ppm, 15 and 24 kHz picture modes only) and Irem M72 (+60 ppm, 57 Hz option only). A future core can get one difficult clock to within 5.3 ppm, usually far closer, by using two PLLs in a row; a core
-with several such clocks may keep an error of tens of ppm on the others. More: [How exact is a clock?](#how-exact-is-a-clock) and [the mathematics](clock-math.md).
+with several such clocks may keep an error of tens of ppm on the others. More: [How exact is a clock?](#how-exact-is-a-clock), [the mathematics](clock-math.md) and, for porting, [how to fit a set of clocks](clock-fitting.md).
 
 ### Consoles and handhelds
 

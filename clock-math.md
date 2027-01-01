@@ -2,6 +2,7 @@
 
 The DE10-Nano makes a core's clock with a fractional PLL. The DE25-Nano has integer PLLs only. This page works out how far apart the two can be, where the
 worst cases are, and what future cores can expect. It belongs to [How exact is a clock?](README.md#how-exact-is-a-clock) in the README.
+How to get from a machine's clocks to PLL settings is on a page of its own: [Fitting a set of clocks](clock-fitting.md).
 
 ## In plain words
 
@@ -16,6 +17,11 @@ without steps. The DE25-Nano can only choose wheels with whole numbers of teeth,
   It happens only close to simple fractions of 50 MHz, such as 49.92 or 50.11 MHz, and real machines with such clocks exist.
 - **The way out:** a second pair of gear wheels. Two PLLs in a row miss a single clock by at most 5.3 ppm, usually by about 0.01 ppm. A core can do that once.
   A future core with one difficult clock can therefore get it nearly exact. A core with two or more may keep an error of tens of ppm, rarely of hundreds.
+- **A smaller help: a slower clock.** Running the PLL at two or three times the wanted clock gains nothing. But many machines divide their crystal before they use
+  it. A core then needs only the slower clock and may run at any whole multiple of that. If a quarter of the crystal's rate is enough, with two or more pulses
+  for each tick, the usual error falls from 27 to 10 ppm and the largest from 1,610 to 814 ppm. The holes do not go away; they move.
+- **Not built for a whole core: uneven ticks.** A core can count its ticks from any clock and make one of them a pulse longer now and then. The rate is then exact
+  on average, and each tick is up to one pulse off. Some sound and disc rates are made this way already.
 
 So "no fractional PLL" does not mean "cannot have the right frequency". It means that some clocks cost a second PLL, and that PLLs can run out. This page is about
 frequency only. Whether a core is accurate depends on much more.
@@ -25,7 +31,7 @@ frequency only. Whether a core is accurate depends on much more.
   <img src="img/clock-math-ranges-light.svg" width="820" alt="Clock variation in ppm: a new standard crystal plus or minus 50, temperature 50 more, ageing 5; DE10-Nano measured -17.7, DE25-Nano -4.7; cores from -27 to +71, with 189 of 210 within 1">
 </picture>
 
-*What to see: the orange row is what the DE25-Nano's PLLs add. All cores but two lie inside the grey band. Section 8 explains each row.*
+*What to see: the orange row is what the DE25-Nano's PLLs add. All cores but two lie inside the grey band. Section 10 explains each row.*
 
 ## 1. The question
 
@@ -34,7 +40,7 @@ $f$ is the **wanted clock**: the clock that the same core has on the DE10-Nano. 
 $$e = \frac{f' - f}{f} \times 1{,}000{,}000 \text{ ppm}$$
 
 Both boards start from a nominal 50 MHz, so we use the ratio $r = f / 50\text{ MHz}$. The error of the 50 MHz itself passes through any PLL unchanged. It is the
-subject of section 8, not of sections 3 to 7.
+subject of section 10, not of sections 3 to 9.
 
 Each result is marked by where it comes from:
 
@@ -67,7 +73,7 @@ What we assume:
 - **Range.** Wanted clocks from 10 to 120 MHz. The clocks in [de25-clocks.md](de25-clocks.md) run from 3.6 to 106 MHz, nine out of ten of them between 17 and 85 MHz.
 - **Spread.** "Random" means every frequency in the range is equally likely. Equal steps of the logarithm would give smaller errors (section 3), so we use the
   less favourable one.
-- **50 MHz is the only reference.** The clock chip on the DE25-Nano has a finely adjustable output too. The framework uses it for the HDMI picture clock only, so
+- **50 MHz is the only reference** of a single PLL. The clock chip on the DE25-Nano has a finely adjustable output too. The framework uses it for the HDMI picture clock only, so
   that nothing moves a core's clock [5]. It has not been tried for a core, and no number here uses it.
 - **The limits of the data sheets are the only limits.** In a real chip a setting also needs a free PLL, a path to it, and good timing.
 
@@ -79,30 +85,33 @@ These limits leave 521 different VCO clocks, and 50,168 different clocks between
 
 $$\frac{|r' - r|}{r'} \ge \frac{1}{320 q}$$
 
-*Derivation.* With $D' = N'C'$ we have $|r' - r| = |M'q - pD'| / (qD')$. The top is a whole number and not zero, so it is at least 1. Dividing by $r' = M'/D'$ leaves
-$1/(qM')$, and $M'$ is at most 320. ∎
+and a wanted clock halfway between the two misses both by at least $1/(640q + 1)$.
 
-The smaller the bottom number $q$, the wider the hole. This is the same pattern as in lists of fractions with limited size (Farey sequences): 1/1 keeps its neighbours far away.
+*Derivation.* With $D' = N'C'$ we have $|r' - r| = |M'q - pD'| / (qD')$. The top is a whole number and not zero, so it is at least 1. Dividing by $r' = M'/D'$ leaves
+$1/(qM')$, and $M'$ is at most 320. Call the left side $x$. The clock halfway is off by $x/(2 - x)$ of itself if $r'$ is the higher one and by $x/(2 + x)$ if it is the lower one.
+Both grow with $x$, and the smaller one is $1/(640q + 1)$ at $x = 1/(320q)$. ∎
+
+The smaller the bottom number $q$, the wider the hole. Lists of fractions with limited size (Farey sequences) have the same pattern: 1/1 keeps its neighbours far away.
 Beside 50 and 100 MHz ($q = 1$) nothing can be closer than 3,125 ppm. A wish in the middle of such a hole misses by at least $1/641$, or 1,560 ppm, and no better search can change that.
 
 <!-- simple -->
-| beside 50 MHz x | MHz | derived: at least | enumerated: below | enumerated: above | largest error there |
-|---|---|---|---|---|---|
-| 1 | 50 | 3,125 | 3,125 | 3,175 | 1,585 |
-| 2 | 100 | 3,125 | 3,125 | 3,226 | 1,610 |
-| 3/2 | 75 | 1,562 | 1,626 | 1,626 | 814 |
-| 4/3 | 66.67 | 1,042 | 1,064 | 1,087 | 543 |
-| 5/4 | 62.5 | 781 | 816 | 784 | 408 |
-| 6/5 | 60 | 625 | 850 | 817 | 425 |
-| 8/7 | 57.14 | 446 | 481 | 472 | 240 |
-| 12/11 | 54.55 | 284 | 314 | 292 | 157 |
-| 23/21 | 54.76 | 149 | 217 | 198 | 109 |
-| 173/176 | 49.15 | 18 | 49 | 25 | 25 |
+| beside 50 MHz x | MHz | derived: at least | enumerated: just below it | enumerated: just above it |
+|---|---|---|---|---|
+| 1 | 50 | 1,560 | 1,565 | 1,585 |
+| 2 | 100 | 1,560 | 1,565 | 1,610 |
+| 3/2 | 75 | 781 | 814 | 812 |
+| 4/3 | 66.67 | 521 | 532 | 543 |
+| 5/4 | 62.5 | 390 | 408 | 392 |
+| 6/5 | 60 | 312 | 425 | 408 |
+| 8/7 | 57.14 | 223 | 240 | 236 |
+| 12/11 | 54.55 | 142 | 157 | 146 |
+| 23/21 | 54.76 | 74 | 109 | 99 |
+| 173/176 | 49.15 | 9 | 25 | 12 |
 <!-- end -->
 
-*Sizes in ppm. The derived value is a lower limit for the hole; the real hole is close to it for the simplest ratios.*
+*The largest error of a wanted clock in the hole on each side, in ppm. The derived value is a lower limit; for the simplest ratios the enumeration is close to it.*
 
-**Proposition 2: no error is larger than this.** For every wanted clock from 6.3 to 2,600 MHz one PLL reaches an error of at most
+**Proposition 2: no error is larger than this.** For every wanted clock from 6.3 to 2,600 MHz (the upper end is for the common multiples of section 4, not for a real output) one PLL reaches an error of at most
 
 $$\frac{1}{2 (320 - 5r)}$$
 
@@ -154,14 +163,27 @@ Up to 120 MHz this gives 1,623 ppm. With Proposition 1 the largest error is ther
 | 100 to 120 | 55.4 | 612 | 1,610 | 1,623 |
 <!-- end -->
 
+**Proposition 3: which clocks are exact.** Write a wanted clock of 6.3 MHz or more as 50 MHz x $p/q$ in lowest terms, and let $n$ be the largest of 1, 2, 3, 4 and 5 that divides $q$.
+One PLL makes the clock exactly if, and only if, $p \le 64n$.
+
+*Derivation.* $M/(NC) = p/q$ means that the VCO runs at $M/N = pC/q$ times 50 MHz. In lowest terms the bottom of $pC/q$ is $q/\gcd(q, C)$. It has to be a possible $N$, so it is a
+number $n' \le 5$ that divides $q$, and $C = tq/n'$ with a whole $t$. The VCO's limits then say $12n' \le pt \le 64n'$. Such a $t$ exists if, and only if, $p \le 64n'$: if $p$ is $12n'$ or more,
+$t = 1$ will do; if it is less, its multiples are less than $12n'$ apart, and the window is $52n'$ wide. The largest $n'$ allows the most. $M = pt$ is then at most 320 by itself,
+and $C$ is the VCO's clock divided by the wanted one, at most 3,200/6.3, which is below 510. ∎
+
+So every ratio with a top number up to 64 is exact, one with a top number up to 320 needs a bottom number that 5 divides, and one above 320 is never exact. 48 MHz is 24/25: exact.
+The NTSC clock 42.954545 MHz is 189/220: 5 divides 220, and 189 is below 320: exact. The Irem M72's 181/91 of section 9 is not: 91 = 7 x 13, so $n = 1$, and 181 is above 64.
+The rule agrees with the list of all clocks for every one of the 222,374 fractions from 10 to 120 MHz with a top number below 400 (enumerated).
+
 ## 4. Several clocks
 
 ### With a fixed ratio
 
 Many cores need clocks in exact ratios, such as the machine's clock and twice that for the SDRAM.
 
-**Proposition 3.** One PLL makes the clocks $f_1, f_2, \dots$ with exact ratios if, and only if, one of its VCO clocks $V$ is a whole multiple $kF$ of their lowest common multiple $F$, and all counters
-$C_i = k \cdot F / f_i$ are 510 or below. If $F$ is only nearly met, all of them have the error of $F$.
+**Proposition 4.** Let $F$ be the lowest common multiple of the clocks $f_1, f_2, \dots$: the slowest clock of which each of them is a whole division. One PLL makes them all exactly if,
+and only if, one of its VCO clocks $V$ is a whole multiple $kF$ and all counters $C_i = k \cdot F / f_i$ are 510 or below. If the VCO only nearly meets $kF$, all of them have its error, and their
+ratios are still exact.
 
 *Derivation.* All outputs divide one VCO: $V = C_1 f_1 = C_2 f_2 = \dots$ So $V$ is a common multiple of the clocks, that is $V = kF$ and $C_i = kF/f_i$. A common factor on
 all clocks does not change the ratios. ∎
@@ -181,7 +203,7 @@ clock, and the error doubles. Enumerated, for a fastest clock of 10 to 120 MHz, 
 | 1 : 4 : 5 | 4 | 130 | 423 | 1,212 | 4,016 |
 <!-- end -->
 
-Proposition 2 holds for $F$ too, as long as no counter needs more than 510. In the last row that happens, and the largest error grows.
+Proposition 2 holds for $F$ too, as long as the counter it asks for, times the largest ratio in the set, is 510 or below. In the last row it is not, and the largest error grows.
 
 ### Without a fixed ratio
 
@@ -210,12 +232,29 @@ $$r = \frac{M_1 M_2}{N_1 C_1 N_2 C_2}$$
 
 $N_2$ brings nothing new. The second phase detector needs 10 MHz or more, so $C_1 N_2$ is at most 3,200/10 = 320. $C_1$ may go up to 510, so it can take over the factor $N_2$, and the search needs $N_2 = 1$ only.
 
-**Proposition 4.** Beside $r = p/q$ no other clock of a cascade is closer than $1/(320^2 q)$, which is $9.8/q$ ppm.
+**Proposition 5: a cascade has holes too.** Beside $r = p/q$ no other clock of a cascade is closer than $1/(320^2 q)$, which is $9.8/q$ ppm, and a wanted clock halfway misses
+by at least $1/(2 \cdot 320^2 q + 1)$, which is 4.88 ppm for $q = 1$.
 
 *Derivation.* As in Proposition 1, with $M_1 M_2 \le 320^2 = 102{,}400$ in place of $M'$. ∎
 
-So a cascade is not perfect either: a wish such as 50.00025 MHz must miss by about 4.9 ppm or more. We have **no derivation of an upper limit** for all clocks. The largest error is
-enumerated: all holes of the cascade between 10 and 120 MHz were searched down to 1 ppm. The usual error is sampled. In ppm:
+**Proposition 6: an upper limit.** For every wanted clock from 10 to 120 MHz two PLLs in a row reach an error below
+
+$$\frac{2}{(319 - 5r)(316 - 5r)}$$
+
+which is 20.0 ppm at 10 MHz and 21.4 ppm at 120 MHz.
+
+*Derivation.* Take $N_1 = 5$, the largest $C_2$ with $w = 5 C_2 r \le 319$, and $M_2 = \lfloor w \rfloor - 1$. Then $s = w - M_2$ is at least 1 and below 2. Let the first PLL multiply by
+$1 + 1/b$, that is $C_1 = b$ and $M_1 = b + 1$, with $b$ the whole number nearest to $M_2/s$. The cascade then makes $r' = (1 + 1/b) M_2 / (5 C_2)$, and its error is $(M_2/b - s)/w$.
+$b$ is at most one half away from $M_2/s$. So $|M_2/b - s|$ is at most $s/(2b)$, and $b$ is at least $M_2/s - 1/2$; together $|M_2/b - s| \le s^2/(2M_2 - s)$. With $M_2 = w - s$ and $s < 2$ the
+error is below $2/(w(w - 3))$, and $w$ is above $319 - 5r$. The limits hold: $b$ is between 153 and 318, so the first VCO runs at $10(b + 1)$ MHz, 3,190 MHz at most, its output is just
+above 10 MHz, and the second VCO runs within 21.4 ppm of $10w$ MHz, below 3,200 MHz. ∎
+
+So the largest error of a cascade lies between 4.88 and 21.4 ppm by derivation. The enumeration finds **5.24 ppm**. At that place, beside 100 MHz, the setting of the derivation is the best
+there is: $M_1/C_1 = 309/308$, $M_2 = 309$ and $C_2 = 31$ give the same 5.24 ppm. Elsewhere the derived limit is loose, because it uses first PLLs of one kind only.
+That kind proves the limit and is not one to build: its output is at the phase detector's lower end.
+
+The enumeration is complete above 1 ppm: a stretch between two clocks of the cascade is a hole if, and only if, the clock nearest to its middle is one of its two ends, and every
+stretch between 10 and 120 MHz with an error of more than 1 ppm was tested in this way. The usual error is sampled. In ppm:
 
 <!-- cascade -->
 | two PLLs in a row | median | 90 % | 99 % | 99.9 % | largest |
@@ -242,59 +281,124 @@ enumerated: all holes of the cascade between 10 and 120 MHz were searched down t
 
 *What to see: read upwards from an error in ppm. At 10 ppm one PLL has met 23 % of random clocks, the cascade practically all. The black line starts at 80 %, because 168 cores have no error at all.*
 
-**What it costs.** One more PLL, a place where both PLLs can be chained, and the first PLL's jitter in the second one's input. The framework allows one cascade per core [5]. 24 ports in this
-repository have one. On one board the PlayStation core's cascaded clock was counted against the 50 MHz and agreed with its calculated value within 0.01 ppm [5].
+**What it costs.** A place where two PLLs can be chained, and the first PLL's jitter in the second one's input. The framework allows one cascade per core, of one of two kinds [5]:
+an extra PLL in front of the core's, or the core's own PLL in front of the PLL of a picture clock. The numbers of this section are for the first kind, where the first PLL is free.
+In the second kind the core's clocks fix the first PLL, and the second one is an ordinary single PLL with another reference ([the guide](clock-fitting.md) has an example).
+24 ports in this repository have a cascade. On one board the PlayStation core's cascaded clock was counted against the 50 MHz and agreed with its calculated value within 0.01 ppm [5].
 
-### Would a multiple of the clock help?
+## 6. A multiple of the clock
 
-A core could run a PLL at 2, 3 or more times its clock and use every second or third pulse only. That alone gains nothing.
+A core does not have to run at the wanted clock. It can run at a whole multiple and use every $j$-th pulse as a tick; the pulses between are free, for memory for example.
 
-**Proposition 4a.** For a wanted clock of 10 MHz or more, every clock that one PLL reaches by way of a multiple $kf$ it also reaches directly.
+**Proposition 7: a multiple is never closer than the clock itself.** For a clock $b$ of 6.3 MHz or more and every whole $j$, the best that one PLL can do for $j \times b$ is no closer than
+the best that it can do for $b$. The two are equal if, and only if, $j$ divides the counter $C$ of a best setting for $b$.
 
-*Derivation.* If the PLL makes $kf = V/C$, then $f = V/(kC)$. The counter $kC = V/f$ is at most 3,200/10 = 320, so it is a counter that the PLL has. ∎
+*Derivation.* If the PLL makes $V/C$ for $j \times b$, every $j$-th pulse comes at $V/(jC)$. $jC$ is a whole number. It is at most 510, because $V$ is at most 3,200 MHz and $V/(jC)$ is
+next to $b$. So the PLL also makes $V/(jC)$ directly, with the same error. The other way round, a setting $V/C$ for $b$ gives the multiple $V/(C/j)$ only if $j$ divides $C$. ∎
 
-The reverse is not true: many clocks that can be made directly have no exact double or triple (enumerated: 25,079 of the 50,168 clocks between 10 and 120 MHz have no exact double).
-A multiple is useful for something else, in the next part.
+Below 6.3 MHz the core's own counter takes the PLL's counter beyond 510, and a multiple can be closer than anything the PLL makes directly.
 
-**But a core can often choose another multiple of what the machine really uses.** The Namco NA-1 is the bad example of the close-ups in section 7: its 50.113 MHz crystal lies in the hole beside 50 MHz, and one PLL misses it by 913 ppm.
-Two, three or four times 50.113 MHz are no better. According to MAME [11], though, the processors and the sound of that board run from a quarter of it, 12.52825 MHz. A core that counts in steps of this clock has more choice (enumerated):
+**So two, three or four times the wanted clock gain nothing. A slower clock can.** Suppose everything in the machine is a whole division of $1/d$ of the wanted clock $f$, because the crystal
+is divided by $d$ before anything uses it. Then the core needs ticks of $b = f/d$ only, and its clock may be $j \times b$ for any whole $j$. By Proposition 7 the error to look at is that
+of $b$, and $b$ is $d$ times lower than $f$. Section 3 says what that brings: the usual error grows with the clock, and the holes lie beside simple fractions of 50 MHz, now counted from $b$.
+Two things limit it: the clock that a core can run at (here 10 to 120 MHz, as everywhere on this page), and the pulses that a tick needs.
+For wanted clocks from 10 to 120 MHz, enumerated, in ppm:
 
-| core clock | as a multiple of the 12.52825 MHz | one PLL misses by |
-|---|---|---|
-| 50.113 MHz, the crystal itself | 4 | +913 ppm |
-| 25.0565 MHz | 2 | -12.8 ppm |
-| 37.58475 MHz | 3 | +38.8 ppm |
-| 62.64125 MHz | 5 | +38.8 ppm |
-| 75.1695 MHz | 6 | +38.8 ppm |
+<!-- multiple -->
+| all clocks of the machine are whole divisions of | pulses for a tick | median | 90 % | 99 % | largest |
+|---|---|---|---|---|---|
+| the wanted clock | 1 or more | 27.2 | 107 | 406 | 1,610 |
+| 1/2 of it | 1 or more | 13.8 | 53.9 | 234 | 1,585 |
+| 1/2 of it | 2 or more | 23.1 | 98.4 | 341 | 1,610 |
+| 1/4 of it | 1 or more | 7.43 | 27.0 | 118 | 788 |
+| 1/4 of it | 2 or more | 10.2 | 42.2 | 139 | 814 |
+| 1/4 of it | 4 or more | 16.8 | 84.8 | 288 | 1,610 |
+| 1/8 of it | 2 or more | 4.91 | 19.2 | 67.2 | 402 |
+| 1/8 of it | 4 or more | 6.32 | 27.6 | 81.1 | 408 |
+| 1/8 of it | 8 or more | 10.6 | 64.0 | 197 | 571 |
+<!-- end -->
 
-Every sixth pulse of 75.1695 MHz gives the processor's clock, and the five between are free for the memory. So the hole beside a simple ratio can be avoided when the crystal's own frequency is not needed anywhere. MAME does not say how the board makes
-its picture clock; if that needs the full 50.113 MHz, this way is closed and the cascade is the better one (0.002 ppm). This is arithmetic, not a port.
+- **With one pulse for a tick,** and $f/d$ at 10 MHz or more, the error is that of one PLL for $f/d$ itself (Proposition 7). For a half the largest error nearly stays: half of 100.16 MHz is 50.08 MHz, in the other wide hole.
+- **The core needs memory cycles.** Each pulse that a tick must have at least takes some of the gain away. With a quarter of the clock the median is 7.4, 10.2 and 16.8 ppm for one, two and four pulses.
+- **With as many pulses as the divider** the core is at least as fast as the wanted clock. The median still falls, because 5/4 or 3/2 of the wanted clock are open. For a half and a quarter
+  the largest error does not: near 100 MHz no other multiple fits below 120 MHz.
+- **The holes that remain** are where $f/d$, or all of its multiples that fit, lie beside simple fractions. For a quarter and two pulses the worst is 814 ppm at 99.92 MHz: two, three and
+  four pulses mean 49.96, 74.94 and 99.92 MHz, and each of these is in a hole.
 
-### Leaving out pulses (an idea, not built)
+**When this way is closed:**
 
-A PLL can be set a little too fast, and a clock gate then leaves out a pulse now and then. With an error of $e$ (as a plain fraction, not in ppm) one pulse in $(1 + e)/e$ has to go, and the **average** is then
-as exact as wanted. This is derived, with the settings of section 3:
+- The machine uses the full rate somewhere, for example as its pixel clock. Two dividers without a common factor have the same effect: a machine that uses a half and a third of its crystal needs the crystal's rate.
+- The machine has a second clock that is no whole multiple of $b$. That clock needs its own PLL (section 4).
+- The core is written for one clock. Another multiple changes its counters and its memory timing. That is work on the core, not a setting.
 
-| case | too fast by | one pulse left out in | length of each pause |
+**An example: the Namco NA-1.** Its 50.113 MHz crystal lies in the hole beside 50 MHz, and one PLL misses it by 913 ppm. According to MAME [11] the processors and the sound of that
+board run from a quarter of it, 12.52825 MHz. One PLL, enumerated:
+
+<!-- na1 -->
+| pulses for a tick of 12.52825 MHz | clock, MHz | one PLL misses by, ppm | its counter C |
 |---|---|---|---|
-| Saturn, NTSC 320 | 33.5 ppm | about 29,900, or 30 in a frame | 18.6 ns |
-| Sharp X68000, 15 and 24 kHz | 71.2 ppm | about 14,000 | 25.7 ns |
-| the widest hole, above 100 MHz | 3,226 ppm | 311 | 10 ns |
+| 1 | 12.52825 | -12.8 | 178 |
+| 2 | 25.0565 | -12.8 | 89 |
+| 3 | 37.58475 | +38.8 | 29 |
+| 4 (the crystal) | 50.113 | +912.5 | 63 |
+| 5 | 62.64125 | +38.8 | 29 |
+| 6 | 75.1695 | +38.8 | 29 |
+| 7 | 87.69775 | -62.1 | 13 |
+| 8 | 100.226 | +963.6 | 31 |
+| 9 | 112.75425 | -81.2 | 17 |
+<!-- end -->
 
-- **For it:** it needs no second PLL, so it also works for the second and third difficult clock, where a cascade is no longer free. A pause makes a period longer and never shorter, so logic that meets its timing still does.
-  If the whole core pauses together, the ratios inside it stay exact.
-- **With a multiple:** if the gate works on 2 or 3 times the clock and a divider follows it, one pause is only a half or a third as long. The fast clock has to meet timing, though.
-- **Against it:** the rate is right on average only. A real machine's clock is steady and a little off; this one would be exact and uneven. Which of the two is nearer to the original is a matter of view. On a CRT the pauses
-  would have to fall into the blanking. Memory controllers and everything that talks to another clock have to cope with them.
+The best setting for 12.52825 MHz has $C = 178 = 2 \times 89$. So one and two pulses reach -12.8 ppm, and no other multiple does (Proposition 7). MAME does not say how the board makes its
+picture clock. If that needs the full 50.113 MHz, this way is closed, and the cascade is the better one (0.002 ppm). This is arithmetic, not a port.
 
-Some cores already do this for a part of the machine: the Saturn port makes its sound and CD rates with enables that leave out pulses, so these do not have the 33.5 ppm. For a whole core it has not been built or tried here,
-and no number in the other sections uses it. For the offsets of today's cores we see no need for it.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/clock-math-three-dark.svg">
+  <img src="img/clock-math-three-light.svg" width="820" alt="Largest and median error against the wanted clock from 10 to 120 MHz, for one PLL, for one PLL with a free multiple of a quarter of the clock, and for two PLLs in a row, which stay below 1 ppm but for a few steps and reach 5.2 ppm at most">
+</picture>
 
-## 6. The DE10-Nano's side
+*What to see: above, the worst case in each MHz; below, the usual one. The orange line is one example, a quarter of the clock and two or more pulses; the table has the others.
+In the median the second PLL is closer than either by a factor of about a thousand or more.*
+
+## 7. Uneven ticks (not built for a whole core)
+
+There is a way to the right rate that needs no closer PLL. The core makes its ticks with a counter that adds a number $p$ at every pulse of the PLL's clock, and gives a tick and
+takes $q$ away whenever the sum reaches $q$ (a fractional enable; $p$ is at most $q$).
+
+**Proposition 8.** The ticks come at exactly $p/q$ of the PLL's clock on average, and two ticks are $\lfloor q/p \rfloor$ or $\lceil q/p \rceil$ pulses apart.
+
+*Derivation.* After $n$ pulses the counter has added $np$ and given $\lfloor np/q \rfloor$ ticks. That is never a whole tick away from $np/q$. ∎
+
+With the PLL's clock $F'$ and the wanted rate $b$, choose $p/q = b/F'$. "Leaving out a pulse" is the case in which $F'$ is too fast by a small $e$ (as a plain fraction, not in ppm):
+every tick has one pulse, and one tick in $1/e$ has two. Derived, with the settings of sections 3 and 9:
+
+<!-- enable -->
+| core and rate | the PLL's clock, MHz | pulses from tick to tick | and sometimes | one pulse, ns |
+|---|---|---|---|---|
+| Sega Saturn, NTSC 320 | 53.75 | 1 | 2, once in 29,858 ticks | 18.6 |
+| Sharp X68000, 15 and 24 kHz | 38.8664 | 1 | 2, once in 14,045 ticks | 25.7 |
+| a clock just above 100 MHz, the widest hole | 100.323 | 1 | 2, once in 310 ticks | 10.0 |
+| Namco NA-1, 12.52825 MHz from 75 MHz | 75 | 6 | 5, once in 74 ticks | 13.3 |
+<!-- end -->
+
+- **For it.** The rate is exact on average, from any clock, and for as many rates as are wanted. So it also serves the second and third difficult clock, where no cascade is free.
+  Rates that are counted down from one such tick keep their ratios exactly. The last row needs no special PLL setting at all: 75 MHz is exact.
+- **Against it.** The ticks are uneven by one pulse, 10 to 26 ns in the table. Inside the machine nothing sees that, because its logic counts ticks. What leaves the machine carries it:
+  a line of an analogue picture is one pulse longer now and then, and so is a sound sample or a bit on a serial line. A real machine's clock is steady and a little off; this one is
+  right on average and uneven. Which of the two is nearer to the original is a matter of view.
+- **What it needs.** All of the core's logic has to wait for the tick, and its memory has to be done within the shorter spacing. With one pulse for a tick, as in the first three rows,
+  the whole core stands still for a pulse, and a memory controller that runs on has to cope. Pulses can only be left out, so the PLL must be at or above the rate. With one pulse
+  for a tick that means the nearest clock above, and the widest hole then counts in full, not by half.
+- **PLL outputs in a fixed ratio** (the core's clock and the memory's) are not touched: both clocks run on, and only the ticks change.
+
+Some cores here do this for a part of the machine. The Saturn port makes its sound, SMPC and CD rates with such enables, so these do not have the 33.5 ppm
+([notes](cores/Saturn/files/de25/NOTES.md)). Jotego's framework has a module of this kind [12]. For a whole core it has not been built or tried here, and no number in the other sections uses it.
+For the offsets of today's cores we see no need for it.
+
+## 8. The DE10-Nano's side
 
 A fractional PLL has steps too.
 
-**Proposition 5.** With a fraction of $k$ bits and 50 MHz at the phase detector the VCO moves in steps of $50\text{ MHz}/2^k$. The error of an output is at most half a step of the VCO, divided by the VCO.
+**Proposition 9.** With a fraction of $k$ bits and 50 MHz at the phase detector the VCO moves in steps of $50\text{ MHz}/2^k$. The error of an output is at most half a step of the VCO, divided by the VCO.
 
 For 32 bits the step is 0.012 Hz and the error at most 0.00001 ppm; for 24 bits it is 3.0 Hz and 0.0025 ppm (derived, with the lowest VCO clock of 600 MHz). For one clock the DE10-Nano is
 therefore exact for every practical purpose, and the difference between the boards is the DE25-Nano's error alone.
@@ -302,7 +406,7 @@ therefore exact for every practical purpose, and the difference between the boar
 In practice the DE10-Nano's *setting* is often rounded by hand. In 8 rows of [de25-clocks.md](de25-clocks.md) the difference is +0.127 ppm: the DE10-Nano has the NTSC clock with its decimals cut off (42.95454 MHz),
 and the DE25-Nano has the exact fraction (945/22 MHz). There the integer PLL is the one nearer to the nominal value, by a margin that nobody will notice.
 
-## 7. The model and the 210 released cores
+## 9. The model and the 210 released cores
 
 **The clocks of real machines are not random.** If they were, one PLL would meet 2.5 % of them within 1 ppm. The list has 75 different clocks. One PLL
 makes 38 of these to the last printed digit, because they are simple fractions of 50 MHz: 48 MHz is 24/25, and the NTSC family is made of 315/88 MHz, for example 42.954545 MHz = 50 x 189/220.
@@ -345,9 +449,9 @@ With one exception every port has the best setting that a single PLL allows. The
 
 *What to see: above, the empty space around 50 MHz. In the middle, a wish that falls between two reachable clocks. Below, a wish that can be met, by a PLL that the port does not have.*
 
-**Irem M72, +60 ppm, 57 Hz option only.** The DE10-Nano uses 50 x 181/91 = 99.4505 MHz and a third of it. An exact copy needs
-$M/(NC) = 181/91$. $M$ up to 320 leaves only $M = 181$ and $NC = 91 = 7 \times 13$. $N$ is at most 5 and must divide 91, so $N = 1$. Then the VCO would run at 50 x 181 = 9,050 MHz, far above 3,200 MHz. So one PLL cannot do it (derived).
-(The third, 33.1502 MHz, could be exact alone: 50 x 181/273. But then the clock of three times that cannot come from the same PLL.)
+**Irem M72, +60 ppm, 57 Hz option only.** The DE10-Nano uses 50 x 181/91 = 99.4505 MHz and a third of it. One PLL cannot make that exactly (Proposition 3): 91 = 7 x 13 has none of
+the factors 2 to 5, and 181 is above 64.
+(The third, 33.1502 MHz, could be exact alone: 50 x 181/273, and 3 divides 273. But then the clock of three times that cannot come from the same PLL.)
 Its neighbours are 179/90 (-61 ppm) and 183/92 (+60 ppm); the port has the better one. The wish lies almost in the middle of the hole, which is bad luck, not a rule.
 A cascade from the core's own PLL makes the clock **exactly** on paper: 50 x 48 = 2,400 MHz, / 156, x 181, / 28. This has not been built.
 
@@ -355,7 +459,7 @@ A cascade from the core's own PLL makes the clock **exactly** on paper: 50 x 48 
 alone could be within 18.1 ppm (-10.2, +0.2, +17.4 and +18.1). Two of them have to share one PLL, and the pair ended at +71 and -7. Its [notes](cores/X68000/files/de25/NOTES.md) name a
 closer pair, +40 and -38, which needs a change of the framework. The CPU's clock is exact; only the picture's rate is affected.
 
-## 8. Beside the variation of the hardware
+## 10. Beside the variation of the hardware
 
 The picture at the top puts four kinds of numbers on one scale. They are not of equal weight.
 
@@ -375,7 +479,7 @@ Where the 210 cores lie:
 <!-- tolerance -->
 | within | released cores | outside |
 |---|---|---|
-| ±1 ppm | 189 of 210 (90.0 %) | 21 cores, all in the table of section 7 |
+| ±1 ppm | 189 of 210 (90.0 %) | 21 cores, all in the table of section 9 |
 | ±10 ppm | 198 of 210 (94.3 %) | Sharp X68000 (+71), Irem M72 (+60), Saturn (+33), Saturn with an SDRAM module (+33), Game Boy Advance (+33), NES / Famicom (+32), PlayStation (+32), Nintendo 64 (-27), Macintosh LC (+17), Acorn Archimedes (+17), ColecoVision, SG-1000 (+16), Coleco Adam (+16) |
 | ±30 ppm | 203 of 210 (96.7 %) | Sharp X68000 (+71), Irem M72 (+60), Saturn (+33), Saturn with an SDRAM module (+33), Game Boy Advance (+33), NES / Famicom (+32), PlayStation (+32) |
 | ±50 ppm | 208 of 210 (99.0 %) | Sharp X68000 (+71), Irem M72 (+60) |
@@ -393,19 +497,22 @@ two machines were spread evenly over ±50 ppm (assumed), the two would differ by
   3.579555.) Good crystals, or an adjusted one, are much better than ±50 ppm.
 - A tolerance does not excuse an offset. The crystal's error is different on every board and can go either way; the PLL's offset is the same on every board and comes on top.
 
-## 9. Future cores
+## 11. Future cores
 
 Two ways to look at it, because neither is a forecast:
 
 - **(a) Random clocks:** sections 3 and 5.
 - **(b) Clocks of real machines:** MAME's list of crystals that its developers found on real boards [10], 475 of them from 1 MHz up (resonators left out). A core usually runs at a multiple, so we took each crystal x 1, 2, 3, 4, 6 and 8 and kept
   the 1,255 clocks from 20 to 120 MHz. Each counts once, however common its machine was. The list includes terminals and office computers that nobody may ever port.
+- **(c) The same crystals with a free multiple:** each of the 474 crystals up to 120 MHz once, at the whole multiple between 20 and 120 MHz that one PLL meets best. This is the choice that a core has
+  if it needs the crystal's full rate and is free in its multiple.
 
 <!-- future -->
 | share of clocks within | 1 ppm | 10 ppm | 30 ppm | 50 ppm | 100 ppm | largest |
 |---|---|---|---|---|---|---|
 | (a) random clock, 10 to 120 MHz, one PLL | 2.5 % | 23.2 % | 53.2 % | 69.9 % | 88.8 % | 1,610 ppm |
 | (b) 1255 clocks from real crystals, one PLL | 18.6 % | 32.4 % | 59.6 % | 77.2 % | 91.2 % | 1,527 ppm |
+| (c) the 474 crystals, each at its best multiple from 20 MHz up, one PLL | 33.8 % | 57.4 % | 85.9 % | 93.5 % | 97.7 % | 913 ppm |
 | (a) with a cascade | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 5.2 ppm |
 | (b) with a cascade | 99.8 % | 100.0 % | 100.0 % | 100.0 % | 100.0 % | 4.00 ppm |
 | for comparison: the 210 released cores | 90.0 % | 94.3 % | 96.7 % | 99.0 % | 100.0 % | 71 ppm |
@@ -413,6 +520,9 @@ Two ways to look at it, because neither is a forecast:
 
 In list (b) 201 clocks (16 %) are met by one PLL within 0.1 ppm, because they are simple fractions of 50 MHz. The other 1,054 behave like random ones: their median error is 28.8 ppm, and the model gives 23 to 31 ppm for that range,
 depending on the spread. That is a check of the model with clocks that we did not choose. 110 of the 1,255 (9 %) miss by more than 100 ppm with one PLL.
+
+Row (c) is the friendly end, and row (b) is nearer to a core that cannot choose. What the list cannot tell is which part of its crystal a machine really needs: it has frequencies, not dividers.
+For a machine that needs only $1/d$ of its crystal, the table of section 6 applies. We do not know for how many machines that is, and give no number for it.
 
 **One difficult clock** can use the cascade, and then the frequency is not a problem. **With more unrelated clocks** only one of them can. If their errors are independent (assumed) and spread as in list (b), the chance that all of them
 are close is, with the one cascade given to the worst of them, and in brackets without a cascade:
@@ -428,7 +538,8 @@ are close is, with the one cascade given to the worst of them, and in brackets w
 
 *Multiples of one another count as one clock. A core that runs out of PLLs does worse than this table, as the X68000 does.*
 
-Eighteen examples, taken from MAME's list with the machine it names. They are examples, not plans. A core could run at another multiple and get another result.
+Eighteen examples, taken from MAME's list with the machine it names, each at its smallest multiple from 40 MHz up. They are examples, not plans: a lower multiple can be closer
+(Proposition 7), and so can a multiple of a slower clock (section 6).
 
 <!-- examples -->
 | crystal, MHz | seen in | clock used, MHz | one PLL, ppm | ratio to 50 MHz | cascade, ppm |
@@ -453,10 +564,10 @@ Eighteen examples, taken from MAME's list with the machine it names. They are ex
 | 101.491 | Namco System 10 | 101.4912 (x 1) | +86.71 | 203/100 | -0.005 |
 <!-- end -->
 
-The Namco NA-1 is the case to remember. Its 50.113 MHz (14 x the NTSC colour clock) falls into the hole beside 50 MHz. One PLL misses it by 913 ppm, 18 times a standard crystal's tolerance. With a cascade it is 0.002 ppm off. A porter
-can also use another multiple.
+The Namco NA-1 is the case to remember. Its 50.113 MHz (14 x the NTSC colour clock) falls into the hole beside 50 MHz. One PLL misses it by 913 ppm, 18 times a standard crystal's tolerance. With a cascade it is 0.002 ppm off, and
+with a quarter of the crystal as the clock to meet, one PLL is 12.8 ppm off (section 6).
 
-## 10. What ppm do not say
+## 12. What ppm do not say
 
 - **The ratio of two clocks.** Clocks from one PLL keep their ratio exactly, whatever their error (section 4). Clocks from two PLLs do not: the PlayStation's PAL picture clock is 32 ppm fast and its CPU clock is not, so a frame has 32 ppm fewer CPU
   cycles than on the DE10-Nano, about 22 of 677,000. In the original machine such a ratio may be fixed by one crystal.
@@ -466,25 +577,29 @@ can also use another multiple.
   outputs on pins and under their own conditions, so we draw no conclusion from them. A cascade passes some of the first PLL's jitter on to the second.
 - **Everything else.** A core with a perfect clock can still have wrong logic or slow memory.
 
-## 11. Limits of this analysis
+## 13. Limits of this analysis
 
 - The wanted clock is the DE10-Nano's *setting*. That is not always the original machine's clock. The ColecoVision core, for example, is set to 42.666 MHz where the console has 42.954545 MHz, 0.67 % slower on both boards
   ([notes](cores/ColecoVision/files/de25/NOTES.md)). Against that, its 16 ppm between the boards are small.
 - The offsets of the cores are calculated from PLL settings. Only a few were checked on a board.
 - The DE25-Nano limits are from the documents for its speed grade. The tool has the last word on each setting, and Altera marks the counter table as preliminary.
+- Every whole counter from 1 to 510 counts, odd or even. Duty cycle and phase are not looked at.
+- The cascade's holes are enumerated down to an error of 1 ppm. Below that we have samples only.
+- Section 6 lets a core run anywhere from 10 to 120 MHz. A real core's range is narrower, and its gain from a multiple smaller.
 - The sampled numbers would move a little with another sample. With 20,000 clocks the median of one PLL came out as 27.9 ppm; the exact value is 27.2 ppm.
 - "Future cores" is a statement about lists of clocks. Which cores will be ported, and how many clocks each has, is not known.
 - We found a maker's own tolerance for one chip family in our list. For Sega, Nintendo, Sony, Sharp and the arcade boards we found none. The service manuals of the Commodore 64 and the Amiga 500 that we read name the crystal
   without a tolerance.
 
-## 12. How to repeat it
+## 14. How to repeat it
 
 Everything on this page comes from two scripts with Python's standard library only:
 
 ```sh
-python3 img/clock_math.py             # works everything out and writes the tables into this page
-python3 img/clock_math.py --check     # works everything out and compares it with this page and the README
-python3 img/clock_math_pictures.py    # draws the four pictures again
+python3 img/clock_math.py             # works everything out and writes the tables into this page and the guide
+python3 img/clock_math.py --check     # works everything out and compares it with both pages and the README
+python3 img/clock_math_pictures.py    # draws the five pictures again
+python3 img/clock_math.py fit         # says how to ask for a plan for a set of clocks
 ```
 
 The central numbers are worked out in two ways:
@@ -495,6 +610,10 @@ The central numbers are worked out in two ways:
 | spread of the error | exact lengths in all 50,167 gaps | 20,000 random clocks: median 27.9 against 27.2 ppm |
 | largest error | enumeration, 1,610 ppm | Propositions 1 and 2, between 1,560 and 1,623 ppm; both tested on every gap |
 | nearest clock of a cascade | search in decimal numbers | a different search in whole numbers, six clocks, one of them in the widest hole: no difference |
+| which clocks are exact | Proposition 3 | the list of all clocks, 222,374 fractions: no difference |
+| largest error of a cascade | enumeration, 5.24 ppm | Propositions 5 and 6, between 4.88 and 21.4 ppm; the setting of Proposition 6 built for 3,000 random clocks: inside its limit, and never closer than the search |
+| a multiple of a slower clock | the list of all clocks, each divided by every number of pulses | every VCO tried for each multiple, 300 random clocks: no difference |
+| uneven ticks | Proposition 8 | the counter run pulse by pulse for the last two rows of the table |
 
 ## References
 
@@ -511,3 +630,4 @@ The central numbers are worked out in two ways:
    ([PDF](https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf)).
 10. MAME, [src/emu/xtal.cpp](https://github.com/mamedev/mame/blob/e2351f5f9f022d207c822afcdf080448ddfd063c/src/emu/xtal.cpp), version of 2026-11-20; the frequencies are in [img/crystals.txt](img/crystals.txt).
 11. MAME, [src/mame/namco/namcona1.cpp](https://github.com/mamedev/mame/blob/62b5923cebebb89e8614a959d6eea15c3ea866b5/src/mame/namco/namcona1.cpp): the clocks of the Namco NA-1 board.
+12. Jotego, [jtframe_frac_cen.v](https://github.com/jotego/jtcores/blob/8eb37139863520b478a80d3e1f486da5433585c6/modules/jtframe/hdl/clocking/jtframe_frac_cen.v): a clock enable with a numerator and a denominator.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Draws the pictures of ../clock-math.md, light and dark, from clock_math.py: ranges, errors, largest, gaps.
-Run it after a change; --check only says whether they are up to date. About ten seconds."""
+"""Draws the pictures of ../clock-math.md, light and dark, from clock_math.py: ranges, errors, largest, three, closeups.
+Run it after a change; --check only says whether they are up to date. About twenty seconds."""
 import math, multiprocessing, random, sys
 from fractions import Fraction as Fr
 from xml.sax.saxutils import escape
@@ -175,6 +175,57 @@ def closeups(theme, d):
             s.rect(x - 4, y - 12, 8, 8, s.ground, 0, s.orange); s.line(x, y - 14, x, y - 30, s.soft); s.text(x + 5, y - 26, 'the port: +71', size=11)
     return s.done()
 
+def three(theme, d):
+    """The wanted clock against the error, for one PLL, one PLL with a free multiple, and two PLLs in a row: largest and median in each MHz."""
+    s = Svg(theme, 648, 'Error against the wanted clock from 10 to 120 MHz in steps of 1 MHz, largest and median, for one integer PLL, for one PLL whose clock is a free '
+            'multiple of a quarter of the wanted clock, and for two PLLs in a row', 'A free multiple helps a little, a second PLL helps a lot',
+            ['Error of the nearest clock in each step of 1 MHz of the wanted clock. Calculated; the median of two PLLs in a row is sampled.'])
+    x0, x1 = 70, 790
+    X = lambda f: x0 + (f - 10) / 110 * (x1 - x0)
+    names = (('one PLL', s.blue), (f'one PLL, free multiple of 1/{cm.LINE2[0]} of the wanted clock ({cm.LINE2[1]} or more pulses for a tick)', s.orange), ('two PLLs in a row', s.aqua))
+    x = 20
+    for name, colour in names:
+        s.line(x, 82, x + 18, 82, colour, 2); s.text(x + 24, 86, name); x += 24 + 6.1 * len(name) + 22
+    def panel(y1, y0, lo, hi, ticks, head, rows):
+        Y = lambda e: y0 - (math.log10(min(max(e, lo), hi)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * (y0 - y1)
+        s.text(20, y1 - 14, head, bold=True, size=13)
+        for e, w in ticks:
+            s.line(x0, Y(e), x1, Y(e)); s.text(x0 - 8, Y(e) + 4, w, s.soft, anchor='end')
+        for f in range(20, 121, 20):
+            s.line(X(f), y0, X(f), y0 + 5); s.text(X(f), y0 + 20, str(f), s.soft, anchor='middle')
+        for vals, colour in rows:
+            s.path([q for i, e in enumerate(vals) for q in ((X(10 + i), Y(e)), (X(11 + i), Y(e)))], colour, 2 if colour != s.blue else 1.5)
+        return Y
+    Y = panel(128, 318, 1, 4000, ((1, '1'), (10, '10'), (100, '100'), (1000, '1,000')), 'The largest error in each step, ppm',
+              ((d['top3'], s.aqua), (d['top2'], s.orange), (d['top1'], s.blue)))
+    s.text(X(11), Y(24), 'two PLLs in a row: below 1 ppm in every step but those drawn, and 5.2 ppm at most', size=11)
+    s.text(X(52), Y(2350), '50', s.soft, 11); s.text(X(101.5), Y(2350), '100', s.soft, 11)
+    Y = panel(392, 582, .001, 300, ((.001, '0.001'), (.01, '0.01'), (.1, '0.1'), (1, '1'), (10, '10'), (100, '100')), 'The median error in each step, ppm',
+              ((d['med3'], s.aqua), (d['med2'], s.orange), (d['med1'], s.blue)))
+    s.text((x0 + x1) / 2, 622, 'wanted clock, MHz', s.soft, anchor='middle')
+    return s.done()
+
+def steps(g, n=110):
+    """For sorted clocks (ratios to 50 MHz): the largest and the median error of a wanted clock in each step of 1 MHz from 10 MHz up."""
+    top, parts = [0.0] * n, [[] for _ in range(n)]
+    for a, b in zip(g, g[1:]):
+        lo, hi = a * cm.REF, b * cm.REF
+        for i in range(max(0, int(lo - 10)), min(n - 1, int(hi - 10 - 1e-12)) + 1):
+            p, q = max(lo, 10 + i), min(hi, 11 + i)
+            if q > p:
+                f = min(max((lo + hi) / 2, p), q)
+                top[i] = max(top[i], min(f - lo, hi - f) / f * 1e6)
+                parts[i].append((lo, hi, p, q))
+    med = []
+    for ps in parts:
+        a, b = 0.0, 0.05
+        for _ in range(30):
+            e = (a + b) / 2
+            got = sum(q - p if lo / (1 - e) >= hi / (1 + e) else max(0.0, min(q, lo / (1 - e)) - p) + max(0.0, q - max(p, hi / (1 + e))) for lo, hi, p, q in ps)
+            a, b = (e, b) if got < .5 else (a, e)
+        med.append(b * 1e6)
+    return top, med
+
 def data():
     d = {'cores': list(cm.cores())}
     es = [10 ** (-3 + (math.log10(2000) + 3) * i / 180) / 1e6 for i in range(181)]
@@ -190,13 +241,22 @@ def data():
     d['clocks'] = cm.crystal_clocks()
     rnd = random.Random(20261231)
     with multiprocessing.Pool(min(10, multiprocessing.cpu_count())) as pool:
-        d['casc'] = [x[0] for x in pool.map(cm._cascade, [(rnd.uniform(cm.LO, cm.HI),) for _ in range(20000)], 50)]
+        d['wish'] = [rnd.uniform(cm.LO, cm.HI) for _ in range(20000)]
+        d['casc'] = [x[0] for x in pool.map(cm._cascade, [(f,) for f in d['wish']], 50)]
+        stp = [cm.LO * (cm.HI / cm.LO) ** (i / 240) for i in range(241)]
+        cg = [x for part in pool.map(cm.cascade_gaps, list(zip(stp, stp[1:])), 1) for x in part]
     d['clock_err'] = [cm.nearest(f)[0] for f in d['clocks']]
+    (d['top1'], d['med1']), (d['top2'], d['med2']) = steps(g), steps(cm.ticks(*cm.LINE2, g))
+    d['top3'], byf = [1.0] * 110, [[] for _ in range(110)]
+    for e, a, b in cg:
+        i = min(109, int((a + b) / 2 - 10)); d['top3'][i] = max(d['top3'][i], e)
+    for f, e in zip(d['wish'], d['casc']): byf[int(f - 10)].append(abs(e))
+    d['med3'] = [sorted(v)[len(v) // 2] for v in byf]
     return d
 
 def main():
     d, stale = data(), []
-    for name, draw in (('ranges', ranges), ('errors', errors), ('largest', largest), ('closeups', closeups)):
+    for name, draw in (('ranges', ranges), ('errors', errors), ('largest', largest), ('three', three), ('closeups', closeups)):
         for t in THEMES:
             path, svg = cm.HERE / f'clock-math-{name}-{t}.svg', draw(t, d)
             if '--check' not in sys.argv: path.write_text(svg)
