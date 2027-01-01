@@ -256,6 +256,20 @@ A core could run a PLL at 2, 3 or more times its clock and use every second or t
 The reverse is not true: many clocks that can be made directly have no exact double or triple (enumerated: 25,079 of the 50,168 clocks between 10 and 120 MHz have no exact double).
 A multiple is useful for something else, in the next part.
 
+**But a core can often choose another multiple of what the machine really uses.** The Namco NA-1 is the bad example of the close-ups in section 7: its 50.113 MHz crystal lies in the hole beside 50 MHz, and one PLL misses it by 913 ppm.
+Two, three or four times 50.113 MHz are no better. According to MAME [11], though, the processors and the sound of that board run from a quarter of it, 12.52825 MHz. A core that counts in steps of this clock has more choice (enumerated):
+
+| core clock | as a multiple of the 12.52825 MHz | one PLL misses by |
+|---|---|---|
+| 50.113 MHz, the crystal itself | 4 | +913 ppm |
+| 25.0565 MHz | 2 | -12.8 ppm |
+| 37.58475 MHz | 3 | +38.8 ppm |
+| 62.64125 MHz | 5 | +38.8 ppm |
+| 75.1695 MHz | 6 | +38.8 ppm |
+
+Every sixth pulse of 75.1695 MHz gives the processor's clock, and the five between are free for the memory. So the hole beside a simple ratio can be avoided when the crystal's own frequency is not needed anywhere. MAME does not say how the board makes
+its picture clock; if that needs the full 50.113 MHz, this way is closed and the cascade is the better one (0.002 ppm). This is arithmetic, not a port.
+
 ### Leaving out pulses (an idea, not built)
 
 A PLL can be set a little too fast, and a clock gate then leaves out a pulse now and then. With an error of $e$ (as a plain fraction, not in ppm) one pulse in $(1 + e)/e$ has to go, and the **average** is then
@@ -496,3 +510,4 @@ The central numbers are worked out in two ways:
 9. Motorola, *MC6847/MC6847Y Video Display Generator*, 1984, page 5
    ([PDF](https://colorcomputerarchive.com/repo/Documents/Datasheets/MC6847%20MOS%20Video%20Display%20Generator%20%28Motorola%29.pdf)).
 10. MAME, [src/emu/xtal.cpp](https://github.com/mamedev/mame/blob/e2351f5f9f022d207c822afcdf080448ddfd063c/src/emu/xtal.cpp), version of 2026-11-20; the frequencies are in [img/crystals.txt](img/crystals.txt).
+11. MAME, [src/mame/namco/namcona1.cpp](https://github.com/mamedev/mame/blob/62b5923cebebb89e8614a959d6eea15c3ea866b5/src/mame/namco/namcona1.cpp): the clocks of the Namco NA-1 board.
