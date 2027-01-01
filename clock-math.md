@@ -77,7 +77,7 @@ These limits leave 521 different VCO clocks, and 50,168 different clocks between
 
 **Proposition 1: the hole beside a simple ratio.** Let $r = p/q$ in lowest terms, and let $r' = M'/(N'C')$ be any other clock that the PLL can make. Then
 
-$$\frac{|r' - r|}{r'} \ge \frac{1}{320 \, q}$$
+$$\frac{|r' - r|}{r'} \ge \frac{1}{320 q}$$
 
 *Derivation.* With $D' = N'C'$ we have $|r' - r| = |M'q - pD'| / (qD')$. The top is a whole number and not zero, so it is at least 1. Dividing by $r' = M'/D'$ leaves
 $1/(qM')$, and $M'$ is at most 320. ∎
@@ -104,7 +104,7 @@ Beside 50 and 100 MHz ($q = 1$) nothing can be closer than 3,125 ppm. A wish in 
 
 **Proposition 2: no error is larger than this.** For every wanted clock from 6.3 to 2,600 MHz one PLL reaches an error of at most
 
-$$\frac{1}{2\,(320 - 5r)}$$
+$$\frac{1}{2 (320 - 5r)}$$
 
 *Derivation.* Take $N = 5$ and the largest $C$ with $5Cr \le 320$. Then $5Cr > 320 - 5r$. Let $M$ be the whole number nearest to $5Cr$. It is at most 320 and at most one half
 away, so the error is at most $0.5 / (320 - 5r)$. The VCO is $10 M$ MHz and stays between 600 and 3,200 MHz as long as $320 - 5r \ge 60$, which holds up to 2,600 MHz. $C \le 510$ needs $r > 64/511$, or 6.3 MHz. ∎
