@@ -252,6 +252,7 @@ CLOCKS    clocks in MHz that must keep their ratio exactly, with commas between 
 
 def clock(s):
     x, op = Fr(1), '*'
+    if not re.fullmatch(r'[0-9.]+([*/][0-9.]+)*', s) or not re.search('[1-9]', s): sys.exit(f'not a clock: {s!r}')
     for tok in re.findall(r'[*/]|[^*/]+', s):
         if tok in '*/': op = tok
         else: x = x * Fr(tok) if op == '*' else x / Fr(tok)
@@ -269,7 +270,7 @@ def hole(r):
     """The simple ratio p/q (q up to 12) in whose hole r lies by Proposition 1, or None."""
     for q in range(1, 13):
         s = Fr(round(r * q), q)
-        if s.denominator == q and s != r and exact(s) and abs(r / s - 1) * M_MAX * q < 1: return s
+        if s and s.denominator == q and s != r and exact(s) and abs(r / s - 1) * M_MAX * q < 1: return s
 
 def ppm(e):
     return 'exact' if e == 0 else f'{float(e) * 1e6:+,.0f}' if abs(e) >= 1e-4 else f'{float(e) * 1e6:+.2f}' if abs(e) >= 1e-7 else f'{float(e) * 1e6:+.3f}'

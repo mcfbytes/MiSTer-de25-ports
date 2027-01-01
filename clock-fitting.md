@@ -273,8 +273,8 @@ the cascade pays most for set 2: two PLLs in a row reach it exactly (one PLL mor
 <!-- end -->
 
 Two rates are exact. Of the other two, PAL 320 is 180 ppm off and NTSC 320 is 33.5 ppm off, so the cascade goes to PAL 320 (step 6). That is what the port has, and NTSC 320 keeps its
-33.5 ppm. On paper a setting with the memory's 166.667 MHz clock as the reference comes closer for NTSC 320; on a board most PAL loads failed with it, for a reason that we have not
-found, so the released clocks stay. A fit on paper is not a working core.
+33.5 ppm. We tried the other way round: the cascade for NTSC 320, and PAL 320 from the graphics memory's 166.667 MHz clock. It was closer on paper and met timing, but on a board only one of five
+PAL starts was seen to reach its game, for a reason that we have not found. So the released clocks stay. A fit on paper is not a working core.
 
 ## 6. What this does not do
 

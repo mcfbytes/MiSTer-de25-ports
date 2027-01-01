@@ -564,7 +564,7 @@ Eighteen examples, taken from MAME's list with the machine it names, each at its
 | 101.491 | Namco System 10 | 101.4912 (x 1) | +86.71 | 203/100 | -0.005 |
 <!-- end -->
 
-The Namco NA-1 is the case to remember. Its 50.113 MHz (14 x the NTSC colour clock) falls into the hole beside 50 MHz. One PLL misses it by 913 ppm, 18 times a standard crystal's tolerance. With a cascade it is 0.002 ppm off, and
+The Namco NA-1 is the case to remember. Its 50.113 MHz (close to 14 x the NTSC colour clock) falls into the hole beside 50 MHz. One PLL misses it by 913 ppm, 18 times a standard crystal's tolerance. With a cascade it is 0.002 ppm off, and
 with a quarter of the crystal as the clock to meet, one PLL is 12.8 ppm off (section 6).
 
 ## 12. What ppm do not say
