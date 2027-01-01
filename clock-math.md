@@ -245,6 +245,37 @@ enumerated: all holes of the cascade between 10 and 120 MHz were searched down t
 **What it costs.** One more PLL, a place where both PLLs can be chained, and the first PLL's jitter in the second one's input. The framework allows one cascade per core [5]. 24 ports in this
 repository have one. On one board the PlayStation core's cascaded clock was counted against the 50 MHz and agreed with its calculated value within 0.01 ppm [5].
 
+### Would a multiple of the clock help?
+
+A core could run a PLL at 2, 3 or more times its clock and use every second or third pulse only. That alone gains nothing.
+
+**Proposition 4a.** For a wanted clock of 10 MHz or more, every clock that one PLL reaches by way of a multiple $kf$ it also reaches directly.
+
+*Derivation.* If the PLL makes $kf = V/C$, then $f = V/(kC)$. The counter $kC = V/f$ is at most 3,200/10 = 320, so it is a counter that the PLL has. ∎
+
+The reverse is not true: many clocks that can be made directly have no exact double or triple (enumerated: 25,079 of the 50,168 clocks between 10 and 120 MHz have no exact double).
+A multiple is useful for something else, in the next part.
+
+### Leaving out pulses (an idea, not built)
+
+A PLL can be set a little too fast, and a clock gate then leaves out a pulse now and then. With an error of $e$ (as a plain fraction, not in ppm) one pulse in $(1 + e)/e$ has to go, and the **average** is then
+as exact as wanted. This is derived, with the settings of section 3:
+
+| case | too fast by | one pulse left out in | length of each pause |
+|---|---|---|---|
+| Saturn, NTSC 320 | 33.5 ppm | about 29,900, or 30 in a frame | 18.6 ns |
+| Sharp X68000, 15 and 24 kHz | 71.2 ppm | about 14,000 | 25.7 ns |
+| the widest hole, above 100 MHz | 3,226 ppm | 311 | 10 ns |
+
+- **For it:** it needs no second PLL, so it also works for the second and third difficult clock, where a cascade is no longer free. A pause makes a period longer and never shorter, so logic that meets its timing still does.
+  If the whole core pauses together, the ratios inside it stay exact.
+- **With a multiple:** if the gate works on 2 or 3 times the clock and a divider follows it, one pause is only a half or a third as long. The fast clock has to meet timing, though.
+- **Against it:** the rate is right on average only. A real machine's clock is steady and a little off; this one would be exact and uneven. Which of the two is nearer to the original is a matter of view. On a CRT the pauses
+  would have to fall into the blanking. Memory controllers and everything that talks to another clock have to cope with them.
+
+Some cores already do this for a part of the machine: the Saturn port makes its sound and CD rates with enables that leave out pulses, so these do not have the 33.5 ppm. For a whole core it has not been built or tried here,
+and no number in the other sections uses it. For the offsets of today's cores we see no need for it.
+
 ## 6. The DE10-Nano's side
 
 A fractional PLL has steps too.
